@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="et">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -188,6 +188,13 @@ ol,ul{list-style:none}
 .brand__sub{color:var(--ash)}
 .hud__clock{text-align:right;color:var(--ash)}
 .hud__clock b{font-weight:400;color:var(--bone);font-variant-numeric:tabular-nums}
+.hud__side{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.lang{display:flex;align-items:center;gap:.55em;color:var(--ash-2);line-height:1}
+.lang__o{color:var(--ash-2);padding:6px 0;margin:-6px 0;transition:color .4s}
+.lang__o:hover,.lang__o:focus-visible{color:var(--bone)}
+.lang__o[aria-current="true"]{color:var(--brass)}
+.lang__s{opacity:.6}
+@media (max-width:819px){.hud__side{gap:5px}.lang__o{padding:10px 4px;margin:-10px -4px}}
 .status-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--brass);margin-right:8px;vertical-align:1px;box-shadow:0 0 10px rgba(200,176,137,.7);animation:pulse 2.8s var(--e-io) infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 .js .hud,.js .rail,.js .cmd{opacity:0;transition:opacity 1.2s var(--e-out)}
@@ -427,7 +434,7 @@ ol,ul{list-style:none}
 .obj__media .media>canvas,.obj__media .media>img{transition:opacity 1.2s var(--e-out),transform 14s linear;transform:scale(1.08)}
 .obj.is-open .obj__media .media>canvas,.obj.is-open .obj__media .media>img{transform:scale(1)}
 .obj__shade{position:absolute;inset:0;background:linear-gradient(0deg,var(--ink) 0%,rgba(10,10,9,.3) 42%,rgba(10,10,9,.15) 70%,rgba(10,10,9,.7) 100%)}
-.obj__ui{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:calc(22px + env(safe-area-inset-top,0px)) var(--gut) calc(28px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.obj__ui{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);padding:calc(22px + env(safe-area-inset-top,0px)) var(--gut) calc(28px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .obj__top{display:flex;justify-content:space-between;align-items:center;color:var(--ash)}
 .obj__close{display:flex;gap:14px;align-items:center;color:var(--bone);padding:10px 0}
 .obj__close i{position:relative;width:22px;height:22px}
@@ -655,7 +662,10 @@ ol,ul{list-style:none}
 .slotlink{border-bottom:1px solid var(--line-3);transition:color .4s,border-color .4s}
 .slotlink:hover{color:var(--brass);border-color:var(--brass)}
 </style>
-<script src="boot.js"></script>
+<link rel="alternate" hreflang="ru" href="?lang=ru">
+<link rel="alternate" hreflang="et" href="?lang=et">
+<script src="boot.js" integrity="sha256-9LpTlWFKc7/QSqIIPu4IOARQc0ifwiHtByUWabGF3V0="></script>
+<script src="i18n.js" integrity="sha256-JGO0sXQHk8IER50bvbDLSsOkZUiCpBQR7ZnvNVn8L+E="></script>
 </head>
 <body>
 <!-- ============ ambient layers ============ -->
@@ -681,46 +691,49 @@ ol,ul{list-style:none}
 
 <!-- ============ HUD ============ -->
 <header class="hud">
-  <a class="brand" href="#top" data-go="0" aria-label="Nataša Vlassenko — в начало">
+  <a class="brand" href="#top" data-go="0" aria-label="Nataša Vlassenko — в начало" data-t-aria="brand.home">
     <svg viewBox="0 0 13 18" aria-hidden="true"><path d="M.5 17.5V6.5a6 6 0 0 1 12 0v11" fill="none" stroke="currentColor"/></svg>
     <span class="brand__name">NATAŠA VLASSENKO</span>
-    <span class="brand__sub mono">Частная парикмахерская</span>
+    <span class="brand__sub mono" data-t="brand.sub">Частная парикмахерская</span>
   </a>
-  <span class="hud__clock mono">Йыхви <b data-clock>--:--:--</b></span>
+  <div class="hud__side">
+    <span class="hud__clock mono"><span data-t="city">Йыхви</span> <b data-clock>--:--:--</b></span>
+    <div class="lang mono" role="group" aria-label="Язык" data-t-aria="lang.group"><a class="lang__o" href="?lang=ru" hreflang="ru" lang="ru" data-lang="ru" aria-current="true">RU</a><span class="lang__s" aria-hidden="true">·</span><a class="lang__o" href="?lang=et" hreflang="et" lang="et" data-lang="et">ET</a></div>
+  </div>
 </header>
 
-<nav class="rail" aria-label="Разделы">
-  <a href="#room" data-go="1" data-cursor="nav"><span class="rail__t">01 Кабинет</span><span class="rail__l"></span></a>
-  <a href="#craft" data-go="2" data-cursor="nav"><span class="rail__t">02 Ремесло</span><span class="rail__l"></span></a>
-  <a href="#looks" data-go="3" data-cursor="nav"><span class="rail__t">03 Каким вы выйдете</span><span class="rail__l"></span></a>
-  <a href="#book" data-go="4" data-cursor="nav"><span class="rail__t">04 Запись</span><span class="rail__l"></span></a>
+<nav class="rail" aria-label="Разделы" data-t-aria="nav.label">
+  <a href="#room" data-go="1" data-cursor="nav"><span class="rail__t" data-t="rail.1">01 Кабинет</span><span class="rail__l"></span></a>
+  <a href="#craft" data-go="2" data-cursor="nav"><span class="rail__t" data-t="rail.2">02 Ремесло</span><span class="rail__l"></span></a>
+  <a href="#looks" data-go="3" data-cursor="nav"><span class="rail__t" data-t="rail.3">03 Каким вы выйдете</span><span class="rail__l"></span></a>
+  <a href="#book" data-go="4" data-cursor="nav"><span class="rail__t" data-t="rail.4">04 Запись</span><span class="rail__l"></span></a>
 </nav>
 <div class="peek" aria-hidden="true"><div class="peek__n"></div><div class="peek__t mono"></div></div>
 
 <!-- mobile command bar -->
 <div class="cmd">
-  <button class="cmd__bar" type="button" aria-expanded="false" aria-controls="index" aria-label="Открыть оглавление">
+  <button class="cmd__bar" type="button" aria-expanded="false" aria-controls="index" aria-label="Открыть оглавление" data-t-aria="index.open">
     <span class="status-dot" aria-hidden="true"></span>
     <span class="cmd__n" data-cmd-n>00</span>
     <span class="cmd__t" data-cmd-t>Порог</span>
     <span class="cmd__right"><span class="cmd__prog"><i></i></span><span class="cmd__ic" aria-hidden="true"></span></span>
   </button>
 </div>
-<div class="index" id="index" aria-label="Оглавление" data-native-scroll>
-  <div class="index__top mono"><span>Оглавление</span><span>Йыхви <b data-clock>--:--:--</b></span></div>
+<div class="index" id="index" aria-label="Оглавление" data-t-aria="index.title" data-native-scroll>
+  <div class="index__top mono"><span data-t="index.title">Оглавление</span><span><span data-t="city">Йыхви</span> <b data-clock>--:--:--</b></span></div>
   <i class="index__axis" aria-hidden="true"></i>
   <div class="index__list">
-    <a href="#room" data-go="1" style="--i:0"><span class="index__n mono">01</span><span class="index__t"><span>Кабинет</span></span><span class="index__a mono">→</span></a>
-    <a href="#craft" data-go="2" style="--i:1"><span class="index__n mono">02</span><span class="index__t"><span>Ремесло</span></span><span class="index__a mono">→</span></a>
-    <a href="#looks" data-go="3" style="--i:2"><span class="index__n mono">03</span><span class="index__t"><span>Каким вы выйдете</span></span><span class="index__a mono">→</span></a>
-    <a href="#book" data-go="4" style="--i:3"><span class="index__n mono">04</span><span class="index__t"><span>Запись</span></span><span class="index__a mono">→</span></a>
+    <a href="#room" data-go="1" style="--i:0"><span class="index__n mono">01</span><span class="index__t"><span data-t="sec.1">Кабинет</span></span><span class="index__a mono">→</span></a>
+    <a href="#craft" data-go="2" style="--i:1"><span class="index__n mono">02</span><span class="index__t"><span data-t="sec.2">Ремесло</span></span><span class="index__a mono">→</span></a>
+    <a href="#looks" data-go="3" style="--i:2"><span class="index__n mono">03</span><span class="index__t"><span data-t="sec.3">Каким вы выйдете</span></span><span class="index__a mono">→</span></a>
+    <a href="#book" data-go="4" style="--i:3"><span class="index__n mono">04</span><span class="index__t"><span data-t="sec.4">Запись</span></span><span class="index__a mono">→</span></a>
   </div>
-  <div class="index__foot mono"><span>Йыхви, Ида-Вирумаа</span><span>По предварительной записи</span></div>
+  <div class="index__foot mono"><span data-t="index.region">Йыхви, Ида-Вирумаа</span><span data-t="byAppointment">По предварительной записи</span></div>
 </div>
 
 <main id="main">
   <!-- =========================== 00 · ПОРОГ =========================== -->
-  <section class="hero" id="top" data-section="0" data-name="Порог" aria-label="Nataša Vlassenko, частная парикмахерская">
+  <section class="hero" id="top" data-section="0" data-name="Порог" data-t-name="sec.0" aria-label="Nataša Vlassenko, частная парикмахерская" data-t-aria="hero.label">
     <div class="hero__pin">
       <canvas class="hero__gl" aria-hidden="true"></canvas>
       <i class="hero__cut" aria-hidden="true"></i>
@@ -729,119 +742,119 @@ ol,ul{list-style:none}
         <span class="cut__h cut__h--b" aria-hidden="true"></span>
       </h1>
       <div class="hero__lede hero__fade">
-        <h2 data-boot style="--b:2">Одно кресло.<br>Один гость.<br>Один мастер.</h2>
-        <p class="mono" data-boot style="--b:3">Частная парикмахерская в Йыхви.<br>Без спешки и без очереди.</p>
+        <h2 data-boot style="--b:2" data-t-html="hero.h">Одно кресло.<br>Один гость.<br>Один мастер.</h2>
+        <p class="mono" data-boot style="--b:3" data-t-html="hero.p">Частная парикмахерская в Йыхви.<br>Без спешки и без очереди.</p>
       </div>
       <dl class="hero__spec mono hero__fade">
-        <dt data-boot style="--b:3">Статус</dt><dd data-boot style="--b:3"><span class="status-dot"></span>Запись открыта</dd>
-        <dt data-boot style="--b:4">Сегодня</dt><dd data-boot style="--b:4" data-today>—</dd>
-        <dt data-boot style="--b:5">Ближайший рабочий день</dt><dd data-boot style="--b:5"><a class="slotlink" href="#book" data-go="4" data-cursor="link" data-nextslot>—</a></dd>
+        <dt data-boot style="--b:3" data-t="hero.status">Статус</dt><dd data-boot style="--b:3"><span class="status-dot"></span><span data-t="hero.open">Запись открыта</span></dd>
+        <dt data-boot style="--b:4" data-t="hero.today">Сегодня</dt><dd data-boot style="--b:4" data-today>—</dd>
+        <dt data-boot style="--b:5" data-t="hero.next">Ближайший рабочий день</dt><dd data-boot style="--b:5"><a class="slotlink" href="#book" data-go="4" data-cursor="link" data-nextslot>—</a></dd>
       </dl>
       <div class="hero__foot mono hero__fade">
-        <span class="hint" data-boot style="--b:6"><span class="hint__line"></span><span>Листайте, чтобы войти</span></span>
+        <span class="hint" data-boot style="--b:6"><span class="hint__line"></span><span data-t="hero.hint">Листайте, чтобы войти</span></span>
       </div>
     </div>
   </section>
 
   <!-- =========================== 01 · КОМНАТА =========================== -->
-  <section class="room" id="room" data-section="1" data-name="Кабинет" aria-label="Кабинет">
+  <section class="room" id="room" data-section="1" data-name="Кабинет" data-t-name="sec.1" aria-label="Кабинет" data-t-aria="sec.1">
     <div class="room__pin">
       <canvas class="room__cv" aria-hidden="true"></canvas>
       <div class="room__txt" aria-hidden="true">
-        <p class="rt rt--1"><span class="ln"><span>Без ресепшена.</span></span><span class="ln"><span class="serif">Без зала ожидания.</span></span></p>
-        <p class="rt rt--2"><span class="ln"><span>Пока вы здесь,</span></span><span class="ln"><span class="serif">других гостей нет.</span></span></p>
+        <p class="rt rt--1"><span class="ln"><span data-t="room.1a">Без ресепшена.</span></span><span class="ln"><span class="serif" data-t="room.1b">Без зала ожидания.</span></span></p>
+        <p class="rt rt--2"><span class="ln"><span data-t="room.2a">Пока вы здесь,</span></span><span class="ln"><span class="serif" data-t="room.2b">других гостей нет.</span></span></p>
       </div>
-      <p class="sr">Одно кресло, зеркало и дневной свет. Без ресепшена и зала ожидания. Пока вы здесь, других гостей нет.</p>
-      <p class="room__hint mono" data-room-hint>Листайте — линия рисует кабинет</p>
+      <p class="sr" data-t="room.sr">Одно кресло, зеркало и дневной свет. Без ресепшена и зала ожидания. Пока вы здесь, других гостей нет.</p>
+      <p class="room__hint mono" data-room-hint data-t="room.hint">Листайте — линия рисует кабинет</p>
     </div>
   </section>
 
   <!-- =========================== 02 · РЕМЕСЛО =========================== -->
-  <section class="craft" id="craft" data-section="2" data-name="Ремесло" aria-labelledby="craft-h">
+  <section class="craft" id="craft" data-section="2" data-name="Ремесло" data-t-name="sec.2" aria-labelledby="craft-h">
     <div class="wrap">
       <div data-reveal>
-        <div class="sec-head mono"><span><b>02</b> — Ремесло</span></div>
+        <div class="sec-head mono"><span><b>02</b> — <span data-t="craft.head">Ремесло</span></span></div>
         <div class="rule"></div>
       </div>
-      <h2 class="manif cut" id="craft-h" data-cut-scrub aria-label="Точность не шумит.">
-        <span class="cut__h cut__h--t" aria-hidden="true"><span>Точность</span><span class="serif">не шумит.</span></span>
-        <span class="cut__h cut__h--b" aria-hidden="true"><span>Точность</span><span class="serif">не шумит.</span></span>
+      <h2 class="manif cut" id="craft-h" data-cut-scrub aria-label="Точность не шумит." data-t-aria="craft.h">
+        <span class="cut__h cut__h--t" aria-hidden="true"><span data-t="craft.h1">Точность</span><span class="serif" data-t="craft.h2">не шумит.</span></span>
+        <span class="cut__h cut__h--b" aria-hidden="true"><span data-t="craft.h1">Точность</span><span class="serif" data-t="craft.h2">не шумит.</span></span>
         <i class="cut__anchor" data-anchor="manif"></i>
       </h2>
       <div class="craft__intro">
-        <p data-reveal="fade">Здесь не продают время отрезками по пятнадцать минут. Здесь дают внимание. Каждый визит начинается с сухих волос при дневном свете и заканчивается тогда, когда линия стала верной.</p>
+        <p data-reveal="fade" data-t="craft.intro">Здесь не продают время отрезками по пятнадцать минут. Здесь дают внимание. Каждый визит начинается с сухих волос при дневном свете и заканчивается тогда, когда линия стала верной.</p>
       </div>
 
       <ol class="steps" data-anchor-host="steps">
         <i class="axis" data-anchor="axis" aria-hidden="true"></i>
         <li class="st" data-reveal>
           <span class="st__n" aria-hidden="true">I</span>
-          <h3 class="st__w"><span class="ln"><span>Чтение</span></span></h3>
-          <p class="st__p">Сначала мы смотрим, как волосы ложатся сухими, влажными и в движении, и где они спорят с прошлой стрижкой. До этого ничего не решается.</p>
+          <h3 class="st__w"><span class="ln"><span data-t="step.1">Чтение</span></span></h3>
+          <p class="st__p" data-t="step.1p">Сначала мы смотрим, как волосы ложатся сухими, влажными и в движении, и где они спорят с прошлой стрижкой. До этого ничего не решается.</p>
         </li>
         <li class="st" data-reveal>
           <span class="st__n" aria-hidden="true">II</span>
-          <h3 class="st__w"><span class="ln"><span>Сечение</span></span></h3>
-          <p class="st__p">Голову делят на зоны и стригут так, как чертят здание: план, фасад, деталь. Поэтому линия держится неделями, а не днями.</p>
+          <h3 class="st__w"><span class="ln"><span data-t="step.2">Сечение</span></span></h3>
+          <p class="st__p" data-t="step.2p">Голову делят на зоны и стригут так, как чертят здание: план, фасад, деталь. Поэтому линия держится неделями, а не днями.</p>
         </li>
         <li class="st" data-reveal>
           <span class="st__n" aria-hidden="true">III</span>
-          <h3 class="st__w"><span class="ln"><span>Тишина</span></span></h3>
-          <p class="st__p">В кабинете только вы. Никакой музыки, которую вы не выбирали, и никого за спиной. Сеанс заканчивается, когда работа готова, а не когда пришёл следующий клиент.</p>
+          <h3 class="st__w"><span class="ln"><span data-t="step.3">Тишина</span></span></h3>
+          <p class="st__p" data-t="step.3p">В кабинете только вы. Никакой музыки, которую вы не выбирали, и никого за спиной. Сеанс заканчивается, когда работа готова, а не когда пришёл следующий клиент.</p>
         </li>
       </ol>
     </div>
 
     <!-- центральная сцена: пробор -->
-    <div class="parting" aria-label="Ремесло — не услуга. Это форма точности." data-anchor-host="parting">
+    <div class="parting" aria-label="Ремесло — не услуга. Это форма точности." data-t-aria="parting.label" data-anchor-host="parting">
       <div class="parting__pin">
         <canvas class="parting__gl" aria-hidden="true"></canvas>
         <i class="parting__axis" data-anchor="parting" aria-hidden="true"></i>
         <div class="parting__txt" aria-hidden="true">
-          <p class="pt pt--1"><span class="ln"><span>Ремесло —</span></span><span class="ln"><span>не услуга.</span></span></p>
-          <p class="pt pt--2"><span class="ln"><span>Это форма</span></span><span class="ln"><span class="serif">точности.</span></span></p>
+          <p class="pt pt--1"><span class="ln"><span data-t="parting.1a">Ремесло —</span></span><span class="ln"><span data-t="parting.1b">не услуга.</span></span></p>
+          <p class="pt pt--2"><span class="ln"><span data-t="parting.2a">Это форма</span></span><span class="ln"><span class="serif" data-t="parting.2b">точности.</span></span></p>
         </div>
       </div>
     </div>
   </section>
 
   <!-- =========================== 03 · ОБРАЗЫ =========================== -->
-  <section class="looks" id="looks" data-section="3" data-name="Каким вы выйдете" aria-labelledby="looks-h">
+  <section class="looks" id="looks" data-section="3" data-name="Каким вы выйдете" data-t-name="sec.3" aria-labelledby="looks-h">
     <div class="wrap">
       <div data-reveal>
-        <div class="sec-head mono"><span><b>03</b> — Каким вы выйдете</span></div>
+        <div class="sec-head mono"><span><b>03</b> — <span data-t="looks.head">Каким вы выйдете</span></span></div>
         <div class="rule"></div>
       </div>
       <div class="looks__head">
-        <h2 id="looks-h" data-reveal data-vel="1"><span class="ln"><span style="--i:0">Каким</span></span><span class="ln"><span style="--i:1" class="serif">вы выйдете.</span></span></h2>
-        <p data-reveal="fade" style="--d:200ms">Вы выбираете не услугу, а то, как будете выглядеть, когда выйдете. Цена известна до того, как мастер возьмёт ножницы. Оплата на месте.</p>
+        <h2 id="looks-h" data-reveal data-vel="1"><span class="ln"><span style="--i:0" data-t="looks.h1">Каким</span></span><span class="ln"><span style="--i:1" class="serif" data-t="looks.h2">вы выйдете.</span></span></h2>
+        <p data-reveal="fade" style="--d:200ms" data-t="looks.p">Вы выбираете не услугу, а то, как будете выглядеть, когда выйдете. Цена известна до того, как мастер возьмёт ножницы. Оплата на месте.</p>
       </div>
       <ul class="looks__list" data-anchor-host="looks"></ul>
     </div>
   </section>
 
   <!-- =========================== 04 · ЗАПИСЬ =========================== -->
-  <section class="book" id="book" data-section="4" data-name="Запись" aria-labelledby="book-h">
+  <section class="book" id="book" data-section="4" data-name="Запись" data-t-name="sec.4" aria-labelledby="book-h">
     <div class="wrap">
       <div data-reveal>
-        <div class="sec-head mono"><span><b>04</b> — Запись</span></div>
+        <div class="sec-head mono"><span><b>04</b> — <span data-t="book.head">Запись</span></span></div>
         <div class="rule"></div>
       </div>
       <div class="book__head">
-        <h2 id="book-h" data-reveal data-vel="1"><span class="ln"><span style="--i:0">Забронируйте</span></span><span class="ln"><span style="--i:1" class="serif">тишину.</span></span></h2>
-        <p data-reveal="fade" style="--d:200ms">Со вторника по субботу, один гость за раз. Запись — только по телефону: позвоните, и мастер подберёт вам время.</p>
+        <h2 id="book-h" data-reveal data-vel="1"><span class="ln"><span style="--i:0" data-t="book.h1">Забронируйте</span></span><span class="ln"><span style="--i:1" class="serif" data-t="book.h2">тишину.</span></span></h2>
+        <p data-reveal="fade" style="--d:200ms" data-t="book.p">Со вторника по субботу, один гость за раз. Запись — только по телефону: позвоните, и мастер подберёт вам время.</p>
       </div>
 
       <div class="call" data-reveal="fade">
-        <p class="step__q mono"><span class="caret">›</span>Запись — по телефону</p>
+        <p class="step__q mono"><span class="caret">›</span><span data-t="book.q">Запись — по телефону</span></p>
         <span class="call__line" aria-hidden="true"></span>
         <a class="call__num" data-cfg="phone" href="#" data-cursor="link"></a>
         <div class="call__acts">
-          <a class="btn-line" data-cfg="phone-call" href="#" data-cursor="link"><span class="roll">Позвонить</span><i></i></a>
-          <button class="copy" type="button" data-copy="phone" data-cursor="link"><span class="mono">Копировать</span></button>
+          <a class="btn-line" data-cfg="phone-call" href="#" data-cursor="link"><span class="roll" data-t="book.call">Позвонить</span><i></i></a>
+          <button class="copy" type="button" data-copy="phone" data-cursor="link"><span class="mono" data-t="copy">Копировать</span></button>
         </div>
         <ul class="call__hours mono" data-cfg="hours"></ul>
-        <p class="hours__note">Часы — ориентир, а не граница: если вам удобнее другое время, мастер с радостью пойдёт навстречу. Просто позвоните.</p>
+        <p class="hours__note" data-t="book.note">Часы — ориентир, а не граница: если вам удобнее другое время, мастер с радостью пойдёт навстречу. Просто позвоните.</p>
       </div>
     </div>
   </section>
@@ -850,37 +863,37 @@ ol,ul{list-style:none}
 <!-- =========================== ПОДВАЛ =========================== -->
 <footer class="foot">
   <div class="wrap">
-    <p class="foot__close" data-reveal><span class="ln"><span style="--i:0">В кабинете тихо,</span></span><span class="ln"><span style="--i:1" class="serif">пока вы не придёте.</span></span></p>
+    <p class="foot__close" data-reveal><span class="ln"><span style="--i:0" data-t="foot.1">В кабинете тихо,</span></span><span class="ln"><span style="--i:1" class="serif" data-t="foot.2">пока вы не придёте.</span></span></p>
     <div class="foot__grid" data-reveal="fade">
       <div>
-        <h3 class="mono">Адрес</h3>
+        <h3 class="mono" data-t="foot.addr">Адрес</h3>
         <p data-cfg="address"></p>
       </div>
       <div>
-        <h3 class="mono">Часы работы</h3>
+        <h3 class="mono" data-t="foot.hours">Часы работы</h3>
         <ul class="mono" data-cfg="hours"></ul>
-        <p class="hours__note">Время можно подобрать под вас — мастер идёт навстречу.</p>
+        <p class="hours__note" data-t="foot.note">Время можно подобрать под вас — мастер идёт навстречу.</p>
       </div>
       <div>
-        <h3 class="mono">Контакты</h3>
-        <p class="contact"><a data-cfg="phone" href="#" data-cursor="link"></a><button class="copy" type="button" data-copy="phone" data-cursor="link"><span class="mono">Копировать</span></button></p>
-        <p class="contact"><a data-cfg="email" href="#" data-cursor="link"></a><button class="copy" type="button" data-copy="email" data-cursor="link"><span class="mono">Копировать</span></button></p>
+        <h3 class="mono" data-t="foot.contact">Контакты</h3>
+        <p class="contact"><a data-cfg="phone" href="#" data-cursor="link"></a><button class="copy" type="button" data-copy="phone" data-cursor="link"><span class="mono" data-t="copy">Копировать</span></button></p>
+        <p class="contact"><a data-cfg="email" href="#" data-cursor="link"></a><button class="copy" type="button" data-copy="email" data-cursor="link"><span class="mono" data-t="copy">Копировать</span></button></p>
       </div>
       <div>
-        <h3 class="mono">Реквизиты</h3>
+        <h3 class="mono" data-t="foot.company">Реквизиты</h3>
         <p data-cfg="company"></p>
         <p class="mono dim" style="margin-top:10px" data-cfg="regcode"></p>
-        <p class="mono dim" style="margin-top:4px">По предварительной записи</p>
+        <p class="mono dim" style="margin-top:4px" data-t="byAppointment">По предварительной записи</p>
       </div>
     </div>
     <div class="foot__end mono" data-anchor-host="end">
       <i class="foot__dot" data-anchor="end" aria-hidden="true"></i>
-      <span>Здесь линия заканчивается. Запись открыта.</span>
+      <span data-t="foot.end">Здесь линия заканчивается. Запись открыта.</span>
     </div>
     <div class="foot__bar mono">
-      <span>© <span data-year>2026</span> Nataša Vlassenko · Йыхви</span>
-      <a class="foot__credit" href="https://sys.baby/build.html" data-cursor="link">Линию провёл sys.baby build</a>
-      <button class="totop" type="button" data-cursor="link" aria-label="Вернуться к началу"><i></i><span>Наверх</span></button>
+      <span>© <span data-year>2026</span> Nataša Vlassenko · <span data-t="foot.city">Йыхви</span></span>
+      <a class="foot__credit" href="https://sys.baby/build.html" data-cursor="link" data-t="foot.credit">Линию провёл sys.baby build</a>
+      <button class="totop" type="button" data-cursor="link" aria-label="Вернуться к началу" data-t-aria="foot.top"><i></i><span data-t="foot.topT">Наверх</span></button>
     </div>
   </div>
 </footer>
@@ -892,20 +905,20 @@ ol,ul{list-style:none}
   <div class="obj__ui" data-native-scroll>
     <div class="obj__top mono">
       <span class="reveal-o"><b data-obj-n>01</b> / <span data-obj-total>03</span></span>
-      <button class="obj__close" type="button" data-cursor="link"><span>Закрыть</span><i></i></button>
+      <button class="obj__close" type="button" data-cursor="link"><span data-t="obj.close">Закрыть</span><i></i></button>
     </div>
     <h2 class="obj__name cut" id="obj-name"><span class="cut__h cut__h--t" aria-hidden="true"></span><span class="cut__h cut__h--b" aria-hidden="true"></span><i class="obj__line" aria-hidden="true"></i><span class="sr" data-obj-sr></span></h2>
     <div class="obj__bot">
       <div class="obj__txt reveal-o" style="--i:1"><h3 data-obj="title"></h3><p data-obj="text"></p></div>
       <dl class="obj__spec mono reveal-o" style="--i:2" data-obj="spec"></dl>
       <div class="obj__cta reveal-o" style="--i:3">
-        <button class="btn-line" type="button" data-obj-reserve data-cursor="link"><span class="roll">Записаться</span><i></i></button>
-        <div class="obj__nav mono"><button type="button" data-obj-prev data-cursor="link">← Назад</button><button type="button" data-obj-next data-cursor="link">Далее →</button></div>
+        <button class="btn-line" type="button" data-obj-reserve data-cursor="link"><span class="roll" data-t="obj.reserve">Записаться</span><i></i></button>
+        <div class="obj__nav mono"><button type="button" data-obj-prev data-cursor="link" data-t="obj.prev">← Назад</button><button type="button" data-obj-next data-cursor="link" data-t="obj.next">Далее →</button></div>
       </div>
     </div>
   </div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js" integrity="sha256-7qreqiJs83BBydjmQVImloVG3GygDzN06KGyBMDKcD0="></script>
 </body>
 </html>

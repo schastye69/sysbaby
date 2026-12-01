@@ -11,11 +11,11 @@ const CONFIG = {
   tz: 'Europe/Tallinn',
   phone: '+372 555 29 424',
   phoneHref: 'tel:+37255529424',
-  email: 'vlana.67@mail.ru',
+  email: 'vlana.67@mail.ee',
   company: 'Nataša Vlassenko',
   regcode: '11618393',
   address: ['Kaare tn 11', 'Jõhvi linn', '41534 Jõhvi vald', 'Ida-Viru maakond'],
-  hours: [['Вт – Пт', '11:00 – 19:00'], ['Суббота', '10:00 – 16:00'], ['Вс – Пн', 'Выходной']],
+  hours: [],                                       // подписи часов — в i18n.js (HOURS), по языку
   openDays: [2, 3, 4, 5, 6],                       // 0 = воскресенье
   openAt:  { 2: 11, 3: 11, 4: 11, 5: 11, 6: 10 },  // час открытия по дням недели
   closeAt: { 2: 19, 3: 19, 4: 19, 5: 19, 6: 16 },  // час закрытия
@@ -25,22 +25,13 @@ const CONFIG = {
     refPrefix: 'NV'
   },
   // duration/step — внутренние: по ним запись решает, какие времена предлагать. Клиенту не показываются.
+  // имя, образ, текст и состав услуги — в i18n.js (SERVICES), по-русски и по-эстонски
   services: [
-    { id: 'men', name: 'Мужская стрижка', look: 'Чистый контур', price: 19, from: true, duration: 45, step: 60, visual: 'metal', image: '',
-      text: 'Машинка и ножницы, ровный контур и форма, которая держится до следующего визита.',
-      includes: ['Короткая консультация', 'Стрижка машинкой и ножницами', 'Окантовка и укладка'] },
-    { id: 'women', name: 'Женская стрижка', look: 'Форма по вашим волосам', price: 23, from: true, duration: 60, step: 60, visual: 'hair', image: '',
-      text: 'Стрижка, которую строят от того, как ваши волосы падают и растут. Итоговая цена зависит от длины и густоты.',
-      includes: ['Консультация', 'Мытьё', 'Стрижка', 'Укладка'] },
-    { id: 'kids', name: 'Детская стрижка', look: 'Лёгкая форма', price: 15, from: true, duration: 30, step: 60, visual: 'hair', image: '',
-      text: 'Спокойно и без спешки: аккуратная стрижка, в которой ребёнку удобно, а родителям — красиво.',
-      includes: ['Знакомство', 'Стрижка', 'Укладка'] },
-    { id: 'color', name: 'Окрашивание', look: 'Тональный цвет', price: 45, from: true, duration: 120, step: 150, visual: 'hairWarm', image: '',
-      text: 'Мягкий цвет, нанесённый тонкими слоями. Он отрастает так же тихо, как появился.',
-      includes: ['Подбор тона', 'Окрашивание', 'Мытьё и уход', 'Укладка'] },
-    { id: 'perm', name: 'Завивка', look: 'Мягкая волна', price: 40, from: true, duration: 120, step: 150, visual: 'hairWarm', image: '',
-      text: 'Волна или локон — по вашим волосам и желанию. Форма, которая живёт сама и не просит укладки каждое утро.',
-      includes: ['Консультация и подбор', 'Завивка', 'Уход', 'Укладка'] }
+    { id: 'men', price: 19, from: true, duration: 45, step: 60, visual: 'metal', image: '' },
+    { id: 'women', price: 23, from: true, duration: 60, step: 60, visual: 'hair', image: '' },
+    { id: 'kids', price: 15, from: true, duration: 30, step: 60, visual: 'hair', image: '' },
+    { id: 'color', price: 45, from: true, duration: 120, step: 150, visual: 'hairWarm', image: '' },
+    { id: 'perm', price: 40, from: true, duration: 120, step: 150, visual: 'hairWarm', image: '' }
   ]
 };
 
@@ -68,10 +59,18 @@ const absTop = el => el.getBoundingClientRect().top + window.scrollY;
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
 const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const fromMin = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
-const DOW = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-const DOW_L = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
-const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-const MON_L = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+/* Язык (RU · ET) — i18n.js: строки, дни, месяцы, цены и даты на языке страницы. */
+const I18N = window.NV_I18N;
+const T = k => I18N.t(k);
+const DOW = () => I18N.cal().dow;
+const MON = () => I18N.cal().mon;
+const price = s => I18N.price(s.price, s.from);
+/* имя, образ, текст и состав каждой услуги — на текущем языке */
+function localizeServices() {
+  const L = I18N.services();
+  CONFIG.services.forEach(s => { const x = L[s.id]; if (x) Object.assign(s, { name: x.name, look: x.look, text: x.text, includes: x.includes.slice() }); });
+  CONFIG.hours = I18N.hours();
+}
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 const html = document.documentElement;
@@ -112,11 +111,10 @@ function tween({ from = 0, to = 1, dur = 1000, ease = E.outExpo, delay = 0, upda
 }
 
 /* ============================ text helpers ============================ */
-const GLYPHS = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ0123456789/·—';
 function scramble(el, text, { dur = 650, delay = 0 } = {}) {
   if (!el) return;
   if (Env.reduced) { el.textContent = text; return; }
-  const from = el.textContent;
+  const from = el.textContent, glyphs = I18N.cal().glyphs;
   const len = Math.max(from.length, text.length);
   const start = performance.now() + delay;
   cancelAnimationFrame(el._scr);
@@ -127,7 +125,7 @@ function scramble(el, text, { dur = 650, delay = 0 } = {}) {
       const settle = 0.3 + (i / len) * 0.7;
       const churn = (i / len) * 0.35;
       if (k >= settle) out += text[i] || '';
-      else if (k > churn) out += (text[i] === ' ' || from[i] === ' ') && Math.random() < 0.5 ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      else if (k > churn) out += (text[i] === ' ' || from[i] === ' ') && Math.random() < 0.5 ? ' ' : glyphs[(Math.random() * glyphs.length) | 0];
       else out += from[i] || '';
     }
     el.textContent = out;
@@ -178,18 +176,18 @@ const Schedule = {
   },
   today() {
     const day = tallinnNow().date.getDay();
-    if (!CONFIG.openDays.includes(day)) return 'Выходной';
+    if (!CONFIG.openDays.includes(day)) return T('closed');
     return `${pad(CONFIG.openAt[day])}:00 – ${pad(CONFIG.closeAt[day])}:00`;
   },
   next() {
     const svc = CONFIG.services[0];
     for (const d of this.days(10)) {
       const s = this.slots(d, svc)[0];
-      if (s) return `${DOW[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)} · с ${s.time}`;
+      if (s) return I18N.slot(d, s.time);
     }
-    return 'По запросу';
+    return T('onRequest');
   },
-  long: d => `${cap(DOW_L[d.getDay()])}, ${d.getDate()} ${MON_L[d.getMonth()]} ${d.getFullYear()}`
+  long: d => I18N.longDate(d)
 };
 const Clock = {
   init() {
@@ -1435,7 +1433,7 @@ const Nav = {
   toggleIndex(on) {
     html.classList.toggle('is-index', on);
     $('.cmd__bar').setAttribute('aria-expanded', String(on));
-    $('.cmd__bar').setAttribute('aria-label', on ? 'Закрыть оглавление' : 'Открыть оглавление');
+    $('.cmd__bar').setAttribute('aria-label', T(on ? 'index.close' : 'index.open'));
     if (on) Scroll.lock(); else Scroll.unlock();
   },
   measure() {
@@ -1688,9 +1686,9 @@ const Looks = {
     CONFIG.services.forEach((s, i) => {
       const li = document.createElement('li');
       li.className = 'look'; li.dataset.i = i;
-      li.innerHTML = `<button class="look__btn" type="button" data-cursor="open" data-label="Открыть образ">
+      li.innerHTML = `<button class="look__btn" type="button" data-cursor="open" data-t-label="looks.open" data-label="${esc(T('looks.open'))}">
           <span class="look__n mono">${pad(i + 1)}</span><span class="look__name">${esc(s.name)}</span>
-          <span class="look__price mono">${s.from ? 'от ' : ''}${s.price} €</span>
+          <span class="look__price mono">${price(s)}</span>
           <span class="look__sub serif">${esc(s.look)}</span></button>
         <div class="look__slit" aria-hidden="true"><div class="media" data-visual="${s.visual}" data-seed="${i + 1}" data-src="${esc(s.image || '')}"></div></div>`;
       this.list.appendChild(li);
@@ -1823,7 +1821,7 @@ const Obj = {
     $('[data-obj-sr]').textContent = s.name;
     $('[data-obj="title"]').textContent = s.look;
     $('[data-obj="text"]').textContent = s.text;
-    $('[data-obj="spec"]').innerHTML = [['Цена', `${s.from ? 'от ' : ''}${s.price} €`], ['Включено', s.includes.join(' · ')]]
+    $('[data-obj="spec"]').innerHTML = [[T('obj.price'), price(s)], [T('obj.incl'), s.includes.join(' · ')]]
       .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
     this.medias.forEach((m, k) => m.classList.toggle('is-on', k === i));
     this.medias.forEach(m => Media.fill(m, { w: Layout.vw, h: Layout.vh }));
@@ -1909,7 +1907,7 @@ const Booking = {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'opt'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
       b.dataset.cursor = 'link'; b.style.setProperty('--i', i);
-      b.innerHTML = `<span class="opt__n mono">${pad(i + 1)}</span><span class="opt__name">${esc(s.name)}</span><span class="opt__p mono">${s.from ? 'от ' : ''}${s.price} €</span><span class="opt__sub serif">${esc(s.look)}</span>`;
+      b.innerHTML = `<span class="opt__n mono">${pad(i + 1)}</span><span class="opt__name">${esc(s.name)}</span><span class="opt__p mono">${price(s)}</span><span class="opt__sub serif">${esc(s.look)}</span>`;
       b.addEventListener('click', () => this.pickService(i, b));
       box.appendChild(b);
     });
@@ -1965,8 +1963,8 @@ const Booking = {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'day'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
       b.style.setProperty('--i', k); b.dataset.cursor = 'link';
-      b.setAttribute('aria-label', `${Schedule.long(d)}${free ? '' : ', всё занято'}`);
-      b.innerHTML = `<span class="mono">${DOW[d.getDay()]}</span><b>${pad(d.getDate())}</b><span class="mono">${free ? MON[d.getMonth()] : 'Занято'}</span>`;
+      b.setAttribute('aria-label', `${Schedule.long(d)}${free ? '' : T('bk.busyDay')}`);
+      b.innerHTML = `<span class="mono">${DOW()[d.getDay()]}</span><b>${pad(d.getDate())}</b><span class="mono">${free ? MON()[d.getMonth()] : T('bk.busy')}</span>`;
       if (!free) b.disabled = true;
       b.addEventListener('click', () => this.pickDate(d, b));
       box.appendChild(b);
@@ -1983,7 +1981,7 @@ const Booking = {
   clearTimeline() {
     this.tlNodes.innerHTML = ''; this.tlScale.innerHTML = '';
     $$('.tl__gap', this.tl).forEach(g => g.remove());
-    this.tl.classList.remove('has-time'); this.tlHint.textContent = 'Сначала выберите день';
+    this.tl.classList.remove('has-time'); this.tlHint.textContent = T('bk.pickDay');
     this.nodes = [];
   },
   buildTimeline(d) {
@@ -2003,13 +2001,13 @@ const Booking = {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tl__node'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
       b.style.left = `${(f * 100).toFixed(2)}%`; b.style.setProperty('--i', k); b.dataset.cursor = 'drag';
-      b.innerHTML = `<span class="tl__tip mono">${s.time}</span><span class="sr">${s.time}${s.taken ? ', занято' : ''}</span>`;
+      b.innerHTML = `<span class="tl__tip mono">${s.time}</span><span class="sr">${s.time}${s.taken ? T('bk.busyShort') : ''}</span>`;
       if (s.taken) { b.disabled = true; const g = document.createElement('i'); g.className = 'tl__gap'; g.style.left = `${(f * 100).toFixed(2)}%`; this.tl.insertBefore(g, this.tlNodes); }
       else b.addEventListener('click', () => { if (this.justDragged) return; this.pickTime(s.time, f, b); });
       this.tlNodes.appendChild(b);
       return { time: s.time, f, taken: s.taken, el: b };
     });
-    this.tlHint.textContent = Env.touch ? 'Коснитесь точки или протяните маркер по линии' : 'Нажмите на точку или протяните маркер по линии';
+    this.tlHint.textContent = T(Env.touch ? 'bk.tlTouch' : 'bk.tlMouse');
   },
   nearest(f) {
     let best = null, bd = 2;
@@ -2062,10 +2060,10 @@ const Booking = {
     const v = id => $(id).value.trim();
     const name = v('#bk-name'), phone = v('#bk-phone'), email = v('#bk-email'), note = v('#bk-note');
     const bad = [];
-    if (name.length < 2) bad.push(['name', 'Укажите имя, чтобы мастер знал, кого ждать.']);
+    if (name.length < 2) bad.push(['name', T('bk.errName')]);
     const digits = phone.replace(/\D/g, '');
-    if (digits.length < 7 || /[^\d\s+()\-.]/.test(phone)) bad.push(['phone', 'Укажите телефон с кодом страны, например +372 5123 4567.']);
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad.push(['email', 'Проверьте адрес почты или оставьте поле пустым.']);
+    if (digits.length < 7 || /[^\d\s+()\-.]/.test(phone)) bad.push(['phone', T('bk.errPhone')]);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad.push(['email', T('bk.errEmail')]);
     $$('.fld').forEach(f => { f.classList.remove('is-bad'); $('.fld__msg', f).textContent = ''; });
     if (bad.length) {
       bad.forEach(([k, msg]) => { const f = $(`.fld[data-f="${k}"]`); f.classList.add('is-bad'); $('.fld__msg', f).textContent = msg; });
@@ -2079,12 +2077,12 @@ const Booking = {
   buildSummary() {
     const s = this.st, v = s.svc;
     const rows = [
-      ['Образ', `${v.name} — ${v.look}`], ['День', Schedule.long(s.date)], ['Время', s.time],
-      ['Гость', `${s.name} · ${s.phone.replace(/ /g, ' ')}`]
+      [T('bk.look'), `${v.name} — ${v.look}`], [T('bk.day'), Schedule.long(s.date)], [T('bk.time'), s.time],
+      [T('bk.guest'), `${s.name} · ${s.phone.replace(/ /g, ' ')}`]
     ];
-    if (s.note) rows.push(['Комментарий', s.note]);
+    if (s.note) rows.push([T('bk.note'), s.note]);
     $('.summary').innerHTML = rows.map(([k, x]) => `<dt class="mono">${k}</dt><dd>${esc(x)}</dd>`).join('') +
-      `<dt class="mono">Итого</dt><dd class="total">${v.from ? 'от ' : ''}${v.price} € <span class="mono dim">· оплата на месте</span></dd>`;
+      `<dt class="mono">${T('bk.total')}</dt><dd class="total">${price(v)} <span class="mono dim">${T('bk.payOnSite')}</span></dd>`;
     this.resetHold && this.resetHold();
   },
   /* ---- hold: the line fills to the end ---- */
@@ -2112,20 +2110,20 @@ const Booking = {
     b.addEventListener('contextmenu', e => e.preventDefault());
     this.resetHold = () => {
       done = false; holding = false; p = 0; fill.style.transform = 'scaleX(0)'; pct.textContent = '000';
-      lab.textContent = 'Удерживайте — линия дойдёт до конца и подтвердит запись'; hint.textContent = 'Нажмите и держите секунду · с клавиатуры: Enter';
+      lab.textContent = T('bk.hold'); hint.textContent = T('bk.holdHint');
     };
-    this.failHold = msg => { done = false; p = 0; kick(); lab.textContent = 'Не отправлено · удерживайте снова'; hint.textContent = msg; };
+    this.failHold = msg => { done = false; p = 0; kick(); lab.textContent = T('bk.holdFail'); hint.textContent = msg; };
   },
   async confirm() {
     const lab = $('.hold__t');
-    lab.textContent = 'Отправка';
+    lab.textContent = T('bk.sending');
     const s = this.st;
     const payload = { service: s.svc.id, date: Schedule.key(s.date), time: s.time, duration: s.svc.duration, name: s.name, phone: s.phone, email: s.email, note: s.note };
     try { await submitBooking(payload); }
-    catch (err) { this.failHold('Заявка не дошла. Проверьте соединение и удерживайте кнопку снова.'); return; }
+    catch (err) { this.failHold(T('bk.netFail')); return; }
     const code = 'ABCDEFGHJKLMNPRSTUVWXYZ';
     const ref = `${CONFIG.booking.refPrefix}-${pad(s.date.getDate())}${pad(s.date.getMonth() + 1)}-${s.time.replace(':', '')}-${code[(Math.random() * code.length) | 0]}${code[(Math.random() * code.length) | 0]}`;
-    $('.done__ref').textContent = `Номер · ${ref}`;
+    $('.done__ref').textContent = `${T('bk.ref')} · ${ref}`;
     this.go(5);
   },
   updateIndex() {
@@ -2175,13 +2173,13 @@ const Foot = {
     $('.totop').addEventListener('click', () => Scroll.tweenTo(0, 2000));
     $$('[data-copy]').forEach(b => b.addEventListener('click', async () => {
       const v = CONFIG[b.dataset.copy], lab = $('.mono', b);
-      try { await navigator.clipboard.writeText(v); lab.textContent = 'Скопировано'; }
+      try { await navigator.clipboard.writeText(v); lab.textContent = T('copy.done'); }
       catch (err) {
         const r = document.createRange(); r.selectNodeContents(b.previousElementSibling || b);
         const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
-        lab.textContent = 'Выделено';
+        lab.textContent = T('copy.sel');
       }
-      clearTimeout(b._t); b._t = setTimeout(() => { lab.textContent = 'Копировать'; }, 1800);
+      clearTimeout(b._t); b._t = setTimeout(() => { lab.textContent = T('copy'); }, 1800);
     }));
   }
 };
@@ -2195,14 +2193,43 @@ function swapText(el, text) {
   el._sw = setTimeout(() => { el.textContent = text; el.style.opacity = ''; }, 190);
 }
 
+/* то, что пишет JS и что зависит от языка: часы, регистрационный код */
+function fillLocal() {
+  $$('[data-cfg="hours"]').forEach(e => { e.innerHTML = CONFIG.hours.map(([d, h]) => `<li><span>${esc(d)}</span><span>${esc(h)}</span></li>`).join(''); });
+  $$('[data-cfg="regcode"]').forEach(e => { e.textContent = `${T('foot.reg')} ${CONFIG.regcode}`; });
+}
+
+/* Смена языка на месте: i18n.js уже переписал размеченный текст (data-t*);
+   здесь — то, что строит JS, затем пересчёт раскладки (разрез, якоря линии). */
+function relocalize() {
+  // гость остаётся на том же месте страницы: запоминаем раздел и отступ в нём
+  const sec = Nav.active >= 0 ? Nav.secs[Nav.active] : null;
+  const off = sec ? window.scrollY - absTop(sec) : 0;
+  localizeServices();
+  fillLocal();
+  $$('.roll').forEach(rollify);
+  Looks.rows.forEach((r, i) => {
+    const s = CONFIG.services[i];
+    $('.look__name', r).textContent = s.name;
+    $('.look__price', r).textContent = price(s);
+    $('.look__sub', r).textContent = s.look;
+  });
+  if (Obj.isOpen) Obj.fill(Obj.idx);
+  if (html.classList.contains('stage-ui')) Hero.bootTexts();
+  if (Nav.active >= 0) { const c = $('[data-cmd-t]'); if (c) c.textContent = Nav.secs[Nav.active].dataset.name; }
+  $('.cmd__bar').setAttribute('aria-label', T(html.classList.contains('is-index') ? 'index.close' : 'index.open'));
+  Layout.update();
+  if (sec && !Scroll.locked && !Transition.busy) { Scroll.jump(absTop(sec) + off); Layout.update(); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Layout.update()).catch(() => {});
+}
+
 function fillConfig() {
   $$('[data-cfg="phone"]').forEach(e => { e.textContent = CONFIG.phone; if (e.tagName === 'A') e.href = CONFIG.phoneHref; });
   $$('[data-cfg="phone-call"]').forEach(e => { e.href = CONFIG.phoneHref; });
   $$('[data-cfg="email"]').forEach(e => { e.textContent = CONFIG.email; if (e.tagName === 'A') e.href = `mailto:${CONFIG.email}`; });
   $$('[data-cfg="address"]').forEach(e => { e.innerHTML = CONFIG.address.map(esc).join('<br>'); });
-  $$('[data-cfg="hours"]').forEach(e => { e.innerHTML = CONFIG.hours.map(([d, h]) => `<li><span>${esc(d)}</span><span>${esc(h)}</span></li>`).join(''); });
+  fillLocal();
   $$('[data-cfg="company"]').forEach(e => { e.textContent = CONFIG.company; });
-  $$('[data-cfg="regcode"]').forEach(e => { e.textContent = `Рег. код ${CONFIG.regcode}`; });
   $$('[data-year]').forEach(e => { e.textContent = new Date().getFullYear(); });
   const ln = $('[data-loader-name]');
   if (ln) ln.innerHTML = [...CONFIG.brand].map(c => `<span>${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('');
@@ -2275,6 +2302,7 @@ function boot() {
   try { history.scrollRestoration = 'manual'; } catch (e) { /* noop */ }
   window.scrollTo(0, 0);
   if (Env.reduced) html.classList.add('is-reduced');
+  safe(() => { I18N.apply(); localizeServices(); }, 'i18n');
   safe(fillConfig, 'config');
   safe(makeGrain, 'grain');
   Ticker.start();
@@ -2299,6 +2327,7 @@ function boot() {
   safe(() => Reveal.init(), 'reveal');
   safe(() => Vel.init(), 'vel');
   safe(() => Line.init(), 'line');
+  I18N.onChange(() => safe(relocalize, 'relocalize'));
   Layout.update();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Layout.update()).catch(() => {});
   Intro.run().catch(err => {
