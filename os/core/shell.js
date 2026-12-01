@@ -1690,7 +1690,7 @@
              привычный Enter или повторное нажатие отвечают «нет»; «удалить» — только явным касанием
              или пробелом на кнопке, до которой дошли Tab. */
           if (opts.danger) { ev.preventDefault(); ev.stopPropagation(); no(); return; }
-          if (ev.target && ev.target.closest && ev.target.closest("button.toast-action.quiet")) return;
+          if (ev.target && ev.target.closest && ev.target.closest("button.toast-action.quiet, button.toast-action[data-act=\"alt\"]")) return;
           ev.preventDefault(); ev.stopPropagation(); yes();
         }
       };
@@ -1707,6 +1707,18 @@
       noBtn.textContent = opts.cancel || tr("ask.cancel");
       noBtn.addEventListener("click", no);
       row.appendChild(okBtn);
+      /* ВТОРОЙ ОТВЕТ (D-1500-PULT-B): вопрос с выбором из двух дел — «заменить» или «добавить к своему» — несёт
+         opts.alt {label, value}; касание даёт value. Enter на нём не отвечает согласием, у опасного вопроса Enter —
+         по-прежнему «нет». Отказ («отмена», Escape, касание мимо) — как всегда. */
+      if (opts.alt && opts.alt.label) {
+        var altBtn = doc.createElement("button");
+        altBtn.type = "button";
+        altBtn.className = "toast-action";
+        altBtn.setAttribute("data-act", "alt");
+        altBtn.textContent = opts.alt.label;
+        altBtn.addEventListener("click", function () { done(opts.alt.value != null ? opts.alt.value : "alt"); });
+        row.appendChild(altBtn);
+      }
       row.appendChild(noBtn);
       t.appendChild(row);
       handle = mountToast(t, Infinity);
@@ -2569,7 +2581,16 @@
       try { def.render(win); } catch (e) {
         if (window.console) console.error("[shell] render " + id, e);
         var b = win.el.querySelector(".window-body");
-        if (b) b.innerHTML = '<div class="app-fail">' + escapeHtml(tr("win.failed", { app: appTitle(id) })) + "</div>";
+        /* 28c (раунд 16/17): знак — трещина в рамке и упавший осколок, заголовок 400, подсказка тише, тихая кнопка «попробовать снова». */
+        var said = String(tr("win.failed", { app: appTitle(id) })), cut = said.indexOf(". ");
+        var head = (cut > 0 ? said.slice(0, cut) : said).replace(/[.]$/, "").toLowerCase(), hint = cut > 0 ? said.slice(cut + 2) : "";
+        if (b) {
+          b.innerHTML = '<div class="app-fail"><svg class="app-fail-sign" viewBox="0 0 64 56" aria-hidden="true"><path class="af-frame" d="M10 8h26l-4 9 6 6-5 9 3 6H10a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4zM42 8h12a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H44l3-7-6-6 5-8z"/><path class="af-shard" d="M30 46l7-3 3 6-8 2z"/></svg>' +
+            '<p class="app-fail-h">' + escapeHtml(head) + "</p>" + (hint ? '<p class="app-fail-p">' + escapeHtml(hint) + "</p>" : "") +
+            '<button type="button" class="btn app-fail-retry">' + escapeHtml(tr("win.retry")) + "</button></div>";
+          var again = b.querySelector(".app-fail-retry");
+          if (again) again.addEventListener("click", function () { renderApp(id); });
+        }
       }
     }
   }
@@ -5091,7 +5112,11 @@
     try { langs = (window.sbLangs ? window.sbLangs() : []).filter(function (l) { return !l.partial; }); } catch (e) { langs = []; }
     if (langs.length < 2) return "";
     var cur = gateLang();
+    /* 42c (основатель: «42 да», «Всё утверждаю», 30.11.2026): у ворот — слово языка, под ним по касанию — список с вертикальным
+       швом; выбранное — молочная точка на шве. Выбор живёт только в памяти страницы, как прежде (gatePick). */
+    var curL = langs.filter(function (l) { return l.code === cur; })[0] || langs[0];
     return '<div class="vg-langs" role="group" aria-label="' + escapeHtml(gateText("aria.langs")) + '" data-gk-aria="aria.langs">' +
+      '<button type="button" class="vg-lang-now" aria-haspopup="true" aria-expanded="false"><span class="vg-lang-word">' + escapeHtml(curL.name || curL.show) + '</span><span class="vg-lang-chev" aria-hidden="true">\u203a</span></button>' +
       langs.map(function (l) {
         return '<button type="button" class="vg-lang' + (l.code === cur ? " on" : "") + '" data-gate-lang="' + escapeHtml(l.code) + '" lang="' + escapeHtml(l.code === "ee" ? "et" : l.code) + '" aria-pressed="' + (l.code === cur ? "true" : "false") + '" title="' + escapeHtml(l.label) + '">' + escapeHtml(l.name || l.show) + "</button>";
       }).join("") + "</div>";
@@ -5180,6 +5205,10 @@
       var on = b.getAttribute("data-gate-lang") === cur;
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $$(".vg-langs", gate).forEach(function (row) {
+      var onB = row.querySelector('[data-gate-lang="' + cur + '"]'), w = row.querySelector(".vg-lang-word");
+      if (w && onB) w.textContent = onB.textContent;
     });
     try { gate.setAttribute("lang", cur === "ee" ? "et" : cur); } catch (e) { /* ignore */ }
   }
@@ -5361,8 +5390,12 @@
         placeCluster();
         return;
       }
+      var now42 = ev.target && ev.target.closest ? ev.target.closest(".vg-lang-now") : null, row42 = gate.querySelector(".vg-langs");
+      if (now42 && row42) { var op = !row42.classList.contains("open"); row42.classList.toggle("open", op); now42.setAttribute("aria-expanded", op ? "true" : "false"); return; }
+      if (row42 && row42.classList.contains("open") && !(ev.target && ev.target.closest && ev.target.closest(".vg-langs"))) { row42.classList.remove("open"); var n42 = row42.querySelector(".vg-lang-now"); if (n42) n42.setAttribute("aria-expanded", "false"); }
       var b = ev.target && ev.target.closest ? ev.target.closest("[data-gate-lang]") : null;
       if (!b) return;
+      if (row42) { row42.classList.remove("open"); var m42 = row42.querySelector(".vg-lang-now"); if (m42) m42.setAttribute("aria-expanded", "false"); }
       if (b.getAttribute("data-gate-lang") === gateLang() && b.classList.contains("on")) return;   /* уже сменён касанием */
       gatePick = b.getAttribute("data-gate-lang");
       gateResay(gate);
@@ -5914,7 +5947,28 @@
       if (!f) return Promise.resolve(null);
       return f.arrayBuffer().then(function (b) { return new Uint8Array(b); }, function () { return null; });
     }
-    gate.querySelector("#sbVaultOpen").addEventListener("click", tryOpen);
+    /* «ОТКРЫТЬ» — С ПЕРВОГО КАСАНИЯ (H4e7, основатель 30.11.2026: «исправить кнопку открыть при входе, она должна работать
+       с первого нажатия — сейчас не всегда откликается с первого нажатия»). Причина: палец, чуть сдвинувшись (≈ 20 px вбок),
+       отдавал касание браузеру — тот начинал жест прокрутки (pointercancel), и click не приходил; а пока поднята клавиатура,
+       касание кнопки убирает фокус с поля, клавиатура уходит и блок едет — палец отпускают уже не над кнопкой. Теперь кнопка
+       не отдаёт касание жестам (touch-action: none, gate.css), держит палец за собой (pointer capture), и касание пальцем
+       или пером открывает на pointerup, если палец ушёл не дальше 24 px; click после такого касания не дублирует (tryOpen
+       и так один на нажатие — busy). Мышь и клавиатура — click, как прежде. */
+    (function () {
+      var ob = gate.querySelector("#sbVaultOpen"), tap = null, tapAt = -1e9;
+      ob.addEventListener("pointerdown", function (ev) {
+        if (ev.pointerType === "mouse" || ev.button > 0) return;
+        tap = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+        try { ob.setPointerCapture(ev.pointerId); } catch (e) { /* без захвата — по click */ }
+      });
+      ob.addEventListener("pointerup", function (ev) {
+        var t = tap; tap = null;
+        if (!t || ev.pointerId !== t.id || Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 24) return;
+        tapAt = performance.now(); tryOpen();
+      });
+      ob.addEventListener("pointercancel", function () { tap = null; });
+      ob.addEventListener("click", function () { if (performance.now() - tapAt < 800) return; tryOpen(); });
+    })();
     var forgot = gate.querySelector("#sbVaultForgot");
     var spareBox = gate.querySelector("#sbVaultSpare");
     /* Шифр 09.11.2026, решение основателя: «Забыли слово?» — не блок под воротами, а окно системы, как остальные
@@ -6125,6 +6179,11 @@
         if (door && door.quiet) door.quiet();
         busy(true);
         gate.classList.add("vg-work");
+        /* H4e7 (основатель 30.11.2026: «При регистрации видео слой загрузки должен показываться сразу после нажатия»):
+           слой «Рождения» встаёт здесь, до развилки, — одинаково на пустом устройстве и там, где дом уже есть (D-1357);
+           уходит в миг ответа (sbBirth.end: принято — тает, отказ — гаснет коротко). */
+        try { if (window.sbBirth && window.sbBirth.begin) window.sbBirth.begin(); } catch (e) { /* без слоя ворота те же */ }
+        var birthEnd = function () { try { if (window.sbBirth && window.sbBirth.end) window.sbBirth.end(); } catch (e) { /* без слоя ворота те же */ } };
         /* Мир здесь уже есть: второго мира ячейки носителя не держат (D-351), и
            окно отвечает тем же, чем отвечает любая неудача запирания, и не раньше,
            чем отвечает запирание пустого устройства (две растяжки слова).
@@ -6133,7 +6192,7 @@
           /* D-1356: две растяжки той же цены, что у поворота пустого устройства (замер этого сеанса). */
           var V0 = window.sbVault, burn2 = V0.firstBurn ? function () { return V0.firstBurn(w).catch(function () { return null; }); }
             : function () { var b = function () { return V0.todayKdf ? V0.todayKdf(w).catch(function () { return null; }) : Promise.resolve(null); }; return b().then(b); };
-          burn2().then(function () { return firstPad(pressAt); }).then(function () { going = false; gate.classList.remove("vg-work"); say("lock.first.fail"); });
+          burn2().then(function () { return firstPad(pressAt); }).then(function () { going = false; gate.classList.remove("vg-work"); say("lock.first.fail"); birthEnd(); });
           return;
         }
         /* Замок закрывает сеанс — мир тут же открывается тем же словом. */
@@ -6153,9 +6212,7 @@
           return okp;
         }).then(padded(function (okp) {
           gate.classList.remove("vg-work");
-          if (!okp) { going = false; say("lock.first.fail"); return; }
-          /* D-1447: «Рождение» — только когда слово принято, после ступени равного времени, вместе с «Защитой мира» */
-          try { if (window.sbBirth && window.sbBirth.play) window.sbBirth.play(); } catch (e) { /* без слоя ворота те же */ }
+          if (!okp) { going = false; say("lock.first.fail"); birthEnd(); return; }
           s.close();
           worldGuard(function () {
             openedGate();
@@ -6166,14 +6223,18 @@
             try { fwLang = localStorage.getItem("sysbaby.i18n.lang") || fwLang; } catch (e) { /* язык двери */ }
             sbEvent("sb:first-word", { at: window.sbFirstWordAt, lang: fwLang });
           }, quota);
-        }), padded(function () { going = false; gate.classList.remove("vg-work"); say("lock.first.fail"); }));
+          /* «Защита мира» уже в разметке — «Рождение» тает над ней (H4e7) */
+          birthEnd();
+        }), padded(function () { going = false; gate.classList.remove("vg-work"); say("lock.first.fail"); birthEnd(); }));
       }
       s.querySelector("#sbFirstGo").addEventListener("click", go);
       [w1, w2].forEach(function (x) { x.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); go(); } }); });
     });
     gate.querySelector("#sbVaultGuest").addEventListener("click", function () {
+      /* 29 (раунд 17): дверь с полоской света и замочной скважиной вдвое меньше — над словами. */
       var s = sheet(gateText("lock.guest.title"),
-        "<p>" + escapeHtml(gateText("lock.guest.body")) + "</p>" +
+        '<div class="vg-guest-pic" aria-hidden="true"><svg viewBox="0 0 120 96"><rect class="vg-gd-leaf" x="40" y="8" width="40" height="80" rx="4"/><line class="vg-gd-slit" x1="80" y1="8" x2="80" y2="88"/><circle class="vg-gd-hole" cx="72" cy="51.5" r="1.5"/><path class="vg-gd-hole" d="M71.5 52.5h1l.5 3h-2z"/></svg></div>' +
+        '<p class="vg-guest-lead">' + escapeHtml(gateText("lock.guest.body")) + "</p>" +
         '<div class="vg-sheet-acts"><button type="button" class="main" id="sbGuestGo">' + escapeHtml(gateText("lock.guest.go")) + '</button><button type="button" data-sheet-x>' + escapeHtml(gateText("lock.notNow")) + "</button></div>", { dialog: true });
       s.querySelector("#sbGuestGo").addEventListener("click", function () {
         /* Гость — в пространство без следа: свой отсек хранилища, который

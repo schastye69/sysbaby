@@ -3,9 +3,12 @@
 #sbBirth { position: fixed; inset: 0; z-index: calc(var(--z-door) + 1); pointer-events: none; opacity: 0; visibility: hidden;
   transition: opacity var(--t-scene) var(--ease-enter), visibility 0s var(--ease-move) var(--t-scene); contain: strict; background: transparent; }
 #sbBirth.on { opacity: 1; visibility: visible; transition: opacity var(--t-scene) var(--ease-enter), visibility 0s var(--ease-move); }
+/* H4e8: слой встаёт в кадре нажатия сразу целиком (основатель 30.11.2026: «сразу же должен появиться») */
+#sbBirth.on.now { transition: none; }
 #sbBirth.out { opacity: 0; visibility: visible; transition: opacity var(--t-scene) var(--ease-move), visibility 0s var(--ease-move) var(--t-scene); }
-/* отказ (D-1425): слой снимается в том же кадре, без таяния поверх ответа двери */
-#sbBirth.cut { opacity: 0; visibility: hidden; transition: none; }
+/* отказ (D-1425; H4e7, основатель 30.11.2026 — слой с нажатия): слой гаснет в тот же миг, когда встаёт отказ, коротко
+   (--t-touch) — ответ двери виден сразу, без долгого таяния поверх него */
+#sbBirth.cut { opacity: 0; visibility: hidden; transition: opacity var(--t-touch) var(--ease-move), visibility 0s var(--ease-move) var(--t-touch); }
 #sbBirth .sbb-dim { position: absolute; inset: 0; /* своя краска: тьма эталона Г5 под роликом «Рождение» — ворота темы не носят (D-700), подложка одна во всех темах */ background: radial-gradient(120% 90% at 50% 45%, rgba(4, 3, 4, .8), rgba(2, 1, 2, .9)); }
 #sbBirth .sbb-v, #sbBirth .sbb-still { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 #sbBirth .sbb-v.on, #sbBirth .sbb-still.on { opacity: 1; }

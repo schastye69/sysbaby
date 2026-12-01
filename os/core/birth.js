@@ -1,13 +1,15 @@
 /* sys.baby — «РОЖДЕНИЕ» НА ВОРОТАХ · решение D-1362-BIRTH-VIDEO.
  *
  * Основатель 23.11.2026 утвердил загрузку Г5 «Рождение» (эталон zagruzka-G5-ETALON.html) в виде заранее отрисованного
- * видео: отдельный слой поверх ворот (с H4e6 — живой рисунок, только для нового дома, после принятого слова: D-1446/D-1447). Видимого слова «готово» нет: для экранного
+ * видео: отдельный слой поверх ворот (с H4e6 — живой рисунок, только для нового дома: D-1446; с H4e7 — сразу после
+ * нажатия, основатель 30.11.2026). Видимого слова «готово» нет: для экранного
  * чтения оно остаётся скрытым живым статусом и говорится только тогда, когда ворота и правда открылись.
  *
  * КАК УСТРОЕНО
- *   · Слой встаёт только для нового дома и только когда слово ПРИНЯТО (D-1447): shell.js зовёт sbBirth.play() в тот же
- *     миг, когда встаёт «Защита мира»; рисунок играет PLAY_MS и тает. Ни одна строка входа его не дожидается, финала
- *     «готово» нет (закон login-responsive-check и одна минута ответа D-1357 те же). Вход словом — без слоя (D-1446).
+ *   · Слой встаёт только для нового дома, сразу после нажатия «сказать новое слово» (H4e7, основатель 30.11.2026;
+ *     прежде — после принятого слова, D-1447): shell.js зовёт sbBirth.begin() одинаково на обоих путях и sbBirth.end()
+ *     в миг ответа. Ни одна строка входа его не дожидается, финала «готово» нет (закон login-responsive-check и одна
+ *     минута ответа D-1357 те же). Вход словом — без слоя (D-1446).
  *   · Видео — обычные файлы того же источника (core/birth/*.webm, запасной *.mp4 H.264): никаких blob-адресов и
  *     потоков (CSP media-src 'self' и так это позволяет). Вступление «рождение» → бесшовная петля, пока работа идёт.
  *   · Слой — сосед ворот в <body>, а не их часть: вес ворот (gate-weight-check) не растёт; заводится лениво, в простое
@@ -35,9 +37,6 @@
   var BASE = "core/birth/";
   try { var selfSrc = doc.currentScript && doc.currentScript.src; if (selfSrc) BASE = new URL("birth/", selfSrc).href; } catch (e) { /* старый браузер — путь от страницы */ }
   var MODE = "live";
-  /* D-1447: сколько играет рисунок после принятого слова — до собранного знака эталона (сжатие 1 − e^(−t/2,2) ≈ 0,85);
-     меньше движения — неподвижный кадр на миг сцены */
-  var PLAY_MS = 4200, PLAY_CALM_MS = 900;
   function liveWanted() {
     if (root.getAttribute("data-birth") === "live") return true;
     /* адрес чистится до первого кадра (index.html) — сказанное в нём хранит window.__sbEntry */
@@ -52,19 +51,24 @@
   function orient() { return window.innerWidth >= window.innerHeight ? "land" : "port"; }
 
   var gate = null, layer = null, still = null, say = null, vids = null, built = "", state = "idle", calmNow = false;
-  var hideTimer = 0, slowTimer = 0, playTimer = 0, playWait = false, snapAsked = false, obs = null, live = null, liveLoading = false;
+  var hideTimer = 0, slowTimer = 0, playWait = false, playTok = 0, obs = null, live = null, liveLoading = false;
   /* живой рисунок подключён самой страницей (тег defer id="sbBirthLiveJs"): код в страницу сам себя
      не дописывает (закон no-foreign-code). Здесь — только дождаться его и прогреть один раз */
-  var liveWarm = false;
   /* D-1447: ворота думают — прогрев рисунка ждёт (birth-live.js pause) */
-  function gateBusy() { return !!(gate && gate.classList.contains("vg-work")); }
+  /* H4e7: прогрев стоит и пока слой на экране, и ещё миг после ответа ворот (шаг прогрева на слабом телефоне — до 200 мс:
+     он не должен лечь между ответом и его кадром, D-1357); ворота ушли — прогрев больше не нужен (2 — бросить) */
+  var calmUntil = 0;
+  function gateBusy() { if (!gate) return 2; return !!(gate.classList.contains("vg-work") || state === "on" || performance.now() < calmUntil); }
+  /* H4e7: слой встаёт с нажатия — рисунок должен быть прогрет к нему: прогрев идёт сразу, как открыт лист слова, шаг за
+     шагом своими задачами (warm(null, false, true)), а не в редкие простои, пока сцена двери живёт; пока ворота думают —
+     стоит (pause), как и прежде; одинаково на обоих путях */
   function loadLive(then) {
-    if (window.sbBirthLive) { if (!liveWarm) { liveWarm = true; if (window.sbBirthLive.pause) window.sbBirthLive.pause(gateBusy); window.sbBirthLive.warm(); } then(); return; }
+    if (window.sbBirthLive) { if (window.sbBirthLive.pause) window.sbBirthLive.pause(gateBusy); window.sbBirthLive.warm(null, false, true); then(); return; }
     var s = doc.getElementById("sbBirthLiveJs");
     if (!s) return;
     if (liveLoading) { s.addEventListener("load", function () { if (window.sbBirthLive) then(); }); return; }
     liveLoading = true;
-    s.addEventListener("load", function () { liveLoading = false; if (window.sbBirthLive) { if (!liveWarm) { liveWarm = true; if (window.sbBirthLive.pause) window.sbBirthLive.pause(gateBusy); window.sbBirthLive.warm(); } then(); } });
+    s.addEventListener("load", function () { liveLoading = false; if (window.sbBirthLive) { if (window.sbBirthLive.pause) window.sbBirthLive.pause(gateBusy); window.sbBirthLive.warm(null, false, true); then(); } });
     s.addEventListener("error", function () { liveLoading = false; });
   }
 
@@ -81,7 +85,9 @@
   }
   /* Слой заводится один раз на ворота; видео — только когда движение разрешено. */
   function ensure() {
-    var o = orient(), calm = reduced(), wantLive = liveWanted(), isLive = wantLive && !!window.sbBirthLive;
+    /* H4e7: рисунок не прогрет к нажатию (слабое устройство, слово набрано быстро) — слой встаёт тьмой эталона без рисунка:
+       догревать его посреди работы замка нельзя (поток работы, D-1357) */
+    var o = orient(), calm = reduced(), wantLive = liveWanted(), isLive = wantLive && !!window.sbBirthLive && (!window.sbBirthLive.ready || window.sbBirthLive.ready());
     var key = isLive ? "live" + (calm ? ":calm" : "") : wantLive ? "wait" : o + (calm ? ":calm" : "");
     if (layer && built === key) return;
     drop();
@@ -153,7 +159,6 @@
   function start(force) {
     if (state === "on") return;
     if (!force && !newHome()) return;
-    clearTimeout(playTimer);
     clearTimeout(hideTimer);
     ensure();
     state = "on"; calmNow = !vids && !live && !!still;
@@ -171,8 +176,10 @@
         slowTimer = setTimeout(function () { if (state === "on" && vids && !vids.intro.classList.contains("on") && !vids.loop.classList.contains("on")) useStill(); }, 1500);
       }
     }
-    /* появление — следующим кадром, чтобы прозрачность успела стать переходом */
-    requestAnimationFrame(function () { if (state === "on" && layer) layer.classList.add("on"); });
+    /* H4e8 (основатель 30.11.2026: «как только нажимаешь на кнопку сказать новое слово, сразу же должен появиться видео
+       слой загрузки»): слой встаёт в том же кадре, что и нажатие, сразу непрозрачным — без перехода появления (now);
+       уход (out / cut) — прежними переходами */
+    layer.classList.add("now"); layer.classList.add("on");
     layer.setAttribute("data-state", "on");
   }
   function stop() {
@@ -186,8 +193,10 @@
     var refused = !!gate && (gate.classList.contains("vg-wrong") || ["sbVaultErr", "sbFirstErr", "sbVaultRecErr"].some(function (id) {
       var e = doc.getElementById(id); return !!(e && !e.hidden && e.textContent.trim() && !e.classList.contains("vg-note"));
     }));
-    if (live) { if (refused && live.cut) live.cut(); else live.finish(); }
-    layer.classList.remove("on"); layer.classList.add(refused ? "cut" : "out"); layer.setAttribute("data-state", "off");
+    /* H4e7: ответ ворот — рисунок больше не рисует кадров (на обоих путях одинаково), слой тает прозрачностью: последний
+       кадр стоит, ответ (лист «Защита мира» или строка отказа) рисуется без кадров рисунка между ним и экраном (D-1357) */
+    if (live) live.stop();
+    layer.classList.remove("now"); layer.classList.remove("on"); layer.classList.add(refused ? "cut" : "out"); layer.setAttribute("data-state", "off");
     if (refused && vids) { try { vids.intro.pause(); vids.loop.pause(); } catch (e) { /* стоит */ } }
     /* ворота открылись (или встал лист «Защита мира») — экранному чтению говорится «готово»; отказ молчит */
     setTimeout(function () {
@@ -214,7 +223,7 @@
     return "";
   }
   function gone() {
-    clearTimeout(slowTimer); clearTimeout(hideTimer); clearTimeout(playTimer); playWait = false;
+    clearTimeout(slowTimer); clearTimeout(hideTimer); playWait = false;
     state = "idle";
     if (obs) { obs.disconnect(); obs = null; }
     gate = null;
@@ -236,13 +245,8 @@
       obs = new MutationObserver(function () {
         if (!gate) return;
         if (!gate.isConnected) { gone(); return; }
-        /* D-1447: знаки строки снимаются в простое, пока ворота думают над первым словом (на обоих путях одинаково:
-           и с домом, и без) — в миг ответа не делается ничего лишнего */
-        if (gate.classList.contains("vg-work") && !snapAsked && newHome() && window.sbBirthLive && window.sbBirthLive.snap) {
-          snapAsked = true;
-          var sn = function () { try { window.sbBirthLive.snap(); } catch (e) { /* без искр строки */ } };
-          if (window.requestIdleCallback) window.requestIdleCallback(sn, { timeout: 1500 }); else setTimeout(sn, 300);
-        } else if (!gate.classList.contains("vg-work")) snapAsked = false;
+        /* H4e7: рисунок встаёт в миг нажатия, пока лист со строкой слова ещё виден, — знаки строки он берёт сам
+           (LD.signs); снимок в простое (D-1447) больше не нужен */
       });
       obs.observe(gate, { attributes: true, attributeFilter: ["class"] });
       doc.addEventListener("sysbaby:door-gone", function () { if (gate === g) gone(); }, { once: true });
@@ -252,30 +256,27 @@
       /* D-1446: слой нужен только новому дому — рисунок греется, когда открыт лист первого слова (пока человек пишет
          слово), а не у каждой двери: вход словом не платит за него ни одной задачей главного потока */
       var first = g.querySelector("#sbVaultFirst");
-      if (first) first.addEventListener("click", later, { once: true }); else later();
+      /* H4e7: лист слова встал — прогрев через миг сцены листа (не ждёт редкого простоя: слой нужен уже к нажатию) */
+      if (first) first.addEventListener("click", function () { setTimeout(warm, 450); }, { once: true }); else later();
     },
-    /* D-1447 (основатель 27.11.2026, запись 33b73e31…170811): слой встаёт только когда слово ПРИНЯТО — после ступени
-       равного времени, в тот же миг, когда встаёт «Защита мира» (shell.js, первое слово): ни во время растяжки, ни
-       перед отказом «Не получилось запереть…» (D-351) его нет — отказ виден сразу и не похож на поломку. Удача видна
-       и без слоя (дом открывается), поэтому слой ничего не выдаёт. Рисунок эталона играет PLAY_MS и тает; «Защита
-       мира» под ним уже стоит и нажимается сразу (слой нажатий не ловит). */
-    play: function () {
+    /* H4e7 (основатель 30.11.2026: «При регистрации видео слой загрузки должен показываться сразу после нажатия»;
+       отменяет «только когда слово принято» D-1447): shell.js зовёт begin() в миг нажатия «сказать новое слово» — сразу
+       за строкой «Считаю…» и одинаково на обоих путях (пустое устройство и устройство с домом), до развилки: ни миг, ни
+       способ появления слоя не говорят, есть ли здесь дом (D-1357). Рисунок идёт, пока ворота думают; ответ — end():
+       принято — рисунок тает за время сцены и под ним уже стоит «Защита мира»; отказ — слой гаснет коротко (--t-touch)
+       в тот же миг, когда встаёт «Не получилось запереть…» (отказ виден сразу, D-1425). Вход словом — без слоя (D-1446). */
+    begin: function () {
       if (!gate || state === "on" || playWait || !newHome()) return;
-      var g0 = gate;
-      playWait = true;
-      var go = function () {
-        playWait = false;
-        if (gate !== g0 || state === "on") return;
-        start(true);
-        if (state !== "on") return;
-        clearTimeout(playTimer);
-        playTimer = setTimeout(stop, reduced() ? PLAY_CALM_MS : PLAY_MS);
-      };
-      /* ответ ворот («Защита мира») рисуется первым и в тот же миг, что отказ на устройстве с домом (D-1357): слой —
-         через два кадра, отдельной задачей, а недогретое рисунка догревается шагами, каждый своей задачей (≤ 200 мс ×6) */
-      requestAnimationFrame(function () { requestAnimationFrame(function () {
-        if (liveWanted() && window.sbBirthLive) window.sbBirthLive.warm(function () { setTimeout(go, 0); }, true); else setTimeout(go, 0);
-      }); });
+      ++playTok;
+      /* H4e8: слой — в самой задаче нажатия, до тяжёлой работы замка: первый кадр после нажатия уже несёт слой (тьма
+         эталона и первый кадр рисунка — в том же кадре, rAF рисунка идёт до отрисовки). Одинаково на обоих путях (D-1357);
+         недогретый рисунок посреди работы не догревается (слой — тьмой эталона, см. ensure) */
+      start(true);
+    },
+    /* ответ ворот лёг в разметку (лист «Защита мира» или строка отказа) — слой уходит в том же миге */
+    end: function () {
+      playTok++; playWait = false; calmUntil = performance.now() + 2000;
+      stop();
     },
     state: function () { return { state: state, calm: calmNow, layer: !!layer, built: built, live: !!live }; }
   };

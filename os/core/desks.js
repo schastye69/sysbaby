@@ -68,7 +68,9 @@
     var l = typeof window.sbLang === "function" ? window.sbLang() : "en"; l = WORDS[l] ? l : "en";
     /* новые слова столов (25.11.2026) — в core/strings-desk.js (общий словарь sbT), здесь — прежние.
        ОТКАТ: слова нет ни здесь, ни в общем словаре (словарь ещё не пришёл) — виден сам ключ, а не пустое место */
-    var s = String(WORDS[l][k] || WORDS.en[k] || (typeof window.sbT === "function" ? window.sbT(k) : k));
+    /* пустое слово («desks.empty»: "") — тоже слово: прежде оно проваливалось к ключу, и голос говорил «…в Эхо desks.empty» */
+    var has = function (o) { return Object.prototype.hasOwnProperty.call(o, k); };
+    var s = String(has(WORDS[l]) ? WORDS[l][k] : has(WORDS.en) ? WORDS.en[k] : (typeof window.sbT === "function" ? window.sbT(k) : k));
     return v ? s.replace(/\{(\w+)\}/g, function (m, x) { return Object.prototype.hasOwnProperty.call(v, x) ? String(v[x]) : m; }) : s;
   }
 
@@ -105,7 +107,9 @@
   }
   function newId() { return "d" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
   function readN() { var o = null; try { o = JSON.parse((window.sbDB && window.sbDB.get(KEY)) || "null"); } catch (e) { o = null; } var k = o && +o.n; return k >= 1 && k <= MAX ? Math.round(k) : 1; }
-  function writeN() { try { if (window.sbDB && !(window.sbDB.closed && window.sbDB.closed())) window.sbDB.set(KEY, JSON.stringify({ n: n, names: names, ids: ids, removed: removed, toolsGone: toolsGone, toolsName: toolsName, hideGauge: hideG, at: idOf(cur) })); } catch (e) { /* закрыто — останется до двери */ } }
+  /* H4e7: запись, которой этот стол ещё не прочёл (мир открылся, а разбор не дошёл), не затирается — сперва принять её
+     (adopt), потом писать; иначе один перелёт стирал все созданные столы */
+  function writeN() { if (!loaded && stored()) { adopt(); return; } try { if (window.sbDB && !(window.sbDB.closed && window.sbDB.closed())) { lastRaw = JSON.stringify({ n: n, names: names, ids: ids, removed: removed, toolsGone: toolsGone, toolsName: toolsName, hideGauge: hideG, at: idOf(cur) }); window.sbDB.set(KEY, lastRaw); loaded = true; } } catch (e) { /* закрыто — останется до двери */ } }
   /* ширина окна — запомненная до следующего resize: чтение innerWidth после правки DOM заставляет браузер пересчитать
      стили и раскладку; в цикле шкалы (total()/toolsAt() на каждой звезде) это было 4–6 пересчётов прямо в ответе на
      «новый стол / убрать / вернуть» (×4, профиль: ~20 мс из 25) */
@@ -114,6 +118,14 @@
   function toolsOn() { return !toolsGone && (vwC || (vwC = window.innerWidth)) >= TOOLS_FROM_W; }
   function total() { return n + (toolsOn() ? 1 : 0); }
   function toolsAt() { return toolsOn() ? n : -1; }
+  /* ЗВЕЗДА ИНСТРУМЕНТОВ — СРАЗУ С ПОСЛЕДНИМ (D-899, D-1500-PULT-B: «я тоже за Б» — кнопки «инструменты» в «крупных числах»
+     больше нет, «снятое не теряется»): касание последней звезды ведёт на стол инструментов с раскрытым рядом (D-1359) и, если
+     инструмент уже выбирали, сразу с последним; впервые — ничего не выбрано. Остальные звёзды — как были. */
+  function starOpt(i, queued) {
+    var o = queued ? {} : { tap: true };
+    if (i === toolsAt() && i !== cur && window.sbDeskTools && window.sbDeskTools.last) { var t = window.sbDeskTools.last(); if (t) o.tool = t; }
+    return o;
+  }
   /* ОТКАТ: стол, которому человек не дал имени (names[i] пусто), зовётся своим словом по номеру — «Работа», «Третий» */
   function nameOf(i) { return i === toolsAt() ? toolsName || T("desks.tools") : names[i] || T("desks.n" + i); }
 
@@ -537,7 +549,7 @@
     /* конец перелёта: в кадре — только пометки «что видно»; снять анимации (их конечное состояние то же, что после снятия:
        уходящий стол уже скрыт, пришедший — на месте) и вернуть стекло — в простое */
     var done = function (myAnims, myEls) { fw0(); busy = false; settle();
-      /* H4e6: звезду коснулись посреди перелёта — летим туда сразу после посадки (одно касание = один перелёт) */ if (want >= 0) { var w0 = want; want = -1; if (w0 !== cur) later(function () { go(w0); }); }
+      /* H4e6: звезду коснулись посреди перелёта — летим туда сразу после посадки (одно касание = один перелёт) */ if (want >= 0) { var w0 = want; want = -1; if (w0 !== cur) later(function () { go(w0, starOpt(w0, true)); }); }
       /* свет середины нового стола — его закреплённое или ничего (core/desktools.js: showPinned по «sb:desk») */ idle(function () { cleanAll(myAnims, myEls); }, 250); var o = OV(); if (o) mark(o, "data-sbd-flight", false);
       /* стекло значков возвращается в простое — не в кадре конца перелёта */
       if (useComp()) idle(function () { if (!busy) flightMarks(false, false); }, 400);
@@ -604,11 +616,11 @@
        жеста), а касание посреди перелёта молча терялось. Теперь касание пальцем/пером звезды переключает стол на отпускании
        (сдвиг до 24 px, короче долгого касания), а касание в перелёте — запоминается и исполняется после посадки.
        Мышь — click, как прежде; click, пришедший следом за касанием, не повторяет перелёт. */
-    gauge.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("button[data-g]"); if (!b) return; ev.stopPropagation(); if (performance.now() - lpAt < 800 || performance.now() - tapAt < 700) return; go(+b.dataset.g, { tap: true }); });
+    gauge.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("button[data-g]"); if (!b) return; ev.stopPropagation(); if (performance.now() - lpAt < 800 || performance.now() - tapAt < 700) return; go(+b.dataset.g, starOpt(+b.dataset.g)); });
     gauge.addEventListener("pointerup", function (ev) {
       var d = pd; pd = null; if (!d || ev.pointerType === "mouse" || ev.pointerId !== d.id) return;
       if (performance.now() - lpAt < 800 || Math.abs(ev.clientX - d.x) > 24 || Math.abs(ev.clientY - d.y) > 24) return;
-      tapAt = performance.now(); clearTimeout(lpT); go(d.g, { tap: true });
+      tapAt = performance.now(); clearTimeout(lpT); go(d.g, starOpt(d.g));
     });
     /* правая кнопка / долгое касание звезды — меню стола */
     gauge.addEventListener("contextmenu", function (ev) { var b = ev.target.closest && ev.target.closest("button[data-g]"); if (!b) return; ev.preventDefault(); ev.stopPropagation(); var r = b.getBoundingClientRect(); starMenu(+b.dataset.g, Math.round(r.left - 190), Math.round(r.top)); });
@@ -664,10 +676,39 @@
     /* поле звёзд готовится заранее, в простое: живому перелёту — частицы, перелёту на композиторе — нарисованные глубины */
     setTimeout(function () { idle(function () { probe(); idle(function () { if (useComp()) { compPrep(); idle(armTools, 1500); } else makePool(); }); }); }, 3000);
     window.addEventListener("sb:theme", function () { comp = null; if (useComp()) setTimeout(function () { idle(compPrep, 1500); }, 600); });
-    /* число столов — из хранилища: за дверью оно читается, когда хранилище открыто (первая минута) */
-    var k = 0, rd = setInterval(function () { if (++k > 30) { clearInterval(rd); return; } var m = readN(); if (m !== n && !busy) { n = Math.max(n, m); readNames(); buildOwn(); changed(); settle(); }
-      /* запись столов открылась позже (дверь): имя, судьба стола инструментов, шкала и последний стол — оттуда */
-      if (!atDone && !busy && cur === 0) { var g0 = toolsGone, h0 = hideG; readNames(); if (g0 !== toolsGone || h0 !== hideG) changed(); restoreAt(); } }, 2000);
+    /* ЗАПИСЬ СТОЛОВ — КОГДА ХРАНИЛИЩЕ ОТКРЫЛОСЬ, А НЕ ПО ЧАСАМ (H4e7, основатель 30.11.2026: «Если нажимаешь в окне
+       быстрого меню на инструменты, то все созданные рабочие столы пропадают»). Прежде число столов перечитывалось опросом
+       только первую минуту после загрузки: кто стоял у двери дольше минуты, входил с одним столом в памяти, а первый же
+       перелёт (пульт → «инструменты») записывал {n: 1} поверх сохранённых столов — они пропадали насовсем. Теперь запись
+       читается в миг открытия мира (vault:change), а writeN не пишет поверх записи, которую ещё не прочёл (см. там). */
+    if (window.sbBus && window.sbBus.on) window.sbBus.on("vault:change", function (e) { if (!e) return; if (e.open) { if (window.requestIdleCallback) window.requestIdleCallback(adopt, { timeout: 1500 }); else setTimeout(adopt, 300); } else if (e.locked) { loaded = false; lastRaw = ""; } });
+    /* мир открылся раньше, чем стол собрался (или событие прошло мимо) — тот же разбор в первую минуту, без перезаписи */
+    var k = 0, rd = setInterval(function () { if (++k > 30) { clearInterval(rd); return; } if (!loaded && stored()) adopt(); }, 2000);
+  }
+  /* в хранилище лежит запись столов (мир открыт) */
+  function stored() { try { return !!(window.sbDB && !(window.sbDB.closed && window.sbDB.closed()) && window.sbDB.get(KEY)); } catch (e) { return false; } }
+  /* принять записанное: число, имена, id, Эхо, судьба стола инструментов, шкала и последний стол — из хранилища открытого
+     мира (не max с памятью: другой мир той же двери не наследует чужих столов) */
+  /* мир открылся — в простое (не в одной задаче с открытием мира и ответом ворот); записи нет (новый мир) или она та же,
+     что уже принята, — ничего не перестраивается */
+  var lastRaw = "";
+  function adopt() {
+    if (!built) return;
+    if (busy) { setTimeout(adopt, 300); return; }
+    if (window.sbDB && window.sbDB.closed && window.sbDB.closed()) return;
+    var raw = ""; try { raw = String((window.sbDB && window.sbDB.get(KEY)) || ""); } catch (e) { raw = ""; }
+    if (!raw) return;
+    if (raw === lastRaw) { loaded = true; return; }
+    lastRaw = raw;
+    var n0 = n, g0 = toolsGone, h0 = hideG, nm0 = JSON.stringify(names);
+    n = readN(); readNames();
+    if (cur >= total()) cur = 0;
+    /* перестраивается только то, что изменилось (как прежний опрос): число столов — шкала и слои; судьба стола
+       инструментов или шкалы — шкала; иначе — ничего */
+    if (n !== n0) { buildOwn(); changed(); settle(); }
+    else if (g0 !== toolsGone || h0 !== hideG) changed();
+    else if (nm0 !== JSON.stringify(names)) changedLater();
+    if (!atDone && cur === 0) restoreAt();
   }
 
   /* ---------- УПРАВЛЕНИЕ СТОЛАМИ (основатель 23.11.2026): одни и те же действия из четырёх мест —

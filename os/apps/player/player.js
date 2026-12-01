@@ -233,6 +233,8 @@
     if (audio && audio.duration && doc.activeElement !== seek) {
       seek.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
     }
+    /* 35h (раунд 17): пройденная часть нити — заливкой (вид — themes.css). */
+    seek.style.setProperty("--pl-pct", (Number(seek.value) / 10) + "%");
     var pb = bar.querySelector(".pl-play");
     var playing = audio && !audio.paused;
     pb.innerHTML = playing ? I.pause : I.play;

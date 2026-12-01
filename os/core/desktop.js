@@ -1905,8 +1905,14 @@
     if (!host) return;
     items = items.filter(Boolean);   /* пункт, которого здесь нет (null), — просто не показан */
     host.innerHTML = items.map(function (it) {
-      if (it === "-") return '<div class="ctx-sep"></div>';
-      return '<button class="ctx-item" type="button"' + (it.disabled ? " disabled" : "") + ">" + esc(it.label) + (it.check ? '<span class="ctx-check">' + sbZnak("check") + "</span>" : "") + "</button>";
+      if (it === "-") return '<div class="ctx-sep" aria-hidden="true"></div>';
+      /* 27/5a (раунд 17): знак пункта слева, клавиша — тихо справа (только у мыши; вид — themes.css). */
+      var kbd = it.kbd ? (window.sbKeys ? window.sbKeys(it.kbd) : it.kbd) : "";
+      return '<button class="ctx-item" type="button"' + (it.disabled ? " disabled" : "") + ">" +
+        (it.icon && window.sbZnak ? '<span class="ctx-ic" aria-hidden="true">' + sbZnak(it.icon) + "</span>" : "") +
+        '<span class="ctx-lb">' + esc(it.label) + "</span>" +
+        (kbd ? '<kbd class="ctx-kbd" aria-hidden="true">' + esc(kbd) + "</kbd>" : "") +
+        (it.check ? '<span class="ctx-check">' + sbZnak("check") + "</span>" : "") + "</button>";
     }).join("");
     host.removeAttribute("hidden");
     host.classList.add("open");
@@ -1954,14 +1960,14 @@
       /* НА СТОЛ. Единственное, что стол умеет без всякого повода, и ради чего
          кнопку чаще всего и нажимают. */
       /* заметка ложится на тот стол, где её попросили — стол инструментов тоже (основатель 25.11.2026) */
-      { label: tr("menu.newNote"), run: function () { createNoteAt(x, y); } }
+      { label: tr("menu.newNote"), icon: "notes", kbd: "N", run: function () { createNoteAt(x, y); } }
     ];
     /* «ДОБАВИТЬ ИНСТРУМЕНТ» (основатель 25.11.2026): выбрать, какой инструмент закрепить на ЭТОМ столе; закреплённый —
        отмечен, выбрать его ещё раз — снять. На столе инструментов не нужно: там весь ряд. Только где есть мышь («правой кнопкой мыши»): на телефоне
        меню «+» короче шести, а закрепить можно в самом инструменте */
     var DTo = window.sbDeskTools;
     if (DTo && DTo.pinHere && DTo.pinnable && window.matchMedia && window.matchMedia("(pointer: fine)").matches && !(window.sbDesks && window.sbDesks.onTools && window.sbDesks.onTools())) {
-      items.push({ label: tr("menu.addTool"), run: function () {
+      items.push({ label: tr("menu.addTool"), icon: "desktop", run: function () {
         var now = DTo.pinned ? DTo.pinned() : null;
         var list = DTo.pinnable().map(function (o) { return { label: o.word, check: o.tool === now, run: function () { DTo.pinHere(o.tool === now ? null : o.tool); } }; });
         setTimeout(function () { buildMenu(list, x, y); }, 0);
@@ -1970,10 +1976,10 @@
     /* НЕСКОЛЬКО СТОЛОВ (D-1358, показ zvezdy-temy6): «новый стол»; на третьем — «столов уже три», недоступно */
     if (window.sbDesks) {
       var full = window.sbDesks.full();
-      items.push({ label: window.sbDesks.words(full ? "desks.full" : "desks.new"), disabled: full, run: function () { window.sbDesks.add(); } });
+      items.push({ label: window.sbDesks.words(full ? "desks.full" : "desks.new"), icon: "desktop", disabled: full, run: function () { window.sbDesks.add(); } });
     }
     if (typeof window.sbVaultBring === "function") {
-      items.push({ label: tr("menu.bringThing"), run: function () {
+      items.push({ label: tr("menu.bringThing"), icon: "upload", run: function () {
         var inp = doc.createElement("input");
         inp.type = "file"; inp.multiple = true;
         inp.addEventListener("change", function () { window.sbVaultBring(inp.files); });
@@ -2011,12 +2017,12 @@
 
     /* И ЕЩЁ. Только то, чему есть чем воспользоваться. */
     var rest = [];
-    rest.push({ label: tr("menu.clipboard"), run: function () { panel("sbClipOverlay"); } });
+    rest.push({ label: tr("menu.clipboard"), icon: "file", kbd: "⌘⇧V", run: function () { panel("sbClipOverlay"); } });
     /* Клавиши — там, где есть клавиши. Тот же приём, что у подсказки .win-kbd. */
     if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
-      rest.push({ label: tr("menu.shortcuts"), run: function () { panel("sbShortcutsOverlay"); } });
+      rest.push({ label: tr("menu.shortcuts"), icon: "info", kbd: "?", run: function () { panel("sbShortcutsOverlay"); } });
     }
-    rest.push({ label: tr("menu.hideFab"), run: function () {
+    rest.push({ label: tr("menu.hideFab"), icon: "close", run: function () {
       var fab = $("#sbFab");
       if (fab && window.sbFlyToEchoes) { try { window.sbFlyToEchoes(fab); } catch (e) { } }
       if (window.sbSetDeskPartHidden) window.sbSetDeskPartHidden("fab", true);

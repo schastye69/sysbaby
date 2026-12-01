@@ -265,11 +265,13 @@
           '</div>' +
           '<p class="hf-mode-hint">' + esc(t.hintKey) + '</p>' +
           '<input type="text" class="hf-sendword" autocomplete="off" placeholder="' + esc(t.word) + '" hidden>' +
-          '<button type="button" class="hf-act" data-act="hf-seal">' + esc(t.make) + '</button>' +
+          /* 18/31m (раунд 17): «чего это не даёт ›» — тихая кнопка рядом с «запечатать» (в приёме — под разделом, как было) */
+          '<div class="hf-row"><button type="button" class="hf-act" data-act="hf-seal">' + esc(t.make) + '</button>' +
+            (incoming ? '' : '<details class="sb-more"><summary>' + esc(t.more) + '</summary><p class="hf-honest">' + esc(t.honest) + '</p></details>') + '</div>' +
           '<div class="hf-link" hidden></div>' +
           '<p class="hf-say" role="status"></p>' +
         '</section>' +
-        '<details class="sb-more"><summary>' + esc(t.more) + '</summary><p class="hf-honest">' + esc(t.honest) + '</p></details>' +
+        (incoming ? '<details class="sb-more"><summary>' + esc(t.more) + '</summary><p class="hf-honest">' + esc(t.honest) + '</p></details>' : '') +
       '</div>';
     /* Вещь, принятая из другой комнаты, ложится в поле — и забывается:
        второй раз её никто не приносил. */

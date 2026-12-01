@@ -371,6 +371,8 @@ const POL = (function () {
     }
     api.frame();
   };
+  /* исправлено: пол под горизонтом уступает той же волне — маска-круг из центра знака с тем же радиусом */
+  api.wave = function (r) { if (!wrap) return; const top = parseFloat(wrap.style.top) || 0, m = 'radial-gradient(circle at ' + BX.toFixed(1) + 'px ' + (BY - top).toFixed(1) + 'px, transparent ' + Math.max(0, r - 60).toFixed(1) + 'px, #000 ' + r.toFixed(1) + 'px)'; wrap.style.webkitMaskImage = m; wrap.style.maskImage = m; };
   api.frame = function () {
     if (!api.on || !refl) return;
     // the light field: a wheel's bits changed → its mask is redrawn; any wheel turned → the masks are laid again
@@ -639,7 +641,8 @@ function seal(g, x, y, side, bits) {
 function sealColor(h, l, a, tint, mono) {
   if (mono === undefined) mono = P.mono;
   const c = cold, rv = mono ? Math.min(1, l * 1.6) : 1, sat = mix(mix(24, 60, rv), 26, c), hue = mix(mono ? mix(28, h, rv) : h, 214, c);
-  if (tint === 2) return 'hsla(' + mix(hue, 40, Math.min(1, l * 1.3)).toFixed(0) + ',' + mix(sat, 92, Math.min(1, l)).toFixed(0) + '%,' + mix(62, 84, Math.min(1, l)).toFixed(0) + '%,' + a.toFixed(3) + ')';
+  /* исправлено (демо входа, 30.11.2026): закраска входа — сразу в тёплом ряду, без собственного оттенка печати (было: зелёно-бирюзовое кольцо на фронте волны) */
+  if (tint === 2) { const q = Math.min(1, l); return 'hsla(' + mix(30, 40, q).toFixed(0) + ',' + mix(72, 92, q).toFixed(0) + '%,' + mix(66, 84, q).toFixed(0) + '%,' + a.toFixed(3) + ')'; }
   if (tint === 1) return 'hsla(214,' + mix(sat, 34, Math.min(1, l)).toFixed(0) + '%,' + mix(62, 76, Math.min(1, l)).toFixed(0) + '%,' + a.toFixed(3) + ')';
   return 'hsla(' + hue.toFixed(0) + ',' + sat.toFixed(0) + '%,' + mix(mono ? 74 : 62, 80, Math.min(1, l)).toFixed(0) + '%,' + a.toFixed(3) + ')';
 }
@@ -648,6 +651,9 @@ function cellAlpha(i) {
   /* ОТКАТ: не откат на чужое значение — «||» здесь логическое «или»: клетка пуста, если она пустота знака или дыра под клавиатурой. */
   if (VOID[i] || (HOLE[i] && !KW)) return 0;
   if (GONE[i]) return l > 0.01 ? Math.min(0.95, l * 0.9) : 0;
+  /* H4e7 (основатель 30.11.2026: «Должны все печати полностью засветиться при успешном входе»): закраска входа светит
+     печать во всю силу, где бы она ни лежала, — тень круга и края (MASK) её больше не гасит: поле горит ровно */
+  if (opening && TINT[i] === 2) return Math.min(0.95, Math.max(P.a0 * m + l * (0.12 + 0.75 * m), 0.95 * l));
   return Math.min(0.95, P.a0 * m + l * (0.12 + 0.75 * m));
 }
 function paintLattice() {
@@ -989,7 +995,7 @@ function frame(now) {
   // the state: scheduled flips light their cell, then cool
   for (let k = 0; k < 16; k++) {
     if (FLIP[k] && t >= FLIP[k]) { ST[k] = rbits(); SH[k] = rhue(); SL[k] = 1; FLIP[k] = 0; }
-    SL[k] *= Math.exp(-dt / 0.45);
+    if (!opening) SL[k] *= Math.exp(-dt / 0.45);   /* H4e7: при входе печати блока только разгораются */
   }
   for (let q = 0; q < 4; q++) colGlow[q] *= Math.exp(-dt / 0.12);
   // the cipher breathes: now and then one byte of the state and a few in the lattice change on their own
@@ -1011,6 +1017,7 @@ function frame(now) {
         const i = rI * cols + c, dx = CX[i] + fs / 2 - BX, dy = CY[i] + fs / 2 - BY, d = Math.sqrt(dx * dx + dy * dy);
         if (d > r0 && d <= r1 && (!w.rmax || d < w.rmax)) {
           if (w.erase) { GONE[i] = 1; touch(i, 0.9 * w.w, 2, false); }
+          else if (w.open) touch(i, 0.25, 2, false);   /* H4e7: закраска входа — печать за волной разгорается до полной (OPEN_RISE) */
           else touch(i, w.w * (w.rmax ? Math.max(0, 1 - d / w.rmax) : 0.55 + 0.45 * Math.max(0, 1 - d / (Math.max(vw, vh) * 1.1))), w.tint, w.flip);
         }
       }
@@ -1024,11 +1031,14 @@ function frame(now) {
      на слабом телефоне то, что не уложилось, остывает и перерисовывается следующим кадром: волна идёт медленнее,
      а нажатие и ответ двери не ждут её. */
   if (act.length && !quietN) {
-    const k = Math.exp(-dt / (opening ? OPEN_COOL : 0.55)), keep = [], a0 = performance.now();   /* D-1448: закрашенное при открытии держится до угасания */
+    const k = Math.exp(-dt / 0.55), keep = [], a0 = performance.now();
     let n = 0;
     for (; n < act.length; n++) {
       if ((n & 63) === 63 && performance.now() - a0 > ACT_BUDGET) break;
       const i = act[n];
+      /* D-1448 → H4e7: закрашенное при входе не остывает вовсе; печать, разгоревшаяся до конца, рисуется один раз и
+         больше не перерисовывается — бюджет кадра уходит на ещё не закрашенные (на слабом телефоне поле не рвётся) */
+      if (opening && TINT[i] === 2) { if (LUM[i] >= 1) { redrawCell(i); inAct[i] = 0; } else { LUM[i] = Math.min(1, LUM[i] + dt / OPEN_RISE); redrawCell(i); keep.push(i); } continue; }
       LUM[i] *= k;
       if (LUM[i] < 0.012) { LUM[i] = 0; inAct[i] = 0; redrawCell(i); } else { redrawCell(i); keep.push(i); }
     }
@@ -1095,19 +1105,31 @@ function spinFrame(dt) {
    центра (фаза apart: erase-волна по всей решётке) — вместе с раздуванием колёс. Теперь: волна закраски идёт от центра с
    первого раунда и доходит до углов экрана к последнему (OPEN_ROUNDS × OPEN_RD); печати колёс закрашиваются по кругу,
    раунд за раундом, все до одной; закрашенное не остывает до угасания (OPEN_COOL). Приближения нет: apart = 0. */
-const OPEN_ROUNDS = 10, OPEN_RD = 0.08, OPEN_FADE = 0.42, OPEN_COOL = 3;
+/* H4e7 (основатель 30.11.2026: «доведи, пожалуйста, финальную анимацию входа до идеала — сейчас выглядит не опрятно. Должны
+   все печати полностью засветиться при успешном входе»). Было неопрятно: волна закраски светила печать тем слабее, чем
+   дальше от центра, тень круга (MASK) гасила её ещё раз — поле горело пятнами; две волны с перевёрнутыми байтами и
+   случайная SubBytes каждый раунд меняли рисунок печатей посреди закраски (рябь); остывание (OPEN_COOL) гасило уже
+   закрашенное; на слабом телефоне бюджет кадра тратился на перерисовку горящих, и дальние печати не успевали. Стало:
+   одна ровная волна от центра (OPEN_SWEEP раундов; к углам экрана — за ~0,64 с), каждая печать за ней разгорается до
+   полной силы за OPEN_RISE и так и стоит (рисунок печатей не меняется); печати колёс — по кругу, все; печати блока —
+   ровно, раунд за раундом; последние раунды всё горит целиком, затем сцена тихо гаснет на месте. Приближения нет
+   (apart = 0), длительность входа прежняя (OPEN_ROUNDS × OPEN_RD + OPEN_FADE). */
+const OPEN_ROUNDS = 10, OPEN_RD = 0.08, OPEN_FADE = 0.42, OPEN_SWEEP = 8, OPEN_RISE = 0.12;
 function stepOpen(t) {
   const o = opening, e = t - o.t0, RD = OPEN_RD, NR = OPEN_ROUNDS, n = Math.min(NR, Math.floor(e / RD) + 1);
   if (e < NR * RD) {
     while (o.round < n) {
       o.round++; ticksLit = Math.round(o.round * 14 / NR); keyFill = Math.round((o.round / NR) * 256); keyRot += 0.028; if (o.round > NR - 4) gate = (o.round - (NR - 4)) / 4;
       for (let r = 1; r < 4; r++) { const row = [0, 1, 2, 3].map((q) => [ST[r * 4 + q], SH[r * 4 + q]]); for (let q = 0; q < 4; q++) { ST[r * 4 + q] = row[(q + r) & 3][0]; SH[r * 4 + q] = row[(q + r) & 3][1]; } } // ShiftRows
-      for (let k = 0; k < 16; k++) { if (rf() < 0.5) ST[k] = rbits(); SL[k] = Math.max(SL[k], 0.55); } // SubBytes
       colGlow[o.round & 3] = 1; // MixColumns
-      if (o.round === 1) ripples.push({ t0: t, r0: 0, v: Math.hypot(vw, vh) / (NR * RD - 0.04), w: 0.95, tint: 2, flip: false, done: -1 });   // D-1448: закраска всей решётки
-      for (const w of WH) { const upto = Math.ceil((o.round / NR) * w.n); for (let i = 0; i < upto; i++) w.l[i] = 1; }   // D-1448: все печати колёс
-      if (o.round === Math.round(NR / 2) || o.round === NR) ripples.push({ t0: t, r0: R, v: Math.max(vw, vh) * 1.4, w: 0.8, tint: 2, flip: true, done: -1 });
+      if (o.round === 1) ripples.push({ t0: t, r0: 0, v: Math.hypot(vw, vh) / (OPEN_SWEEP * RD), w: 1, tint: 2, flip: false, done: -1, open: true });   // одна ровная волна закраски
+      if (o.round === OPEN_SWEEP + 1) for (let i = 0; i < N; i++) if (!VOID[i] && (TINT[i] !== 2 || LUM[i] < 1)) touch(i, LUM[i], 2, false);   // исправлено: незакрашенные разгораются сами, плавно, без скачка к 0,6
     }
+    /* исправлено: печати блока и колёс разгораются каждый кадр по своей плавной кривой, без ступенек раз в OPEN_RD */
+    const SW = OPEN_SWEEP * RD;
+    for (let k = 0; k < 16; k++) SL[k] = Math.max(SL[k], ease(clamp(e / SW, 0, 1)));
+    for (const w of WH) for (let i = 0; i < w.n; i++) w.l[i] = Math.max(w.l[i], ease(clamp((e - (i / w.n) * (SW - OPEN_RISE)) / OPEN_RISE, 0, 1)));
+    if (POL.wave) POL.wave(e * Math.hypot(vw, vh) / SW);
     const pr = (e % RD) / RD;
     for (let r = 1; r < 4; r++) rowShift[r] = r * (1 - ease(Math.min(1, pr / 0.6)));
   } else {

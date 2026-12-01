@@ -273,8 +273,13 @@
       '<h1 class="ky-title">' + esc(t.title) + "</h1>" +
       '<p class="ky-lead">' + esc(t.lead) + "</p>" +
       /* Причина — и сразу дорога к замку, одна на всю систему (D-317). */
-      (lockOn ? "" : '<div class="ky-need"><p class="ky-need-p">' + esc(t.needLock) + "</p>" +
-        (window.sbLockCallHtml ? window.sbLockCallHtml() : "") + "</div>") +
+      /* 17a (раунд 17): карточка замка — рисунок замка, слова на одной левой линии, кнопка справа. */
+      (lockOn ? "" : (function () {
+        var parts = String(t.needLock).split(" — "), head = parts.shift().replace(/[.]$/, ""), sub = parts.join(" — ").replace(/[.]$/, "");
+        return '<div class="ky-need"><svg class="ky-need-lock" viewBox="0 0 44 50" aria-hidden="true"><path class="ky-need-shackle" d="M14 22V15a8 8 0 0 1 16 0" transform="rotate(-20 22 22)"/><rect class="ky-need-body" x="9" y="22" width="26" height="22" rx="7"/></svg>' +
+          '<p class="ky-need-p"><span class="ky-need-h">' + esc(head) + "</span>" + (sub ? '<span class="ky-need-s">' + esc(sub) + "</span>" : "") + "</p>" +
+          (window.sbLockCallHtml ? window.sbLockCallHtml() : "") + "</div>";
+      })()) +
       "</header>";
 
     out += '<div class="ky-bar">' +

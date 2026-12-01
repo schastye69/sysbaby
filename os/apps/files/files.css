@@ -54,16 +54,22 @@
 .fv-crumb-sep { color: var(--ink-3); font-size: var(--f-ui); }
 
 .fv-tools { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 1 auto; min-width: 0; }
-/* в корне крошки нет (D-915) — пустая колонка не держит места, ряд инструментов по центру окна (room-center, D-273) */
-.fv-crumbs:empty { display: none; }
-.fv-bar:has(.fv-crumbs:empty) { justify-content: center; }
-/* Узкий экран: ряд крошек и ряд инструментов — по центру окна, как и всё
-   содержимое комнаты (решение основателя 05.11). Охраняется
-   tools/room-center-check.mjs. */
+/* U22 / D-1518 (раунд 17): полоса одна, как 13 — «начало» слева (и в корне), вид справа,
+   дела строкой ниже по левому краю. Обе стороны верхнего ряда заняты — комната уравновешена
+   (room-center, D-273). Охраняется tools/room-center-check.mjs и tools/apps-harness.mjs. */
+.fv-bar::after { content: ""; flex: 0 0 100%; height: 0; order: 1; }   /* перенос: дела — строкой ниже */
+.fv-tools { order: 2; justify-content: flex-start; }
+.fv-view { display: inline-flex; flex: 0 0 auto; gap: 0; padding: 2px; border-radius: var(--r-btn); background: rgba(var(--film-rgb), .05); box-shadow: inset 0 0 0 1px rgba(var(--film-rgb), .1); }
+.fv-view-b { min-height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-ctrl); background: none; color: var(--ink-2); font: inherit; font-size: var(--f-ui); cursor: pointer; }
+.fv-view-b.on { background: rgba(var(--film-rgb), .12); color: var(--ink); }
+.fv-view-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  :where(html:not([data-input="touch"])) .fv-view-b:not(.on):hover { background: rgba(var(--film-rgb), .07); color: var(--ink); }
+}
+/* Узкий экран: строка «начало · вид» и дела под ней — те же, что на столе (U22 переводит
+   прежнее решение 05.11 о центре для этой полосы; длинный путь листается вбок внутри крошек). */
 @media (max-width: 560px) {
-  .fv-bar { justify-content: center; }
-  .fv-crumbs { justify-content: safe center; flex-basis: 100%; }
-  .fv-tools { justify-content: center; }
+  .fv-crumbs { flex: 1 1 0; }
 }
 
 .fv-tool {
@@ -99,6 +105,20 @@
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 10px;
   align-content: start;
+}
+
+/* СПИСКОМ (U22, D-1518): те же вещи строками — знак, имя, род; дела вещи справа. */
+.fv-grid.fv-as-list { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 14px; }
+.fv-as-list .fv-item { flex-direction: row; align-items: center; gap: 12px; padding: 6px 10px; min-height: 44px; }
+.fv-as-list .fv-tile { width: 32px; height: 32px; flex: 0 0 auto; }
+.fv-as-list .fv-tile svg { width: 18px; height: 18px; }
+.fv-as-list .fv-name { flex: 1 1 auto; min-width: 0; text-align: left; font-size: var(--f-ui); -webkit-line-clamp: 1; line-clamp: 1; }
+.fv-as-list .fv-rename { flex: 1 1 auto; text-align: left; font-size: var(--f-ui); }
+.fv-as-list .fv-thing-note { flex: 0 0 auto; }
+.fv-as-list .fv-mini { position: static; flex: 0 0 auto; display: flex; visibility: hidden; }   /* место держится — строка не прыгает */
+.fv-as-list .fv-item:focus-within .fv-mini { visibility: visible; }
+@media (hover: hover) {
+  :where(html:not([data-input="touch"])) .fv-as-list .fv-item:hover .fv-mini { visibility: visible; }
 }
 
 .fv-item {

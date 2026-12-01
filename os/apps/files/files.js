@@ -98,6 +98,10 @@
   var tree = null, treeEpoch = -1;
   var pathStack = [];        // app-global: stack of folder nodes, [0] = root
   var selectedIndex = -1;    // index within the current folder's children
+  /* ВИД — «списком» или «плитками» (раунд 17, U22, D-1518): переключатель справа в полосе,
+     по умолчанию списком, как в утверждённом эталоне (VAULTVIEW = 'list'). Держится, пока
+     открыта вкладка; это не данные человека и никуда не пишется. */
+  var viewMode = "list";
   var previewIndex = -1;     // index of the previewed file, -1 = hidden
   var editing = false;       // preview strip in edit mode
 
@@ -342,8 +346,9 @@
   /* -------------------------------------------------------------- markup */
 
   function breadcrumbMarkup() {
-    /* в корне крошка «начало» не показывается — она ничего не говорит (обход п.46/72, D-915) */
-    if (pathStack.length <= 1) return "";
+    /* D-1518 (раунд 17, U22 «полоса хранилища одна (как 13): «начало» слева, вид справа, дела
+       строкой ниже»): «начало» стоит и в корне — слева, текущей крошкой; D-915 переведён. */
+    if (!pathStack.length) return "";
     return pathStack.map(function (node, idx) {
       var label = idx === 0 ? t("fv.home") : node.name;
       var last = idx === pathStack.length - 1;
@@ -459,6 +464,12 @@
       '<div class="app-files">' +
         '<div class="fv-bar">' +
           '<div class="fv-crumbs">' + breadcrumbMarkup() + "</div>" +
+          '<div class="fv-view" role="group" aria-label="' + esc(t("fv.view")) + '">' +
+            ["list", "grid"].map(function (v) {
+              return '<button type="button" class="fv-view-b' + (viewMode === v ? " on" : "") + '" data-view="' + v + '" aria-pressed="' + (viewMode === v) + '">' +
+                esc(t(v === "list" ? "fv.viewList" : "fv.viewGrid")) + "</button>";
+            }).join("") +
+          "</div>" +
           '<div class="fv-tools">' +
             '<button type="button" class="fv-tool" id="fvNewFolder" title="' + esc(t("fv.newFolder")) + '">' +
               sbZnak("folder-plus") +
@@ -476,7 +487,7 @@
             (window.sbHand ? window.sbHand.menuHtml("файл", "files") : "") +
           "</div>" +
         "</div>" +
-        '<div class="fv-grid" id="fvGrid">' +
+        '<div class="fv-grid' + (viewMode === "list" ? " fv-as-list" : "") + '" id="fvGrid">' +
           (children.length
             ? children.map(itemMarkup).join("")
             : '<div class="fv-empty">' + ICON + "<span>" + esc(t("fv.empty")) + "</span></div>") +
@@ -590,6 +601,17 @@
         window.sbVaultBring(e.dataTransfer.files);
       });
     }
+
+    host.querySelectorAll(".fv-view-b").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var v = btn.getAttribute("data-view");
+        if (v === viewMode) return;
+        viewMode = v;
+        render(win);
+        var back = host.querySelector('.fv-view-b[data-view="' + v + '"]');
+        if (back) back.focus();
+      });
+    });
 
     host.querySelectorAll(".fv-crumb").forEach(function (btn) {
       btn.addEventListener("click", function () {

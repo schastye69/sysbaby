@@ -48,15 +48,25 @@
   var timerSet = 180000, timerName = "", alarmAt = null, laps = [], cur = null;   /* cur: { kind, at } — запись будильника системы */
 
   function preLabel(ms) { return ms < 60000 ? T("clock.sec", { n: ms / 1000 }) : T("clock.min", { n: ms / 60000 }); }
+  /* 48 (раунд 17): «показывать дату в панели» — тот же выбор, что в Настройках → оформление. */
+  function showDateRow() {
+    if (!window.sbSetClockShowDate) return "";
+    var on = !!(window.sbClockShowDate && window.sbClockShowDate());
+    return '<div class="ck-sd"><span>' + esc(T("clock.showDate")) + '</span><span class="ck-seg" role="group">' +
+      '<button type="button" class="ck-sg' + (on ? " on" : "") + '" data-show-date="1" aria-pressed="' + on + '">' + esc(T("set.switch.on")) + '</button>' +
+      '<button type="button" class="ck-sg' + (on ? "" : " on") + '" data-show-date="0" aria-pressed="' + !on + '">' + esc(T("set.switch.off")) + "</button></span></div>";
+  }
   function markup() {
-    return '<div class="ck-head"><div><div class="ck-clock"><span class="ck-hm ck-lt">0:00</span><span class="ck-sec">00</span></div><div class="ck-date"></div></div>' +
+    /* 4a (раунд 15/17, U16): крупное — день, не время; время 20/300 справа, секунды мелко под ним. */
+    return '<div class="ck-head"><div class="ck-day"><b class="ck-dn"></b><span class="ck-dw"><b class="ck-wdn"></b><span class="ck-my"></span></span></div>' +
+      '<div class="ck-clock"><span class="ck-hm ck-lt">0:00</span><span class="ck-sec">00</span></div><div class="ck-date sb-vh"></div>' +
       '<button class="ck-x" type="button" id="sbClockClose" data-x="1" aria-label="' + esc(T("clock.close")) + '">' + X + '</button></div>' +
       '<div class="ck-tray" role="tablist">' + TABS.map(function (t) {
         return '<button class="ck-w" role="tab" type="button" data-tab="' + t + '" aria-selected="false">' + esc(T("clock.tab." + t)) + '<span class="ck-run" hidden></span></button>';
       }).join("") + '</div>' +
       '<div class="ck-sec-tab" data-sec="cal" role="tabpanel"><div class="ck-mh"><b class="ck-mon"></b><span class="ck-year"></span><span style="flex:1"></span>' +
       '<button class="ck-nav" type="button" data-nav="-1" aria-label="' + esc(T("clock.prev")) + '">' + chev(-1) + '</button><button class="ck-nav" type="button" data-nav="1" aria-label="' + esc(T("clock.next")) + '">' + chev(1) + '</button></div>' +
-      '<div class="ck-grid"></div><div class="ck-hint">' + esc(T(doc.documentElement.classList.contains("is-touch") ? "clock.cal.hint" : "clock.cal.hintPointer")) + '</div></div>' +
+      '<div class="ck-grid"></div>' + showDateRow() + '<div class="ck-hint">' + esc(T(doc.documentElement.classList.contains("is-touch") ? "clock.cal.hint" : "clock.cal.hintPointer")) + '</div></div>' +
       '<div class="ck-sec-tab" data-sec="timer" role="tabpanel"><div class="ck-big"><span class="m ck-lt ck-tm">0:00</span></div><div class="ck-sub ck-tsub" aria-live="polite"></div>' +
       '<div class="ck-tray small ck-pre">' + PRE.map(function (ms) { return '<button class="ck-w" type="button" data-ms="' + ms + '" aria-pressed="false">' + esc(preLabel(ms)) + '</button>'; }).join("") + '</div>' +
       '<input class="ck-field ck-tname" type="text" maxlength="24" autocomplete="off" placeholder="' + esc(T("clock.timer.name")) + '" aria-label="' + esc(T("clock.timer.nameAria")) + '">' +
@@ -80,16 +90,20 @@
   function topY() {
     var tb = doc.getElementById("topbar"), btn = doc.getElementById("sbClockBtn");
     var r = tb ? tb.getBoundingClientRect() : null, b = btn ? btn.getBoundingClientRect() : null;
+    if (window.sbTrayDock) return window.sbTrayDock().top;
     return Math.round(Math.max(r && r.height ? r.bottom : 44, b && b.height && window.innerWidth > 600 ? b.bottom : 0) + 6);
   }
   function rightM() {
     var tb = doc.getElementById("topbar"), vw = window.innerWidth, edge = 0;
     if (tb) Array.prototype.forEach.call(tb.querySelectorAll("button, a, .tb-btn, .tb-clock-btn, .tb-lang-now"), function (e) { var q = e.getBoundingClientRect(); if (q.width && q.height && q.right <= vw + 1) edge = Math.max(edge, q.right); });
+    if (window.sbTrayDock) return window.sbTrayDock().g;
     return Math.max(6, Math.round(edge ? vw - edge : 10));
   }
   function layout() {
     var top = topY();
     panel.style.top = top + "px"; panel.style.right = rightM() + "px";
+    var cb = doc.getElementById("sbClockBtn"), cr = cb ? cb.getBoundingClientRect() : null;   /* шов хозяина (U17) */
+    if (cr && cr.width) panel.style.setProperty("--seam-r", Math.max(8, Math.round(window.innerWidth - rightM() - (cr.left + cr.width / 2) - 30)) + "px");
     panel.style.maxHeight = Math.max(260, window.innerHeight - top - 12) + "px";
     deskCy();
   }
@@ -106,9 +120,13 @@
   function paintClock() {
     var d = new Date();
     q(".ck-hm").textContent = p2(d.getHours()) + ":" + p2(d.getMinutes());
-    q(".ck-sec").textContent = p2(d.getSeconds());
+    q(".ck-sec").textContent = T("clock.sec", { n: p2(d.getSeconds()) });
     var dl = ""; try { dl = d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }); } catch (e) { dl = ""; }
     q(".ck-date").textContent = dl;
+    var wd = "", my = ""; try { wd = d.toLocaleDateString(locale(), { weekday: "long" }); my = d.toLocaleDateString(locale(), { month: "long", year: "numeric" }).replace(/\s*г\.?$/, ""); } catch (e) { /* без локали — только число */ }
+    q(".ck-dn").textContent = String(d.getDate());
+    q(".ck-wdn").textContent = wd;
+    q(".ck-my").textContent = my;
   }
   function paintTabs() {
     [].forEach.call(panel.querySelectorAll(".ck-tray[role=tablist] .ck-w"), function (b) { b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false"); b.tabIndex = b.dataset.tab === tab ? 0 : -1; });
@@ -240,6 +258,12 @@
     var b = e.target.closest ? e.target.closest("button") : null; if (!b || !panel.contains(b)) return;
     var i = DT.info();
     if (b.dataset.x) { api.close(); return; }
+    if (b.dataset.showDate) {
+      var on = b.dataset.showDate === "1";
+      if (window.sbSetClockShowDate) window.sbSetClockShowDate(on);
+      [].forEach.call(panel.querySelectorAll("[data-show-date]"), function (x) { var me = (x.dataset.showDate === "1") === on; x.classList.toggle("on", me); x.setAttribute("aria-pressed", me ? "true" : "false"); });
+      return;
+    }
     if (b.dataset.tab) { tab = b.dataset.tab; paintTabs(); if (tab === "cal") paintCal(); deskCy(); return; }
     if (b.dataset.nav) { calShift += +b.dataset.nav; paintCal(); return; }
     if (b.dataset.day) { var v = viewMonth(); dayNote(new Date(v.getFullYear(), v.getMonth(), +b.dataset.day)); return; }

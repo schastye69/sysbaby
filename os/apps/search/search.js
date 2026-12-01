@@ -193,7 +193,9 @@
         '<div class="sk-chips">' +
           registry().map(function (app) {
             /* имя комнаты строчными, как у значка и шапки окна (D-1003); своё имя — как дано */
-            return '<button type="button" class="sk-chip" data-app="' + esc(app.id) + '"' + (app.own ? " data-sb-userdata" : "") + ">" + esc(app.title) + "</button>";
+            /* 16b (раунд 17): палитра — строка комнаты со знаком; у выбранной справа «↵ открыть» */
+            return '<button type="button" class="sk-chip" data-app="' + esc(app.id) + '"' + (app.own ? " data-sb-userdata" : "") + ">" +
+              '<span class="sk-chip-ic" aria-hidden="true">' + appIcon(app.id) + '</span><span class="sk-chip-t">' + esc(app.title) + '</span><span class="sk-chip-k" aria-hidden="true">' + esc(t("sk.openKey")) + "</span></button>";
           }).join("") +
         "</div>" +
         (rows.length ? '<div class="sk-section-title">' + esc(t("sk.recent")) + '</div><div class="sk-rows">' + rows.map(rowMarkup).join("") + "</div>" : "");
@@ -223,6 +225,7 @@
           /* «⌘K» в поле снят (обход п.53): поле и так в фокусе. */
         "</div>" +
         '<div class="sk-results">' + sections + "</div>" +
+        '<div class="sk-foot" aria-hidden="true">' + esc(t("sk.foot")) + "</div>" +
       "</div>";
     if (_sbKeep) _sbKeep();
 
@@ -251,6 +254,19 @@
 
     host.querySelectorAll("[data-app]").forEach(function (chip) {
       chip.addEventListener("click", function () { openApp(chip.getAttribute("data-app")); });
+    });
+    /* 16b: ↑↓ выбирают строку, ↵ открывает выбранную; первая выбрана сразу */
+    var items = Array.prototype.slice.call(host.querySelectorAll(".sk-results [data-app], .sk-results [data-row]"));
+    var act = items.length ? 0 : -1;
+    var mark = function () { items.forEach(function (b, i) { b.classList.toggle("active", i === act); }); };
+    mark();
+    if (input) input.addEventListener("keydown", function (ev) {
+      if (!items.length) return;
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        act = (act + (ev.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; mark();
+        if (items[act].scrollIntoView) items[act].scrollIntoView({ block: "nearest" });
+      } else if (ev.key === "Enter" && act >= 0) { ev.preventDefault(); items[act].click(); }
     });
 
     host.querySelectorAll("[data-row]").forEach(function (btn) {

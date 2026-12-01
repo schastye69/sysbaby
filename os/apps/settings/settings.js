@@ -145,6 +145,7 @@
   }
   /* Тумблер — пара слов «да · нет» в кромке света (Чистота Б, D-840-WORDS-SWITCHES):
      кнопка, её роль и aria-checked прежние; выбранное слово горит. */
+  function showDateNow() { return !!(window.sbClockShowDate && window.sbClockShowDate()); }
   function switchWords() {
     return '<span class="st-sw-yes" aria-hidden="true">' + esc(t("set.switch.on")) + '</span><span class="st-sw-no" aria-hidden="true">' + esc(t("set.switch.off")) + "</span>";
   }
@@ -331,6 +332,12 @@
           '<button type="button" class="st-seg' + (controlSide() === "left" ? " active" : "") + '" data-side="left">' + esc(t("cc.controls.left")) + "</button>" +
           '<button type="button" class="st-seg' + (controlSide() === "right" ? " active" : "") + '" data-side="right">' + esc(t("cc.controls.right")) + "</button>" +
         "</span>") +
+      /* 48 (раунд 17): «показывать дату» в панели — тот же выбор, что в листе дня (topbar.js sbSetClockShowDate). */
+      (window.sbSetClockShowDate ? rowMarkup(esc(t("set.appearance.showDate")), esc(t("set.appearance.showDateSub")),
+        '<span class="st-segment">' +
+          '<button type="button" class="st-seg' + (showDateNow() ? " active" : "") + '" data-show-date="1">' + esc(t("set.switch.on")) + "</button>" +
+          '<button type="button" class="st-seg' + (showDateNow() ? "" : " active") + '" data-show-date="0">' + esc(t("set.switch.off")) + "</button>" +
+        "</span>") : "") +
       /* Полный экран (D-163): та же дверь, что и в быстрой панели. Кнопка
          рисуется только там, где полный экран вообще существует. */
       (typeof window.sbFullscreenSupported === "function" && window.sbFullscreenSupported()
@@ -366,9 +373,26 @@
          (D-198, слой 3). Он выключен по умолчанию, и подпись рядом говорит
          ровно это, а не «улучшить уведомления». */
       rowMarkup(esc(t("set.desktop.wake")), esc(t("set.desktop.wakeSub")), switchMarkup("wakeOutside")) +
+      deskHelpMarkup() +
       desksMarkup();
       /* «Выровнять виджеты» снята (обход п.68): виджетов на столе нет — строка
          обещала то, чего не бывает. Вернётся вместе с виджетами. */
+  }
+
+  /* ПОДСКАЗКА, КЛАВИШИ, РАСКЛАДКИ ОКОН — ИЗ ПУЛЬТА СЮДА (вариант «Б», D-1500-PULT-B, основатель 30.11.2026: «я тоже за Б»).
+     Под «другое ›» пульта — ровно утверждённое 2a; то, что стояло ниже черты, не потеряно: три тихие строки здесь.
+     «подсказка» — кнопка «сказать» (data-tip-now; разводка и знание — у core/topbar.js), строки нет, когда сказать нечего
+     (window.sbTipsLeft — та же отставка лампочки, молча). «клавиши» и «раскладки окон» открывают те же панели ядра
+     (sbPanels), что открывал пульт; клавиши по-прежнему и по «?», и из меню стола. Диагностика — в «дополнительно»,
+     кнопки окон — в «оформлении». Охраняется tools/pult-b-check.mjs. */
+  function deskHelpMarkup() {
+    var tipLeft = typeof window.sbTipsLeft === "function" ? !!window.sbTipsLeft() : false;
+    return (tipLeft ? rowMarkup(esc(t("cc.tip")), esc(t("set.desktop.tipSub")),
+        '<button type="button" class="st-btn" id="stTip" data-tip-now>' + esc(t("set.desktop.tipBtn")) + "</button>") : "") +
+      rowMarkup(esc(t("cc.shortcuts")), esc(t("set.desktop.keysSub")),
+        '<button type="button" class="st-btn" id="stShortcuts" data-st-panel="sbShortcutsOverlay">' + esc(t("set.desktop.open")) + "</button>") +
+      rowMarkup(esc(t("cc.layouts")), esc(t("set.desktop.layoutsSub")),
+        '<button type="button" class="st-btn" id="stLayouts" data-st-panel="sbLayoutsOverlay">' + esc(t("set.desktop.open")) + "</button>");
   }
 
   /* СТОЛЫ (D-1358, основатель 23.11.2026): список столов — перейти, переименовать, порядок, «новый стол»;
@@ -583,6 +607,56 @@
      operating systems. A studio whose whole pitch is honesty cannot keep a
      joke spec sheet one click away from its prices: every line below is
      either measured live or verifiable by reading the page source. */
+  /* «ВЕРСИИ» (основатель 30.11.2026): сколько выпущено и что изменилось в каждой — список, новые сверху; строка версии
+     раскрывается в 3–6 строк. Данные — core/versions.js (три языка). ОТКАТ: снять вызов и эту функцию. */
+  /* ВОЗРАСТ ВАШЕГО ДОМА (основатель 30.11.2026). День рождения дома живёт ТОЛЬКО внутри запечатанного мира: ключ
+     ключ sysbaby.home.born (под замком — только в запечатанном мире) пишется через sbDB лишь когда замок стоит и открыт, а вкладка — писатель ячейки (иначе только читаем).
+     Без замка, у гостя и при неоткрытом мире строки нет: ничего не пишется открытым текстом и не выводится из
+     открытых меток. Первый раз дата берётся из самого старого предмета мира (заметки), иначе — сегодня. У второго
+     мира свой запечатанный ключ — своя дата. ОТКАТ: снять эту функцию и строку в versionsMarkup. */
+  function homeBornIso() {
+    try {
+      if (window.sbIncognitoActive) return null;
+      var V = window.sbVault;
+      if (!V || !V.available || !V.available() || !V.isLocked() || !V.isOpen() || !window.sbDB) return null;
+      var have = window.sbDB.get("sysbaby.home.born");
+      if (have && /^\d{4}-\d{2}-\d{2}$/.test(have)) return have;
+      if (!V.writer || !V.writer()) return null;   /* пишет только писатель ячейки ("lock" | "cas") */
+      var first = Date.now(), all = [];
+      try { all = window.sbNotesStore ? window.sbNotesStore.load().concat(window.sbNotesStore.loadDeleted()) : []; } catch (e) { all = []; }
+      all.forEach(function (n) { var c = n && Number(n.createdAt || n.created || 0); if (c > 0 && c < first) first = c; });
+      var d = new Date(first), iso = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+      window.sbDB.set("sysbaby.home.born", iso);
+      return iso;
+    } catch (e) { return null; }
+  }
+  function versionsMarkup() {
+    var list = window.sbVersions || [];
+    if (!list.length) return "";
+    var start = Date.parse((window.sbVersionsStart || "2026-06-06") + "T12:00:00");
+    var l = window.sbLang ? window.sbLang() : "en", key = l === "ru" ? "ru" : (l === "ee" ? "ee" : "en");
+    /* печать версии — 4×4 квадратных клеток с горящей серединой (0x0660), как печати ворот; биты — из имени выпуска */
+    var seal = function (v) {
+      var src = (v.build || "") + "|" + (v.name || "") + "|" + (v.date || ""), h = 2166136261, k, d = "";
+      for (k = 0; k < src.length; k++) { h ^= src.charCodeAt(k); h = (h * 16777619) >>> 0; }
+      var bits = ((h ^ (h >>> 16)) & 0xffff) | 0x0660;
+      for (k = 0; k < 16; k++) if ((bits >>> k) & 1) d += "M" + ((k % 4) * 6 + 1) + " " + (Math.floor(k / 4) * 6 + 1) + "h4v4h-4z";
+      return '<svg class="st-ver-seal" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+    };
+    var todayIso = function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+    var dayN = function (iso) { var t = Date.parse(iso + "T12:00:00"); return isFinite(t) && isFinite(start) ? Math.max(1, Math.floor((t - start) / 86400000) + 1) : 0; };
+    return '<section class="st-versions" aria-labelledby="stVerTitle"><h3 id="stVerTitle" class="st-ver-h">' + esc(t("set.about.versions")) + "</h3>" +
+      /* возраст системы (основатель 30.11.2026): «sys.baby — день N» от начала дома по местной дате устройства */
+      '<p class="st-ver-n">' + esc(t("set.about.versionsCount", { n: list.length })) + '<span class="st-ver-age">' + esc("sys.baby \u2014 " + t("set.about.versionDay", { n: dayN(todayIso()) })) + "</span></p>" +
+      (function () { var b = homeBornIso(); if (!b) return ""; var n = Math.max(1, Math.floor((Date.parse(todayIso() + "T12:00:00") - Date.parse(b + "T12:00:00")) / 86400000) + 1);
+        return '<p class="st-ver-home">' + esc(t("set.about.homeAge", { count: n })) + "</p>"; })() +
+      list.map(function (v, i) {
+        /* ОТКАТ: у выпуска нет строк на языке человека — честно показываем английские (как весь интерфейс без перевода), не пусто. */
+        var lines = v[key] || v.en || [];
+        return '<details class="st-ver"' + (i === 0 ? " open" : "") + "><summary>" + seal(v) + '<span class="st-ver-name">' + esc((v.approx ? "\u2248 " : "") + t("set.about.versionDay", { n: dayN(v.date) })) + "</span></summary>" +
+          '<ul class="st-ver-list">' + lines.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></details>";
+      }).join("") + "</section>";
+  }
   function aboutMarkup() {
     /* ОТКАТ: печати сборки ещё нет — имя системы у ядра, иначе само слово. */
     var build = (window.sbBuild && window.sbBuild.name) || "sys.baby";
@@ -657,6 +731,7 @@
            Дефект внесён этой же правкой и ею же убран. */
         (wordmark ? "" : '<div class="st-hero-version">' + esc(build) + "</div>") + "</div>" +
       '<div class="st-specs">' + rows + "</div>" +
+      versionsMarkup() +
       '<div class="st-card">' +
         "<h3>" + esc(t("set.about.whatTitle")) + "</h3>" +
         /* Текст «о системе» называл приложение портфолио. Оно снято (D-066):
@@ -884,6 +959,14 @@
 
     var openBuild = host.querySelector("#stOpenBuild");
     if (openBuild) openBuild.addEventListener("click", function () { if (window.toggleApp) window.toggleApp("build"); });
+    /* панели ядра из Настроек: клавиши и раскладки окон (D-1500-PULT-B) */
+    host.querySelectorAll("[data-st-panel]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var panel = (window.sbPanels || {})[btn.getAttribute("data-st-panel")];
+        if (!panel || typeof panel.open !== "function") return;
+        try { panel.open(); } catch (err) { console.error("[settings] panel failed", err); }
+      });
+    });
     host.querySelectorAll("[data-desk-act]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         if (!window.sbDesks) return;
@@ -909,7 +992,7 @@
   var SECTION_KINDS = {
     general: { lang: 1 },
     meet: {},
-    appearance: { mood: 1, brightness: 1, toggle: 1, side: 1, fullscreen: 1, pult: 1 },
+    appearance: { mood: 1, brightness: 1, toggle: 1, side: 1, fullscreen: 1, pult: 1, showDate: 1 },
     account: {},
     sound: { toggle: 1, volume: 1 },
     desktop: { toggle: 1 },
@@ -1079,6 +1162,13 @@
         if (typeof window.sbSetPultView !== "function") return;
         try { window.sbSetPultView(btn.getAttribute("data-pult-view")); }
         catch (err) { console.error("[settings] pult view failed", err); }
+        render(win);
+      });
+    });
+
+    host.querySelectorAll("[data-show-date]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (window.sbSetClockShowDate) window.sbSetClockShowDate(btn.getAttribute("data-show-date") === "1");
         render(win);
       });
     });

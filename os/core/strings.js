@@ -27,7 +27,7 @@
       "cc.volume": "volume", "cc.brightness": "brightness", "cc.language": "language",
       "cc.fullscreen": "full screen", "cc.wallpaper": "theme", "cc.moreThemes": "{count} more themes — in Settings ›", "cc.moreThemes.one": "{count} more theme — in Settings ›", "cc.moreThemes.few": "{count} more themes — in Settings ›", "cc.other": "more", "cc.controls": "window controls", "cc.controls.left": "left", "cc.controls.right": "right",
       "cc.shortcuts": "keys", "cc.layouts": "workspace layouts",
-      "cc.health": "health", "cc.incognito": "incognito desktop",
+      "cc.incognito": "incognito desktop",
       "cc.exit": "exit incognito", "cc.signout": "sign out, softly",
       "cc.tapHint": "tap — turn on or off", "cc.charge": "charge", "cc.export": "take your home with you", "cc.import": "bring your home here", "cc.importMerge": "add to mine",
       "panel.shortcuts": "keys", "panel.notifications": "notices",
@@ -46,7 +46,7 @@
       "tip.iconhide": "right-click an icon to take it off the desk",
       "tip.privacy": "Everything here stays local — nothing leaves this session.",
       "tip.clip": "Every copy inside sys.baby is saved to Clipboard History.",
-      "tip.diag": "control panel › health: smoothness, memory and this session’s errors",
+      "tip.diag": "settings › advanced › health: smoothness, memory and this session’s errors",
       "tip.echoes": "Deleted a note by mistake? Open {echoes} — nothing's gone until you say so.",
       "tip.layouts": "Save your window arrangement as a named layout.",
       "tips.doneTitle": "All tips learned",
@@ -126,8 +126,8 @@
       "k.layouts": "Workspace layouts", "k.manageDesktop": "Manage desktop", "k.health": "System health",
       /* --- chrome labels reached through data-i18n-aria / -ph (§14) --- */
             "aria.notifications": "notices", "aria.appSeq": "Open windows",
-      "aria.minimizeAll": "sys.baby personal world — clear the desk: minimise every window",
-      "aria.tip": "Show a tip", "cc.tip": "a tip",
+      "aria.minimizeAll": "sys.baby private home — clear the desk: minimise every window",
+      "cc.tip": "a tip",
       "aria.cc": "control panel",
       "aria.langs": "Language", "lang.partial": "the storefront speaks it; the system does not yet",
       "desk.allMinimized": "Desk cleared", "desk.allMinimizedSub": "Windows are waiting — tap an icon to bring one back",
@@ -267,7 +267,6 @@
       "set.storage.notExposed": "not exposed by this browser",
       "set.storage.unavailable": "unavailable",
       "set.storage.of": "{used} of {total}",
-
       /* ============================================= Letters / Письма + links */
       "ml.folder.inbox": "Inbox", "ml.folder.starred": "Starred", "ml.folder.sent": "Sent",
       "ml.folder.drafts": "Drafts", "ml.folder.trash": "Trash",
@@ -504,7 +503,7 @@
       "cc.volume": "громкость", "cc.brightness": "яркость", "cc.language": "язык",
       "cc.fullscreen": "во весь экран", "cc.wallpaper": "тема", "cc.moreThemes": "ещё {count} тем — в Настройках ›", "cc.moreThemes.one": "ещё {count} тема — в Настройках ›", "cc.moreThemes.few": "ещё {count} темы — в Настройках ›", "cc.other": "другое", "cc.controls": "кнопки окон", "cc.controls.left": "слева", "cc.controls.right": "справа",
       "cc.shortcuts": "клавиши", "cc.layouts": "раскладки окон",
-      "cc.health": "диагностика", "cc.incognito": "скрытый рабочий стол",
+      "cc.incognito": "скрытый рабочий стол",
       "cc.exit": "выйти из инкогнито", "cc.signout": "выйти, тихо",
       "cc.tapHint": "касание — включить или выключить", "cc.charge": "заряд", "cc.export": "унести дом с собой", "cc.import": "принести дом сюда", "cc.importMerge": "добавить к своему",
       "panel.shortcuts": "клавиши", "panel.notifications": "извещения",
@@ -521,7 +520,7 @@
       "tip.iconhide": "правый клик по значку убирает его со стола",
       "tip.privacy": "Всё остаётся здесь — ничего не покидает эту сессию.",
       "tip.clip": "Каждое копирование внутри sys.baby попадает в историю буфера обмена.",
-      "tip.diag": "пульт › диагностика: плавность, память и ошибки сессии",
+      "tip.diag": "настройки › дополнительно › диагностика: плавность, память и ошибки сессии",
       "tip.echoes": "Удалили заметку случайно? Откройте {echoes} — ничто не исчезает, пока вы сами не скажете.",
       "tip.layouts": "Сохраните расположение окон как именованную раскладку.",
       "tips.doneTitle": "Все подсказки пройдены",
@@ -595,8 +594,8 @@
       "k.shortcuts": "Горячие клавиши", "k.windows": "Открытые окна", "k.clipboard": "История копирования",
       "k.layouts": "Раскладки окон", "k.manageDesktop": "Настроить рабочий стол", "k.health": "Состояние системы",
             "aria.notifications": "извещения", "aria.appSeq": "Открытые окна",
-      "aria.minimizeAll": "sys.baby personal world — убрать со стола: свернуть все окна",
-      "aria.tip": "Показать подсказку", "cc.tip": "подсказка",
+      "aria.minimizeAll": "sys.baby private home — убрать со стола: свернуть все окна",
+      "cc.tip": "подсказка",
       "aria.cc": "пульт",
       "aria.langs": "Язык", "lang.partial": "витрина говорит, система пока нет",
       "desk.allMinimized": "Стол очищен", "desk.allMinimizedSub": "Окна ждут — нажмите значок, чтобы вернуть",
@@ -732,7 +731,6 @@
       "set.storage.notExposed": "браузер не сообщает",
       "set.storage.unavailable": "недоступно",
       "set.storage.of": "{used} из {total}",
-
       /* ============================================================ Портфолио */
       /* =============================================== Письма и связанные ссылки */
       "ml.folder.inbox": "Входящие", "ml.folder.starred": "Избранное", "ml.folder.sent": "Отправленные",
@@ -952,7 +950,7 @@
       "cc.volume": "helitugevus", "cc.brightness": "heledus", "cc.language": "keel",
       "cc.fullscreen": "täisekraan", "cc.wallpaper": "teema", "cc.moreThemes": "veel {count} teemat — Seadetes ›", "cc.moreThemes.one": "veel {count} teema — Seadetes ›", "cc.moreThemes.few": "veel {count} teemat — Seadetes ›", "cc.other": "muu", "cc.controls": "akna nupud", "cc.controls.left": "vasakul", "cc.controls.right": "paremal",
       "cc.shortcuts": "klahvid", "cc.layouts": "akende paigutused",
-      "cc.health": "seisund", "cc.incognito": "peidetud töölaud",
+      "cc.incognito": "peidetud töölaud",
       "cc.exit": "välju inkognitost", "cc.signout": "logi välja, vaikselt",
       "cc.tapHint": "puudutus — sisse või välja", "cc.charge": "laeng", "cc.export": "võta kodu kaasa", "cc.import": "too kodu siia", "cc.importMerge": "lisa minu omale",
       "panel.shortcuts": "klahvid", "panel.notifications": "teated",
@@ -969,7 +967,7 @@
       "tip.iconhide": "parem klõps ikoonil eemaldab selle laualt",
       "tip.privacy": "Kõik jääb siia — miski ei lahku sellest seansist.",
       "tip.clip": "Iga kopeerimine sys.baby sees salvestub lõikelaua ajalukku.",
-      "tip.diag": "pult › seisund: sujuvus, mälu ja seansi vead",
+      "tip.diag": "seaded › lisavalikud › seisund: sujuvus, mälu ja seansi vead",
       "tip.echoes": "Kustutasid märkme kogemata? Ava {echoes} — miski ei kao enne, kui sa nii ütled.",
       "tip.layouts": "Salvesta akende paigutus nimelise paigutusena.",
       "tips.doneTitle": "Kõik vihjed läbitud",
@@ -1043,8 +1041,8 @@
       "k.shortcuts": "Klaviatuuri otseteed", "k.windows": "Avatud aknad", "k.clipboard": "Kopeerimisajalugu",
       "k.layouts": "Akende paigutused", "k.manageDesktop": "Halda töölauda", "k.health": "Süsteemi seisund",
             "aria.notifications": "teated", "aria.appSeq": "Avatud aknad",
-      "aria.minimizeAll": "sys.baby personal world — puhasta laud: ahenda kõik aknad",
-      "aria.tip": "Näita vihjet", "cc.tip": "vihje",
+      "aria.minimizeAll": "sys.baby private home — puhasta laud: ahenda kõik aknad",
+      "cc.tip": "vihje",
       "aria.cc": "pult",
       "aria.langs": "Keel", "lang.partial": "vitriin räägib, süsteem veel mitte",
       "desk.allMinimized": "Laud on puhas", "desk.allMinimizedSub": "Aknad ootavad — puuduta ikooni, et tagasi tuua",
@@ -1181,7 +1179,6 @@
       "set.storage.notExposed": "brauser ei avalda",
       "set.storage.unavailable": "pole saadaval",
       "set.storage.of": "{used} / {total}",
-
       /* =========================================================== Portfoolio */
       /* ================================================ Kirjad ja seotud lingid */
       "ml.folder.inbox": "Postkast", "ml.folder.starred": "Tähistatud", "ml.folder.sent": "Saadetud",
@@ -1439,4 +1436,41 @@
     }
     return n;
   };
+  /* H4e8 (D-1500-PULT-B, D-1518-VAULT-STRIP-U22): новые слова — пакетом, а не в литерал таблицы: литерал
+     держит отпечаток переноса (strings-move-check). */
+  window.sbAddStrings({
+   "en": {
+    "cc.importAsk": "How should your home come in? “Replace” swaps everything here for the copy; “add to mine” keeps yours and brings the copy in beside it — where both have the same thing, the copy’s version stays.",
+    "set.desktop.tipSub": "the desk says one thing it can still teach you",
+    "set.desktop.tipBtn": "say it",
+    "set.desktop.keysSub": "every key of the system — also with ?",
+    "set.desktop.layoutsSub": "save how the windows stand and come back to it",
+    "set.desktop.open": "open",
+    "fv.view": "how to show",
+    "fv.viewList": "list",
+    "fv.viewGrid": "tiles"
+   },
+   "ru": {
+    "cc.importAsk": "Как принести дом? «Заменить» — всё здесь сменится копией; «добавить к своему» — ваше останется, копия ляжет рядом, а где у обоих одно и то же, останется вариант копии.",
+    "set.desktop.tipSub": "дом скажет одно, чему ещё может научить",
+    "set.desktop.tipBtn": "сказать",
+    "set.desktop.keysSub": "все клавиши системы — ещё по клавише ?",
+    "set.desktop.layoutsSub": "сохранить, как стоят окна, и вернуться к этому",
+    "set.desktop.open": "открыть",
+    "fv.view": "как показывать",
+    "fv.viewList": "списком",
+    "fv.viewGrid": "плитками"
+   },
+   "ee": {
+    "cc.importAsk": "Kuidas kodu siia tuua? „Asenda“ vahetab kõik siinse koopia vastu; „lisa minu omale“ jätab sinu oma alles ja toob koopia kõrvale — kus mõlemal on sama asi, jääb koopia versioon.",
+    "set.desktop.tipSub": "kodu ütleb ühe asja, mida ta veel õpetada saab",
+    "set.desktop.tipBtn": "ütle",
+    "set.desktop.keysSub": "kõik süsteemi klahvid — ka klahviga ?",
+    "set.desktop.layoutsSub": "salvesta, kuidas aknad seisavad, ja tule selle juurde tagasi",
+    "set.desktop.open": "ava",
+    "fv.view": "kuidas näidata",
+    "fv.viewList": "loendina",
+    "fv.viewGrid": "paanidena"
+   }
+  });
 })();

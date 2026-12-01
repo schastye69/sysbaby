@@ -236,7 +236,12 @@
      lamp/toast = 16, pill = 999. Плитка значка (--r-tile) и дуга ворот (--r-arc)
      — рисунок утверждённого знака и двери, не шкала. ОТКАТ: 16/12/9/6; lamp 14,
      light 10, toast 22. */
-  --r-window: 16px;
+  --r-window: 18px;   /* раунд 17 (U14, основатель 30.11.2026): окна, подносы и меню — 18; было 16 */
+  --r-btn: 12px;      /* кнопка 31m и полоса выбора (раунд 17) */
+  --r-chip: 11px;     /* кнопка-значок 40×40 и плитка подвала ключницы (раунд 17) */
+  --r-knob: 14px;     /* плита ползунка — пульт 2a и Настройки (U10, раунд 17) */
+  --f-day: 56px;      /* число дня в листе дня 4a (U16, раунд 17) — как --f-hero, вне шкалы текста */
+  --f-clock-mm: 10.5px; /* минуты времени B в шапке (SPEC §48, D-1519) — вне шкалы текста, только .tb-mm */
   --r-card: 16px;
   --r-ctrl: 10px;
   --r-tag: 10px;
@@ -489,6 +494,14 @@
   --ease-move: cubic-bezier(.2, .8, .2, 1);
   --ease-enter: cubic-bezier(.16, 1, .3, 1);
   --ease-pull: cubic-bezier(.34, 1.4, .64, 1);
+  /* Хореография ламп шапки (раунд 17, SPEC 41.3 · 42c · 49; D-1479): качание колокола, тёплая нить вести, розжиг и остывание. */
+  --ease-swing-in: cubic-bezier(.3, 0, .5, 1);
+  --ease-swing: cubic-bezier(.45, 0, .55, 1);
+  --ease-warm-in: cubic-bezier(.3, 0, .4, 1);
+  --ease-warm-out: cubic-bezier(.45, 0, .6, 1);
+  --ease-kindle: cubic-bezier(.6, 0, .35, 1);
+  --ease-unfold: cubic-bezier(.2, .7, .2, 1);
+  --ease-cool: linear;
   /* ОДИН ШРИФТ (D-829, основатель через координатора 12.11.2026): весь интерфейс говорит
      голосом дома — Nunito «SB Voice» (грани ставит voice.js, вес 200–700); system-ui — только
      пока грань не пришла и для знаков вне подмножества. Inter снят (штамп, AESTHETIC.md). */
@@ -2003,10 +2016,6 @@ html[data-motion="reduced"] #sbTopIdentity .id-name { animation: none; }
 }
 .seq-tile svg { width: 14px; height: 14px; }
 .seq-name { font-size: var(--f-ui); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* All that survives of the tips in the bar is the switch that asks for one.
-   It goes quiet once there is nothing left to teach. */
-.tip-bulb { color: var(--ink-3); }
-.tip-bulb.retired { display: none; }
 .wx-place { color: var(--ink-3); }
 /* Шапка одной гарнитурой (Чистота Б, D-839): часы — буквами --font, цифры одной
    ширины; дата тише, время ярче, вокруг цифр лёгкий свет акцента. */
@@ -2348,8 +2357,6 @@ html[data-motion="reduced"] .sb-range-stick { transition: none; }
 #sbControlCenter.svetovod .sv-links { gap: 0; margin-top: 2px; }
 #sbControlCenter.svetovod .sv-links .btn { font-weight: var(--w-text); }
 #sbControlCenter.svetovod .sv-links .btn.danger { color: var(--bad-ink); }
-#sbControlCenter.svetovod #sbTipBulb { color: var(--sv-hi); }
-#sbControlCenter.svetovod .sv-merge { padding-left: 8px; min-height: 30px; color: var(--sv-dim); }
 /* «ещё 4 темы — в Настройках →» (D-630) — тихая строка-дверь под остановками. */
 #sbControlCenter.svetovod .sv-more {
   align-self: flex-start; margin: -2px 0 2px; padding: 2px 0; border: 0; background: none; border-radius: var(--r-tag);
@@ -2468,16 +2475,15 @@ html[data-theme="light"] #sbControlCenter.krupno {
 #sbControlCenter.krupno .sv-choice .cc-chips { display: flex; flex-wrap: wrap; gap: 0; }
 /* «другое», дом, уход — словами внизу; развёрнутое «другое» — строками ниже */
 #sbControlCenter.krupno :is(.sv-other, .kn-home, .cc-grid > .sv-links) { display: contents; }
-#sbControlCenter.krupno .sv-other.kn-fold > :not(.kn-home),
-#sbControlCenter.krupno .sv-other.kn-fold .sv-merge { display: none; }
+/* ВАРИАНТ «Б» (D-1500-PULT-B, основатель 30.11.2026: «я тоже за Б»): под «другое» — ровно утверждённое 2a, и в свёрнутом
+   пульте его нет целиком — в «крупных числах» это «унести дом с собой» / «принести дом сюда» (свет, темы, турбо и «меньше
+   прозрачности» в Светлице и так стоят в строках). Подсказка, клавиши, раскладки, диагностика и «добавить к своему» из пульта
+   ушли в Настройки и в сам «принести дом сюда»; кнопки окон, «инструменты», строка столов и «в сети · заряд» в «крупных числах»
+   не показаны — их места в Настройках и на шкале столов. Охраняется tools/pult-b-check.mjs. */
+#sbControlCenter.krupno .sv-other.kn-fold { display: none; }
+#sbControlCenter.krupno :is(#sbCcTools, #sbCcDesks, .sv-choice:has(#sbCcSide), .sv-head) { display: none; }
 #sbControlCenter.krupno :is(#sbCcOtherBtn, #sbCcExport, #sbCcImport, #sbCcSignOut) { order: 7; flex: 0 0 auto; font-size: var(--f-read); }
 #sbControlCenter.krupno #sbCcSignOut { color: var(--kn-mid); }
-#sbControlCenter.krupno :is(#sbTipBulb, .sv-other > .sv-links:not(.kn-home), .sv-merge) { order: 8; flex: 0 0 100%; margin-top: 6px; font-size: var(--f-read); }
-/* «другое» — столбик слов без висячих точек: точка-разделитель жила у ряда, а в столбике висела хвостом
-   (обход п.17/18, глубокий аудит; D-911) */
-#sbControlCenter.krupno .sv-other:not(.kn-fold) > .sv-links:not(.kn-home) { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
-#sbControlCenter.krupno .sv-other:not(.kn-fold) > #sbTipBulb:not(.retired) { display: block; color: var(--kn-mid); }
-#sbControlCenter.krupno .sv-other:not(.kn-fold) .sv-merge { display: flex; align-items: center; gap: 8px; color: var(--kn-dim); }
 /* низ: «в сети · заряд», язык справа */
 #sbControlCenter.krupno .cc-grid::after { content: ""; order: 9; flex: 0 0 100%; height: 0; }
 #sbControlCenter.krupno .sv-head { order: 10; flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; margin: 22px 0 0; font-size: var(--f-read); }
@@ -2516,7 +2522,6 @@ html.is-compact #sbControlCenter.krupno .sv-choice:has(#sbCcLang) { margin-top: 
 #sbControlCenter.krupno :is(.cc-toggle, .chip, .btn) { padding: 4px 0; }
 #sbControlCenter.krupno #sbCcThemeBlock { margin-top: 4px; }
 #sbControlCenter.krupno .sv-choice:has(#sbCcSide) { margin: 0 0 6px; }
-#sbControlCenter.krupno :is(#sbTipBulb, .sv-other > .sv-links:not(.kn-home), .sv-merge) { margin-top: 2px; }
 #sbControlCenter.krupno .sv-head, #sbControlCenter.krupno .sv-choice:has(#sbCcLang) { margin-top: 10px; }
 @media (max-width: 380px) { #sbControlCenter.krupno { width: auto; padding: 12px 14px 10px; } }
 /* слова пульта на пальце — 34 px (было 40, D-879-TOUCH-TARGETS): строка за строкой это давало +6 px на каждой из 12 строк;
@@ -3709,12 +3714,8 @@ html.has-windows #sbFab { opacity: 0; pointer-events: none; transform: translate
 .turbo-btn svg { width: 15px; height: 15px; }
 .turbo-btn.on { color: var(--accent); }
 .turbo-btn.on svg { fill: var(--accent); stroke: var(--accent); }
-html.sb-turbo * { transition-duration: .06s !important; animation-duration: .001ms !important; }
+html.sb-turbo * { transition-duration: .001ms !important; animation-duration: .001ms !important; }   /* переходы снимаются тем же выключателем, что и анимации: .06s у унаследованного visibility тянулось по уровню DOM на ступень (turbo-glass) */
 html.sb-turbo .window, html.sb-turbo .dock-shelf, html.sb-turbo .desk-icon .icon-tile { box-shadow: none; }
-/* Правило с ID сильнее классового .retired — отставка объявляется тем же
-   весом, иначе лампочка в ЦУ пережила бы собственную отставку. */
-#sbControlCenter .tip-bulb { display: flex; align-items: center; }
-#sbControlCenter .tip-bulb.retired { display: none; }
 
 /* ── ЗНАК АККАУНТА — ДИАФРАГМА СО ЗРАЧКОМ · решения D-165, D-181 ───────────
    Замок этой системы — не дужка и не скоба, а прибор, который решает, СКОЛЬКО
@@ -5234,9 +5235,11 @@ svg.sb-znak-plus { color: var(--accent-ink); }
 .sb-more :is(.hf-honest, .ky-honest, .ky-cost)::after { content: none; }
 /* Вступление Передать и Ключей — одна-две строки на ширину окна. */
 :is(.hf-lead, .ky-lead) { max-width: 52ch; font-size: var(--f-lead); line-height: var(--lh-read); color: var(--ink-2); }
-/* На телефоне у окна только «закрыть»: «развернуть» ничего не меняет (окно уже
-   во весь экран), «свернуть» уводило в невидимое (обход п.45). */
-html.is-compact .window .lights .light:is(.min, .max) { display: none; }
+/* На телефоне у окна все три огня, как на ПК (основатель 30.11.2026: «Нет почему-то кнопок
+   управления окна на телефоне и так во всех окнах»; отменяет D-1067-PHONE-CLOSE-ONLY):
+   «свернуть» садит окно плиткой в док внизу экрана (видно, откуда вернуть), «развернуть»
+   идёт тем же кругом обычное → развёрнуто → во весь экран → обычное. Мера кнопок
+   прежняя (36×30, поле касания 44×44, D-610). Правила display: none здесь больше нет. */
 
 /* ── ИНСТРУМЕНТЫ СТОЛА · СВЕТЛИЦА · D-900 (доска H4b: paint-tokens) ─────────
    Свет инструмента в Светлице — тёплые чернила (sbDeskTime.pal() даёт тёмную

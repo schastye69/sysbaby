@@ -195,10 +195,13 @@
     }
     /* разрешение буфера подстраивается под кадр */
     function Adapt(maxQ, startQ, minQ) {
-      var q = startQ, ema = 16, slow = 0, fast = 0, ups = 0;
+      var q = startQ, ema = 16, slow = 0, fast = 0, ups = 0, huge = 0;
       return {
         tick: function (dt) {
-          var ms = dt * 1000; if (ms > 120) return q;
+          /* H4e7: кадры дольше 120 мс прежде не считались вовсе — на слабом телефоне (×6), где рисунок теперь идёт всё
+             ожидание ворот, качество так и не опускалось; два таких кадра подряд — сразу к нижнему пределу */
+          var ms = dt * 1000; if (ms > 120) { if (++huge >= 2 && q > minQ) { q = minQ; ema = 16; slow = 0; fast = 0; } return q; }
+          huge = 0;
           ema += (ms - ema) * 0.12;
           if (ema > 20) { slow += dt; fast = 0; if (slow > 0.2 && q > minQ) { q = Math.max(minQ, q * 0.8); slow = 0; ema = 16; } }
           else if (ema < 14) { fast += dt; slow = 0; if (fast > 1.5 && q < maxQ && ups < 5) { q = Math.min(maxQ, q * 1.15); fast = 0; ups++; } }
@@ -348,7 +351,8 @@
         var P = { H: 0.46 + (0.11 - 0.46) * c, S: 1.7 + (1.0 - 1.7) * c, Rs: 0.95 + (0.55 - 0.95) * c, spin: spin, heat: heat, kab: 0.55 * (1 - 0.5 * settle), jets: jets, form: form, flash: flash, acc: heat * (0.2 + 0.8 * c) * sm((p - 0.2) / 0.4) + (fin >= 0 ? 0.3 : 0) };
         /* мягкое (лучи по слоям) — самая дорогая часть кадра: на слабом устройстве или в тяжёлый кадр оно считается
            через кадр, а между — рисуется прежний буфер (газ движется медленно, глазу не видно) */
-        if (!BK || !((LITE || dt > 0.025) && (fc++ & 1))) volume(cm, q, P);
+        /* H4e7: очень тяжёлый кадр (≥ 0,09 с — слабый телефон, ворота думают) — мягкое раз в три кадра */
+        if (!BK || !((LITE || dt > 0.025) && (dt >= 0.09 ? (fc++ % 3) : (fc++ & 1)))) volume(cm, q, P);
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = LITE ? "medium" : "high";
         /* глубокая тьма за диском */
         var vg = g.createRadialGradient(C.x, C.y, 0, C.x, C.y, RR * 1.9); vg.addColorStop(0, "rgba(5,3,3,.62)"); vg.addColorStop(0.55, "rgba(5,3,3,.45)"); vg.addColorStop(1, "rgba(5,3,3,0)");
@@ -413,27 +417,55 @@
         else if (fastFor > 0.4 && RES < 1 && !lowCap) { RES = Math.min(1, RES * 1.25); fastFor = 0; size(false); } }
       if (RES <= 0.5 && dt >= 0.09) lowCap = true;
       last0 = true;
-      var t = (now - t0) / 1000, tp = reduced ? 0.6 : Math.min(0.985, 1 - Math.exp(-t / 2.2));
-      pSm += (tp - pSm) * Math.min(1, dt * 3.2);
+      var t = (now - t0) / 1000, tp = reduced || calm ? 0.6 : Math.min(0.985, 1 - Math.exp(-t / 2.2));
+      if (calm) pSm = tp; else pSm += (tp - pSm) * Math.min(1, dt * 3.2);
       var fin = finAt ? Math.min(1, (now - finAt) / 900) : -1;
       g.setTransform(DPR, 0, 0, DPR, 0, 0);
       g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
       A.frame(g, t, dt, pSm, fin);
       var lv = Math.round(Math.max(0, Math.min(1, A.light())) * 40) / 40; if (lv !== lastLight) { lastLight = lv; spill.style.opacity = String(lv); }
     }
-    function loop(now) { if (!run) return; draw(now); raf = requestAnimationFrame(loop); }
+    /* H4e7 (слой с нажатия, основатель 30.11.2026): рисунок теперь идёт всё время, пока ворота думают, и делит главный
+       поток с их работой (склад нового дома). Кадр дорогой (≥ 33 мс — слабый телефон) — следующий не раньше трёх его
+       сроков и только в простое потока: работа ворот не удлиняется рисунком, и ответ приходит на той же ступени равного
+       времени на обоих путях (D-1357, login-responsive ×6). Быстрое устройство — каждый кадр, как было. */
+    /* Совсем дорогой кадр (≥ 60 мс после трёх первых — ×6) — рисунок встаёт одним неподвижным собранным кадром до конца
+       ожидания, как при «меньше движения» и как неподвижный кадр слабого устройства у ролика (D-1362): у работы ворот
+       главный поток не отнимается вовсе. */
+    var gapT = 0, idleH = 0, costEma = 0, nf = 0, calm = false;
+    function halt() { cancelAnimationFrame(raf); clearTimeout(gapT); gapT = 0; if (idleH && window.cancelIdleCallback) window.cancelIdleCallback(idleH); idleH = 0; }
+    /* цена кадра — вся задача, а не только рисование: вместе с растеризацией холста и сборкой слоя (их браузер делает
+       после кадра, в той же задаче) — до ближайшего сообщения после неё */
+    var mc = typeof MessageChannel === "function" ? new MessageChannel() : null, c0 = 0;
+    if (mc) mc.port1.onmessage = function () { after(performance.now() - c0); };
+    function loop(now) {
+      if (!run) return;
+      c0 = performance.now(); draw(now);
+      if (mc) mc.port2.postMessage(0); else after(performance.now() - c0);
+    }
+    function after(cost) {
+      if (!run) return;
+      costEma += (cost - costEma) * 0.35; nf++;
+      if (nf >= 3 && costEma >= 60) { calm = true; gapT = setTimeout(function () { gapT = 0; if (run) { draw(performance.now()); run = false; } }, 0); return; }
+      if (costEma < 33) { raf = requestAnimationFrame(loop); return; }
+      gapT = setTimeout(function () {
+        gapT = 0; if (!run) return;
+        if (window.requestIdleCallback) idleH = window.requestIdleCallback(function () { idleH = 0; if (run) raf = requestAnimationFrame(loop); }, { timeout: 700 });
+        else raf = requestAnimationFrame(loop);
+      }, Math.round(costEma * 3));
+    }
     return {
       start: function () {
         if (!A) { A = anim({ reduced: reduced, lite: lite }); size(true); window.addEventListener("resize", onResize); }
         else size(true);   /* знаки строки — с поля этого ожидания */
-        cancelAnimationFrame(raf);
+        halt(); costEma = 0; nf = 0; calm = false;
         t0 = performance.now(); last = 0; finAt = 0; pSm = reduced ? 0.6 : 0;
         if (reduced) { run = false; draw(t0); return; }   /* меньше движения — один неподвижный кадр */
         run = true; raf = requestAnimationFrame(loop);
       },
       finish: function () { if (run && !finAt) finAt = performance.now(); },
-      stop: function () { run = false; cancelAnimationFrame(raf); },
-      destroy: function () { run = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); A = null; },
+      stop: function () { run = false; halt(); },
+      destroy: function () { run = false; halt(); window.removeEventListener("resize", onResize); A = null; },
       lite: lite
     };
   }
@@ -441,7 +473,7 @@
   /* D-1447: прогрев — шагами, каждый своей задачей (четыре канала шума, маска, три рассеяния, грануляция): на слабом
      телефоне ни одна задача главного потока не длиннее 200 мс (login-responsive-check). warm(then) — в простое;
      then — когда всё готово; спешка (рисунок уже нужен) — следующий шаг сразу следующей задачей. */
-  var warmed = false, warming = false, waiters = [], hurry = false, busy = null;
+  var warmed = false, warming = false, waiters = [], hurry = false, busy = null, fast = false;
   /* пока ворота думают (растяжка, склад), прогрев стоит: ни одного шага на главном потоке, который делят с работой
      замка, — иначе путь нового дома шёл бы дольше пути с домом, а время ответа обязано быть одним (D-1357) */
   function step() {
@@ -453,16 +485,21 @@
     return true;
   }
   function next() {
-    if (!hurry && busy && busy()) { setTimeout(next, 250); return; }
+    var b = !hurry && busy ? busy() : false;
+    if (b === 2) { warming = false; return; }   /* H4e7: ворота ушли — прогрев брошен (снова начнётся, если позовут) */
+    if (b) { setTimeout(next, 250); return; }
     if (step()) { warmed = true; warming = false; var w = waiters; waiters = []; w.forEach(function (f) { f(); }); return; }
-    if (!hurry && window.requestIdleCallback) window.requestIdleCallback(next, { timeout: 1500 }); else setTimeout(next, 0);
+    if (!hurry && !fast && window.requestIdleCallback) window.requestIdleCallback(next, { timeout: 1500 }); else setTimeout(next, 0);
   }
-  function warm(then, now) {
+  /* H4e7: soon — шаги подряд своими задачами, пока человек пишет слово (слой нужен уже к нажатию), но, как и прежде,
+     с паузой, пока ворота думают (busy): прогрев не делит поток с работой замка ни на одном пути (D-1357) */
+  function warm(then, now, soon) {
     if (then) { if (warmed) { then(); return; } waiters.push(then); }
     if (now) hurry = true;
+    if (soon) fast = true;
     if (warmed || warming) return;
     warming = true;
-    if (!hurry && window.requestIdleCallback) window.requestIdleCallback(next, { timeout: 1500 }); else setTimeout(next, 0);
+    if (!hurry && !fast && window.requestIdleCallback) window.requestIdleCallback(next, { timeout: 1500 }); else setTimeout(next, 0);
   }
-  window.sbBirthLive = { mount: mount, warm: warm, pause: function (f) { busy = typeof f === "function" ? f : null; }, snap: function () { try { return LD.snap(); } catch (e) { return 0; } } };
+  window.sbBirthLive = { mount: mount, warm: warm, ready: function () { return warmed; }, pause: function (f) { busy = typeof f === "function" ? f : null; }, snap: function () { try { return LD.snap(); } catch (e) { return 0; } } };
 })();

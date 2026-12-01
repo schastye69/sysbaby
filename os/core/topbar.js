@@ -84,7 +84,8 @@
   /* ⌘ — знак клавиш Apple; на Windows, Linux и Android та же клавиша — Ctrl (D-860-CTRL-NOT-CMD,
      глубокий аудит Б-13): «⌘K» в словах и подсказках там говорится «Ctrl K». */
   var APPLE = (function () { try { var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ""; return /mac|iphone|ipad|ipod/i.test(p) || /Mac OS X|iPhone|iPad/.test(navigator.userAgent || ""); } catch (e) { return false; } })();
-  function keysOf(s) { return APPLE || typeof s !== "string" || s.indexOf("\u2318") < 0 ? s : s.replace(/\u2318\s?/g, "Ctrl "); }
+  /* U4 (раунд 15/17): вне Apple клавиши — словами везде: «Ctrl Shift V», «Ctrl E». */
+  function keysOf(s) { return APPLE || typeof s !== "string" || !/[\u2318\u2303\u21e7\u2325]/.test(s) ? s : s.replace(/[\u2318\u2303]\s?/g, "Ctrl ").replace(/\u21e7\s?/g, "Shift ").replace(/\u2325\s?/g, "Alt "); }
   window.sbKeys = keysOf;
   window.sbT = function (key, vars) {
     var L = STRINGS[lang()];
@@ -225,9 +226,9 @@
        25.11.2026: «„your private home“ — описание, переводится: в „что это“ и в заголовке страницы»). */
     var home = window.sbT("page.home");
     if (home && home !== "page.home") {
-      try { document.title = "sys.baby personal world — " + home; } catch (e) { /* заголовок не пишется */ }
+      try { document.title = "sys.baby private home — " + home; } catch (e) { /* заголовок не пишется */ }
       var md = doc.querySelector('meta[name="description"]');
-      if (md) md.setAttribute("content", "sys.baby personal world — " + home);
+      if (md) md.setAttribute("content", "sys.baby private home — " + home);
     }
     /* The status strip is painted from live values, not from markup, so it
        has to be repainted rather than translated in place. */
@@ -583,6 +584,27 @@
   var clockCells = null, lastClock = "";
   function localeFor() { var l = lang(); return l === "ru" ? "ru-RU" : (l === "ee" ? "et-EE" : "en-GB"); }
 
+  /* 48: показ даты в панели — одна настройка на два места (оформление и лоток времени). */
+  var SHOW_DATE_KEY = "topbar.showDate";
+  /* Копия помнит эпоху хранилища и перечитывается при её смене; пока хранилище закрыто (замок заперт), память не
+     запоминается — дата скрыта (по умолчанию). Охраняется lock-memory-check. */
+  var showDateMemo = null, showDateEpoch = -1;
+  function clockShowDate() {
+    var ep = 0;
+    try { ep = window.sbDB && window.sbDB.epoch ? window.sbDB.epoch() : 0; } catch (e) { ep = 0; /* ОТКАТ: ядро без эпох — одна эпоха на весь сеанс */ }
+    try { if (window.sbDB && window.sbDB.closed && window.sbDB.closed()) return false; } catch (e) { /* не можем спросить — читаем как было */ }
+    if (showDateMemo === null || showDateEpoch !== ep) {
+      try { showDateMemo = !!(window.sbDB && window.sbDB.get(SHOW_DATE_KEY) === "1"); showDateEpoch = ep; } catch (e) { return false; }
+    }
+    return showDateMemo;
+  }
+  window.sbClockShowDate = clockShowDate;
+  window.sbSetClockShowDate = function (on) {
+    showDateMemo = !!on;
+    try { if (window.sbDB) window.sbDB.set(SHOW_DATE_KEY, on ? "1" : "0"); } catch (e) { /* не записалось — покажем без памяти */ }
+    paintClock(true);
+    try { doc.dispatchEvent(new CustomEvent("sysbaby:setting-changed", { detail: { kind: "showDate", value: !!on } })); } catch (e) { /* ignore */ }
+  };
   function paintClock(force) {
     var host = $("#sbClock");
     if (!host) return;
@@ -614,18 +636,29 @@
        ОТКАТ: вернуть сборку ячеек clock-cell/makeGlyph из v178-H4a. */
     dateStr = dateStr.replace(/,/g, "").replace(/\.(?=\s|$)/g, "").replace(/\s+/g, " ").trim();
     if (deskClock) { dateStr = dateStr.replace(/,/g, "").replace(/\.(?=\s|$)/g, "").replace(/\s+/g, " ").trim(); }
-    var whole = deskClock ? dateStr : narrow || !dateStr ? timeStr : dateStr + "  " + timeStr;
-    if (whole === lastClock && !force) return;
+    /* ── 48 · ВРЕМЯ B, ДАТА СКРЫТА (раунд 17, основатель 30.11.2026) ─────────────────────────────
+       Часы и минуты — двумя ячейками без двоеточия: часы чернилами, минуты мельче и тише. Дата по умолчанию
+       скрыта; «показывать дату» (настройки → оформление и лоток времени) — ключ topbar.showDate. На телефоне
+       даты нет. Подпись для экранного диктора и data-whole — всегда с датой.
+       ОТКАТ: вернуть одну ячейку .tb-time с «чч:мм» и прежний показ даты. */
+    var fullDate = d.toLocaleDateString(localeFor(), { weekday: "short", day: "numeric", month: "short" }).replace(/,/g, "").replace(/\.(?=\s|$)/g, "").replace(/\s+/g, " ").trim();
+    var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
+    var showDate = clockShowDate() && !narrow && !!dateStr;
+    var whole = fullDate + " " + timeStr;
+    var key = whole + (showDate ? "|d" : "");
+    if (key === lastClock && !force) return;
     if (!clockCells || force || clockCells[0].parentNode !== host) {
-      host.innerHTML = '<span class="tb-date"></span><span class="tb-time"></span>';
+      host.innerHTML = '<span class="tb-date"></span><span class="tb-time"><span class="tb-hh"></span><span class="tb-mm"></span></span>';
       clockCells = [host.firstChild, host.lastChild];
     }
-    clockCells[0].textContent = narrow && !deskClock ? "" : dateStr;
-    clockCells[0].hidden = (narrow && !deskClock) || !dateStr;
-    clockCells[1].textContent = deskClock ? "" : timeStr;
+    clockCells[0].textContent = showDate ? dateStr : "";
+    clockCells[0].hidden = !showDate;
+    clockCells[1].firstChild.textContent = hh;
+    clockCells[1].lastChild.textContent = mm;
     clockCells[1].hidden = deskClock;
     host.setAttribute("data-whole", whole);
     host.setAttribute("aria-label", whole);
+    whole = key;
     lastClock = whole;
   }
   /* Полная пересборка часов вынесена наружу — не ради красоты, а чтобы закон
@@ -924,11 +957,13 @@
   };
   /* Retiring is not the same as hiding: nothing left to teach, so the bulb
      goes too. Silently — a notice saying "no more notices" is still a notice. */
+  /* Лампочка живёт в Настройках → «док и рабочий стол» (D-1500-PULT-B): строка «подсказка» рисуется,
+     только пока есть что сказать (window.sbTipsLeft) — отставка та же, молча. */
   function retireTips() {
     hideTip();
-    var bulb = $("#sbTipBulb");
-    if (bulb) bulb.classList.add("retired");
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-tip-now]"), function (b) { b.classList.add("retired"); b.hidden = true; });
   }
+  window.sbTipsLeft = function () { return nextTipLeft(); };
 
   /* ── ТИШИНА И ОТКРЫТИЕ · решение D-347 ──────────────────────────────────
      ПОВОД — задание основателя «DESIGN TRANSCENDENCE PROTOCOL» 29.09.2026:
@@ -1158,19 +1193,20 @@
 
   function wireTips() {
     wireDiscovery();
-    var bulb = $("#sbTipBulb");
-    /* Плашки #sbDeskHint нет (D-822): касание слов и слово-кнопка — в showTip. */
-    if (bulb) {
-      bulb.addEventListener("click", function () {
-        /* Лампочка живёт в Центре управления (v47.3): показав подсказку,
-           ЦУ закрывается — иначе подсказка выйдет под его стеклом и человек
-           её не увидит. */
-        if (window.sbCloseControlCenter) window.sbCloseControlCenter();
-        if (!window.sbShowTipNow() && !nextTipLeft()) {
-          if (window.showToast) window.showToast(window.sbT("tips.doneTitle"), window.sbT("tips.doneBody"), "");
-        }
-      });
-    }
+    /* Плашки #sbDeskHint нет (D-822): касание слов и слово-кнопка — в showTip.
+       ЛАМПОЧКА ПЕРЕЕХАЛА В НАСТРОЙКИ (вариант «Б», D-1500-PULT-B, основатель 30.11.2026: «я тоже за Б»): под «другое ›»
+       пульта — ровно утверждённое 2a. Кнопка «сказать» в строке «подсказка» (Настройки → «док и рабочий стол») несёт
+       data-tip-now; разводка здесь, где живёт знание о подсказках, — делегированием, потому что окно Настроек
+       перерисовывается. Пульт по-прежнему закрывается: подсказка не выходит под его стеклом. */
+    doc.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-tip-now]") : null;
+      if (!b) return;
+      if (window.sbCloseControlCenter) window.sbCloseControlCenter();
+      if (!window.sbShowTipNow() && !nextTipLeft()) {
+        if (window.showToast) window.showToast(window.sbT("tips.doneTitle"), window.sbT("tips.doneBody"), "");
+      }
+      if (!nextTipLeft()) { b.classList.add("retired"); b.hidden = true; }
+    });
     if (window.sbBus) {
       window.sbBus.on("panel:open", function (p) {
         TIPS.forEach(function (t) { if (t.panel === p.id) markTip(t.id); });
@@ -1210,14 +1246,27 @@
      края экрана под своей кнопкой, а не посреди экрана»). Правый край пульта — с тем же полем, что у полосы (от края экрана
      до её последней кнопки), верх — сразу под кнопкой; ≤ 600 px — во всю ширину с теми же полями, сверху под полосой.
      Прежде (D-1333) правый край шёл по кнопке, и на планшете пульт вставал посреди экрана. */
+  /* ── ОДНА ЛИНИЯ ПОДНОСОВ (U17, раунд 15/17): вести, ключница, пульт и лист дня висят на одной линии под горизонтом:
+     низ полосы + 8 (телефон + 6), поле сбоку 12 (телефон 8). ОТКАТ: вернуть «кнопка + 6/8» в трёх местах. */
+  window.sbTrayDock = function () {
+    var bar = $("#topbar"), W = window.innerWidth, phone = W <= 600;
+    var b = bar ? bar.getBoundingClientRect().bottom : 44;
+    return { top: Math.round(b + (phone ? 6 : 8)), g: phone ? 8 : 12 };
+  };
+  function setLangPop(open) {
+    var cc = $("#sbControlCenter"), now = cc && cc.querySelector(".kn-lang-now");
+    if (!cc || !now) return;
+    cc.classList.toggle("kn-lang-open", !!open);
+    now.setAttribute("aria-expanded", open ? "true" : "false");
+  }
   function placeControlCenter() {
     var cc = $("#sbControlCenter"), btn = $("#sbCcTrigger"), bar = $("#topbar");
     if (!cc || !btn || !bar) return;
-    var vw = window.innerWidth, b = btn.getBoundingClientRect(), tb = bar.getBoundingClientRect();
-    var edge = 0; Array.prototype.forEach.call(bar.querySelectorAll("button, a, .tb-btn, .tb-clock-btn, .tb-lang-now"), function (e) { var r = e.getBoundingClientRect(); if (r.width && r.height && r.right <= vw + 1) edge = Math.max(edge, r.right); });
-    var m = Math.max(6, Math.round(edge ? vw - edge : 10));
-    var top = Math.round(vw <= 600 ? tb.bottom + 6 : Math.max(tb.bottom, b.bottom) + 6);
+    var vw = window.innerWidth;
+    var dock = window.sbTrayDock(), m = dock.g, top = dock.top;
     cc.style.top = top + "px"; cc.style.right = m + "px";
+    var bt = btn.getBoundingClientRect();   /* шов хозяина — под серединой кнопки пульта (U17) */
+    cc.style.setProperty("--seam-r", Math.max(8, Math.round(vw - m - (bt.left + bt.width / 2) - 20)) + "px");
     if (vw <= 600) { cc.style.left = m + "px"; cc.style.width = "auto"; }
     else { cc.style.left = "auto"; cc.style.width = ""; }
     cc.style.maxHeight = Math.max(200, Math.min(640, window.innerHeight - top - 12)) + "px";
@@ -1236,14 +1285,15 @@
     placeControlCenter();
   }
   /* «Другое» (D-633): пульт открывается свёрнутым; нажатие разворачивает
-     его — подсказка, горячие клавиши, раскладки, диагностика, «Унести дом
-     с собой» / «Принести дом сюда». */
+     его. Вариант «Б» (D-1500-PULT-B): под «другое» — ровно 2a: свет и тема,
+     турбо, меньше прозрачности, «унести дом с собой», «принести дом сюда». */
   function setCcOther(open) {
+    setLangPop(false);
     var btn = $("#sbCcOtherBtn"), box = $("#sbCcOther"), cc = $("#sbControlCenter");
     if (!btn || !box) return;
-    /* В крупных числах (D-742) «унести/принести дом» видны и в свёрнутом
-       пульте, поэтому коробка не прячется целиком: свёрнутость — класс
-       kn-fold, прячущий остальное. В Световоде — как было (hidden). */
+    /* В крупных числах свёрнутость — класс kn-fold (core.css прячет коробку
+       с «унести/принести дом» целиком — вариант «Б», D-1500-PULT-B). В
+       Световоде — как было (hidden). */
     box.hidden = pultView() === "svetovod" ? !open : false;
     box.classList.toggle("kn-fold", !open);
     btn.setAttribute("aria-expanded", open ? "true" : "false");
@@ -1450,6 +1500,8 @@
     var row = $("#sbCcLang");
     if (!row) return;
     var cur = lang();
+    var now = row.parentNode && row.parentNode.querySelector(".kn-lang-now"), onB = row.querySelector('[data-lang="' + cur + '"]');
+    if (now) now.innerHTML = esc(onB ? onB.textContent : cur) + '<span class="kn-chev" aria-hidden="true">\u203a</span>';
     $$("[data-lang]", row).forEach(function (b) {
       var on = b.getAttribute("data-lang") === cur;
       b.classList.toggle("on", on);
@@ -1537,9 +1589,18 @@
       langRow.addEventListener("click", function (ev) {
         var b = ev.target && ev.target.closest ? ev.target.closest("[data-lang]") : null;
         if (!b) return;
+        ev.stopPropagation();
+        setLangPop(false);
         window.sbSetLang(b.getAttribute("data-lang"));
         paintCc();
       });
+      /* 2a.1 (раунд 17): «русский ›» — слово-раскрыватель; список ET · EN · RU раскрывается вниз (как поправлено в раунде 15) */
+      var langBlock = langRow.parentNode, langNow = doc.createElement("button");
+      langNow.type = "button"; langNow.className = "kn-lang-now"; langNow.setAttribute("aria-haspopup", "true"); langNow.setAttribute("aria-expanded", "false");
+      langNow.setAttribute("data-sb-nolang", "");
+      langBlock.insertBefore(langNow, langRow);
+      langNow.addEventListener("click", function (ev) { ev.stopPropagation(); setLangPop(langNow.getAttribute("aria-expanded") !== "true"); });
+      doc.addEventListener("click", function (ev) { if (langNow.getAttribute("aria-expanded") === "true" && !langBlock.contains(ev.target)) setLangPop(false); });
       paintLangRow();
     }
     var otherBtn = $("#sbCcOtherBtn");
@@ -1658,17 +1719,44 @@
         else if (res.error) window.showToast("Export", res.error, "", true, "toast-warn", "event");
       });
     });
+    /* Вопрос «как принести дом» (D-1500-PULT-B): «merge» | «replace» | null (отказ — ничего не меняется). */
+    function askImportMode() {
+      if (typeof window.sbAsk !== "function") return Promise.resolve(null);
+      return window.sbAsk({ question: window.sbT("cc.importAsk"), ok: window.sbT("ask.replace"), danger: true,
+        alt: { label: window.sbT("cc.importMerge"), value: "merge" } }).then(function (a) {
+        if (a === "merge") return "merge";
+        if (a !== true) return null;
+        var V = window.sbVault;
+        if (V && V.isLocked && V.isLocked() && typeof window.sbAskIrreversible === "function") {
+          return window.sbAskIrreversible({ question: window.sbT("set.import.confirm"), ok: window.sbT("ask.replace") }).then(function (yes) { return yes ? "replace" : null; });
+        }
+        return "replace";
+      });
+    }
     var importBtn = $("#sbCcImport"), importInput = $("#sbCcImportFile");
     if (importBtn && importInput) {
       importBtn.addEventListener("click", function () { importInput.click(); });
       importInput.addEventListener("change", function () {
         var f = importInput.files && importInput.files[0];
         if (!f) return;
-        var mode = ($("#sbCcImportMerge") && $("#sbCcImportMerge").checked) ? "merge" : "replace";
+        /* «ДОБАВИТЬ К СВОЕМУ» — ВОПРОСОМ В САМОМ «ПРИНЕСТИ ДОМ СЮДА» (вариант «Б», D-1500-PULT-B, основатель
+           30.11.2026: «я тоже за Б»). Прежде выбор стоял галочкой «добавить к своему» под чертой пульта; галочка была
+           снята по умолчанию — значит, по умолчанию дом ЗАМЕНЯЛСЯ, и без единого вопроса. Теперь выбор задаётся в миг,
+           когда он нужен: файл прочитан и проверен (тот же sbValidateImport, что внутри sbImportProfile: чужое,
+           новее, запечатанное — отказ прежними словами), затем вопрос своим голосом: «заменить» — первым, как
+           прежнее «по умолчанию», «добавить к своему» — рядом, «отмена». Вопрос опасный (danger, D-855): Enter и
+           касание мимо отвечают «нет», ничего не меняя; фокус стоит на «отмена». Замена при замке спрашивает слово
+           (sbAskIrreversible, D-350) — как замена из Настроек. Ни одна защита не ослаблена: прежде замена шла молча.
+           Охраняется tools/pult-b-check.mjs. */
         f.text().then(function (text) {
-          var res = window.sbImportProfile(text, { mode: mode });
-          if (!res.ok && window.showToast) window.showToast("Import refused", res.error, "", true, "toast-warn", "event");
-          else if (window.showToast) window.showToast("Profile imported", res.count + " keys restored — reloading.", "");
+          var check = window.sbValidateImport ? window.sbValidateImport(text) : { ok: true };
+          if (!check.ok) { if (window.showToast) window.showToast("Import refused", check.error, "", true, "toast-warn", "event"); return; }
+          return askImportMode().then(function (mode) {
+            if (!mode) return;
+            var res = window.sbImportProfile(text, { mode: mode });
+            if (!res.ok && window.showToast) window.showToast("Import refused", res.error, "", true, "toast-warn", "event");
+            else if (window.showToast) window.showToast("Profile imported", res.count + " keys restored — reloading.", "");
+          });
         }).catch(function (e) {
           if (window.showToast) window.showToast("Import failed", String(e && e.message || e), "", true, "toast-warn", "event");
         });
@@ -1765,6 +1853,46 @@
     });
   }
 
+
+  /* ── 41.3 · ЗНАК И КОЛОКОЛ — ЛАМПЫ (раунд 17, основатель 30.11.2026: «Всё подтверждаю») ──────────────
+     Знак — две половины, каждая своим светом (вид — core/themes.css, блок «РАУНД 17»). Колокол — три слоя
+     одного знака: тёмный след, нить, колба. Весть — вспышка 1.7 с и одно затухающее качание (tb-news);
+     замок — оранжевая половина гаснет, молочная тлеет контуром (tb-locked); вход — свет возвращается (tb-kindle).
+     Код ставит только классы на #topbar; при «уменьшить движение» качания нет (CSS).
+     ОТКАТ: снять wireLamp() из init() и блок «РАУНД 17 · ПАНЕЛЬ» в themes.css. */
+  function wireLamp() {
+    var bar = $("#topbar");
+    if (!bar) return;
+    function buildBell() {
+      var bell = $("#sbBell"), z = bell && bell.querySelector("svg.sb-znak");
+      if (!z || bell.querySelector(".tb-bell-lamp")) return !!z;
+      var lp = doc.createElement("span"); lp.className = "tb-bell-lamp"; lp.setAttribute("aria-hidden", "true");
+      var off = z.cloneNode(true), fil = z.cloneNode(true);
+      off.setAttribute("class", "tb-bell-off"); fil.setAttribute("class", "tb-bell-fil");
+      z.parentNode.insertBefore(lp, z);
+      lp.appendChild(off); lp.appendChild(fil); lp.appendChild(z);
+      z.classList.add("tb-bell-bulb");
+      return true;
+    }
+    if (!buildBell()) { var tries = 0; var t = setInterval(function () { if (buildBell() || ++tries > 40) clearInterval(t); }, 50); }
+    var timers = {};
+    function once(cls, ms) {
+      bar.classList.remove(cls); void bar.offsetWidth; bar.classList.add(cls);
+      clearTimeout(timers[cls]); timers[cls] = setTimeout(function () { bar.classList.remove(cls); }, ms);
+    }
+    window.sbBellNews = function () { once("tb-news", 3100); };
+    function locked(on) {
+      if (on) { bar.classList.remove("tb-kindle"); bar.classList.add("tb-locked"); return; }
+      if (!bar.classList.contains("tb-locked")) return;
+      bar.classList.remove("tb-locked"); once("tb-kindle", 1600);
+    }
+    if (window.sbBus && window.sbBus.on) window.sbBus.on("vault:change", function (e) {
+      showDateMemo = null;
+      if (e && e.locked && e.open === false) locked(true); else if (e && e.open) locked(false);
+    });
+    doc.addEventListener("sysbaby:door-gone", function () { locked(false); });
+  }
+
   /* =========================================================== bootstrap */
   function init() {
     /* Listeners BEFORE the first applyLang(). applyLang emits translate:done,
@@ -1772,6 +1900,7 @@
        which is exactly how the desktop hint's dismiss button used to stay in
        English until the visitor changed language a second time. */
     wireMark();
+    wireLamp();
     wireIdentity();
     wireControlCenter();
     wireTips();

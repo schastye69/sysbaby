@@ -61,11 +61,14 @@
   function placeTray(overlay, anchorId) {
     var a = doc.getElementById(anchorId), p = overlay.querySelector(".panel");
     if (!a || !p) return;
-    var r = a.getBoundingClientRect(), W = window.innerWidth, gap = 8;
-    var w = Math.min(p.offsetWidth || 420, W - 24);
+    var r = a.getBoundingClientRect(), W = window.innerWidth;
+    var dock = window.sbTrayDock ? window.sbTrayDock() : { top: Math.round(r.bottom + 8), g: 12 }, g = dock.g;
+    var w = Math.min(p.offsetWidth || 420, W - 2 * g);
     var x = Math.round(r.left + r.width / 2 - w / 2);
-    p.style.left = Math.max(12, Math.min(x, W - w - 12)) + "px";
-    p.style.top = Math.round(r.bottom + gap) + "px";
+    p.style.left = Math.max(g, Math.min(x, W - w - g)) + "px";
+    p.style.top = dock.top + "px";
+    /* шов хозяина (U17): тонкая черта на верхней кромке подноса — под серединой своей кнопки */
+    p.style.setProperty("--seam-x", Math.round(r.left + r.width / 2 - Math.max(g, Math.min(x, W - w - g))) + "px");
   }
   window.sbRegisterPanel = function (overlayId, closeBtnId, onOpen) {
     var overlay = doc.getElementById(overlayId);
@@ -474,10 +477,14 @@
     if (notifPanel && notifPanel.isOpen()) paintNotifPanel();
   };
   function unseenCount() { return notifList().filter(function (n) { return !ONSCREEN[n.id] && (!n.seen || (n.safe && !n.read)); }).length; }
+  var bellSeen = -1;
   function paintBell() {
     var badge = $("#sbBellBadge");
     if (!badge) return;
     var n = unseenCount();
+    /* 41.3 (раунд 17): новая весть — колокол вспыхивает и качается один раз (topbar.js, sbBellNews). */
+    if (bellSeen >= 0 && n > bellSeen && window.sbBellNews) window.sbBellNews();
+    bellSeen = n;
     if (!n) { badge.hidden = true; badge.textContent = ""; return; }
     badge.hidden = false;
     badge.textContent = n > 9 ? "9+" : String(n);
@@ -2022,15 +2029,16 @@
        ровно его форму, повторное — сворачивает; открыто одно за раз. */
     return '<div class="key-rack" id="sbKeyRack">' + krSvg(slots) + '<div class="kr-cols">' + cols + "</div></div>" +
       '<div class="kr-fold" id="sbKrFold" hidden></div>' +
-      '<div class="acc-acts kr-acts">' +
-        (locked ? '<button type="button" class="btn primary wide kr-lock" id="sbAccLockNow">' + esc(tr("lock.now")) + "</button>" : "") +
-        '<button type="button" class="btn ghost wide kr-leave" id="sbAccLeaveMore">' + esc(tr("acc.leaveMore")) + "</button>" +
-      "</div>" +
-      '<p class="kr-more">' + esc(tr("acc.inSettings")) + ' <button type="button" class="btn link kr-settings" id="sbAccToSettings">' + esc(tr("acc.inSettingsLink")) + "</button></p>" +
-      /* D-1432-KEYRACK-SIGNOUT (основатель 25.11.2026): из ключницы можно выйти из системы — тот же выход и то же слово,
-         что в быстром меню (cc.signout, topbar.js #sbCcSignOut → sbSignOut). Отдельной строкой под «в настройках»,
-         не в ряду «запереть сейчас · уйти» (klyuchnica-check п.9 судит этот ряд). */
-      '<p class="kr-out"><button type="button" class="btn link kr-signout" id="sbAccRackSignOut">' + esc(tr("cc.signout")) + "</button></p>";
+      /* 10a (раунд 15/17, U20): подвал ключницы — одна строка под тонкой чертой: слева «как устроен шифр ›»,
+         справа «запереть сейчас» (если замок стоит), «уйти» и «выйти, тихо». Кнопки и их id — прежние. */
+      '<div class="kr-foot">' +
+        '<button type="button" class="btn link kr-settings" id="sbAccToSettings" title="' + esc(tr("acc.inSettings") + " " + tr("acc.inSettingsLink")) + '">' + esc(String(tr("acc.inSettings")).replace(/\s*[\u2014-]\s*$/, "")) + ' \u203a</button>' +
+        '<div class="acc-acts kr-acts">' +
+          (locked ? '<button type="button" class="btn primary kr-lock" id="sbAccLockNow">' + esc(tr("lock.now")) + "</button>" : "") +
+          '<button type="button" class="btn ghost kr-leave" id="sbAccLeaveMore">' + esc(tr("acc.leaveMore")) + "</button>" +
+        "</div>" +
+        '<button type="button" class="btn ghost kr-signout" id="sbAccRackSignOut">' + esc(tr("cc.signout")) + "</button>" +
+      "</div>";
   }
   function wireKeyRack(body) {
     body.querySelectorAll(".kr-col").forEach(function (b) {

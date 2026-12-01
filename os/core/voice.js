@@ -775,7 +775,8 @@
     var cs = getComputedStyle(shade), fx = parseFloat(cs.getPropertyValue("--sbv-px")) || 56, fy = parseFloat(cs.getPropertyValue("--sbv-py")) || 26;
     /* НАД ОКНОМ — КОМПАКТНО (основатель 25.11: «на пустом столе голос в полном формате; когда открыто окно — компактная
        строка поверх окон, без пятна»): над окном вместо широкого сумрака со светом — аккуратная подложка по строке. */
-    var onWin = overWindow(r);
+    /* окно задевает не только строка, но и мягкое поле полного формата (строка ± поле) — тогда тоже компактно: пятно не ложится на окно */
+    var onWin = overWindow({ left: r.left - (SH_M + fx), right: r.right + SH_M + fx, top: r.top - (6 + fy), bottom: r.bottom + 6 + fy });
     shade.classList.toggle("pill", onWin);
     var px0 = onWin ? 16 : SH_M + fx, py0 = onWin ? 8 : 6 + fy;
     var sl = r.left - px0, sw = r.width + 2 * px0;
