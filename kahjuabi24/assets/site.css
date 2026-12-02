@@ -1535,3 +1535,105 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .masthead .brand__mk{position:relative;display:block;line-height:0}
 .masthead .brand__mk .sheen::before{animation-duration:9s;animation-delay:1.2s}
 @media (prefers-reduced-motion:reduce){.masthead .brand__mk .sheen{display:none}.masthead .brand__mk .sheen::before{animation:none}}
+/* ═══ v24 — founder's pick: demo D4e (demo-kartochki/v6/2.png), the three doors written on the hero's road.
+   Copied from demo-kartochki/_src/D4e.css (rw-core.css + D4d/D4e parts). ═══ */
+/* ── road writing core (D3–D5): projected by rw-core.js onto the hero's own road; plain list without JS / on narrow screens ── */
+.hgates--onroad svg[data-road]{display:none}
+.hgates--onroad .hgates__list{display:grid;gap:var(--s-2)}
+.rw{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;
+  padding:12px 6px 14px;color:#ECE9E2;text-decoration:none;border-bottom:4px solid rgb(236 233 226 /.85)}
+.rw__pic{width:44px;height:44px;color:#ECE9E2}
+.rw__pic svg{width:100%;height:100%;display:block}
+.rw[data-row="0"] .rw__pic{color:#F04A2A}
+.rw__b{display:grid;gap:2px;min-width:0}
+.rw__l{font-family:var(--f-display);font-weight:700;font-size:1.2rem;line-height:1.05;text-transform:uppercase}
+.rw__note{font-size:.875rem;line-height:1.3;color:#BDB8C3}
+.rw__go{margin-top:3px;display:inline-flex;align-items:center;gap:.5em;font-weight:700;font-size:.95rem;color:#F6A92A;
+  letter-spacing:.06em;text-transform:uppercase}
+.rw__arr{width:30px;height:12px;flex:none;transition:transform .35s var(--ease-settle,ease)}
+.hgates--onroad.is-road{position:absolute;left:0;top:0;width:0;height:0;margin:0;z-index:2}
+.is-road svg[data-road]{display:block;position:absolute;left:0;top:0;max-width:none;overflow:visible;pointer-events:none}
+.is-road .gates__h{position:absolute;white-space:nowrap;margin:0;text-shadow:0 1px 8px rgb(0 0 0 /.9)}
+.is-road .hgates__list{display:block}
+.is-road .rw{position:absolute;left:0;top:0;transform-origin:0 0;box-sizing:border-box;border:0;
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;column-gap:var(--gap);
+  padding:var(--padT) var(--padX) var(--padB)}
+.is-road .rw::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--stop);background:var(--paint,#E8E5DE)}
+.is-road .rw__pic{width:var(--pic);height:var(--pic)}
+.is-road .rw__l{font-size:var(--fl);line-height:1.04;white-space:nowrap}
+.is-road .rw__note{font-size:var(--fn);line-height:1.2;text-wrap:balance}
+.is-road .rw__go{font-size:var(--fg);margin-top:calc(var(--fg) * .22)}
+.is-road .rw__b{gap:calc(var(--fg) * .1)}
+.is-road .rw__arr{width:calc(var(--fg) * 2);height:calc(var(--fg) * .8)}
+/* short blocks (far away): title + action only; the explanation stays for screen readers */
+.is-road .rw--short .rw__note{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rw:focus-visible{outline:none}
+.is-road .rw:focus-visible::after{background:#F6A92A}
+
+.rw-plane{display:none}
+.is-road .rw-plane{display:block;position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+
+/* ── Demo D4 «ДТП во всю ширину»: as D2, but the accident writing spans the whole road, big — the first thing you read ── */
+.is-road .rw__wet{fill:url(#rwWet);mix-blend-mode:screen}
+.is-road .rw__edge{filter:url(#rwGlow)}
+.is-road .rw__edge--l{fill:url(#rwL)}.is-road .rw__edge--r{fill:url(#rwR)}
+.is-road .rw::after{filter:drop-shadow(0 0 4px rgb(255 240 215 /.25))}
+.is-road .rw__note{color:#CBC6D0}
+.is-road .rw__pic,.is-road .rw__l,.is-road .rw__go{filter:drop-shadow(0 0 4px rgb(255 240 215 /.3))}
+/* the near block: centred, title across the road */
+.is-road .rw[data-row="0"]{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;align-content:center}
+.is-road .rw[data-row="0"] .rw__pic{display:none}
+.is-road .rw[data-row="0"] .rw__b{justify-items:center}
+.is-road .rw[data-row="0"] .rw__l::before{content:"";display:inline-block;width:1em;height:.92em;margin-right:.3em;vertical-align:-.08em;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cpath d='M24 4 44 40H4z' fill='none' stroke='%23F04A2A' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M22 15h4l-.7 12h-2.6z' fill='%23F04A2A'/%3E%3Ccircle cx='24' cy='32.5' r='2.4' fill='%23F04A2A'/%3E%3C/svg%3E") center/contain no-repeat}
+.is-road .rw[data-row="0"] .rw__l{letter-spacing:.01em}
+.is-road .rw--short{justify-content:center;grid-template-columns:auto auto}
+.rw::before{content:"";position:absolute;inset:-12% -8% -6%;z-index:-1;pointer-events:none;opacity:0;
+  background:radial-gradient(55% 60% at 50% 62%,rgb(255 228 186 /.20),transparent 100%);transition:opacity .35s}
+.rw:hover::before,.rw:focus-visible::before{opacity:1}
+.rw:hover,.rw:focus-visible{color:#fff}
+.rw:hover .rw__l,.rw:hover .rw__go,.rw:hover .rw__pic,.rw:focus-visible .rw__l{filter:drop-shadow(0 0 7px rgb(255 232 200 /.65))}
+.rw:hover .rw__arr,.rw:focus-visible .rw__arr{transform:translateX(5px)}
+
+.is-road .rw{align-content:center}
+
+/* the group heading hangs in the fog above the horizon, on the road's axis */
+.is-road .gates__h.is-fog{font-size:.8125rem;letter-spacing:.32em;color:rgb(246 190 90 /.9);
+  text-shadow:0 0 12px rgb(0 0 0 /.6),0 0 22px rgb(243 163 15 /.25);filter:blur(.2px)}
+/* every block spans the road edge to edge; its writing centred */
+.is-road .rw--short{justify-content:center;grid-template-columns:auto auto}
+.is-road .rw--short .rw__b{justify-items:start}
+
+/* one layout for all three: centred title (+ pictogram), the action under it */
+.is-road .rw{grid-template-columns:minmax(0,1fr)!important;justify-items:center;text-align:center;align-content:center}
+.is-road .rw .rw__pic{display:none}
+.is-road .rw .rw__b{justify-items:center}
+.is-road .rw .rw__l::before{content:"";display:inline-block;width:1.2em;height:1.05em;margin-right:.35em;vertical-align:-.14em;background:currentColor;
+  -webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+.is-road .rw[data-row="0"] .rw__l::before{background:#F04A2A}
+.is-road .rw[data-row="0"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cpath d='M24 4 44 40H4z' fill='none' stroke='%23000' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M22 15h4l-.7 12h-2.6z'/%3E%3Ccircle cx='24' cy='32.5' r='2.4'/%3E%3C/svg%3E")}
+.is-road .rw[data-row="1"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='12' y='9' width='24' height='31' rx='2.5'/%3E%3Cpath d='M18 6.5h12v5H18z'/%3E%3Cpath d='m17.5 25.5 4.5 4.5 8.5-9'/%3E%3C/g%3E%3C/svg%3E")}
+.is-road .rw[data-row="2"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M34.6 7.6a8.4 8.4 0 0 0-10.4 10.4L10.6 31.6a2.9 2.9 0 0 0 4.1 4.1l13.6-13.6a8.4 8.4 0 0 0 10.4-10.4l-5.1 5.1-3.8-1-1-3.8z'/%3E%3C/svg%3E")}
+.is-road .rw--short .rw__b{justify-items:center}
+
+/* the warning triangle in the same white paint as the rest */
+.is-road .rw[data-row="0"] .rw__l::before{background:currentColor}
+
+/* v24: phone held upright (the demo's plain road-paint list), a touch tighter so all three doors fit above the call bar */
+@media (max-width:639px){
+  .hgates--onroad:not(.is-road) .hgates__list{gap:4px}
+  .hgates--onroad:not(.is-road) .rw{gap:12px;padding:8px 4px 10px;border-bottom-width:3px}
+  .hgates--onroad:not(.is-road) .rw__pic{width:34px;height:34px}
+  .hgates--onroad:not(.is-road) .rw__l{font-size:1.0625rem}
+  .hgates--onroad:not(.is-road) .rw__note{font-size:.8125rem}
+  .hgates--onroad:not(.is-road) .rw__go{font-size:.875rem;margin-top:2px}
+}
+@media (prefers-reduced-motion:reduce){.rw::before,.rw__arr{transition:none}}
+
+/* v25: no grey rule above the tow line in the hero (it cut across the road scene); spacing kept even */
+.hero .hero__tow{border-top:0;padding-top:0;margin-top:var(--s-4)}
+
+/* v26: the painted bars between the doors stop inside the road's side lines at every depth.
+   A block spans X = ±3.1 m and the side lines sit at ±3.06…3.14 m; along a line of constant depth the projection is
+   linear, so a 1.62 % inset on each side ends every bar at X = ±3.0 m, just inside the inner edge of the lines. */
+.is-road .rw::after{left:1.62%;right:1.62%}
