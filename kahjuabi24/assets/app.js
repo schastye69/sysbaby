@@ -331,6 +331,133 @@
   }
 })();
 
+/* v24: road writing for the three doors — demo D4e (demo-kartochki/_src/D4e.js = RW_CFG + rw-core.js) */
+window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0,-3.1,3.1,false,{mul:1.12}]],chain:.3,headFog:22,uniform:620,base:{fl:30,fn:13,fg:17,pic:34,gap:10,padX:28,padT:9,padB:18,stop:8},tall:1.08};
+/* Road writing core (D3–D5): project blocks of road writing onto the hero's road with the scene's own camera
+   (same maths as hero-fog.js: horizon .3h, vanishing x .66w, camera height from a 3.5 m half-road, F = .8w, slight bend).
+   Config comes from window.RW_CFG. Emits 'rw:layout' on the hero with the geometry for effects. */
+(function(){
+  var C=window.RW_CFG||{}, hero=document.querySelector('.hero'), box=document.querySelector('.hgates--onroad'); if(!hero||!box)return;
+  var LAND=matchMedia('(orientation:landscape) and (min-width:640px)');
+  var ROWS=C.rows, BASE=C.base||{fl:28,fn:16,fg:16.5,pic:56,gap:16,padX:12,padT:2,padB:14,stop:8};
+  function solve(A,b){var n=b.length,i,j,k;for(i=0;i<n;i++){var p=i;for(j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;
+    var t=A[i];A[i]=A[p];A[p]=t;t=b[i];b[i]=b[p];b[p]=t;for(j=i+1;j<n;j++){var f=A[j][i]/A[i][i];for(k=i;k<n;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i];}}
+    var x=new Array(n);for(i=n-1;i>=0;i--){var s=b[i];for(k=i+1;k<n;k++)s-=A[i][k]*x[k];x[i]=s/A[i][i];}return x;}
+  function homo(w,h,q){var s=[[0,0],[w,0],[w,h],[0,h]],A=[],b=[];
+    for(var i=0;i<4;i++){var x=s[i][0],y=s[i][1],u=q[i][0],v=q[i][1];
+      A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);}
+    var m=solve(A,b);
+    return 'matrix3d('+[m[0],m[3],0,m[6],m[1],m[4],0,m[7],0,0,1,0,m[2],m[5],0,1].map(function(v){return v.toFixed(8);}).join(',')+')';}
+  function place(){
+    var w=hero.clientWidth, wide=w>=1000||LAND.matches;
+    box.classList.toggle('is-road',wide); var rows=box.querySelectorAll('.rw');
+    var TXT=hero.querySelectorAll('.hero__in>:not(.hgates)');
+    [].forEach.call(TXT,function(el){el.style.maxWidth='';});
+    if(!wide){[].forEach.call(rows,function(r){r.style.transform='';r.style.width='';r.style.height='';});return;}
+    var h, hy, vx, camH, F;
+    function P(X,z){var s=F/z;return [vx+(X+.00018*z*z)*s, hy+camH*s];}
+    function cam(){h=hero.clientHeight; hy=Math.max(150,h*.3); vx=w*.66; camH=Math.max(1.2,Math.min(6,3.5*(h-hy)/(.3*w))); F=.8*w;}
+    /* v27: no hero text on the road. Each text block must end before the road's left side line at the height of its
+       lowest line (outer edge X = -3.14 m plus a margin); a block that would reach it is narrowed and wraps.
+       Narrowing can make the hero taller, which moves the road, so repeat until the hero height holds. */
+    for(var pass=0;pass<4;pass++){
+      cam(); var hr0=hero.getBoundingClientRect(), h0=h;
+      [].forEach.call(TXT,function(el){
+        for(var k=0;k<4;k++){var rg=document.createRange();rg.selectNodeContents(el);var tr=rg.getBoundingClientRect(),er=el.getBoundingClientRect();
+          var y=tr.bottom-hr0.top; if(y<=hy+2)break;
+          var lim=P(-3.14,camH*F/(y-hy))[0]-(C.clear||24)+hr0.left; if(tr.right<=lim)break;
+          el.style.maxWidth=Math.max(160,Math.floor(lim-er.left))+'px';}
+      });
+      if(hero.clientHeight===h0)break;
+    }
+    cam();
+    var hr=hero.getBoundingClientRect(), br=box.getBoundingClientRect();
+    box.style.left=((parseFloat(box.style.left)||0)+hr.left-br.left)+'px'; box.style.top=((parseFloat(box.style.top)||0)+hr.top-br.top)+'px';
+    var quads=[];
+    var zPrev=null;
+    if(C.uniform){
+      /* strict perspective: every block is the same design (one type scale, one width in metres) laid on the road;
+         its depth is whatever its writing needs, so apparent size falls exactly with the road width */
+      var UW=C.uniform, B=BASE, u, n;
+      /* v24: framing for short screens — the nearest block slides further down the road (same scene, same perspective)
+         until its painted stop line ends above the fold, so all three doors are seen on opening (call item 1) */
+      var z0=ROWS[0][0], cb=document.querySelector('.callbar'), cbH=0;
+      if(cb&&getComputedStyle(cb).display!=='none'&&getComputedStyle(cb).position==='fixed')cbH=cb.getBoundingClientRect().height;
+      var foldY=innerHeight-(hr.top+(window.scrollY||0))-cbH-(C.foldGap||18);   /* fold, in hero coordinates */
+      if(innerWidth>=1000&&innerHeight>=560&&foldY-hy>40)z0=Math.min(C.zMax||16,Math.max(z0,camH*F/(foldY-hy)));
+      /* the two far blocks keep their action line readable when the road is framed further away */
+      var kFar=Math.min(1.3,z0/ROWS[0][0]);
+      function mulOf(i,k){return ((ROWS[i][5]&&ROWS[i][5].mul)||1)*(i&&(k==='fg'||k==='fn')?kFar:1);}
+      function setAll(u){[].forEach.call(rows,function(r,i){r.style.width=UW+'px';r.style.height='auto';r.style.transform='none';
+        for(var k in B)r.style.setProperty('--'+k,(B[k]*u*(k==='padX'?1:mulOf(i,k))).toFixed(2)+'px');});}
+      [].forEach.call(rows,function(r,i){r.classList.toggle('rw--short',!ROWS[i][4]);});
+      for(u=3,n=0;n<80;n++,u*=.97){setAll(u); var ok=true;
+        [].forEach.call(rows,function(r){var bb=r.querySelector('.rw__b'),rb=r.getBoundingClientRect(),bq=bb.getBoundingClientRect();
+          if(bq.left<rb.left-1||bq.right>rb.right+1)ok=false;
+          [].forEach.call(bb.children,function(c){if(c.getBoundingClientRect().width>rb.width-2*B.padX*u+1)ok=false;});
+          [].forEach.call(bb.children,function(c){if(getComputedStyle(c).position==='absolute')return;if(c.scrollWidth>c.clientWidth+1||c.offsetWidth>bb.clientWidth+1)ok=false;});});
+        if(ok)break;}
+      var nearW=null;
+      [].forEach.call(rows,function(r,i){
+        var R=ROWS[i], X1=R[2], X2=R[3], z1=(i&&zPrev!=null)?zPrev+(C.chain||0):z0;
+        var bb=r.querySelector('.rw__b'), pic=r.querySelector('.rw__pic'), ph=pic&&pic.offsetParent?pic.offsetHeight:0;
+        var mu=mulOf(i), need=Math.max(bb.offsetHeight,ph)+(B.padT+B.padB)*u*mu, z2=z1+2, q, topW, botW, H, k;
+        for(k=0;k<40;k++){q=[P(X1,z2),P(X2,z2),P(X2,z1),P(X1,z1)]; topW=q[1][0]-q[0][0]; botW=q[2][0]-q[3][0];
+          H=(q[3][1]-q[0][1])*UW/((topW+botW)/2)*(C.tall||1.08); if(Math.abs(H-need)<.5)break; z2=z1+(z2-z1)*need/H;}
+        r.style.height=need+'px'; r.style.transform=homo(UW,need,q); quads.push(q); zPrev=z2;
+        var avg=(topW+botW)/2, sc=avg/UW; if(nearW==null)nearW=avg;
+        r.dataset.z=z1.toFixed(2)+'-'+z2.toFixed(2); r.dataset.roadW=Math.round(avg); r.dataset.scale=(avg/nearW).toFixed(3);
+        r.dataset.apparentTitle=(B.fl*u*mu*sc).toFixed(1); r.dataset.apparentGo=(B.fg*u*mu*sc).toFixed(1); r.dataset.apparentNote=(B.fn*u*mu*sc).toFixed(1);
+      });
+    } else
+    [].forEach.call(rows,function(r,i){
+      var R=ROWS[i], z1=R[0], z2=R[1], X1=R[2], X2=R[3];
+      if(C.chain!=null&&zPrev!=null){z2=zPrev+C.chain+(z2-z1); z1=zPrev+C.chain;}
+      r.classList.toggle('rw--short',!R[4]);
+      var B={},k0;for(k0 in BASE)B[k0]=BASE[k0];if(R[5])for(k0 in R[5])B[k0]=R[5][k0];
+      function setU(u){for(var k in B)r.style.setProperty('--'+k,(B[k]*u).toFixed(1)+'px');}
+      var n, bb=r.querySelector('.rw__b'), pic=r.querySelector('.rw__pic'), q,topW,botW,W,H,u,need;
+      function content(){var ph=pic&&pic.offsetParent?pic.offsetHeight:0;return Math.max(bb.offsetHeight,ph);}
+      for(var pass=0;pass<(C.chain!=null?7:1);pass++){
+        q=[P(X1,z2),P(X2,z2),P(X2,z1),P(X1,z1)];
+        topW=q[1][0]-q[0][0]; botW=q[2][0]-q[3][0]; var ht=q[3][1]-q[0][1];
+        W=Math.round(botW); H=Math.round(ht*botW/((topW+botW)/2)*(C.tall||1.08));
+        r.style.width=W+'px'; r.style.height=H+'px'; r.style.transform='none';
+        for(u=Math.min(W/300,H/60),n=0;n<60;n++,u*=.97){setU(u); var fit=content()+(B.padT+B.padB+2)*u<=H&&bb.scrollWidth<=bb.clientWidth+1;
+          [].forEach.call(bb.children,function(c){if(getComputedStyle(c).position==='absolute')return;if(c.scrollWidth>c.clientWidth+1||c.offsetWidth>bb.clientWidth+1)fit=false;});
+          var rb=r.getBoundingClientRect(), bq=bb.getBoundingClientRect(); if(bq.left<rb.left-1||bq.right>rb.right+1)fit=false;
+          if(fit)break;}
+        need=content()+(B.padT+B.padB)*u;
+        if(C.chain==null||need>H*.97)break;
+        z2=z1+(z2-z1)*Math.max(i?.85:.5,need/H);   /* the block hugs its writing: the same rhythm above and below in every block */
+      }
+      quads.push(q); zPrev=z2;
+      r.style.transform=homo(W,H,q);
+      r.dataset.apparentNote=(B.fn*u*(topW+botW)/2/W).toFixed(1);
+      r.dataset.apparentGo=(B.fg*u*(topW+botW)/2/W).toFixed(1);
+      r.dataset.apparentTitle=(B.fl*u*(topW+botW)/2/W).toFixed(1);
+      r.dataset.z=z1.toFixed(2)+'-'+z2.toFixed(2);
+    });
+    var far=quads[quads.length-1], hd=box.querySelector('.gates__h');
+    if(C.headFog){hd.classList.add('is-fog'); var vp=[vx,0]; hd.style.left=(vp[0]-hd.offsetWidth/2)+'px'; hd.style.top=(hy-(C.headFog)-hd.offsetHeight/2)+'px';}
+    else{hd.style.left=(far[0][0]+(C.headDx||40))+'px'; hd.style.top=(far[0][1]-30)+'px';}
+    var zN=F*camH/(h-hy)*1.01;
+    /* textured road planes (asphalt, patches, puddles): metres -> px at 100 px/m, perspective-correct */
+    [].forEach.call(box.querySelectorAll('.rw-plane'),function(el){var a=el.getAttribute('data-q').split(',').map(Number),
+      z1=a[0]||zN, z2=a[1], X1=a[2], X2=a[3], W=Math.round((X2-X1)*100), H=Math.round((z2-z1)*100);
+      el.style.width=W+'px'; el.style.height=H+'px'; el.style.transform=homo(W,H,[P(X1,z2),P(X2,z2),P(X2,z1),P(X1,z1)]);});
+    function band(X0,X1,za,zb){var a=[],b=[],z;for(z=za;z<=zb;z+=.5){a.push(P(X0,z));b.unshift(P(X1,z));}
+      return 'M'+a.concat(b).map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1);}).join('L')+'Z';}
+    [].forEach.call(box.querySelectorAll('svg[data-road]'),function(svg){svg.setAttribute('width',w);svg.setAttribute('height',h);
+      [].forEach.call(svg.querySelectorAll('[data-band]'),function(p){var a=p.getAttribute('data-band').split(',').map(Number);
+        p.setAttribute('d',band(a[0],a[1],a[2]||zN,a[3]||34));});});
+    hero.dispatchEvent(new CustomEvent('rw:layout',{detail:{P:P,w:w,h:h,hy:hy,vx:vx,camH:camH,F:F,zN:zN,quads:quads,rows:ROWS,box:box}}));
+  }
+  place(); addEventListener('resize',place); addEventListener('load',place); setTimeout(place,400); if(document.fonts)document.fonts.ready.then(place);
+})();
+
+
+
 /* ── v13 first screen: an empty road dissolving into a living fog (generated by tools/hero_b.py, mode B1b) ── */
 (function(){
   var d=document, MODE='B1b', B2=MODE==='B2';
@@ -702,112 +829,3 @@
     anims.forEach(function(a){e[0].isIntersecting?a.play():a.pause();});
   }).observe(hero);
 })();
-
-/* v24: road writing for the three doors — demo D4e (demo-kartochki/_src/D4e.js = RW_CFG + rw-core.js) */
-window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0,-3.1,3.1,false,{mul:1.12}]],chain:.3,headFog:22,uniform:620,base:{fl:30,fn:13,fg:17,pic:34,gap:10,padX:28,padT:9,padB:18,stop:8},tall:1.08};
-/* Road writing core (D3–D5): project blocks of road writing onto the hero's road with the scene's own camera
-   (same maths as hero-fog.js: horizon .3h, vanishing x .66w, camera height from a 3.5 m half-road, F = .8w, slight bend).
-   Config comes from window.RW_CFG. Emits 'rw:layout' on the hero with the geometry for effects. */
-(function(){
-  var C=window.RW_CFG||{}, hero=document.querySelector('.hero'), box=document.querySelector('.hgates--onroad'); if(!hero||!box)return;
-  var LAND=matchMedia('(orientation:landscape) and (min-width:640px)');
-  var ROWS=C.rows, BASE=C.base||{fl:28,fn:16,fg:16.5,pic:56,gap:16,padX:12,padT:2,padB:14,stop:8};
-  function solve(A,b){var n=b.length,i,j,k;for(i=0;i<n;i++){var p=i;for(j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;
-    var t=A[i];A[i]=A[p];A[p]=t;t=b[i];b[i]=b[p];b[p]=t;for(j=i+1;j<n;j++){var f=A[j][i]/A[i][i];for(k=i;k<n;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i];}}
-    var x=new Array(n);for(i=n-1;i>=0;i--){var s=b[i];for(k=i+1;k<n;k++)s-=A[i][k]*x[k];x[i]=s/A[i][i];}return x;}
-  function homo(w,h,q){var s=[[0,0],[w,0],[w,h],[0,h]],A=[],b=[];
-    for(var i=0;i<4;i++){var x=s[i][0],y=s[i][1],u=q[i][0],v=q[i][1];
-      A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);}
-    var m=solve(A,b);
-    return 'matrix3d('+[m[0],m[3],0,m[6],m[1],m[4],0,m[7],0,0,1,0,m[2],m[5],0,1].map(function(v){return v.toFixed(8);}).join(',')+')';}
-  function place(){
-    var w=hero.clientWidth,h=hero.clientHeight, wide=w>=1000||LAND.matches;
-    box.classList.toggle('is-road',wide); var rows=box.querySelectorAll('.rw');
-    if(!wide){[].forEach.call(rows,function(r){r.style.transform='';r.style.width='';r.style.height='';});return;}
-    var hy=Math.max(150,h*.3), vx=w*.66, camH=Math.max(1.2,Math.min(6,3.5*(h-hy)/(.3*w))), F=.8*w;
-    function P(X,z){var s=F/z;return [vx+(X+.00018*z*z)*s, hy+camH*s];}
-    var hr=hero.getBoundingClientRect(), br=box.getBoundingClientRect();
-    box.style.left=((parseFloat(box.style.left)||0)+hr.left-br.left)+'px'; box.style.top=((parseFloat(box.style.top)||0)+hr.top-br.top)+'px';
-    var quads=[];
-    var zPrev=null;
-    if(C.uniform){
-      /* strict perspective: every block is the same design (one type scale, one width in metres) laid on the road;
-         its depth is whatever its writing needs, so apparent size falls exactly with the road width */
-      var UW=C.uniform, B=BASE, u, n;
-      /* v24: framing for short screens — the nearest block slides further down the road (same scene, same perspective)
-         until its painted stop line ends above the fold, so all three doors are seen on opening (call item 1) */
-      var z0=ROWS[0][0], cb=document.querySelector('.callbar'), cbH=0;
-      if(cb&&getComputedStyle(cb).display!=='none'&&getComputedStyle(cb).position==='fixed')cbH=cb.getBoundingClientRect().height;
-      var foldY=innerHeight-(hr.top+(window.scrollY||0))-cbH-(C.foldGap||18);   /* fold, in hero coordinates */
-      if(innerWidth>=1000&&innerHeight>=560&&foldY-hy>40)z0=Math.min(C.zMax||16,Math.max(z0,camH*F/(foldY-hy)));
-      /* the two far blocks keep their action line readable when the road is framed further away */
-      var kFar=Math.min(1.3,z0/ROWS[0][0]);
-      function mulOf(i,k){return ((ROWS[i][5]&&ROWS[i][5].mul)||1)*(i&&(k==='fg'||k==='fn')?kFar:1);}
-      function setAll(u){[].forEach.call(rows,function(r,i){r.style.width=UW+'px';r.style.height='auto';r.style.transform='none';
-        for(var k in B)r.style.setProperty('--'+k,(B[k]*u*(k==='padX'?1:mulOf(i,k))).toFixed(2)+'px');});}
-      [].forEach.call(rows,function(r,i){r.classList.toggle('rw--short',!ROWS[i][4]);});
-      for(u=3,n=0;n<80;n++,u*=.97){setAll(u); var ok=true;
-        [].forEach.call(rows,function(r){var bb=r.querySelector('.rw__b'),rb=r.getBoundingClientRect(),bq=bb.getBoundingClientRect();
-          if(bq.left<rb.left-1||bq.right>rb.right+1)ok=false;
-          [].forEach.call(bb.children,function(c){if(c.getBoundingClientRect().width>rb.width-2*B.padX*u+1)ok=false;});
-          [].forEach.call(bb.children,function(c){if(getComputedStyle(c).position==='absolute')return;if(c.scrollWidth>c.clientWidth+1||c.offsetWidth>bb.clientWidth+1)ok=false;});});
-        if(ok)break;}
-      var nearW=null;
-      [].forEach.call(rows,function(r,i){
-        var R=ROWS[i], X1=R[2], X2=R[3], z1=(i&&zPrev!=null)?zPrev+(C.chain||0):z0;
-        var bb=r.querySelector('.rw__b'), pic=r.querySelector('.rw__pic'), ph=pic&&pic.offsetParent?pic.offsetHeight:0;
-        var mu=mulOf(i), need=Math.max(bb.offsetHeight,ph)+(B.padT+B.padB)*u*mu, z2=z1+2, q, topW, botW, H, k;
-        for(k=0;k<40;k++){q=[P(X1,z2),P(X2,z2),P(X2,z1),P(X1,z1)]; topW=q[1][0]-q[0][0]; botW=q[2][0]-q[3][0];
-          H=(q[3][1]-q[0][1])*UW/((topW+botW)/2)*(C.tall||1.08); if(Math.abs(H-need)<.5)break; z2=z1+(z2-z1)*need/H;}
-        r.style.height=need+'px'; r.style.transform=homo(UW,need,q); quads.push(q); zPrev=z2;
-        var avg=(topW+botW)/2, sc=avg/UW; if(nearW==null)nearW=avg;
-        r.dataset.z=z1.toFixed(2)+'-'+z2.toFixed(2); r.dataset.roadW=Math.round(avg); r.dataset.scale=(avg/nearW).toFixed(3);
-        r.dataset.apparentTitle=(B.fl*u*mu*sc).toFixed(1); r.dataset.apparentGo=(B.fg*u*mu*sc).toFixed(1); r.dataset.apparentNote=(B.fn*u*mu*sc).toFixed(1);
-      });
-    } else
-    [].forEach.call(rows,function(r,i){
-      var R=ROWS[i], z1=R[0], z2=R[1], X1=R[2], X2=R[3];
-      if(C.chain!=null&&zPrev!=null){z2=zPrev+C.chain+(z2-z1); z1=zPrev+C.chain;}
-      r.classList.toggle('rw--short',!R[4]);
-      var B={},k0;for(k0 in BASE)B[k0]=BASE[k0];if(R[5])for(k0 in R[5])B[k0]=R[5][k0];
-      function setU(u){for(var k in B)r.style.setProperty('--'+k,(B[k]*u).toFixed(1)+'px');}
-      var n, bb=r.querySelector('.rw__b'), pic=r.querySelector('.rw__pic'), q,topW,botW,W,H,u,need;
-      function content(){var ph=pic&&pic.offsetParent?pic.offsetHeight:0;return Math.max(bb.offsetHeight,ph);}
-      for(var pass=0;pass<(C.chain!=null?7:1);pass++){
-        q=[P(X1,z2),P(X2,z2),P(X2,z1),P(X1,z1)];
-        topW=q[1][0]-q[0][0]; botW=q[2][0]-q[3][0]; var ht=q[3][1]-q[0][1];
-        W=Math.round(botW); H=Math.round(ht*botW/((topW+botW)/2)*(C.tall||1.08));
-        r.style.width=W+'px'; r.style.height=H+'px'; r.style.transform='none';
-        for(u=Math.min(W/300,H/60),n=0;n<60;n++,u*=.97){setU(u); var fit=content()+(B.padT+B.padB+2)*u<=H&&bb.scrollWidth<=bb.clientWidth+1;
-          [].forEach.call(bb.children,function(c){if(getComputedStyle(c).position==='absolute')return;if(c.scrollWidth>c.clientWidth+1||c.offsetWidth>bb.clientWidth+1)fit=false;});
-          var rb=r.getBoundingClientRect(), bq=bb.getBoundingClientRect(); if(bq.left<rb.left-1||bq.right>rb.right+1)fit=false;
-          if(fit)break;}
-        need=content()+(B.padT+B.padB)*u;
-        if(C.chain==null||need>H*.97)break;
-        z2=z1+(z2-z1)*Math.max(i?.85:.5,need/H);   /* the block hugs its writing: the same rhythm above and below in every block */
-      }
-      quads.push(q); zPrev=z2;
-      r.style.transform=homo(W,H,q);
-      r.dataset.apparentNote=(B.fn*u*(topW+botW)/2/W).toFixed(1);
-      r.dataset.apparentGo=(B.fg*u*(topW+botW)/2/W).toFixed(1);
-      r.dataset.apparentTitle=(B.fl*u*(topW+botW)/2/W).toFixed(1);
-      r.dataset.z=z1.toFixed(2)+'-'+z2.toFixed(2);
-    });
-    var far=quads[quads.length-1], hd=box.querySelector('.gates__h');
-    if(C.headFog){hd.classList.add('is-fog'); var vp=[vx,0]; hd.style.left=(vp[0]-hd.offsetWidth/2)+'px'; hd.style.top=(hy-(C.headFog)-hd.offsetHeight/2)+'px';}
-    else{hd.style.left=(far[0][0]+(C.headDx||40))+'px'; hd.style.top=(far[0][1]-30)+'px';}
-    var zN=F*camH/(h-hy)*1.01;
-    /* textured road planes (asphalt, patches, puddles): metres -> px at 100 px/m, perspective-correct */
-    [].forEach.call(box.querySelectorAll('.rw-plane'),function(el){var a=el.getAttribute('data-q').split(',').map(Number),
-      z1=a[0]||zN, z2=a[1], X1=a[2], X2=a[3], W=Math.round((X2-X1)*100), H=Math.round((z2-z1)*100);
-      el.style.width=W+'px'; el.style.height=H+'px'; el.style.transform=homo(W,H,[P(X1,z2),P(X2,z2),P(X2,z1),P(X1,z1)]);});
-    function band(X0,X1,za,zb){var a=[],b=[],z;for(z=za;z<=zb;z+=.5){a.push(P(X0,z));b.unshift(P(X1,z));}
-      return 'M'+a.concat(b).map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1);}).join('L')+'Z';}
-    [].forEach.call(box.querySelectorAll('svg[data-road]'),function(svg){svg.setAttribute('width',w);svg.setAttribute('height',h);
-      [].forEach.call(svg.querySelectorAll('[data-band]'),function(p){var a=p.getAttribute('data-band').split(',').map(Number);
-        p.setAttribute('d',band(a[0],a[1],a[2]||zN,a[3]||34));});});
-    hero.dispatchEvent(new CustomEvent('rw:layout',{detail:{P:P,w:w,h:h,hy:hy,vx:vx,camH:camH,F:F,zN:zN,quads:quads,rows:ROWS,box:box}}));
-  }
-  place(); addEventListener('resize',place); addEventListener('load',place); setTimeout(place,400); if(document.fonts)document.fonts.ready.then(place);
-})();
-
