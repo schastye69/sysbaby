@@ -375,11 +375,12 @@
     for(i=0;i<gd.data.length;i+=4){var r=rnd()+rnd()-1,wv=r>0?255:0;gd.data[i]=gd.data[i+1]=gd.data[i+2]=wv;gd.data[i+3]=Math.min(255,Math.abs(r)*(B2?44:34));}
     gx.putImageData(gd,0,0);}catch(e){gc=null;}
 
+  var LAND=matchMedia('(orientation:landscape) and (min-width:640px)');
   function layout(){
     var hb=hero.getBoundingClientRect(), w=hero.clientWidth, h=hero.clientHeight;
     var q=function(s){var r=hero.querySelector(s).getBoundingClientRect();return {t:r.top-hb.top,b:r.bottom-hb.top};};
-    var mk=q('.signature__mk'), eb=q('.hero__eyebrow');
-    var narrow=w<1000, L={w:w,h:h,narrow:narrow};
+    var eb=q('.hero__eyebrow'), mk=hero.querySelector('.signature__mk')?q('.signature__mk'):{t:Math.max(75,eb.t-40),b:eb.t-8};  /* v21: no logo in the hero */
+    var narrow=w<1000&&!LAND.matches, L={w:w,h:h,narrow:narrow};   /* v21: a landscape phone gets the wide scene (doors on the right) */
     if(narrow){
       L.hy=75+(mk.t-75)*(B2?.5:.4);                // horizon in the band above the logo
       L.fadeA=mk.t+(mk.b-mk.t)*.15; L.fadeB=eb.t-8;  // fully gone before the first line of text

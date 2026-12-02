@@ -1395,3 +1395,143 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .hero .btn--ghost{border-color:rgb(245 243 240 /.55)}
 .scrim{background:linear-gradient(90deg,rgb(11 11 14 /.82) 0,rgb(11 11 14 /.6) 34%,rgb(11 11 14 /.12) 60%,transparent 74%)}
 @media (max-width:999px){.scrim{background:none}}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v21 — owner's call 24.11: the three doors in the first screen, one logo,
+   the workshop button in the header, the 4-step path, the workshop page.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── first screen: doors under the headline (phones), right of the text (wide) ── */
+.hero__in--doors{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+.hero__in--doors>*{min-width:0}
+.hero__in--doors>.hgates{max-width:none}
+.hgates{margin-top:var(--s-5)}
+.hgates .gates__h{margin-bottom:var(--s-3)}
+.hgates__list{display:grid;gap:var(--s-2)}
+.hgates .gate{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:var(--s-3);
+  grid-template-rows:auto;padding:var(--s-3) var(--s-4);min-height:0}
+.hgates .gate__ico{width:40px;height:40px;margin:0}
+.hgates .gate__ico .ico{width:22px;height:22px}
+.hgates .gate__b{display:grid;gap:2px;min-width:0}
+.hgates .gate__l{font-size:1.0625rem;line-height:1.25;text-wrap:pretty}
+.hgates .gate__note{font-size:.9375rem;line-height:1.4}
+.hgates .gate__go{margin-top:2px;min-height:0;font-size:.9375rem}
+.hgates .gate__arr{display:none}
+/* phone held upright: the doors right under the headline, above the call bar (title + explanation, arrow) */
+@media (max-width:639px){
+  .hgates{margin-top:var(--s-3)}
+  .hgates__list{gap:6px}
+  .hgates .gate__ico{width:36px;height:36px}
+  .hgates .gate__ico .ico{width:20px;height:20px}
+  .hgates .gate__note{line-height:1.35}
+  .hgates .gate__b{gap:1px}
+  .hgates .gates__h{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .hgates .gate{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--s-3);padding:10px var(--s-3)}
+  .hgates .gate__go{display:none}
+  .hgates .gate__arr{display:block;color:var(--c-amber);font-size:1.25rem;font-weight:700}
+}
+#kaardid{scroll-margin-top:88px}
+.hero__cta{margin-top:var(--s-5)}
+
+/* tablet held upright: the three doors side by side under the headline */
+@media (min-width:640px) and (max-width:999px) and (orientation:portrait){
+  .hgates__list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hgates .gate{grid-template-columns:1fr;padding:var(--s-4)}
+}
+
+/* wide screens and a phone on its side: text left, doors right, over the road and the fog */
+@media (min-width:1000px),(orientation:landscape) and (min-width:640px){
+  .hero__in--doors{grid-template-columns:minmax(0,1fr) minmax(18rem,26rem);column-gap:clamp(1.5rem,4vw,5rem);
+    grid-template-rows:repeat(4,auto) 1fr}
+  .hero__in--doors>*{grid-column:1}
+  .hero__in--doors>.hgates{grid-column:2;grid-row:1 / span 5;align-self:center;margin-top:0}
+  .scrim{background:linear-gradient(90deg,rgb(11 11 14 /.82) 0,rgb(11 11 14 /.6) 34%,rgb(11 11 14 /.12) 60%,transparent 74%)}
+}
+@media (min-width:1000px){
+  .hgates .gate{padding:var(--s-4) var(--s-5);gap:var(--s-4)}
+  .hgates .gate__ico{width:46px;height:46px}
+  .hgates .gate__ico .ico{width:24px;height:24px}
+  .hgates .gate__l{font-size:1.1875rem}
+  .hgates .gate__note{font-size:1rem}
+  .hgates .gate__go{font-size:1rem;margin-top:var(--s-1)}
+}
+/* a phone on its side has ~200 px of first screen: titles only, everything else stays one tap away */
+@media (orientation:landscape) and (min-width:640px) and (max-height:500px){
+  .hero{--padT:.75rem}
+  .hero__in--doors{grid-template-columns:minmax(0,1fr) minmax(16rem,21rem);column-gap:var(--s-5)}
+  .hero__in--doors>.hgates{align-self:start}
+  .hgates .gates__h{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .hgates__list{gap:6px}
+  .hgates .gate{align-items:center;padding:var(--s-2) var(--s-3);min-height:52px}
+  .hgates .gate__ico{width:34px;height:34px}
+  .hgates .gate__ico .ico{width:20px;height:20px}
+  .hgates .gate__l{font-size:1rem}
+  .hgates .gate__note,.hgates .gate__go{display:none}
+  .hero__t-lead{font-size:1.75rem}
+  .hero__t{font-size:1.125rem}
+}
+
+/* ── header: the framed workshop button where the old PDF button was ── */
+.masthead .navdl--ws{color:var(--c-ink-inv)}
+.masthead .navdl--ws::after{display:none}
+.masthead .navdl--ws[aria-current="page"]{border-color:var(--c-amber);color:var(--c-amber)}
+
+/* ── home: how it works, 4 steps ── */
+.how4__list{display:grid;gap:var(--s-3);margin-top:var(--s-6);grid-template-columns:minmax(0,1fr)}
+@media (min-width:640px){.how4__list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.how4__list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.how4__i{display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-5);border-radius:var(--r-card,10px);
+  background:var(--c-paper-raised);border:1px solid rgb(60 38 123 /.14);box-shadow:0 14px 34px -24px rgb(60 38 123 /.35)}
+.how4__top{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
+.how4__n{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;
+  background:linear-gradient(135deg,var(--c-amber),var(--c-flame));color:#17141A;font-weight:700;font-size:1.25rem}
+.how4__ico{color:var(--c-purple)}
+.how4__ico .ico{width:28px;height:28px}
+.how4__t{font-family:var(--f-display);font-size:1.125rem;font-weight:700;line-height:1.28;letter-spacing:-.012em}
+.how4__p{color:var(--c-ink-muted);font-size:.9875rem;line-height:1.55}
+.how4__go{margin-top:var(--s-5)}
+@media (max-width:599px){.how4__go .btn{width:100%}}
+
+/* ── workshop page: a site within the site ── */
+.wsnav{border-block:1px solid var(--c-rule);background:var(--c-paper-sunk)}
+.wsnav__in{display:flex;flex-wrap:wrap;gap:var(--s-2);padding-block:var(--s-3)}
+.wsnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s-4);border:1px solid rgb(60 38 123 /.28);
+  border-radius:999px;background:var(--c-paper-raised);color:var(--c-ink);font-weight:600;font-size:.9375rem;text-decoration:none}
+.wsnav a:hover{border-color:var(--c-flame);color:var(--c-purple)}
+.wsintro{padding-block:var(--s-6) var(--s-4)}
+.wsintro__k{color:var(--c-purple);letter-spacing:.14em;text-transform:uppercase;margin-bottom:var(--s-3)}
+.wsintro__a{display:flex;flex-wrap:wrap;gap:var(--s-3);margin-top:var(--s-5)}
+@media (max-width:599px){.wsintro__a .btn{width:100%}}
+.wssvc{margin-top:var(--s-5)}
+@media (min-width:1100px){.wssvc{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wssvc__c{display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-6) var(--s-5);border-radius:var(--r-card,10px);
+  background:var(--c-paper-raised);border:1px solid rgb(60 38 123 /.14);box-shadow:0 14px 34px -24px rgb(60 38 123 /.35)}
+.wssvc__c .draft-note{margin:0}
+.wssvc__c .ticks{margin-top:var(--s-1)}
+.wssvc__more{margin-top:var(--s-5)}
+.ba{display:grid;gap:var(--s-5);margin-top:var(--s-6);grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.ba{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ba__pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+.ba__cap{grid-column:1 / -1;display:flex;gap:var(--s-2);font-weight:600;font-size:.9375rem;color:var(--g-fg-muted,#C3B8E4)}
+.phf{aspect-ratio:4 / 3;display:grid;place-items:center;padding:var(--s-3);border:1.5px dashed rgb(60 38 123 /.35);
+  border-radius:8px;background:#ECE8F5;text-align:center}
+.phf--video{aspect-ratio:16 / 9}
+.phf__in{display:grid;justify-items:center;gap:var(--s-2);font-size:.9375rem;font-weight:600;color:#3B3550}
+.phf__in .ico{width:30px;height:30px;color:var(--c-purple)}
+.phf--video .phf__in .ico{width:44px;height:44px}
+[data-ground="purple"] .phf{border-color:rgb(255 255 255 /.4);background:#2E1D63}
+[data-ground="purple"] .phf__in{color:#EDE8F8}
+[data-ground="purple"] .phf__in .ico{color:var(--c-amber)}
+.wsgal{display:grid;gap:var(--s-3);margin-top:var(--s-6);grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:900px){.wsgal{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wsvid{display:grid;gap:var(--s-4);margin-top:var(--s-6);grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.wsvid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wscont{padding-top:var(--s-6);border-top:1px solid var(--c-rule)}
+.wscont__n{max-width:62ch;color:var(--c-ink-muted)}
+.wscont .section{padding-top:var(--s-6)}
+@media (max-width:599px){.ba__pair .phf__in span{font-size:.875rem}}
+
+/* ── v22: one logo, in the top bar; it carries the sheen the hero logo had (magic.css .sheen) ── */
+.masthead .brand__mk{position:relative;display:block;line-height:0}
+.masthead .brand__mk .sheen::before{animation-duration:9s;animation-delay:1.2s}
+@media (prefers-reduced-motion:reduce){.masthead .brand__mk .sheen{display:none}.masthead .brand__mk .sheen::before{animation:none}}
