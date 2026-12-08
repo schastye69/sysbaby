@@ -1637,3 +1637,124 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
    A block spans X = ±3.1 m and the side lines sit at ±3.06…3.14 m; along a line of constant depth the projection is
    linear, so a 1.62 % inset on each side ends every bar at X = ±3.0 m, just inside the inner edge of the lines. */
 .is-road .rw::after{left:1.62%;right:1.62%}
+
+/* v28: the doors lie on the road on every screen — a tall screen (phone, upright tablet) gets a stage under the headline;
+   rw-core lays the same uniform blocks on it in perspective, the hero scene paints its road on the same stage. */
+.hgates--onroad.is-road.is-road--tall{position:relative;left:auto;top:auto;width:auto;height:clamp(300px,100vw,600px);margin:var(--s-2) 0 0;z-index:2}
+.hero.hero--roadtall{--padT:.75rem}
+.is-road--tall .gates__h.is-fog{font-size:.75rem;letter-spacing:.28em}
+.hero.hero--roadtall .hero__in--doors{grid-template-columns:minmax(0,1fr)}
+.hero.hero--roadtall .hero__in--doors>*{grid-column:1/-1;grid-row:auto}
+.hero.hero--roadtall .hero__in--doors>.hgates{align-self:auto;margin-top:var(--s-2)}
+.hero.hero--roadtall .scrim{background:none}
+
+/* v29 (founder 08.12): centre line before and after the doors; on a tall screen the road enters the stage wide,
+   the stage hugs the doors, the scene above the stage stays dark behind the headline */
+.hgates--onroad.is-road.is-road--tall{overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8px);mask-image:linear-gradient(180deg,transparent 0,#000 8px)}
+
+/* v29b (founder 08.12): no glowing coloured side lines (white painted side lines are in the scene plate); the hero's road scene runs on behind the headline on
+   small screens (the text stands above the horizon); a tighter bottom on wide screens */
+.is-road .rw__edge{display:none}
+.hero.hero--roadtall .scene{-webkit-mask-image:none;mask-image:none}
+@media (min-width:1000px),(orientation:landscape) and (min-height:560px){.hero{padding-bottom:1.25rem}}
+/* v29c (founder 08.12): the question «Juhtus liiklusõnnetus?» leaves the screen (kept for screen readers and search);
+   «Kuidas saame aidata?» stands in the fog over the road on every screen */
+.hero__t-lead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.hgates.is-road .gates__h{width:auto;height:auto;overflow:visible;clip:auto;clip-path:none}
+/* v29c (founder 08.12): where the call bar is at the bottom, the hero's own call button would repeat it — it goes */
+@media (max-width:1179px){.hero .hero__cta>.btn--primary{display:none}}
+/* v29d (founder 08.12): on tall screens the block above the road is centred like the road and its question */
+.hero.hero--roadtall .hero__eyebrow,.hero.hero--roadtall .hero__t{text-align:center;margin-inline:auto}
+.is-road--tall .rw__wet{display:none}   /* v29d: the stage is narrower than the screen: its lit band would end in vertical edges */
+/* v29e (founder 08.12): on a large screen the tow line is its own button under the call button (the call bar is hidden
+   there); on smaller screens the call bar carries both numbers, so this button and the line stay as before */
+.hero .hero__cta .btn--tow{display:none}
+@media (min-width:1180px){
+  .hero .hero__cta{flex-direction:column;align-items:flex-start}
+  .hero .hero__cta .btn--tow{display:inline-flex;align-items:center;gap:var(--s-3);background:rgb(255 255 255 /.05);color:#F5F3F0;
+    border:1px solid rgb(245 243 240 /.4)}
+  .hero .hero__cta .btn--tow .ico{color:var(--c-amber)}
+  .hero .hero__cta .btn--tow:hover{border-color:#F5F3F0;background:rgb(255 255 255 /.09)}
+  .hero .hero__tow{display:none}
+}
+/* v29e (founder 08.12): large screens — the two call buttons are one size; a quiet line under them says the tow runs 24/7 */
+.hero__247{display:none}
+@media (min-width:1180px){
+  .hero .hero__cta{display:inline-flex;align-items:stretch;width:max-content;max-width:100%;justify-self:start}
+  .hero .hero__cta>.btn{justify-content:center}
+  .hero .hero__247{display:block;margin:var(--s-3) 0 0;font-size:.875rem;color:rgb(245 243 240 /.62)}
+}
+.hero .hero__hours{margin-top:var(--s-4)}
+.hero .hero__hours+.hero__247{margin-top:var(--s-1)}
+.hero .hero__cta .hero__hours,.hero .hero__cta .hero__247{border:0;padding:0}
+.hero .hero__cta .hero__hours+.hero__247{margin-top:-6px}
+/* v29g (founder 08.12): the company line in bright white — no longer paired with the orange question */
+.hero .hero__eyebrow{color:#F5F3F0;font-weight:600}
+
+/* ── v30 (founder 08.12): the big logo docks into the top bar ───────────────────────────────────────────────────── */
+.dockfly{position:fixed;left:0;top:0;z-index:61;pointer-events:none;transform-origin:0 0;will-change:transform}
+.dockfly img{display:block;width:100%;height:auto}
+html:not(.has-dock) .dockfly{display:none}
+.has-dock.is-docked .dockfly{visibility:hidden}
+.has-dock:not(.is-docked) .masthead .brand img,.has-dock:not(.is-docked) .masthead .brand .sheen{opacity:0}
+.has-dock .hero{--padT:max(clamp(2.5rem,100svh - 44rem,26rem),var(--dockH,0px))}
+.has-dock .hero.hero--roadtall{--padT:var(--dockH,.75rem)}
+.has-dock .masthead .brand__mk{position:relative}
+.has-dock .masthead .brand__mk::after{content:"";position:absolute;pointer-events:none;opacity:calc(1 - var(--dp,0))}
+.has-dock.is-docked .masthead .brand__mk::after{opacity:0}
+/* 1 · the parking bay: road-paint lines the logo parks between */
+[data-dock="bay"] .masthead .brand__mk::after{inset:-7px -10px -7px -10px;border:2px solid rgb(236 233 226 /.55);border-top:0;
+  box-shadow:0 0 10px rgb(255 240 215 /.12)}
+[data-dock="bay"] .masthead .brand__mk::before{content:"";position:absolute;left:50%;top:50%;width:2px;height:60%;transform:translate(-50%,-50%);
+  background:repeating-linear-gradient(180deg,rgb(246 190 90 /.75) 0 5px,transparent 5px 10px);opacity:calc(1 - var(--dp,0))}
+.has-dock.is-docked[data-dock="bay"] .masthead .brand__mk::before{opacity:0}
+/* 2 · headlights in the fog: two warm lights in the empty place, brighter as the logo comes */
+[data-dock="lights"] .masthead .brand__mk::after{inset:-16px -4px;opacity:calc(.7 + .3 * var(--dp,0));
+  background:radial-gradient(closest-side,#FFF8EC,rgb(255 226 170 /.85) 22%,rgb(255 190 110 /.28) 55%,transparent) 20% 50%/38% 100% no-repeat,
+             radial-gradient(closest-side,#FFF8EC,rgb(255 226 170 /.85) 22%,rgb(255 190 110 /.28) 55%,transparent) 80% 50%/38% 100% no-repeat,
+             radial-gradient(closest-side,rgb(255 220 160 /.22),transparent) 50% 50%/100% 70% no-repeat;
+  transform:scale(calc(.75 + .25 * var(--dp,0)))}
+/* 3 · the road line: a dashed marking runs along the bar's lower edge as you scroll, ending where the logo parks */
+[data-dock="line"] .masthead::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgb(236 233 226 /.85) 0 22px,transparent 22px 40px);
+  clip-path:inset(0 calc((1 - var(--dp,0)) * 100%) 0 0);opacity:calc(1 - var(--dp,0) * .65)}
+[data-dock="line"] .masthead .brand__mk::after{inset:-6px -8px;border:1.5px dashed rgb(236 233 226 /.4);border-radius:2px}
+.has-dock.is-docked[data-dock="line"] .masthead::after{opacity:.0;transition:opacity .6s}
+
+/* 4 · the Estonian direction sign (founder 08.12): a yellow chevron plate holds the place, pointing the way the logo comes */
+[data-dock="sign"] .masthead .brand__mk::after{inset:50% auto auto 0;height:min(100%,40px);aspect-ratio:262/88;transform:translateY(-50%) translateX(calc(var(--dp,0) * -12px));
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 262 88'><rect width='262' height='88' fill='%23F5CF16'/><rect x='9.5' y='9.5' width='186' height='69' rx='11' fill='none' stroke='%23111' stroke-width='5'/><rect x='34' y='35' width='136' height='18' rx='9' fill='%23111'/><path d='M203 9 L254 44 L203 79 L228 44 Z' fill='%23111'/></svg>") center/contain no-repeat;box-shadow:0 0 0 1px rgb(0 0 0 /.4),0 0 18px rgb(245 207 22 /.18);border-radius:2px}
+
+/* v31 (founder 08.12): three quiet slot marks, no yellow next to the yellow language */
+/* A · the white sign: the Estonian chevron plate drawn as thin white lines only */
+[data-dock="wsign"] .masthead .brand__mk::after{inset:50% auto auto 0;height:min(78%,34px);aspect-ratio:262/88;transform:translateY(-50%) translateX(calc(var(--dp,0) * -10px));
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 262 88'><rect x='3' y='3' width='256' height='82' rx='6' fill='none' stroke='%23ECE9E2' stroke-opacity='.55' stroke-width='3'/><rect x='34' y='38' width='132' height='12' rx='6' fill='%23ECE9E2' fill-opacity='.5'/><path d='M200 18 L238 44 L200 70' fill='none' stroke='%23ECE9E2' stroke-opacity='.7' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/contain no-repeat}
+/* B · the silhouette: the logo's own shape, pressed faintly into the bar, waiting to be filled */
+[data-dock="ghost"] .masthead .brand__mk::after{inset:0;background:rgb(236 233 226 /.13);
+  -webkit-mask:var(--logoUrl) center/contain no-repeat;mask:var(--logoUrl) center/contain no-repeat}
+/* C · the marked place: four thin corner marks, like a parking space painted for it */
+[data-dock="marks"] .masthead .brand__mk::after{inset:-1px -7px;--c:rgb(236 233 226 /.5);
+  background:linear-gradient(var(--c),var(--c)) 0 0/12px 1.5px,linear-gradient(var(--c),var(--c)) 0 0/1.5px 12px,
+   linear-gradient(var(--c),var(--c)) 100% 0/12px 1.5px,linear-gradient(var(--c),var(--c)) 100% 0/1.5px 12px,
+   linear-gradient(var(--c),var(--c)) 0 100%/12px 1.5px,linear-gradient(var(--c),var(--c)) 0 100%/1.5px 12px,
+   linear-gradient(var(--c),var(--c)) 100% 100%/12px 1.5px,linear-gradient(var(--c),var(--c)) 100% 100%/1.5px 12px;background-repeat:no-repeat;
+  transform:scale(calc(1.06 - .06 * var(--dp,0)))}
+
+/* v32 (founder 08.12) · «menu»: the menu starts at the left edge, in the logo's place, and moves over as the logo arrives */
+[data-dock="menu"] .masthead .dockmove{transform:translateX(calc(var(--navShift,0px) * (var(--dp,0) - 1)));will-change:transform}
+[data-dock="menu"] .masthead .brand__mk::after{content:none}
+/* v32 · «parking»: an Estonian parking bay — white painted bay lines and the blue P sign (Parkla) */
+[data-dock="parking"] .masthead .brand__mk::after{inset:-3px -14px -3px -44px;
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect x='1' y='5' width='30' height='30' rx='4' fill='%23ffffff'/><rect x='3' y='7' width='26' height='26' rx='3' fill='%230B5CAD'/><text x='16' y='28.5' font-family='Arial,Helvetica,sans-serif' font-weight='700' font-size='21' fill='%23ffffff' text-anchor='middle'>P</text></svg>") 0 50%/auto 34px no-repeat,
+   linear-gradient(#ECE9E2,#ECE9E2) 44px 0/2.5px 100%,linear-gradient(#ECE9E2,#ECE9E2) 100% 0/2.5px 100%,linear-gradient(#ECE9E2,#ECE9E2) 44px 100%/calc(100% - 44px) 2.5px;
+  background-repeat:no-repeat;opacity:calc(.8 - .8 * var(--dp,0))}
+/* v36 (founder 08.12): the narrowest phones — the whole top bar fits, the menu button is never cut off */
+@media (max-width:374px){
+  .masthead .masthead__bar{gap:8px}
+  .masthead .brand{flex:0 1 auto;min-width:0}
+  .masthead .brand__mk{max-width:100%}
+  .masthead .brand img{max-width:100%;object-fit:contain;object-position:left center}
+  .masthead .masthead__right{flex:0 0 auto;gap:6px}
+  .masthead .lang a{min-width:0;width:36px;padding-left:0;padding-right:0}
+  .masthead .burger{width:40px;min-width:40px}
+}

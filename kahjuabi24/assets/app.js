@@ -3,6 +3,19 @@
    file: every effect below is additive, and every one of them is disabled
    under prefers-reduced-motion.
    =========================================================================== */
+/* v30 (founder 08.12): the big logo — on the home page it first stands large on the road scene, then, as the page
+   scrolls, it travels into its place in the top bar. This first part only reserves the room (before rw-core lays out). */
+(function(){
+  var d=document, root=d.documentElement;
+  if(!d.querySelector('.hero .hgates--onroad')||!d.querySelector('.masthead .brand img'))return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var v=(location.search.match(/[?&]dock=(\w+)/)||[])[1]||root.getAttribute('data-dock')||'menu';
+  root.setAttribute('data-dock',v); root.classList.add('has-dock');
+  function size(){var vw=root.clientWidth, wide=vw>=1000||(innerWidth>innerHeight*1.2&&innerHeight>=560);
+    var w=Math.round(wide?Math.min(vw*.36,620):Math.min(vw*.84,440)), h=Math.round(w*208/813), gap=wide?28:16;
+    window.__dock={w:w,h:h,w0:w,gap:gap,wide:wide}; root.style.setProperty('--dockH',(h+2*gap)+'px');}
+  size(); addEventListener('resize',size,{passive:true});
+})();
 (function () {
   document.documentElement.classList.remove('no-js');   /* was an inline <script>; the guest CSP runs no inline code */
   'use strict';
@@ -348,19 +361,38 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
       A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);}
     var m=solve(A,b);
     return 'matrix3d('+[m[0],m[3],0,m[6],m[1],m[4],0,m[7],0,0,1,0,m[2],m[5],0,1].map(function(v){return v.toFixed(8);}).join(',')+')';}
+  var fitS=null;
   function place(){
-    var w=hero.clientWidth, wide=w>=1000||LAND.matches;
-    box.classList.toggle('is-road',wide); var rows=box.querySelectorAll('.rw');
+    var w=hero.clientWidth, wide=w>=1000||(LAND.matches&&innerHeight>=560), tall=!wide;   /* v28: a phone on its side gets the stage too — doors stay big */
+    /* v28: the doors lie on the road on EVERY screen. A tall screen (phone, upright tablet) gets its own stage under the
+       headline — the box itself, in the flow (CSS .is-road--tall) — with the road's vanishing point centred; the same
+       perspective, the same uniform blocks. The hero scene reads the same stage, so its road and the doors coincide. */
+    box.classList.add('is-road'); box.classList.toggle('is-road--tall',tall); var rows=box.querySelectorAll('.rw');
     var TXT=hero.querySelectorAll('.hero__in>:not(.hgates)');
     [].forEach.call(TXT,function(el){el.style.maxWidth='';});
-    if(!wide){[].forEach.call(rows,function(r){r.style.transform='';r.style.width='';r.style.height='';});return;}
     var h, hy, vx, camH, F;
     function P(X,z){var s=F/z;return [vx+(X+.00018*z*z)*s, hy+camH*s];}
-    function cam(){h=hero.clientHeight; hy=Math.max(150,h*.3); vx=w*.66; camH=Math.max(1.2,Math.min(6,3.5*(h-hy)/(.3*w))); F=.8*w;}
+    function cam(){
+      if(tall){var S=box.clientHeight, ox=box.getBoundingClientRect().left-hero.getBoundingClientRect().left;
+        /* v29: the vanishing point sits ABOVE the stage, hidden behind the headline: the road enters the stage already
+           wide, so every door is wide and easy to tap, and no empty fog stands between the headline and the doors */
+        var lsc=innerWidth>innerHeight*1.2;   /* a landscape phone: too short for a horizon — the road enters from above, doors stay big */
+        h=S; hy=lsc?-1.1*S:(C.tallHz||Math.max(64,Math.round(S*.13)));   /* room for «Kuidas saame aidata?» in the fog above the horizon */ vx=w/2-ox; F=.8*w; camH=Math.max(1.2,Math.min(60,3.5*(h-hy)/((lsc?.5:(C.tallHalf||.61))*w))); box.dataset.hy=hy.toFixed(1); return;}
+      h=hero.clientHeight; hy=Math.max(150,h*.3); vx=w*.66; camH=Math.max(1.2,Math.min(6,3.5*(h-hy)/(.3*w))); F=.8*w;}
+    hero.classList.toggle('hero--roadtall',tall);
+    if(tall){box.style.left='';box.style.top='';
+      /* the stage fills the first screen from under the headline down to the call bar */
+      var cb0=document.querySelector('.callbar'), cbh0=0;
+      if(cb0&&getComputedStyle(cb0).display!=='none'&&getComputedStyle(cb0).position==='fixed')cbh0=cb0.getBoundingClientRect().height;
+      var top0=box.getBoundingClientRect().top+(window.scrollY||0);
+      var low=Math.max(220,Math.min(300,innerHeight-75-cbh0-(C.foldGap||18)));
+      if(fitS){box.style.height=fitS+'px';} else   /* a short screen: the whole stage fits between the bars when scrolled to */
+      box.style.height=Math.round(Math.max(low,Math.min(w*(C.tallK||1.0),innerHeight-top0-cbh0-(C.foldGap||18))))+'px';}
+    else box.style.height='';
     /* v27: no hero text on the road. Each text block must end before the road's left side line at the height of its
        lowest line (outer edge X = -3.14 m plus a margin); a block that would reach it is narrowed and wraps.
        Narrowing can make the hero taller, which moves the road, so repeat until the hero height holds. */
-    for(var pass=0;pass<4;pass++){
+    for(var pass=0;pass<(tall?0:4);pass++){
       cam(); var hr0=hero.getBoundingClientRect(), h0=h;
       [].forEach.call(TXT,function(el){
         for(var k=0;k<4;k++){var rg=document.createRange();rg.selectNodeContents(el);var tr=rg.getBoundingClientRect(),er=el.getBoundingClientRect();
@@ -372,7 +404,7 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
     }
     cam();
     var hr=hero.getBoundingClientRect(), br=box.getBoundingClientRect();
-    box.style.left=((parseFloat(box.style.left)||0)+hr.left-br.left)+'px'; box.style.top=((parseFloat(box.style.top)||0)+hr.top-br.top)+'px';
+    if(!tall){box.style.left=((parseFloat(box.style.left)||0)+hr.left-br.left)+'px'; box.style.top=((parseFloat(box.style.top)||0)+hr.top-br.top)+'px';}
     var quads=[];
     var zPrev=null;
     if(C.uniform){
@@ -384,10 +416,13 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
       var z0=ROWS[0][0], cb=document.querySelector('.callbar'), cbH=0;
       if(cb&&getComputedStyle(cb).display!=='none'&&getComputedStyle(cb).position==='fixed')cbH=cb.getBoundingClientRect().height;
       var foldY=innerHeight-(hr.top+(window.scrollY||0))-cbH-(C.foldGap||18);   /* fold, in hero coordinates */
-      if(innerWidth>=1000&&innerHeight>=560&&foldY-hy>40)z0=Math.min(C.zMax||16,Math.max(z0,camH*F/(foldY-hy)));
+      var tailY=foldY-(C.tailGap||40);   /* v29: room under the nearest door — the centre line runs on after the doors */
+      if(!tall&&innerWidth>=1000&&innerHeight>=560&&tailY-hy>40)z0=Math.min(C.zMax||16,Math.max(z0,camH*F/(tailY-hy)));
+      if(tall)z0=camH*F/(h-hy-Math.max(44,h*.14)); box.dataset.z0=z0.toFixed(3);   /* v29: the nearest block ends above the stage's bottom: the centre line runs on below it */
       /* the two far blocks keep their action line readable when the road is framed further away */
-      var kFar=Math.min(1.3,z0/ROWS[0][0]);
-      function mulOf(i,k){return ((ROWS[i][5]&&ROWS[i][5].mul)||1)*(i&&(k==='fg'||k==='fn')?kFar:1);}
+      var kFar=tall?(C.tallFar||1.55):Math.min(1.3,z0/ROWS[0][0]);   /* v28: on a tall stage the far doors' lines stay readable */
+      var kT=tall?Math.max(1,Math.min(1.2,360/(h-hy))):1;   /* v28: a short stage lifts the far doors' titles as well */
+      function mulOf(i,k){return ((ROWS[i][5]&&ROWS[i][5].mul)||1)*(i&&(k==='fg'||k==='fn')?kFar:1)*(i&&(k==='fl'||k==='pic')?kT:1);}
       function setAll(u){[].forEach.call(rows,function(r,i){r.style.width=UW+'px';r.style.height='auto';r.style.transform='none';
         for(var k in B)r.style.setProperty('--'+k,(B[k]*u*(k==='padX'?1:mulOf(i,k))).toFixed(2)+'px');});}
       [].forEach.call(rows,function(r,i){r.classList.toggle('rw--short',!ROWS[i][4]);});
@@ -439,18 +474,25 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
       r.dataset.z=z1.toFixed(2)+'-'+z2.toFixed(2);
     });
     var far=quads[quads.length-1], hd=box.querySelector('.gates__h');
-    if(C.headFog){hd.classList.add('is-fog'); var vp=[vx,0]; hd.style.left=(vp[0]-hd.offsetWidth/2)+'px'; hd.style.top=(hy-(C.headFog)-hd.offsetHeight/2)+'px';}
+    if(C.headFog){hd.classList.add('is-fog'); var vp=[vx,0]; hd.style.left=(vp[0]-hd.offsetWidth/2)+'px'; hd.style.top=(hy-(C.headFog)-hd.offsetHeight/2)+'px';
+      if(!tall){var ebq=hero.querySelector('.hero__eyebrow'); if(ebq){var erq=ebq.getBoundingClientRect(), brq=box.getBoundingClientRect(); hd.style.top=(erq.top+erq.height/2-brq.top-hd.offsetHeight/2)+'px';}}}   /* v29e: on a wide screen the question stands level with the company line */
     else{hd.style.left=(far[0][0]+(C.headDx||40))+'px'; hd.style.top=(far[0][1]-30)+'px';}
     var zN=F*camH/(h-hy)*1.01;
     /* textured road planes (asphalt, patches, puddles): metres -> px at 100 px/m, perspective-correct */
     [].forEach.call(box.querySelectorAll('.rw-plane'),function(el){var a=el.getAttribute('data-q').split(',').map(Number),
       z1=a[0]||zN, z2=a[1], X1=a[2], X2=a[3], W=Math.round((X2-X1)*100), H=Math.round((z2-z1)*100);
       el.style.width=W+'px'; el.style.height=H+'px'; el.style.transform=homo(W,H,[P(X1,z2),P(X2,z2),P(X2,z1),P(X1,z1)]);});
-    function band(X0,X1,za,zb){var a=[],b=[],z;for(z=za;z<=zb;z+=.5){a.push(P(X0,z));b.unshift(P(X1,z));}
+    function band(X0,X1,za,zb){var a=[],b=[],z,st=Math.min(.5,(zb-za)/4);for(z=za;z<zb+st*.5;z+=st){a.push(P(X0,Math.min(z,zb)));b.unshift(P(X1,Math.min(z,zb)));}
       return 'M'+a.concat(b).map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1);}).join('L')+'Z';}
     [].forEach.call(box.querySelectorAll('svg[data-road]'),function(svg){svg.setAttribute('width',w);svg.setAttribute('height',h);
       [].forEach.call(svg.querySelectorAll('[data-band]'),function(p){var a=p.getAttribute('data-band').split(',').map(Number);
+        if(p.classList.contains('rw__wet'))a[0]=-3.27,a[1]=3.27;   /* v29: the lit asphalt reaches the painted side lines */
         p.setAttribute('d',band(a[0],a[1],a[2]||zN,a[3]||34));});});
+    box.dataset.zf=(zPrev||0).toFixed(3);   /* v29: the door group's far edge: no centre line under the doors */
+    if(tall&&!fitS&&hy<0){   /* the stage hugs the doors: the far door's top sits just under the stage's top edge */
+      var far0=quads[quads.length-1], topY=Math.min(far0[0][1],far0[1][1]), S0=box.clientHeight, gapT=C.tallTop||10;
+      if(topY>gapT+4){fitS=Math.max(200,Math.round(S0-(topY-gapT))); place(); fitS=null; return;}
+    }
     hero.dispatchEvent(new CustomEvent('rw:layout',{detail:{P:P,w:w,h:h,hy:hy,vx:vx,camH:camH,F:F,zN:zN,quads:quads,rows:ROWS,box:box}}));
   }
   place(); addEventListener('resize',place); addEventListener('load',place); setTimeout(place,400); if(document.fonts)document.fonts.ready.then(place);
@@ -507,14 +549,20 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
     var hb=hero.getBoundingClientRect(), w=hero.clientWidth, h=hero.clientHeight;
     var q=function(s){var r=hero.querySelector(s).getBoundingClientRect();return {t:r.top-hb.top,b:r.bottom-hb.top};};
     var eb=q('.hero__eyebrow'), mk=hero.querySelector('.signature__mk')?q('.signature__mk'):{t:Math.max(75,eb.t-40),b:eb.t-8};  /* v21: no logo in the hero */
-    var narrow=w<1000&&!LAND.matches, L={w:w,h:h,narrow:narrow};   /* v21: a landscape phone gets the wide scene (doors on the right) */
-    if(narrow){
+    var narrow=w<1000&&!(LAND.matches&&innerHeight>=560), L={w:w,h:h,narrow:narrow};   /* v21: a landscape phone gets the wide scene (doors on the right) */
+    var bx=hero.querySelector('.hgates--onroad.is-road--tall'), RC=window.RW_CFG||{};
+    if(narrow&&bx&&bx.clientHeight>100){      /* v28: the doors' stage under the headline (rw-core, tall screens) */
+      var st=bx.getBoundingClientRect().top-hb.top, S=bx.clientHeight;
+      L.hy=st+(+bx.dataset.hy||-(RC.tallVp||1.1)*S); L.yb=st+S; L.vx=w/2; L.halfFrac=innerWidth>innerHeight*1.2?.5:(RC.tallHalf||.61); L.F=.8*w; L.z0=+bx.dataset.z0||0; L.zf=+bx.dataset.zf||0;
+      L.fadeA=L.yb-S*.04; L.fadeB=Math.min(h,L.yb+90); hero.style.setProperty('--stTop',st+'px');
+    } else if(narrow){
       L.hy=75+(mk.t-75)*(B2?.5:.4);                // horizon in the band above the logo
       L.fadeA=mk.t+(mk.b-mk.t)*.15; L.fadeB=eb.t-8;  // fully gone before the first line of text
       L.yb=L.fadeB; L.vx=w*(B2?.6:.54);
       L.halfFrac=B2?.62:.52;
     } else {
-      L.hy=Math.max(150,h*(B2?.34:.3)); L.fadeA=h*.58; L.fadeB=h*.99; L.yb=h; L.vx=w*(B2?.7:.66);
+      var bw=hero.querySelector('.hgates--onroad.is-road'); if(bw){L.z0=+bw.dataset.z0||0; L.zf=+bw.dataset.zf||0;}
+      L.hy=Math.max(150,h*(B2?.34:.3)); L.fadeA=h*.9; L.fadeB=h*.995;   /* v29: the road stays lit down past the nearest door */ L.yb=h; L.vx=w*(B2?.7:.66);
       L.halfFrac=B2?.36:.3;
     }
     L.H=Math.min(h,Math.ceil(L.fadeB+4));
@@ -608,8 +656,8 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
     hero.style.setProperty('--fadeA',L.fadeA+'px'); hero.style.setProperty('--fadeB',L.fadeB+'px');
     hero.style.setProperty('--vxp',vx+'px'); hero.style.setProperty('--hyp',hy+'px');
     // camera: the road's half-width at the bottom of the scene sets the camera height (perspective stays physical)
-    var camH=Math.max(1.2,Math.min(6,P.half*(L.yb-hy)/(L.halfFrac*w)));
-    var F=.8*Math.max(w,L.narrow?H*.8:w);
+    var camH=Math.max(1.2,Math.min(L.F?60:6,P.half*(L.yb-hy)/(L.halfFrac*w)));   /* v28: a tall stage looks down more steeply */
+    var F=L.F||.8*Math.max(w,L.narrow?H*.8:w);
     var bend=B2?function(z){return z>10?-.0042*(z-10)*(z-10):0;}:function(z){return .00018*z*z;};
     var span=Math.max(40,L.yb-hy), dens=P.dens;
     var SKX=B2?1.5:1.25; function skyAt(y){return mix(P.skyTop,P.skyHz,Math.pow(cl(y/hy),SKX));}
@@ -619,6 +667,7 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
     base.width=W; base.height=HH; base.style.width=w+'px'; base.style.height=H+'px';
     var x=base.getContext('2d');
     var hyD=hy*dpr, vxD=vx*dpr, FD=F*dpr;
+    var dP=L.z0*.32;   /* v29: a tall stage shows little depth: the same worn dash, its rhythm fitted so it shows before and after the doors */
 
     /* 1 ─ sky: diffuse, low cloud deck, the fog glows coldly at the horizon */
     var img=x.createImageData(W,HH), D=img.data, px, py, k;
@@ -678,10 +727,10 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
       var dy=py+.5-hyD; if(dy<=.5){continue;}
       var z=FD*camH/dy, fp=z/FD, ft=1-Math.exp(-z*dens), fc=fogAt(py/dpr), cz=bend(z);
       var cosI=camH/Math.sqrt(camH*camH+z*z), fres=.02+.98*Math.pow(1-cosI,5);
-      var near=cl(.035/fp), edgeN=(vn(z*.07,3.3)-.5)*.3+(vn(z*.9,8.1)-.5)*.06, dash=((z+4.2)%12)<3;
+      var near=cl(.035/fp), edgeN=(vn(z*.07,3.3)-.5)*.3+(vn(z*.9,8.1)-.5)*.06, dash=L.z0?((((L.z0*.97-z)%dP)+dP)%dP)<dP*.25:((z+4.2)%12)<3; if(L.zf&&z>L.z0*.985&&z<L.zf+.3)dash=false;   /* v29: never under the doors */
       var aaW=Math.max(fp,1e-4), ry=Math.max(0,Math.min(RH-1,Math.round(hyD-dy*1.02))), spread=1+Math.min(14,dy*.04);
       for(px=0;px<W;px++){
-        var X=(px+.5-vxD)*fp-cz, ax=X<0?-X:X, col, wet=0, rough=1, ed=P.half+edgeN;
+        var X=(px+.5-vxD)*fp-cz, ax=X<0?-X:X, col, wet=0, rough=1, ed=L.z0?3.27:P.half+edgeN;   /* v29d: the asphalt ends exactly at the painted side lines */
         if(ax<ed){
           // asphalt
           var patch=fbm(X*.35+40,z*.1,3), tex=fp<.05?(vn(X*9,z*9)-.5)*.35*near:0, gn=(rnd()-.5)*.55*near;
@@ -692,20 +741,23 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
           wet=Math.max(wet,ss(.44,.66,fbm(X*.3+9,z*.075,4))*.95, rut*.55);
           rough=.55+.45*(1-rut);
           // markings: edge lines + dashed centre line, worn
-          var wear=ss(.32,.58,fbm(X*1.6+2,z*.35,3)), m=0;
-          m=Math.max(m,cl((.075-Math.abs(ax-(P.half-.4)))/aaW+.5));
+          var wear=ss(.32,.58,fbm(X*1.6+2,z*.35,3)), m=0; if(L.z0)wear=Math.max(wear,.95);
+          /* v29 (founder 08.12): the original worn centre dash stays exactly as it was; no painted white edge lines */
           if(dash)m=Math.max(m,cl((.06-ax)/aaW+.5));
+          /* v29c (founder 08.12): solid side lines, painted like the centre dash, just outside the doors' stop lines */
+          m=Math.max(m,cl((.06-Math.abs(ax-3.2))/aaW+.5));
           m*=wear*(.55+.45*cl(1.2-fp*8));
-          if(m>0)col=mix(col,P.mark,m*.8);
-        } else if(ax<ed+.9){
+          if(m>0)col=mix(col,P.mark,Math.min(1,m*(L.z0?1.25:.8)));
+        } else if(false){   /* v29: no light gravel shoulder — it read as thick white stripes beside the road */
           var gl=.8+.4*fbm(X*4,z*4,2)+(rnd()-.5)*.6*near; col=[P.gravel[0]*gl,P.gravel[1]*gl,P.gravel[2]*gl];
           wet=ss(.5,.7,fbm(X*.4,z*.1+3,3))*.5; rough=1.6;
         } else {
+          if(L.z0){var fl=.85+.3*fbm(X*.25+5,z*.08,3); col=[P.floor[0]*fl,P.floor[1]*fl,P.floor[2]*fl]; rough=1.6;} else {   /* v29d: plain dark ground beside the road — no shoulder, no verge bands */
           var vg=ax-ed-.9, gt=.62+.6*fbm(X*1.3+5,z*.6,3)+(rnd()-.5)*.5*near;
           col=[P.grass[0]*gt,P.grass[1]*gt,P.grass[2]*gt];
           if(vg>1.3&&vg<3.6){var dd=Math.sin((vg-1.3)/2.3*Math.PI); col=mix(col,P.ditch,dd*.8);
             if(dd>.82){wet=ss(.4,.55,fbm(X*.5,z*.2+11,3))*.95; rough=.4;}}
-          if(vg>3.6)col=mix(col,P.floor,ss(3.6,7,vg));
+          if(vg>3.6)col=mix(col,P.floor,ss(3.6,7,vg));}
         }
         var Rf=wet*(.25+.75*fres)*(1-.35*(rough-1>0?rough-1:0)) + .03*fres;
         if(Rf>.004){
@@ -824,8 +876,55 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
   var _paint=paint; paint=function(){_paint();animate();};
   paint();
   var hb0=hero.getBoundingClientRect();if(d.fonts&&d.fonts.ready)d.fonts.ready.then(function(){var hb=hero.getBoundingClientRect();if(Math.abs(hb.width-hb0.width)>1||Math.abs(hb.height-hb0.height)>40)requestAnimationFrame(paint)});
+  /* v28: repaint when the doors' stage moved (fonts, wrapping) so the scene's road stays under the doors */
+  var lastHy=null, lastZ=''; hero.addEventListener('rw:layout',function(){var L=layout(), zk=(L.z0||0).toFixed(2)+'/'+(L.zf||0).toFixed(2)+'/'+L.w+'x'+L.h;   /* v29: repaint when the hero changes size too, so the plate never lags the doors */ if(!L.narrow&&zk===lastZ)return; if(lastHy===null||Math.abs(L.hy-lastHy)>1||zk!==lastZ){lastHy=L.hy; lastZ=zk; clearTimeout(rt); rt=setTimeout(paint,60);}});
   var lw=innerWidth, rt; addEventListener('resize',function(){if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(function(){paint();},180)},{passive:true});
   if(!reduce&&'IntersectionObserver' in window) new IntersectionObserver(function(e){
     anims.forEach(function(a){e[0].isIntersecting?a.play():a.pause();});
   }).observe(hero);
+})();
+
+/* v30: the big logo flies into the top bar as the page scrolls */
+(function(){
+  var d=document, root=d.documentElement; if(!root.classList.contains('has-dock'))return;
+  var brand=d.querySelector('.masthead .brand'), img=brand.querySelector('img'), mh=d.querySelector('.masthead');
+  var fly=d.createElement('div'); fly.className='dockfly'; fly.setAttribute('aria-hidden','true');
+  var im=img.cloneNode(); im.removeAttribute('fetchpriority'); im.alt=''; im.removeAttribute('width'); im.removeAttribute('height');
+  fly.appendChild(im); var sh=brand.querySelector('.sheen'); if(sh)fly.appendChild(sh.cloneNode(true)); d.body.appendChild(fly);   /* the sheen plays on the big logo too */
+  root.style.setProperty('--logoUrl','url("'+(img.currentSrc||img.src)+'")');
+  var S,E,D,tx;
+  function measure(){var g=window.__dock, vw=root.clientWidth, er=img.getBoundingClientRect(), top=mh.offsetHeight;
+    var eb=g.wide&&d.querySelector('.hero__eyebrow'), sx=(vw-g.w)/2; if(eb&&getComputedStyle(eb).textAlign!=='center')sx=eb.getBoundingClientRect().left;   /* wide: stands right above the firm line */
+    if(eb&&getComputedStyle(eb).textAlign!=='center'){   /* never wider than the text block under it (founder 08.12) */
+      var rr=0, rg=d.createRange();
+      [d.querySelector('.hero .hero__t-rest'),d.querySelector('.hero .hero__sub')].forEach(function(el){if(!el)return; rg.selectNodeContents(el); [].forEach.call(rg.getClientRects(),function(q){rr=Math.max(rr,q.right);});});
+      var cw=(rr>sx+100)?Math.min(g.w0,rr-sx):g.w0; g.w=Math.round(cw*.8); g.h=Math.round(g.w*208/813);   /* and 20% smaller than that (founder 08.12) */
+      root.style.setProperty('--dockH',(g.h+2*g.gap)+'px'); fly.style.width=g.w+'px';}
+    S={x:sx,y:top+g.gap,w:g.w,h:g.h};
+    var nv=mh.querySelector('.nav'), a0=nv&&nv.querySelector('a');
+    if(!(nv&&nv.offsetWidth)){nv=vw<700?mh.querySelector('.lang'):null; a0=nv;}   /* only phones move the languages; larger screens move the menu alone */   /* small screens: the languages stand at the left edge first */   /* «menu» (founder's idea): the menu first stands where the logo will park, then steps aside */
+    if(a0&&root.getAttribute('data-dock')==='menu'&&nv.offsetWidth){nv.classList.add('dockmove');nv.style.transform='none'; var sh=a0.getBoundingClientRect().left-er.left; nv.style.transform='';
+      root.style.setProperty('--navShift',Math.max(0,sh).toFixed(1)+'px');} E={x:er.left,y:er.top,w:er.width,h:er.height};
+    tx=d.querySelector('.hero__eyebrow'); var t0=tx?tx.getBoundingClientRect().top+(window.scrollY||0):1e4;
+    D=Math.max(80,Math.min((S.y+S.h)*.9,t0-top-8)); frame();}
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+  var raf=0;
+  var cur=-1, last=0;   /* the logo follows the scroll softly: even a jerky scroll gives a smooth glide (founder 08.12) */
+  function frame(ts){raf=0; var tgt=Math.max(0,Math.min(1,(window.scrollY||0)/D)), now=ts||performance.now(), dt=Math.min(.1,Math.max(0,(now-last)/1000)); last=now;
+    if(cur<0)cur=tgt; else cur+=(tgt-cur)*(1-Math.exp(-dt/.14));
+    if(Math.abs(tgt-cur)<.0015)cur=tgt; else raf=requestAnimationFrame(frame);
+    render();}
+  function render(){var p=Math.max(0,cur);
+    var ex=1-Math.pow(1-p,3), ey=p*p;   /* it shrinks and slides over first, then rises into its place — never across the menu */
+    var x=S.x+(E.x-S.x)*ex, w=S.w+(E.w-S.w)*ex, y=S.y+(E.y-S.y)*ey, k=w/S.w;
+    if(tx&&p<1){var tt=tx.getBoundingClientRect().top-10;   /* never over the text: the text below pushes the logo up, then makes it smaller */
+      if(y+S.h*k>tt)y=Math.max(E.y,tt-S.h*k);
+      if(y+S.h*k>tt){var w2=Math.max(E.w,(tt-y)/S.h*S.w); if(w2<w){var f=(w2-S.w)/((E.w-S.w)||-1); w=w2; k=w/S.w; x=S.x+(E.x-S.x)*f;}}}
+    fly.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) scale('+k.toFixed(4)+')';
+    root.style.setProperty('--dp',p.toFixed(3)); root.classList.toggle('is-docked',p>=1);}
+  addEventListener('scroll',function(){render(); if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}},{passive:true});
+  addEventListener('resize',function(){requestAnimationFrame(measure);},{passive:true});
+  fly.style.width=window.__dock.w+'px';
+  if(img.complete)measure(); else img.addEventListener('load',measure);
+  addEventListener('load',measure);
 })();
