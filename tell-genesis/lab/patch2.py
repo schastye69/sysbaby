@@ -28,7 +28,7 @@ NPC.forEach(n=>{n.look=SL[n.id];n.pz=SL[n.id].pz});
 R("const E=[];\nfunction mk(o){",SL+"const E=[];\nfunction mk(o){")
 # pose hook
 POSE=open(S+'stpose.js').read()
-R("const g=C3D(T,ANIM,{F,HC,IW,IH,HZ,canvas:$('#gl'),aa:Q>0,bg});","const g=C3D(T,ANIM,{F,HC,IW,IH,HZ,canvas:$('#gl'),aa:Q>0,bg,v:{anat:1,skinK:.35},ambK:.06,rimK:1.4,topK:1.45,rimF:5,rimP:5,post:STPOSE,grade:Q>0?'fin':null});")
+R("const g=C3D(T,ANIM,{F,HC,IW,IH,HZ,canvas:$('#gl'),aa:Q>0,bg});","const g=C3D(T,ANIM,{F,HC,IW,IH,HZ,canvas:$('#gl'),aa:Q>0,bg,v:{anat:1,skinK:.22,headK:.4},ambK:.06,rimK:1.4,topK:1.45,rimF:5,rimP:5,post:STPOSE,grade:Q>0?'fin':null});")
 R("/* ---------- loop ---------- */",POSE+"\n/* ---------- loop ---------- */")
 # no rain
 R("const N=RM?120:[150,250,380][Q];","const N=0;")

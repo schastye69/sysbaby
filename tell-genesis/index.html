@@ -342,15 +342,15 @@ function street(L,VO){const g=GB(),gl=GB();const tube=(G,r,K,c,w,o)=>_tube(G,r,M
  // ---------- belt ----------
  if(L.belt){tube(gl,[ring(.97,.152,.105,.122,.014,.01),ring(1.01,.152,.105,.122,.014,.01)],20,col('#0c0c0d'),tw);ellip(gl,new V3(0,.99,.122),new V3(.026,.02,.006),col('#b0b0b4'),tw,{nl:3,nj:8})}
  // ---------- neck, chain, earrings ----------
- tube(g,[ring(1.44,fem?.044:.05,fem?.046:.052,.05,-.032),ring(1.53,fem?.04:.046,fem?.044:.05,.046,-.026),ring(1.6,fem?.042:.047,fem?.043:.048,.05,-.012)],14,skinC,p=>skin(p,['Spine2','Neck','Head']));
+ tube(g,[ring(1.44,fem?.044:.05,fem?.046:.052,.05,-.032),ring(1.53,fem?.04:.046,fem?.044:.05,.046,-.026),ring(1.6,fem?.042:.047,fem?.043:.048,.05,-.012)],14,skinC.clone().multiplyScalar(VO.face?1:(VO.headK??1)*1.3),p=>skin(p,['Spine2','Neck','Head']));
  if(L.chain){const n=18,pts=[];for(let i=0;i<=n;i++){const a=Math.PI*(i/n);pts.push({c:new V3(Math.cos(a)*.075,1.33+ (1-Math.sin(a))*.13,.08+Math.sin(a)*.065),t:new V3(-Math.sin(a),Math.cos(a)*.3,0),a:.0022,b:.0022})}tube(gl,pts,4,col('#c8c8cc'),tw)}
  const hw=W1('Head');if(L.ear)for(const s of[1,-1])ellip(gl,new V3(s*.094,1.628,-.03),new V3(.004,.007,.004),col('#c8c4b8'),hw,{nl:3,nj:6});
  // ---------- hair extras (around facecap head: centre ~(0,1.665,0), r .093/.115/.115) ----------
  const H=L.hair;const hc=hairC;let sd=11;
- if(!VO.face){const hh=W1('Head');ellip(g,new V3(0,1.687,.008),new V3(.08,.1,.097),skinC,hh,{nl:14,nj:18});ellip(g,new V3(0,1.642,.046),new V3(.07,.083,.081),skinC,hh,{nl:12,nj:16});
-  ellip(g,new V3(0,1.598,.052),new V3(fem?.054:.06,.04,.066),skinC,hh,{nl:8,nj:14});ellip(g,new V3(0,1.578,.098),new V3(.021,.019,.018),skinC,hh,{nl:6,nj:10});
-  tube(g,[{c:new V3(0,1.7,.1),t:new V3(0,-.4,1),a:.0085,b:.008},{c:new V3(0,1.672,.112),t:new V3(0,-.6,1),a:.0105,b:.01},{c:new V3(0,1.654,.12),t:new V3(0,-.8,1),a:.012,b:.012}],8,skinC,hh);ellip(g,new V3(0,1.65,.121),new V3(.0135,.012,.013),skinC,hh,{nl:6,nj:10});
-  for(const s of[1,-1])ellip(g,new V3(s*.08,1.668,.008),new V3(.011,.029,.019),skinC,hh,{nl:6,nj:10});
+ const headC=skinC.clone().multiplyScalar(VO.headK??1);if(!VO.face){const hh=W1('Head');ellip(g,new V3(0,1.687,.008),new V3(.08,.1,.097),headC,hh,{nl:14,nj:18});ellip(g,new V3(0,1.642,.046),new V3(.07,.083,.081),headC,hh,{nl:12,nj:16});
+  ellip(g,new V3(0,1.598,.052),new V3(fem?.054:.06,.04,.066),headC,hh,{nl:8,nj:14});ellip(g,new V3(0,1.578,.098),new V3(.021,.019,.018),headC,hh,{nl:6,nj:10});
+  tube(g,[{c:new V3(0,1.7,.1),t:new V3(0,-.4,1),a:.0085,b:.008},{c:new V3(0,1.672,.112),t:new V3(0,-.6,1),a:.0105,b:.01},{c:new V3(0,1.654,.12),t:new V3(0,-.8,1),a:.012,b:.012}],8,headC,hh);ellip(g,new V3(0,1.65,.121),new V3(.0135,.012,.013),headC,hh,{nl:6,nj:10});
+  for(const s of[1,-1])ellip(g,new V3(s*.08,1.668,.008),new V3(.011,.029,.019),headC,hh,{nl:6,nj:10});
   const th=H==='hightop'?.004:H==='bun'?.006:.012,lg=H==='long'||H==='longw';
   ellip(g,new V3(0,1.69,.004),new V3(.083+th,.103+th,.103+th),hairC,hh,{keep:p=>p.y>(p.z>.04?1.735:p.z>-.005?1.67+(Math.abs(p.x)>.07?0:.03):lg?1.56:1.6),nl:14,nj:20,d:(t,p)=>1+.03*Math.sin(p*11+t*5)*Math.sin(t*2.)})}
 const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -1068,7 +1068,7 @@ function frame(t){const raw=(t-last)/1000,dt=cl(raw,0,.05);last=t;update(dt);con
   if(avg>.022&&Q>0){Q--;upOK=false;resize()}else if(avg<.0125&&Q<2&&upOK&&devicePixelRatio>1.05){Q++;resize()}}}
  requestAnimationFrame(frame)}
 function init3D(){if(G3||!window.C3D)return;import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js').then(T=>{try{
-  const g=C3D(T,ANIM,{F,HC,IW,IH,HZ,canvas:$('#gl'),aa:Q>0,bg,v:{anat:1,skinK:.35},ambK:.06,rimK:1.4,topK:1.45,rimF:5,rimP:5,post:STPOSE,grade:Q>0?'fin':null});G3R=Q>1?1.25:1;G3=g;E.forEach(e=>G3.add(e));resize();PCs={};renderLooks()}catch(err){console.warn('3D off',err);G3=null}}).catch(err=>console.warn('3D load failed',err))}
+  const g=C3D(T,ANIM,{F,HC,IW,IH,HZ,canvas:$('#gl'),aa:Q>0,bg,v:{anat:1,skinK:.22,headK:.4},ambK:.06,rimK:1.4,topK:1.45,rimF:5,rimP:5,post:STPOSE,grade:Q>0?'fin':null});G3R=Q>1?1.25:1;G3=g;E.forEach(e=>G3.add(e));resize();PCs={};renderLooks()}catch(err){console.warn('3D off',err);G3=null}}).catch(err=>console.warn('3D load failed',err))}
 function start(){buildLM();requestAnimationFrame(frame);renderLooks();init3D();
  $('#title').classList.add('on');setTimeout(()=>$('#title').classList.remove('on'),3300);setTimeout(()=>$('#intro').classList.remove('pre'),4300)}
 if(bg.complete)start();else bg.onload=start;
