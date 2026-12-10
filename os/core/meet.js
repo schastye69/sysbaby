@@ -355,7 +355,7 @@
     var host = doc.getElementById("desktop"); if (!host) return;
     css();
     var scrim = doc.createElement("div"); scrim.id = "sbMeetScrim";
-    var box = doc.createElement("form"); box.id = "sbMeetFirst"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("autocomplete", "off");
+    var box = doc.createElement("form"); box.method = "post"; box.id = "sbMeetFirst"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("autocomplete", "off");
     box.setAttribute("aria-labelledby", "sbMeetTitle");
     function add(tag, txt, cls) { var e = doc.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; box.appendChild(e); return e; }
     add("h2", tr("meet.win.title")).id = "sbMeetTitle";

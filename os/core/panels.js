@@ -714,9 +714,35 @@
     return true;
   };
 
+  /* Секретное место: показанный ключ в «Ключах» и любое поле-пароль. Скопированное
+     оттуда в журнал буфера НЕ пишется — иначе секрет пережил бы стирание буфера
+     и лежал бы в журнале открытым текстом. Охраняется
+     tools/clipboard-history-skips-secrets-check.mjs. */
+  var CLIP_SECRET = '[data-secret], .ky-secret, input[type="password"]';
+  function clipFromSecret(ae) {
+    try {
+      if (ae && ae.closest && ae.closest(CLIP_SECRET)) return true;
+      var sel = window.getSelection && window.getSelection();
+      var ends = sel ? [sel.anchorNode, sel.focusNode] : [];
+      for (var i = 0; i < ends.length; i++) {
+        var n = ends[i];
+        if (n && n.nodeType !== 1) n = n.parentNode;
+        if (n && n.closest && n.closest(CLIP_SECRET)) return true;
+      }
+      /* Выделение шире секрета (например, «выделить всё»): секрет внутри — тоже не пишем. */
+      if (sel && sel.rangeCount && !sel.isCollapsed) {
+        var box = sel.getRangeAt(0).commonAncestorContainer;
+        if (box && box.nodeType !== 1) box = box.parentNode;
+        var inside = box && box.querySelectorAll ? box.querySelectorAll(CLIP_SECRET) : [];
+        for (var j = 0; j < inside.length; j++) if (sel.containsNode(inside[j], true)) return true;
+      }
+    } catch (e) { return true; } /* не смогли понять, откуда копия — не записываем */
+    return false;
+  }
   doc.addEventListener("copy", function () {
     var t = "";
     var ae = doc.activeElement;
+    if (clipFromSecret(ae)) return;
     if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && typeof ae.selectionStart === "number") {
       t = String(ae.value || "").slice(ae.selectionStart, ae.selectionEnd);
     }
@@ -1378,7 +1404,7 @@
     var spare = null;
     try { spare = V.recoveryState ? V.recoveryState() : null; } catch (e) { spare = null; }
     var spareLine = spare && spare.at
-      ? tr("lock.spareOn", { d: new Date(spare.at).toLocaleDateString() })
+      ? tr("lock.spareOn", { d: new Date(spare.at).toLocaleDateString(calLocale()) })
       : tr("lock.spareNone");
     var spareRow = V.recoveryMake
       ? '<h4 class="panel-sub">' + esc(tr("lock.spare")) + "</h4>" +
@@ -1698,7 +1724,7 @@
         if (pre) pre.textContent = spareCode;
         if (out) out.hidden = false;
         var stEl = body.querySelector("#sbLockSpareState");
-        if (stEl) stEl.textContent = tr("lock.spareOn", { d: new Date().toLocaleDateString() });
+        if (stEl) stEl.textContent = tr("lock.spareOn", { d: new Date().toLocaleDateString(calLocale()) });
         body.querySelector("#sbLockCur").value = "";
         say("");
       }, function (e) { busy(false); say(tr(e && e.message === "nolocks" ? "lock.noLocks" : "lock.failed")); });
@@ -1706,7 +1732,7 @@
     var spareSave = body.querySelector("#sbLockSpareSave");
     if (spareSave) spareSave.addEventListener("click", function () {
       if (!spareCode) return;
-      var text = tr("lock.spareFile", { code: spareCode, d: new Date().toLocaleDateString() });
+      var text = tr("lock.spareFile", { code: spareCode, d: new Date().toLocaleDateString(calLocale()) });
       var a = doc.createElement("a");
       a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
       a.download = "sysbaby-recovery-" + new Date().toISOString().slice(0, 10) + ".txt";
@@ -2012,8 +2038,8 @@
     ];
   }
   function krMark() {
-    return '<svg class="acc-mark" viewBox="0 0 100 100" aria-hidden="true"><path class="sb-hs" d="M26.04 10.06H69.97V30.03H36.96A6.93 6.93 0 0 0 30.03 36.96V69.97H10.06V26.04A15.98 15.98 0 0 1 26.04 10.06Z"/>' +
-      '<path class="sb-hb" d="M73.96 89.94H30.03V69.97H63.04A6.93 6.93 0 0 0 69.97 63.04V30.03H89.94V73.96A15.98 15.98 0 0 1 73.96 89.94Z"/></svg>';
+    return '<svg class="acc-mark" viewBox="0 0 100 100" aria-hidden="true"><path class="sb-hs" d="M26.04 10.06H70.57V30.03H36.96A6.93 6.93 0 0 0 30.03 36.96V70.57H10.06V26.04A15.98 15.98 0 0 1 26.04 10.06Z"/>' +
+      '<path class="sb-hb" d="M73.96 89.94H30.03V70.57H63.64A6.93 6.93 0 0 0 70.57 63.64V30.03H89.94V73.96A15.98 15.98 0 0 1 73.96 89.94Z"/></svg>';
   }
   function keyRack() {
     var slots = krSlots();

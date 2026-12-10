@@ -12,13 +12,40 @@
      Имена выпусков (H4e…, 0.0.x) остаются только в данных ниже, на экран не выводятся.
      RELEASE_DATE — день выпуска этой сборки; ставится при упаковке (одно место). */
   var START_DATE = "2026-06-06";
-  var RELEASE_DATE = "2026-12-01";
+  var RELEASE_DATE = "2026-12-08";
   window.sbVersionsStart = START_DATE;
   window.sbVersions = [
     {
+      "build": "0.0.181",
+      "name": "H4f",
+      "date": "@RELEASE@",
+      "approx": false,
+      "ru": [
+        "Текст крупнее и читается легче: одна шкала размеров для всей системы.",
+        "Быстрая панель: Очаг и Светлица переключаются прямо в ней, все восемь тем — одним касанием, и ничего не налезает друг на друга.",
+        "Светлица получила ту же верхнюю панель, что и Очаг, и ровный свет лампы.",
+        "Окна, знак и имя — в одном виде; список версий в «о системе» свёрнут.",
+        "Колёса сейфа вращаются вместе; ворота гаснут, только когда прорисованы все печати."
+      ],
+      "en": [
+        "Larger, easier text: one size scale for the whole system.",
+        "Control centre: switch between Hearth and Sunroom right there, and every one of the eight themes with a single tap; nothing overlaps any more.",
+        "Sunroom now has the same top bar as Hearth, and the lamp glows evenly.",
+        "Windows, the mark and the name share one look; the version list in “about” is folded.",
+        "The safe’s wheels turn together; the door fades only once every seal is drawn."
+      ],
+      "ee": [
+        "Suurem ja kergemini loetav tekst: üks suuruste skaala kogu süsteemile.",
+        "Juhtpaneel: Kolde ja Päikesetoa vahel saab vahetada otse seal ning kõiki kaheksat teemat ühe puudutusega; miski ei kattu enam.",
+        "Päikesetoal on nüüd sama ülariba kui Koldel ja lamp põleb ühtlaselt.",
+        "Aknad, märk ja nimi on ühes stiilis; versioonide loend „süsteemist“ on kokku volditud.",
+        "Seifi rattad pöörlevad koos; uks hääbub alles siis, kui kõik pitserid on joonistatud."
+      ]
+    },
+    {
       "build": "0.0.180",
       "name": "H4e8",
-      "date": "@RELEASE@",
+      "date": "2026-12-01",
       "approx": false,
       "ru": [
         "Единый новый вид: окна, меню и подносы с общими скруглениями и одной «плёнкой» внутри; новые кнопки на всех экранах.",
@@ -120,19 +147,19 @@
       "date": "2026-11-19",
       "approx": false,
       "ru": [
-        "«Шёпот» — защищённая переписка (первый шаг); система называется «sys.baby personal world».",
+        "«Шёпот» — защищённая переписка (первый шаг); система называется «sys.baby personal world» (позже переименовали в «personal home»).",
         "Светлый режим «Светлица»: четыре темы — Окно, Зенит, Берег, Лазурь; Океан теперь «под водой» и легче на планшете.",
         "Гость видит ту же тему, что и обычный стол; окно во весь экран из того же стекла; пульт открывается под своей кнопкой.",
         "Исправлено: две вкладки больше не стирают разговор; время на столе не прыгает; полоса внизу планшета убрана."
       ],
       "en": [
-        "Whisper, private messaging (first step); the system is called “sys.baby personal world”.",
+        "Whisper, private messaging (first step); the system is called “sys.baby personal world” (later renamed “personal home”).",
         "Light mode “Light room”: four themes — Window, Zenith, Shore, Azure; Ocean is now “under water” and lighter on a tablet.",
         "A guest sees the same theme as the usual desk; a full-screen window is made of the same glass; the control centre opens under its own button.",
         "Fixed: two tabs no longer wipe a conversation; the time on the desk no longer jumps; the strip at the bottom of a tablet is gone."
       ],
       "ee": [
-        "Sosin, privaatne kirjavahetus (esimene samm); süsteemi nimi on „sys.baby personal world“.",
+        "Sosin, privaatne kirjavahetus (esimene samm); süsteemi nimi on „sys.baby personal world“ (hiljem nimetati ümber „personal home“).",
         "Hele režiim „Valgustuba“: neli teemat — Aken, Seniit, Rand, Taevasina; Ookean on nüüd „vee all“ ja tahvelarvutis kergem.",
         "Külaline näeb sama teemat mis tavaline laud; täisekraanil aken on samast klaasist; juhtpaneel avaneb oma nupu all.",
         "Parandatud: kaks vahekaarti ei kustuta enam vestlust; kellaaeg laual ei hüple; riba tahvelarvuti allservas on kadunud."
@@ -144,19 +171,19 @@
       "date": "2026-11-16",
       "approx": false,
       "ru": [
-        "На столе часы и время заката без касаний; двенадцать инструментов и одна ручка «инструменты».",
+        "На столе часы и время заката без касаний; двенадцать инструментов и одна ручка «инструменты» (ручку позже убрали).",
         "Океан и Аврора дышат, у касаний — новые анимации; у Океана нет контура планеты.",
         "«Фонарь» теперь называется «Помощь», знак — сердце.",
         "Убрана полоса внизу экрана; поля окон — тёмное стекло."
       ],
       "en": [
-        "The desk shows a clock and the sunset time without a tap; twelve tools and one “tools” handle.",
+        "The desk shows a clock and the sunset time without a tap; twelve tools and one “tools” handle (the handle was later removed).",
         "Ocean and Aurora breathe, and touches have new animations; Ocean has no planet outline.",
         "“Lantern” is now called “Help”, and its sign is a heart.",
         "The strip at the bottom of the screen is gone; window fields are dark glass."
       ],
       "ee": [
-        "Laual on kell ja päikeseloojangu aeg ilma puudutuseta; kaksteist tööriista ja üks „tööriistade“ käepide.",
+        "Laual on kell ja päikeseloojangu aeg ilma puudutuseta; kaksteist tööriista ja üks „tööriistade“ käepide (käepide eemaldati hiljem).",
         "Ookean ja Aurora hingavad, puudutustel on uued animatsioonid; Ookeanil pole planeedi piirjoont.",
         "„Latern“ on nüüd „Abi“ ja selle märk on süda.",
         "Riba ekraani allservas on kadunud; aknaväljad on tumedast klaasist."
@@ -236,20 +263,20 @@
       "ru": [
         "Голос дома: короткие тёплые фразы светящейся пылью вместо всплывающих плашек; колокольчик — «вечерний выпуск».",
         "Знакомство: дом спрашивает по одному вопросу, обращается на «ты» или «вы»; в Настройках — раздел «Знакомство».",
-        "Время на столе — «линии света» или «пыль света»; панель часов: календарь, таймер, секундомер, будильник.",
-        "Ровно четыре темы — Тепло, Океан, Аврора, Затмение; заметка на столе «светом по кромке»."
+        "Время на столе — «линии света» или «пыль света» (позже убрали); панель часов: календарь, таймер, секундомер, будильник.",
+        "Ровно четыре темы — Тепло (позже его сменил «Тайник»), Океан, Аврора, Затмение; заметка на столе «светом по кромке»."
       ],
       "en": [
         "The home’s voice: short warm phrases in glowing dust instead of pop-ups; the bell is the “evening edition”.",
         "Getting acquainted: the home asks one question at a time and speaks to you formally or informally; a “getting acquainted” section in Settings.",
-        "The time on the desk is “lines of light” or “dust of light”; the clock panel has a calendar, timer, stopwatch and alarm.",
-        "Exactly four themes — Warmth, Ocean, Aurora, Eclipse; a desk note with light along its edge."
+        "The time on the desk is “lines of light” or “dust of light” (later removed); the clock panel has a calendar, timer, stopwatch and alarm.",
+        "Exactly four themes — Warmth (later replaced by “Hideaway”), Ocean, Aurora, Eclipse; a desk note with light along its edge."
       ],
       "ee": [
         "Kodu hääl: lühikesed soojad laused helendava tolmuna hüpikakende asemel; kell on „õhtune väljaanne“.",
         "Tutvumine: kodu küsib ühe küsimuse korraga ja pöördub teie poole sinatades või teietades; seadetes on jaotis „tutvumine“.",
-        "Kellaaeg laual on „valguse jooned“ või „valguse tolm“; kellapaneelil on kalender, taimer, stopper ja äratus.",
-        "Täpselt neli teemat — Soojus, Ookean, Aurora, Varjutus; laual olev märge valgusega serval."
+        "Kellaaeg laual on „valguse jooned“ või „valguse tolm“ (hiljem eemaldatud); kellapaneelil on kalender, taimer, stopper ja äratus.",
+        "Täpselt neli teemat — Soojus (hiljem asendas selle „Peidik“), Ookean, Aurora, Varjutus; laual olev märge valgusega serval."
       ]
     },
     {
@@ -260,19 +287,19 @@
       "ru": [
         "Новые значки «Свет внутри»; открытое приложение светится по кромке; окно открывается «лампой в окне».",
         "Извещение приходит светом из-под двери; нет яркого белого пятна в самых светлых кадрах тем.",
-        "Тепло по-настоящему тёплое по всему столу; окно — одно плотное стекло на любой ширине.",
+        "Тепло (позже его сменил «Тайник») по-настоящему тёплое по всему столу; окно — одно плотное стекло на любой ширине.",
         "Ворота пока только «Шифр»; пульт по умолчанию показывает крупные числа."
       ],
       "en": [
         "New “Light inside” icons; an open app glows along its edge; a window opens like a lamp in a window.",
         "A notification arrives as light from under a door; no bright white spot in the lightest frames of the themes.",
-        "Warmth is truly warm across the desk; a window is one solid glass at any width.",
+        "Warmth (later replaced by “Hideaway”) is truly warm across the desk; a window is one solid glass at any width.",
         "For now the door is “Cipher” only; the control centre shows large numbers by default."
       ],
       "ee": [
         "Uued „Valgus sees“ ikoonid; avatud rakendus helendab serval; aken avaneb nagu lamp aknas.",
         "Teade saabub valgusena ukse alt; teemade kõige heledamates kaadrites pole eredat valget laiku.",
-        "Soojus on kogu laual tõeliselt soe; aken on igal laiusel üks tihe klaas.",
+        "Soojus (hiljem asendas selle „Peidik“) on kogu laual tõeliselt soe; aken on igal laiusel üks tihe klaas.",
         "Praegu on uks ainult „Šiffer“; juhtpaneel näitab vaikimisi suuri numbreid."
       ]
     },
@@ -309,17 +336,17 @@
       "date": "2026-10-30",
       "approx": false,
       "ru": [
-        "Новая дверь со сценами — «Собор» и «Порог»: слово набирается жемчужинами, детали двери лежат на полу сцены на любом экране.",
+        "Новая дверь со сценами — «Собор» и «Порог»: слово набирается жемчужинами, детали двери лежат на полу сцены на любом экране (позже убрали).",
         "Набранное в системе не попадает в память браузера; раскрытый пароль исчезает вместе с вашим присутствием.",
         "Один поворот ключа закрывает систему во всех вкладках."
       ],
       "en": [
-        "New doors with scenes, “Cathedral” and “Threshold”: your word is typed as pearls, and the door’s details lie on the scene floor on any screen.",
+        "New doors with scenes, “Cathedral” and “Threshold”: your word is typed as pearls, and the door’s details lie on the scene floor on any screen (later removed).",
         "What you type in the system does not end up in the browser’s memory; a revealed password disappears when you step away.",
         "One turn of the key closes the system in every tab."
       ],
       "ee": [
-        "Uued stseenidega uksed, „Katedraal“ ja „Lävi“: sõna trükitakse pärlitena ja ukse detailid on igal ekraanil stseeni põrandal.",
+        "Uued stseenidega uksed, „Katedraal“ ja „Lävi“: sõna trükitakse pärlitena ja ukse detailid on igal ekraanil stseeni põrandal (hiljem eemaldatud).",
         "Süsteemis trükitu ei jõua brauseri mällu; avatud parool kaob, kui te eemaldute.",
         "Üks võtmepööre sulgeb süsteemi kõigis vahekaartides."
       ]
@@ -443,19 +470,19 @@
       "ru": [
         "Записи с тысячами заметок больше не тормозят.",
         "Систему можно поставить на экран одним нажатием там, где браузер это позволяет.",
-        "У системы один адрес; полное имя — «sys.baby private OS».",
+        "У системы один адрес; полное имя — «sys.baby private OS» (позже переименовали в «personal home»).",
         "«Живучесть»: система честно говорит, где она живёт и что пропадёт вместе с браузером."
       ],
       "en": [
         "Notes with thousands of entries no longer slow down.",
         "You can put the system on your screen with one tap where the browser allows it.",
-        "The system has one address; its full name is “sys.baby private OS”.",
+        "The system has one address; its full name is “sys.baby private OS” (later renamed “personal home”).",
         "“Survival”: the system says honestly where it lives and what would be lost with the browser."
       ],
       "ee": [
         "Tuhandete kirjetega märkmed ei aeglustu enam.",
         "Süsteemi saab ühe puudutusega ekraanile panna, kus brauser seda lubab.",
-        "Süsteemil on üks aadress; täisnimi on „sys.baby private OS“.",
+        "Süsteemil on üks aadress; täisnimi on „sys.baby private OS“ (hiljem nimetati ümber „personal home“).",
         "„Ellujäämine“: süsteem ütleb ausalt, kus ta elab ja mis kaoks koos brauseriga."
       ]
     },
@@ -563,19 +590,19 @@
       "ru": [
         "Фонарь стал прибором, а не справочником: один шаг на весь экран.",
         "Приложение «Ключи»: пароли не хранятся, а выводятся — красть нечего.",
-        "Окно «Замок» с живыми плитками; второй ключ — файл.",
+        "Окно «Замок» с живыми плитками (позже «Замок» переехал в Настройки); второй ключ — файл.",
         "На заметке появилась печать: виден миг, когда слова запираются."
       ],
       "en": [
         "Lantern became a tool rather than a handbook: one step fills the screen.",
         "The “Keys” app: passwords are not stored but derived — there is nothing to steal.",
-        "A “Lock” window with live tiles; a second key as a file.",
+        "A “Lock” window with live tiles (the Lock later moved into Settings); a second key as a file.",
         "A note now shows a seal: you can see the moment your words get locked."
       ],
       "ee": [
         "Latern sai tööriistaks, mitte käsiraamatuks: üks samm täidab ekraani.",
         "Rakendus „Võtmed“: paroole ei hoita, need tuletatakse — midagi pole varastada.",
-        "„Luku“ aken elavate plaatidega; teine võti failina.",
+        "„Luku“ aken elavate plaatidega (lukk kolis hiljem seadetesse); teine võti failina.",
         "Märkmel on nüüd pitser: näete hetke, mil sõnad lukustatakse."
       ]
     },
@@ -612,19 +639,19 @@
         "Появился замок: всё написанное запирается по-настоящему; несколько шифров и один пароль.",
         "Можно уйти, не оставив следов, и система честно говорит, что остаётся.",
         "«Интернета нет. Ничего не изменилось» — система работает без сети и говорит об этом.",
-        "Фонарь — то, что берут в руки, когда гаснет свет; комната «Угли»; полный экран — переключателем в панели и в Настройках."
+        "Фонарь — то, что берут в руки, когда гаснет свет; комната «Угли» (позже — «Затмение»); полный экран — переключателем в панели и в Настройках."
       ],
       "en": [
         "The lock arrived: everything you write is truly locked; several ciphers and one password.",
         "You can leave without a trace, and the system says honestly what stays.",
         "“No internet. Nothing has changed” — the system works offline and says so.",
-        "Lantern is what you reach for when the lights go out; the “Embers” room; full screen through a switch in the bar and in Settings."
+        "Lantern is what you reach for when the lights go out; the “Embers” room (later “Eclipse”); full screen through a switch in the bar and in Settings."
       ],
       "ee": [
         "Tuli lukk: kõik kirjutatu lukustatakse päriselt; mitu šifrit ja üks parool.",
         "Saate lahkuda jälgi jätmata ja süsteem ütleb ausalt, mis jääb.",
         "„Internetti pole. Midagi ei muutunud“ — süsteem töötab võrguta ja ütleb seda.",
-        "Latern on see, mille järele haarate, kui tuled kustuvad; tuba „Söed“; täisekraan lülitiga ribal ja seadetes."
+        "Latern on see, mille järele haarate, kui tuled kustuvad; tuba „Söed“ (hiljem „Varjutus“); täisekraan lülitiga ribal ja seadetes."
       ]
     },
     {
@@ -633,21 +660,21 @@
       "date": "2026-08-26",
       "approx": false,
       "ru": [
-        "Комнаты живут по кругу суток: обои идут по времени дня; есть праздник — «год света за две минуты».",
+        "Комнаты живут по кругу суток: обои идут по времени дня; есть праздник — «год света за две минуты» (позже убрали).",
         "Удалённое улетает в «Эхо»: обещание системы стало видно глазами.",
         "Система живёт, когда сети нет; приходит пустой, без чужих примеров.",
         "Заметка — облачко с ровными полями; часы сделаны из того же материала, что и знак; ползунок — это свет, который прибавляют.",
         "Сторону кнопок окна выбираете вы — одна для всех окон."
       ],
       "en": [
-        "Rooms follow the day: wallpapers move with the time of day; there is a celebration, “a year of light in two minutes”.",
+        "Rooms follow the day: wallpapers move with the time of day; there is a celebration, “a year of light in two minutes” (later removed).",
         "Deleted things fly to “Echoes”: the system’s promise became visible.",
         "The system lives without a network and arrives empty, without someone else’s examples.",
         "A note is a cloud with even margins; the clock is made of the same material as the mark; a slider is light you turn up.",
         "You choose which side the window buttons are on — one side for all windows."
       ],
       "ee": [
-        "Toad järgivad päeva: taustapildid liiguvad päeva ajaga; on pidu, „valguse aasta kahe minutiga“.",
+        "Toad järgivad päeva: taustapildid liiguvad päeva ajaga; on pidu, „valguse aasta kahe minutiga“ (hiljem eemaldatud).",
         "Kustutatu lendab „Kajadesse“: süsteemi lubadus sai nähtavaks.",
         "Süsteem elab ilma võrguta ja saabub tühjana, ilma võõraste näideteta.",
         "Märge on ühtlaste veeristega pilv; kell on märgiga samast materjalist; liugur on valgus, mida lisate.",
@@ -732,22 +759,22 @@
       "date": "2026-08-19",
       "approx": false,
       "ru": [
-        "Система получила имя «sys.baby OS» и слоган «only you and your system, baby».",
+        "Система получила имя «sys.baby OS» (позже переименовали в «personal home») и слоган «only you and your system, baby».",
         "Вход и регистрация работают по-настоящему, без сервера; есть вход гостем.",
-        "Язык принадлежит системе: выбор — две буквы.",
-        "Первое приложение системы — «Шаблон». Загрузка стала честным измерением, а не спектаклем."
+        "Язык принадлежит системе: выбор — две буквы (позже — словом «Язык» и списком).",
+        "Первое приложение системы — «Шаблон» (позже убрали). Загрузка стала честным измерением, а не спектаклем."
       ],
       "en": [
-        "The system got its name, “sys.baby OS”, and the slogan “only you and your system, baby”.",
+        "The system got its name, “sys.baby OS” (later renamed “personal home”), and the slogan “only you and your system, baby”.",
         "Sign-in and sign-up really work, without a server; there is a guest entry.",
-        "Language belongs to the system: the choice is two letters.",
-        "The system’s first app is “Template”. Loading became an honest measurement, not a show."
+        "Language belongs to the system: the choice is two letters (later the word “Language” and a list).",
+        "The system’s first app is “Template” (later removed). Loading became an honest measurement, not a show."
       ],
       "ee": [
-        "Süsteem sai nime „sys.baby OS“ ja loosungi „only you and your system, baby“.",
+        "Süsteem sai nime „sys.baby OS“ (hiljem nimetati ümber „personal home“) ja loosungi „only you and your system, baby“.",
         "Sisenemine ja registreerimine töötavad päriselt, ilma serverita; on külalise sissepääs.",
-        "Keel kuulub süsteemile: valik on kaks tähte.",
-        "Süsteemi esimene rakendus on „Mall“. Laadimine sai ausaks mõõtmiseks, mitte etenduseks."
+        "Keel kuulub süsteemile: valik on kaks tähte (hiljem sõna „Keel“ ja loend).",
+        "Süsteemi esimene rakendus on „Mall“ (hiljem eemaldatud). Laadimine sai ausaks mõõtmiseks, mitte etenduseks."
       ]
     },
     {
@@ -846,19 +873,19 @@
       "date": "2026-08-13",
       "approx": true,
       "ru": [
-        "Самая ранняя версия, о которой сохранились записи (сборки 1–19 до нас не дошли).",
+        "Самая ранняя версия с записями; сборки 1–19 не сохранены.",
         "Сайт и рабочий стол в браузере на трёх языках: эстонском, английском и русском.",
         "Если скрипты не загрузились, страница всё равно показывает главное, а не пустой чёрный экран.",
         "Заголовок первого экрана стал обычным читаемым шрифтом; на телефоне всплывающие сообщения уходят вниз, к доку."
       ],
       "en": [
-        "The earliest version with surviving records (builds 1–19 are lost).",
+        "The earliest version on record; builds 1–19 were not kept.",
         "The site and the desk in the browser in three languages: Estonian, English and Russian.",
         "If scripts fail to load, the page still shows the essentials, not an empty black screen.",
         "The first screen’s title is in a plain readable font; on a phone, pop-up messages move down to the dock."
       ],
       "ee": [
-        "Varaseim versioon, millest on säilinud kirjed (järgud 1–19 on kadunud).",
+        "Varaseim versioon, millest on kirjed; järke 1–19 pole säilitatud.",
         "Sait ja laud brauseris kolmes keeles: eesti, inglise ja vene.",
         "Kui skriptid ei laadi, näitab leht ikkagi peamist, mitte tühja musta ekraani.",
         "Esimese ekraani pealkiri on lihtsas loetavas kirjas; telefonis liiguvad hüpikteated alla doki juurde."

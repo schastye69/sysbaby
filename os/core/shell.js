@@ -105,6 +105,11 @@
   var prefersReducedMedia = null;
   try { prefersReducedMedia = window.matchMedia("(prefers-reduced-motion: reduce)"); } catch (e) { prefersReducedMedia = null; }
   function systemReduced() { return !!(prefersReducedMedia && prefersReducedMedia.matches); }
+  /* «Уменьшить прозрачность» устройства — умолчание своего выключателя «меньше прозрачности», как «меньше движения»:
+     выбор человека в пульте всегда сильнее. */
+  var prefersLessGlassMedia = null;
+  try { prefersLessGlassMedia = window.matchMedia("(prefers-reduced-transparency: reduce)"); } catch (e) { prefersLessGlassMedia = null; }
+  function systemLessGlass() { return !!(prefersLessGlassMedia && prefersLessGlassMedia.matches); }
   function reduced() { return root.getAttribute("data-motion") === "reduced"; }
   window.sbReducedMotion = reduced;
 
@@ -272,6 +277,7 @@
     var all = ccAll();
     if (Object.prototype.hasOwnProperty.call(all, key)) return !!all[key];
     if (key === "motion") return systemReduced();          /* default ON under reduce-motion */
+    if (key === "transparency") return systemLessGlass();  /* default ON under reduce-transparency */
     if (key === "autohide") return !isTouch();
     if (key === "sound") return true;
     /* Эстафета (D-286) включена с первого входа: она хранит только то, что
@@ -441,6 +447,25 @@
      она идёт, только когда тему выбрал человек (setTheme(t, { shutters: true })
      из Настроек, панели и терминала): переход — ответ на действие, а не
      свойство функции. */
+  /* Касание сквозь ставни (D-1623-PULT-LIGHT-ROW). Пока ставни идут, браузер
+     отдаёт все касания самому документу — панель в эту секунду «не слышит»
+     пальца, и вторая плитка темы не нажималась. Теперь касание не теряется:
+     ставни досрочно доходят до конца, и касание попадает туда, куда нажали. */
+  var shutterTr = null;
+  doc.addEventListener("click", function (e) {
+    var tr = shutterTr;
+    if (!tr || e.target !== root || typeof tr.skipTransition !== "function") return;
+    var x = e.clientX, y = e.clientY;
+    tr.skipTransition();
+    var land = function () {
+      var t = doc.elementFromPoint(x, y);
+      if (!t || t === root || t === doc.body) return;
+      var inPult = t.closest && (t.closest("#sbControlCenter") || t.closest("#sbCcTrigger"));
+      if (!inPult && window.sbControlCenterOpen && window.sbControlCenterOpen() && window.sbCloseControlCenter) window.sbCloseControlCenter();
+      if (typeof t.click === "function") t.click();
+    };
+    if (tr.finished && typeof tr.finished.then === "function") tr.finished.then(land, land); else requestAnimationFrame(land);
+  }, true);
   window.setTheme = function (t, opts) {
     var mode = THEMES.indexOf(t) !== -1 ? t : THEMES[0];
     if (window.sbIncognitoActive) mode = "dark";            /* incognito forces dark */
@@ -457,7 +482,8 @@
       root.setAttribute("data-shutters", (mode === "light" ? "open-" : "close-") + side);
       try {
         var tr = doc.startViewTransition(put);
-        var done = function () { root.removeAttribute("data-shutters"); };
+        shutterTr = tr;
+        var done = function () { root.removeAttribute("data-shutters"); if (shutterTr === tr) shutterTr = null; };
         if (tr && tr.finished && typeof tr.finished.then === "function") tr.finished.then(done, done);
         else setTimeout(done, 1600);
       } catch (e) { root.removeAttribute("data-shutters"); put(); }
@@ -909,7 +935,7 @@
      стене с той стороны, где окно, а тени падают от него. Цвет солнцу даёт
      комната (настроение — это стекло окна), силу — её свет (level), место —
      час. Один источник, как требует D-141: комната, шов и солнце — один свет.
-     Охраняется tools/sun-check.mjs. */
+     Закон sun-check снят основателем 09.12.2026 (D-1626-SUN-LAW-RETIRED); солнце осталось как было. */
   var CLAY_TARGET = 4.7;          /* ПОСТОЯННАЯ: мера 4.5 с запасом на плёнку кальки */
   function wallRgb() {
     /* Стена спрашивается у словаря (--day-wall — одно число на обе темы), а
@@ -4644,6 +4670,7 @@
     function ensure() {
       if (capsule) return capsule;
       capsule = doc.createElement("form");
+      capsule.method = "post";
       capsule.className = "icon-capsule";
       capsule.innerHTML = '<input type="text" autocomplete="off" placeholder="' + escapeHtml(CAPSULES[id]) + '" aria-label="' + escapeHtml(CAPSULES[id]) + '" />';
       capsule.addEventListener("submit", function (ev) {
@@ -5115,11 +5142,56 @@
     /* 42c (основатель: «42 да», «Всё утверждаю», 30.11.2026): у ворот — слово языка, под ним по касанию — список с вертикальным
        швом; выбранное — молочная точка на шве. Выбор живёт только в памяти страницы, как прежде (gatePick). */
     var curL = langs.filter(function (l) { return l.code === cur; })[0] || langs[0];
-    return '<div class="vg-langs" role="group" aria-label="' + escapeHtml(gateText("aria.langs")) + '" data-gk-aria="aria.langs">' +
-      '<button type="button" class="vg-lang-now" aria-haspopup="true" aria-expanded="false"><span class="vg-lang-word">' + escapeHtml(curL.name || curL.show) + '</span><span class="vg-lang-chev" aria-hidden="true">\u203a</span></button>' +
+    /* D-1606-GATE-LANG-LIKE-BUILD (основатель 08.12.2026: «Выбор языка в воротах операционной системы должен быть точно такой же,
+       как и в build. А в операционной системе, наверное, не трогай.»): у ворот — пилюля витрины 1:1 (index.php #langNow .b2-lang-now):
+       тонкий глобус + код текущего языка (ET · EN · RU · FI), имя для чтеца — в aria-label; под ней — меню #langs .b2-lang-menu:
+       role="menu", строки role="menuitemradio" с aria-checked, выбранная — 600 и молочная точка на шве. Языки — прежние, ворот
+       (OS_LANGS, без грузинского: в ОС он придёт позже). Шапку ОС после входа (#sbLangs / .tb-lang-now) это не трогает. */
+    var lbl = gateText("aria.langs");
+    return '<div class="vg-langs" role="group" aria-label="' + escapeHtml(lbl) + '" data-gk-aria="aria.langs">' +
+      '<button type="button" class="vg-lang-now" aria-haspopup="menu" aria-expanded="false" aria-controls="sbVaultLangs" title="' + escapeHtml(lbl + ": " + curL.label) + '" aria-label="' + escapeHtml(lbl + ": " + curL.label) + '" lang="' + escapeHtml(cur === "ee" ? "et" : cur) + '">' + gateLangFace(cur) + '</button>' +
+      '<div class="vg-lang-menu" id="sbVaultLangs" role="menu" aria-label="' + escapeHtml(lbl) + '" data-gk-aria="aria.langs">' +
       langs.map(function (l) {
-        return '<button type="button" class="vg-lang' + (l.code === cur ? " on" : "") + '" data-gate-lang="' + escapeHtml(l.code) + '" lang="' + escapeHtml(l.code === "ee" ? "et" : l.code) + '" aria-pressed="' + (l.code === cur ? "true" : "false") + '" title="' + escapeHtml(l.label) + '">' + escapeHtml(l.name || l.show) + "</button>";
-      }).join("") + "</div>";
+        return '<button type="button" class="vg-lang' + (l.code === cur ? " on" : "") + '" data-gate-lang="' + escapeHtml(l.code) + '" lang="' + escapeHtml(l.code === "ee" ? "et" : l.code) + '" role="menuitemradio" aria-checked="' + (l.code === cur ? "true" : "false") + '" title="' + escapeHtml(l.label) + '"><span class="vg-lang-t">' + escapeHtml(l.name || l.show) + "</span></button>";
+      }).join("") + "</div></div>";
+  }
+  /* Лицо пилюли — как b2PaintLangNow в index.php: глобус залитыми кольцами (не обводкой) и код языка; оба aria-hidden. */
+  var GATE_LANG_CODE = { ee: "ET", en: "EN", ru: "RU", fi: "FI", ka: "KA" };
+  function gateLangFace(code) {
+    return '<svg class="vg-globe" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor" fill-rule="evenodd">' +
+      '<path d="M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13Zm0 1.1a5.4 5.4 0 1 1 0 10.8a5.4 5.4 0 1 1 0-10.8Z"/>' +
+      '<path d="M8 1.5a2.8 6.5 0 1 0 0 13a2.8 6.5 0 1 0 0-13Zm0 1.05a1.75 5.45 0 1 1 0 10.9a1.75 5.45 0 1 1 0-10.9Z"/>' +
+      '<rect x="2" y="5.45" width="12" height="1.1"/><rect x="2" y="9.45" width="12" height="1.1"/></g></svg>' +
+      /* ОТКАТ: код языка без строки в GATE_LANG_CODE рисуется «EN» — как b2PaintLangNow витрины; полное имя языка всё равно стоит в aria-label и title */
+      '<span class="vg-lang-code" aria-hidden="true">' + (GATE_LANG_CODE[code] || "EN") + "</span>";
+  }
+  /* Центровка внутри пилюли — как centreTopbar витрины: код — по чернилам заглавных («RU»), глобус — по своей рамке. */
+  var gateLangCv = null;
+  function gateLangCentre(root) {
+    $$(".vg-lang-now", root).forEach(function (b) {
+      var c = b.querySelector(".vg-lang-code"), g = b.querySelector(".vg-globe");
+      if (!b.offsetWidth || !c) return;
+      c.style.translate = ""; if (g) g.style.translate = "";
+      var box = function (n) { var r = n.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      var mid = box(b);
+      try {
+        var cs = getComputedStyle(c), mk = document.createElement("i");
+        mk.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline;margin:0;padding:0;border:0";
+        c.appendChild(mk); var base = mk.getBoundingClientRect().top; c.removeChild(mk);
+        var fs = parseFloat(cs.fontSize) || 12;
+        gateLangCv = gateLangCv || document.createElement("canvas").getContext("2d");
+        gateLangCv.font = cs.fontStyle + " " + cs.fontWeight + " " + (fs * 100) + "px " + cs.fontFamily;
+        var m = gateLangCv.measureText("RU"), dy = mid - (base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 200);
+        if (Math.abs(dy) > 0.05) c.style.translate = "0 " + dy.toFixed(2) + "px";
+      } catch (e) { /* без холста — по метрикам шрифта */ }
+      if (g) { var gd = mid - box(g); if (Math.abs(gd) > 0.05) g.style.translate = "0 " + gd.toFixed(2) + "px"; }
+    });
+  }
+  /* Открыть / закрыть меню языка у ворот — как b2LangMenu витрины (класс .open на ряду: его ждут законы ворот). */
+  function gateLangMenu(row, open) {
+    if (!row) return;
+    row.classList.toggle("open", !!open);
+    var nb = row.querySelector(".vg-lang-now"); if (nb) nb.setAttribute("aria-expanded", open ? "true" : "false");
   }
   /* Выбор двери у двери (D-581, D-587): Собор · Порог · Шифр — те, чьи сцены
      пришли (нужно хотя бы две). Кнопки подписаны словами двери и меняют
@@ -5204,11 +5276,15 @@
     $$("[data-gate-lang]", gate).forEach(function (b) {
       var on = b.getAttribute("data-gate-lang") === cur;
       b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-checked", on ? "true" : "false");
     });
     $$(".vg-langs", gate).forEach(function (row) {
-      var onB = row.querySelector('[data-gate-lang="' + cur + '"]'), w = row.querySelector(".vg-lang-word");
-      if (w && onB) w.textContent = onB.textContent;
+      var onB = row.querySelector('[data-gate-lang="' + cur + '"]'), w = row.querySelector(".vg-lang-word"), nb = row.querySelector(".vg-lang-now");
+      if (w) w.textContent = gateText("aria.langs");
+      /* D-1606: на пилюле — глобус и код выбранного языка (как у витрины), полное имя — в aria-label и title */
+      if (nb && !w) { nb.innerHTML = gateLangFace(cur); nb.setAttribute("lang", cur === "ee" ? "et" : cur); }
+      if (nb && onB) { var full = gateText("aria.langs") + ": " + (onB.getAttribute("title") || onB.textContent); nb.setAttribute("aria-label", full); nb.setAttribute("title", full); }
+      if (nb && !w) gateLangCentre(row);
     });
     try { gate.setAttribute("lang", cur === "ee" ? "et" : cur); } catch (e) { /* ignore */ }
   }
@@ -5390,17 +5466,44 @@
         placeCluster();
         return;
       }
+      /* D-1606: пилюля языка ведёт себя как у витрины (b2WireLangs): касание/мышь — открыть/закрыть без рамки фокуса;
+         клавиатура (detail 0) — фокус в список на выбранный язык. */
       var now42 = ev.target && ev.target.closest ? ev.target.closest(".vg-lang-now") : null, row42 = gate.querySelector(".vg-langs");
-      if (now42 && row42) { var op = !row42.classList.contains("open"); row42.classList.toggle("open", op); now42.setAttribute("aria-expanded", op ? "true" : "false"); return; }
-      if (row42 && row42.classList.contains("open") && !(ev.target && ev.target.closest && ev.target.closest(".vg-langs"))) { row42.classList.remove("open"); var n42 = row42.querySelector(".vg-lang-now"); if (n42) n42.setAttribute("aria-expanded", "false"); }
+      if (now42 && row42) {
+        var op = !row42.classList.contains("open"); gateLangMenu(row42, op);
+        if (ev.detail > 0) { now42.blur(); return; }
+        if (op) { var a42 = row42.querySelector(".vg-lang.on") || row42.querySelector(".vg-lang"); if (a42) a42.focus({ preventScroll: true }); }
+        return;
+      }
+      if (row42 && row42.classList.contains("open") && !(ev.target && ev.target.closest && ev.target.closest(".vg-langs"))) gateLangMenu(row42, false);
       var b = ev.target && ev.target.closest ? ev.target.closest("[data-gate-lang]") : null;
       if (!b) return;
-      if (row42) { row42.classList.remove("open"); var m42 = row42.querySelector(".vg-lang-now"); if (m42) m42.setAttribute("aria-expanded", "false"); }
+      if (row42) { gateLangMenu(row42, false); if (ev.detail === 0) { var m42 = row42.querySelector(".vg-lang-now"); if (m42) m42.focus({ preventScroll: true }); } }
       if (b.getAttribute("data-gate-lang") === gateLang() && b.classList.contains("on")) return;   /* уже сменён касанием */
       gatePick = b.getAttribute("data-gate-lang");
       gateResay(gate);
       placeCluster.textOnly = true; placeCluster();
     });
+    /* D-1606: закрытие и клавиатура меню языка — как у витрины: касание вне ряда закрывает; Escape закрывает и возвращает
+       фокус на пилюлю; Tab из списка закрывает; стрелки ходят по строкам по кругу. */
+    doc.addEventListener("pointerdown", function (e) {
+      var r = gate.querySelector(".vg-langs.open");
+      if (r && !(e.target && e.target.closest && e.target.closest(".vg-langs"))) gateLangMenu(r, false);
+    }, true);
+    doc.addEventListener("keydown", function (e) {
+      var r = gate.isConnected ? gate.querySelector(".vg-langs.open") : null; if (!r) return;
+      var m = r.querySelector(".vg-lang-menu"), nb = r.querySelector(".vg-lang-now");
+      if (e.key === "Escape") { e.stopPropagation(); gateLangMenu(r, false); if (nb) nb.focus({ preventScroll: true }); return; }
+      if (e.key === "Tab") { setTimeout(function () { if (r.classList.contains("open") && m && !m.contains(doc.activeElement)) gateLangMenu(r, false); }, 0); return; }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        var list = Array.prototype.slice.call(r.querySelectorAll(".vg-lang")), i = list.indexOf(doc.activeElement);
+        if (!list.length) return;
+        e.preventDefault(); list[(i + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length].focus({ preventScroll: true });
+      }
+    }, true);
+    gateLangCentre(gate);
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { gateLangCentre(gate); });
+    window.addEventListener("resize", function () { if (gate.isConnected) gateLangCentre(gate); });
     /* Шифр 09.11.2026 (основатель: «языки переключаются медленно»): язык меняется с
        касания, а не с отпускания пальца — click приходит после pointerup, а на занятом
        сценой планшете ещё и после её кадра. Меняется только текст: сцена и холсты не
@@ -5872,8 +5975,14 @@
       if (busy) return;
       busy = true;
       errEl.hidden = true;
+      /* Build r11 (D-1564, основатель: «сейф должен начать крутиться сразу, сейчас пауза и тишина»): сначала ворота встают в
+         vg-work — колёса сцены крутятся с этого же кадра (shifr.js), — и только после отрисовки этого кадра начинается
+         работа: растяжка (prepWord, в потоке argon2) идёт параллельно уже идущей анимации. */
+      gate.classList.remove("vg-wrong");
+      gate.classList.add("vg-work");
       /* D-1425: растяжка — с нажатия, а не с конца смыкания; ответ — как прежде, после смыкания. */
-      prepWord(true); prepLen = 0;
+      var afterPaint = function (fn) { var did = false, go = function () { if (!did) { did = true; fn(); } }; requestAnimationFrame(function () { setTimeout(go, 0); }); setTimeout(go, 50); };
+      afterPaint(function () { if (busy) prepWord(true); }); prepLen = 0;
       /* С нажатия вид двери не меняется: решение «3D или картина» — только до него. */
       if (door && door.press) door.press();
       if (door && door.quiet) door.quiet();
@@ -6213,7 +6322,7 @@
         }).then(padded(function (okp) {
           gate.classList.remove("vg-work");
           if (!okp) { going = false; say("lock.first.fail"); birthEnd(); return; }
-          s.close();
+          /* D-1648: ответ — в то же окно первого слова (не новым поверх закрытого): по кадру не понять, есть ли мир (D-1357). */
           worldGuard(function () {
             openedGate();
             /* Крючок «Дом — мой» (D-800): первое слово сказано, мир создан,
@@ -6222,7 +6331,7 @@
             var fwLang = gateLang();
             try { fwLang = localStorage.getItem("sysbaby.i18n.lang") || fwLang; } catch (e) { /* язык двери */ }
             sbEvent("sb:first-word", { at: window.sbFirstWordAt, lang: fwLang });
-          }, quota);
+          }, quota, s);
           /* «Защита мира» уже в разметке — «Рождение» тает над ней (H4e7) */
           birthEnd();
         }), padded(function () { going = false; gate.classList.remove("vg-work"); say("lock.first.fail"); birthEnd(); }));
@@ -6272,26 +6381,39 @@
       return navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().then(function (e) { return e && e.quota; }, function () { return null; }) : Promise.resolve(null);
     }
     /* known — { q } уже спрошенный объём (D-1357): лист встаёт в той же задаче, без ожидания. */
-    function worldGuard(done, known) {
+    function worldGuard(done, known, host) {
       var ua = navigator.userAgent || "";
       var safari = /safari/i.test(ua) && !/chrome|chromium|crios|fxios|android|edg/i.test(ua);
       var est = known ? { then: function (f) { f(known.q); } } : guardQuota();
       est.then(function (quota) {
         var priv = typeof quota === "number" && quota > 0 && quota < 300 * 1048576;
-        var s = sheet(gateText("lock.guard.title"),
-          '<ul class="vg-sheet-list">' +
+        var body = '<ul class="vg-sheet-list">' +
             "<li>" + escapeHtml(gateText("lock.guard.code")) + "</li>" +
             "<li>" + escapeHtml(gateText("lock.guard.ext")) + "</li>" +
             "<li>" + escapeHtml(gateText("lock.guard.shared")) + "</li>" +
             (safari ? '<li id="sbGuardSafari">' + escapeHtml(gateText("lock.guard.safari")) + "</li>" : "") +
             (priv ? '<li id="sbGuardPrivate">' + escapeHtml(gateText("lock.guard.private")) + "</li>" : "") +
           "</ul>" +
-          '<div class="vg-sheet-acts"><button type="button" class="main" id="sbGuardCode">' + escapeHtml(gateText("lock.guard.makeCode")) + '</button><button type="button" id="sbGuardGo">' + escapeHtml(gateText("lock.guard.go")) + "</button></div>", { locked: true });   /* решение — одной из двух кнопок */
+          '<div class="vg-sheet-acts"><button type="button" class="main" id="sbGuardCode">' + escapeHtml(gateText("lock.guard.makeCode")) + '</button><button type="button" id="sbGuardGo">' + escapeHtml(gateText("lock.guard.go")) + "</button></div>";
+        var s, escStop = null;
+        if (host && host.parentNode && host.querySelector(".vg-win-body")) {
+          /* D-1648: то же окно — новое имя и тело; закрыть и свернуть нельзя, как у окна решения ({ locked }). */
+          s = host;
+          var gt = gateText("lock.guard.title"), nm = s.querySelector(".win-name"), wn = s.querySelector(".vg-win");
+          if (nm) nm.textContent = gt;
+          if (wn) wn.setAttribute("aria-label", gt);
+          Array.prototype.forEach.call(s.querySelectorAll(".light.close, .light.min"), function (b) { b.remove(); });
+          s.querySelector(".vg-win-body").innerHTML = body;
+          /* Escape не закрывает окно решения: окно ловит его раньше документа (захват на window). */
+          escStop = function (ev) { if (ev.key === "Escape" && s.parentNode) ev.stopPropagation(); };
+          window.addEventListener("keydown", escStop, true);
+        } else s = sheet(gateText("lock.guard.title"), body, { locked: true });   /* решение — одной из двух кнопок */
         s.classList.add("vg-guard");
         var left = false;
         var leave = function (code) {
           if (left) return;
           left = true;
+          if (escStop) window.removeEventListener("keydown", escStop, true);
           if (s.parentNode) s.remove();
           if (code) doc.addEventListener("sysbaby:door-gone", function () { setTimeout(function () { if (window.sbOpenAccountAt) window.sbOpenAccountAt("#sbLockSpare"); }, 400); }, { once: true });
           done();
@@ -7014,7 +7136,8 @@
     /* Прощание показывает тот же знак, что вход и занавес, — не пустую плитку.
        Система, которая называет себя при встрече, называет себя и прощаясь. */
     curtain.innerHTML = '<div class="farewell-mark">' +
-      '<svg viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M26.04 10.06H69.97V30.03H36.96A6.93 6.93 0 0 0 30.03 36.96V69.97H10.06V26.04A15.98 15.98 0 0 1 26.04 10.06ZM73.96 89.94H30.03V69.97H63.04A6.93 6.93 0 0 0 69.97 63.04V30.03H89.94V73.96A15.98 15.98 0 0 1 73.96 89.94Z"/></svg>' +
+      /* B-01: двухцветный знак эталона (крюк sb-hs и второй sb-hb), краска — themes.css блок B-01 */
+      '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="sb-hs" d="M26.04 10.06H70.57V30.03H36.96A6.93 6.93 0 0 0 30.03 36.96V70.57H10.06V26.04A15.98 15.98 0 0 1 26.04 10.06Z"/><path class="sb-hb" d="M73.96 89.94H30.03V70.57H63.64A6.93 6.93 0 0 0 70.57 63.64V30.03H89.94V73.96A15.98 15.98 0 0 1 73.96 89.94Z"/></svg>' +
       '</div><p class="farewell-line"></p>';
     doc.body.appendChild(curtain);
     requestAnimationFrame(function () { curtain.classList.add("on"); });
@@ -7307,4 +7430,56 @@
       ];
     }
   };
+})();
+
+/* ── ОКНА «А — КАК В BUILD» (Build r13, D-1573): слой обоев в теле окна прибит к экрану ──────────────────────────────
+   Минус место окна в раскладке (left/top, без transform полёта) — в --ww-x/--ww-y, размер экрана — в --ww-w/--ww-h
+   (os/core/themes.css, блок «ОКНА А»). Пересчёт — когда окно появилось, сдвинулось или изменилось в размере, и при смене
+   размера экрана; одна задача на кадр. */
+(function () {
+  "use strict";
+  /* B-04 (основатель: «стекло окон чинить так, чтобы вид остался тем же, а скорость вернулась»): прежде наблюдатель смотрел
+     на ВСЁ содержимое окон (subtree + style): любая строка приложения, любая анимация стиля внутри окна будили пересчёт, и
+     каждый кадр переноса окна (там меняется только transform) читал раскладку всех окон. Теперь он смотрит только на сами
+     окна и на их появление; место окна пересчитывается, лишь когда изменились его left/top/width/height или экран;
+     переход окна пересчитывает только это окно. Слова --ww-* не наследуются (themes.css, @property) — запись не трогает
+     узлы приложения. Вид тот же. ОТКАТ: прежний наблюдатель (subtree, все окна на каждый переход). */
+  var queued = false, dirty = [], seen = typeof WeakMap === "function" ? new WeakMap() : null;
+  function key(w) { var st = w.style; return st.left + "|" + st.top + "|" + st.width + "|" + st.height + "|" + w.className.indexOf("fullscreen") + "|" + w.className.indexOf("maximized"); }
+  function pin(w) {
+    var L = 0, T = 0, e = w;
+    while (e) { L += e.offsetLeft; T += e.offsetTop; e = e.offsetParent; }
+    var v = [(-L) + "px", (-T) + "px", window.innerWidth + "px", window.innerHeight + "px"], k = ["--ww-x", "--ww-y", "--ww-w", "--ww-h"];
+    for (var i = 0; i < 4; i++) if (w.style.getPropertyValue(k[i]) !== v[i]) w.style.setProperty(k[i], v[i]);   /* только изменившееся: запись не будит наблюдатель зря */
+  }
+  function all() { queued = false; dirty = []; var ws = document.querySelectorAll("#windowLayer .window"); for (var i = 0; i < ws.length; i++) pin(ws[i]); }
+  function flush() { queued = false; var d = dirty; dirty = []; if (d === null) return all(); for (var i = 0; i < d.length; i++) if (d[i].isConnected) pin(d[i]); }
+  function soon(w) {
+    if (w && dirty !== null) { if (dirty.indexOf(w) < 0) dirty.push(w); } else dirty = null;   /* null — все окна (экран, новое окно) */
+    if (!queued) { queued = true; requestAnimationFrame(function () { if (dirty === null) all(); else flush(); }); }
+  }
+  function start() {
+    var layer = document.getElementById("windowLayer");
+    if (!layer || !window.MutationObserver) return;
+    var mo = new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        if (m.type === "childList") { for (var j = 0; j < m.addedNodes.length; j++) { var n = m.addedNodes[j]; if (n.nodeType === 1 && n.classList.contains("window")) { mo.observe(n, { attributes: true, attributeFilter: ["style", "class"] }); soon(n); } } continue; }
+        var w = m.target; if (!w.classList || !w.classList.contains("window")) continue;
+        var k = key(w); if (seen && seen.get(w) === k) continue;   /* кадр переноса: изменился только transform — раскладку не читаем */
+        if (seen) seen.set(w, k); soon(w);
+      }
+    });
+    mo.observe(layer, { childList: true });
+    var ws0 = layer.querySelectorAll(".window"); for (var i0 = 0; i0 < ws0.length; i0++) mo.observe(ws0[i0], { attributes: true, attributeFilter: ["style", "class"] });
+    window.addEventListener("resize", function () { soon(); });
+    /* окно доезжает переходом left/top (и полётом) — место пересчитывается по концу перехода, только у этого окна */
+    layer.addEventListener("transitionend", function (e) { if (e.target && e.target.classList && e.target.classList.contains("window")) soon(e.target); }, true);
+    layer.addEventListener("transitionrun", function (e) {
+      var w = e.target; if (!(w && w.classList && w.classList.contains("window")) || w.__wwRun) return;
+      w.__wwRun = 1; var n = 0; (function tick() { pin(w); if (++n < 40 && w.isConnected) requestAnimationFrame(tick); else w.__wwRun = 0; })();
+    }, true);
+    soon();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

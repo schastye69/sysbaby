@@ -333,15 +333,16 @@
      Охраняется tools/room-center-check.mjs. */
   --room-col: 960px;
 
-  /* ЧИСТОТА Б (D-841): кеглей пять — 11 · 13 · 15 · 20 · 28. micro и meta = 11,
-     ui и read = 13, lead = 15, title = 20, figure = 28. --f-hero 40 — цифра
-     виджета часов, в текстовую шкалу не входит. ОТКАТ: 10/11/12.5/13.5/16/22/30. */
-  --f-micro: 11px;
-  --f-meta: 11px;
-  --f-ui: 13px;
-  --f-read: 13px;
-  --f-lead: 15px;
-  --f-title: 20px;
+  /* ЧИСТОТА Б (D-841) → КРУПНЕЕ ДЛЯ ЧТЕНИЯ (Build r11, D-1562; основатель: текст в ОС «слишком мелкий» на его планшете
+     1280 × 633): кеглей по-прежнему пять — 13 · 15 · 17 · 22 · 28. micro и meta = 13, ui и read = 15, lead = 17,
+     title = 22, figure = 28. --f-hero 40 — цифра виджета часов, в текстовую шкалу не входит. Одна правка шкалы —
+     весь текст ОС следует за ней. ОТКАТ: 11 · 11 · 13 · 13 · 15 · 20 (прежняя Чистота Б). */
+  --f-micro: 13px;
+  --f-meta: 13px;
+  --f-ui: 15px;
+  --f-read: 15px;
+  --f-lead: 17px;
+  --f-title: 22px;
   --f-figure: 28px;
   --f-hero: 40px;
   /* ── ТИПОГРАФИКА ГОВОРИТ СЛОВАМИ: ВЕС, РАЗРЯДКА, ИНТЕРЛИНЬЯЖ · D-337 ────
@@ -386,6 +387,12 @@
   --track-air: .03em;
   --track-caps: 0;   /* капса нет (Чистота Б); было .08em */
   --track-gate: .32em;
+  /* ЯЗЫК У ВОРОТ — СЛОВА ТОЛЬКО ДЛЯ ВОРОТ · D-1635-GATE-LANG-WORDS (основатель 09.12.2026 поручил выбор советнику; вид — D-1606
+     «точно такой же, как и в build»): пилюля языка витрины — код 500 с разрядкой .08em, строки меню — 1.2.
+     Объявлены по разу (как D-1060); живут только в #sbVaultGate .vg-lang*. Охраняет type-words-check. */
+  --w-gate-lang: 500;
+  --track-gate-lang: .08em;
+  --lh-gate-lang: 1.2;
   --lh-one: 1;
   --lh-ui: 1.25;
   --lh-read: 1.55;
@@ -2164,8 +2171,10 @@ html:not(.is-compact) #sbControlCenter { top: max(calc(var(--topbar-box) + 6px),
    нарастает слева направо; бусина 11 px со свечением, под пальцем 14 px. */
 .sb-range {
   position: relative; display: block; width: 100%; height: 32px;
-  cursor: pointer; touch-action: none; outline: none;
+  cursor: pointer; touch-action: none;
 }
+/* D-1618: кольцо снимается только вместе с заменой — у бегунка тонкая рамка и выросшая ручка (ниже). */
+.sb-range:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgba(var(--edge-rgb), .32); border-radius: var(--r-pill); }
 .sb-range-track {
   position: absolute; left: 0; right: 0; top: 50%; height: 1px;
   transform: translateY(-50%);
@@ -2991,7 +3000,7 @@ html.sb-note-full[data-motion="reduced"] #sbIconLayer { transition: none; }
 /* Окно принимает клавиатуру (D-232), но НЕ ЗАГОРАЕТСЯ от этого: горит
    предмет, а не комната. Обводка остаётся у кнопок и полей, где она и
    значит «ты здесь». Охраняется tools/keyboard-reach-check.mjs. */
-.window:focus { outline: none; }
+.window[tabindex="-1"]:focus { outline: none; }
 
 .window {
   position: absolute; pointer-events: auto; display: flex; flex-direction: column; overflow: hidden;
@@ -3816,7 +3825,7 @@ html.sb-turbo .window, html.sb-turbo .dock-shelf, html.sb-turbo .desk-icon .icon
 .kr-col.empty .kr-name { color: var(--key-empty); }
 /* На узком колонки остаются под крючками: длинное слово («восстановления») мельчает
    до ступени 11 и переносится по слогам, а не вылезает из колонки (D-828). */
-@media (max-width: 420px) { .key-rack .kr-name { font-size: var(--f-meta); hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; } }
+@media (max-width: 420px) { .key-rack .kr-name { font-size: var(--f-meta); hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; } .key-rack .kr-state { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; } }   /* D-1562: шкала крупнее — длинное состояние («не показывается») переносится, а не вылезает */
 /* Раскрытый ключ (D-637): форма ключа — прямо под планкой, одна за раз. */
 .kr-col.open { background: rgba(var(--film-rgb), .05); }
 .kr-fold { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 10px; padding: 12px; border-radius: var(--r-card); background: rgba(var(--film-rgb), .03); box-shadow: inset 0 0 0 1px var(--line); }
@@ -4305,7 +4314,7 @@ html.is-compact .titlebar { cursor: default; }
 
 .tb-lang-menu {
   position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-menu);
-  min-width: 150px; padding: 6px; border-radius: var(--r-card);
+  min-width: 128px; box-sizing: border-box; padding: 6px; border-radius: var(--r-card); /* 128 — как в тёмных темах (42c) и у ворот: основатель 07.12 «слишком широкий» */
   background: color-mix(in srgb, var(--menu-bg) 92%, transparent); border: 0; box-shadow: var(--tray5-edge), var(--shadow);
   display: flex; flex-direction: column; gap: 1px;
 }
@@ -5265,3 +5274,13 @@ html.is-touch #sbTopIdentity { padding-block: 8px; margin-block: -8px; }
 html.is-touch #sbControlCenter :is(.cc-toggle, .chip, .sv-more, .sv-links button) { min-height: 40px; }
 /* Список окна — той же тёмной плёнкой и рамкой акцента .12 (D-1312); Светлица — прежняя. */
 html:not([data-theme="light"]) #windowLayer select { background-color: var(--field-face); border-color: rgba(var(--accent-rgb), .12); }
+
+/* ── Доступность: настройки устройства (08.12, законы css-focus-ring-forced-colors, os-reads-prefers-contrast) ──
+   Режим принудительных цветов (Windows «Контрастные темы») стирает тени — кольцо фокуса из тени пропадает;
+   возвращаем ему настоящий контур системного цвета. «Больше контраста» — кольцо толще. Без этих настроек ничего не меняется. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid CanvasText !important; outline-offset: 2px; }
+}
+@media (prefers-contrast: more) {
+  :focus-visible { outline-width: 3px; }
+}

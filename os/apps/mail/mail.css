@@ -233,7 +233,7 @@
   font-size: var(--f-ui);
 }
 /* пустая папка в узкой колонке списка: Nunito шире прежнего набора (D-829) — поля меньше, строка ≥ 32 знаков (line-measure) */
-.ml-list .ml-empty { padding-inline: 8px; }
+.ml-list .ml-empty { padding-inline: 4px; font-size: var(--f-meta); }   /* D-1562: шкала крупнее — в узкой колонке списка пустая папка ступенью ниже, строка снова ≥ 32 знаков */
 
 .ml-empty-glyph svg { width: 30px; height: 30px; opacity: .4; }
 

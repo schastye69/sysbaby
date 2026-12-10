@@ -384,6 +384,12 @@ html.sb-tw {
 html.sb-tw #sbDeskTools { --dt-c: var(--tw-ink-rgb) !important; --dt-g: var(--tw-acc-rgb) !important; }
 html.sb-tw, html.sb-tw body { background-color: rgb(var(--tw-floor)) !important; }
 html.sb-tw #sbFloorFade { background-color: rgb(var(--tw-floor)); }
+/* D-1637-LIGHT-FLOOR-RISE-ONLY (основатель 09.12.2026 поручил выбор советнику; частичный перевод D-1314 для светлых тем): в Окне, Зените, Береге и
+ * Лазури низ стола доводит до пола один #sbFloorRise (B-03, кривая Океана: нижние 45 % поля → 92 % пола) — лишнего 56-px
+ * #sbFloorFade нет. Его крутая маска над уже сошедшим полем давала у Берега 390×844 ступень 2,51 (закон ≤ 2,5); без неё худшая
+ * ступень всех четырёх тем 1,84, низ ≤ 2,4 уровня от пола (закон ≤ 3), пол html/body и полоса жестов — тот же --tw-floor.
+ * Тёмные темы, гость и ворота — прежние (#sbFloorFade на месте). ОТКАТ: снять следующую строку. */
+html.sb-tw #sbFloorFade { display: none; }
 html.sb-tw #sbNoteLayer .sticky-note { --veil: var(--tw-pane); --veil-a: .7; --ink-n: rgb(var(--tw-ink-rgb)); --ink-n2: rgba(var(--tw-ink-rgb), .7); }
 
 /* Светлица — тёплый молочный янтарь (двойник Тайника: пыль в солнечном луче вместо звёзд) */
@@ -543,15 +549,15 @@ html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):no
   --tb17-mm: rgba(247, 244, 240, .50);
   --tb17-date: rgba(247, 244, 240, .40);
   /* знак-лампа 41g (два слоя) и колокол-лампа: краска лампы */
-  --lamp17-milk-0: #fffdf9; --lamp17-milk-1: #f6ebde; --lamp17-milk-2: #dcc9b6;
-  --lamp17-ember-0: #ffd2ae; --lamp17-ember-1: #ff9c66; --lamp17-ember-2: #e0663c;
+  --lamp17-milk-0: #fdf7f0; --lamp17-milk-1: #f5ebdf; --lamp17-milk-2: #ecdfd0;   /* Build r13 (D-1574): «ровный свет» D-1545, как у знака витрины */
+  --lamp17-ember-0: #fbaa7a; --lamp17-ember-1: #f38d58; --lamp17-ember-2: #e57a45;
   --lamp17-bulb-0: #fffefa; --lamp17-bulb-1: #fff5e7; --lamp17-bulb-2: #fbdfc2; --lamp17-bulb-3: #f1c49e;
   --lamp17-o-hs: #3b2c23; --lamp17-o-hb: #47291a; --lamp17-e: #e3915c;
   --lamp17-bell-off: #4a362a; --lamp17-bell-fil: #d0602a; --lamp17-bell-warm: #d8692f;
   --f17-bell-warm: drop-shadow(0 0 1px rgba(226, 110, 48, .7)) drop-shadow(0 0 3.5px rgba(206, 86, 32, .32));
   /* свет знака — вдвое тише (k16h), колокол без ореола (k16b0) */
-  --f17-1: drop-shadow(0 0 1px rgba(255, 250, 243, .55)) drop-shadow(0 0 4px rgba(255, 238, 218, .38)) drop-shadow(0 0 9px rgba(255, 232, 210, .15));
-  --f17-2: drop-shadow(0 0 1px rgba(255, 194, 154, .55)) drop-shadow(0 0 4.5px rgba(246, 118, 58, .42)) drop-shadow(0 0 9px rgba(232, 98, 44, .2));
+  --f17-1: drop-shadow(0 0 1px rgba(255,250,243,.6)) drop-shadow(0 0 4px rgba(255,238,218,.42)) drop-shadow(0 0 9px rgba(255,232,210,.18));
+  --f17-2: drop-shadow(0 0 1px rgba(255,194,154,.40)) drop-shadow(0 0 3.4px rgba(246,118,58,.26)) drop-shadow(0 0 7px rgba(232,98,44,.10));
   --f17-2a: brightness(.9) drop-shadow(0 0 3px rgba(232, 98, 44, .28));
   --f17-2b: brightness(.78) saturate(1.3) drop-shadow(0 0 2px rgba(210, 70, 30, .2));
   --f17-2c: brightness(.66) saturate(1.5);
@@ -1038,10 +1044,10 @@ html:not([data-theme="light"]):not(.sb-incognito) #sbAccountOverlay .kr-foot :is
 }
 @media (hover: hover) { :where(html:not([data-input="touch"])):not([data-theme="light"]):not(.sb-incognito) #sbAccountOverlay .kr-foot :is(.kr-leave, .kr-signout, .kr-lock, .kr-settings):hover { background: var(--r17-chip-hi); color: var(--ink); } }
 @media (max-width: 420px) { .kr-foot { flex-wrap: wrap; } .kr-foot .kr-settings { flex: 1 0 100%; justify-content: flex-start; } }
-/* ── 42c · ЯЗЫК (на воротах): список под словом — окно B 172 шириной, вертикальный шов справа, строки по правому краю
+/* ── 42c · ЯЗЫК (на воротах): список под словом — окно B 128 шириной (основатель 07.12: «слишком широкий», было 172), вертикальный шов справа, строки по правому краю
  * с засечкой к шву; выбранная — 600 и молочная точка на шве; строки входят по очереди (70 мс). ── */
 html:not([data-theme="light"]):not(.sb-incognito) .tb-lang-menu {
-  width: 172px; min-width: 172px; box-sizing: border-box; padding: 12px 0; gap: 0; top: calc(100% + 4px); right: 0;
+  width: 128px; min-width: 128px; box-sizing: border-box; padding: 12px 0; gap: 0; top: calc(100% + 4px); right: 0;
   border-radius: var(--r-window); overflow: hidden;
 }
 html:not([data-theme="light"]):not(.sb-incognito) .tb-lang-menu::after {
@@ -1084,59 +1090,61 @@ html[data-motion="reduced"] .tb-lang-menu::after, html[data-motion="reduced"] .t
 /* ── 2a.1 · ПУЛЬТ (утверждён, раунд 4/17): плиты громкости и яркости с заливкой (U10), три включателя плитками
  * (звук · не беспокоить · во весь экран), внизу «другое ›», язык и «выйти, тихо». Под «другое» — свет и тема, турбо, тише,
  * унести и принести дом (вариант «Б», D-1500-PULT-B). Вещество — окно B. Узлы и проводка прежние (D-742). ── */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno {
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno {
   width: min(364px, calc(100vw - 16px)); padding: 12px; border-radius: var(--r-window);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-html:not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]):not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno {
+html:not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"])[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno {
   background: var(--win-face); box-shadow: inset 0 0 0 1px var(--win-edge), var(--win-shadow);
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter.krupno .cc-grid { gap: 6px; align-items: stretch; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter.krupno .cc-grid::before,
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter.krupno .cc-grid::after { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter.krupno :is(.sv-rows, #sbCcMoods, #sbCcThemes, #sbCcSide, #sbCcLang) > *::after,
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter.krupno :is(#sbCcOtherBtn, #sbCcExport, #sbCcImport, .sv-src)::after { content: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter.krupno .cc-grid { gap: 6px; align-items: stretch; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter.krupno .cc-grid::before,
+html[data-theme]:not(.sb-incognito) #sbControlCenter.krupno .cc-grid::after { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter.krupno :is(.sv-rows, #sbCcMoods, #sbCcThemes, #sbCcSide, #sbCcLang) > *::after,
+html[data-theme]:not(.sb-incognito) #sbControlCenter.krupno :is(#sbCcOtherBtn, #sbCcExport, #sbCcImport, .sv-src)::after { content: none; }
 /* плиты */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow {
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow {
   order: 1; flex: 1 1 0; position: relative; height: 44px; margin: 0; border-radius: var(--r-knob); overflow: hidden; background: var(--r17-chip);
   flex-direction: row; align-items: center; gap: 8px; padding: 0 14px;
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter.krupno .sv-flow + .sv-flow { margin-left: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter.krupno .sv-flow .cc-slider-host { position: absolute; inset: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range { height: 100%; margin: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range-track { top: 0; bottom: 0; height: auto; transform: none; border-radius: 0; background: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range-fill { border-radius: 0; box-shadow: none; background: radial-gradient(120% 140% at 100% 50%, rgba(var(--accent-rgb), .45), rgba(var(--accent-rgb), .12) 70%); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range-stick { opacity: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range:focus-visible { box-shadow: inset 0 0 0 1px rgba(var(--edge-rgb), .32); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow :is(.sv-lab, .kn-num) { position: relative; z-index: 1; pointer-events: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sv-lab { order: 1; margin: 0; font-size: var(--f-ui); color: var(--ink-2); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .kn-num { order: 2; margin-left: auto; font-size: var(--f-lead); font-weight: var(--w-strong); letter-spacing: 0; color: var(--ink); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter.krupno .sv-flow + .sv-flow { margin-left: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter.krupno .sv-flow .cc-slider-host { position: absolute; inset: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range { height: 100%; margin: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range-track { top: 0; bottom: 0; height: auto; transform: none; border-radius: 0; background: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range-fill { border-radius: 0; box-shadow: none; background: radial-gradient(120% 140% at 100% 50%, rgba(var(--accent-rgb), .45), rgba(var(--accent-rgb), .12) 70%); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range-stick { opacity: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sb-range:focus-visible { box-shadow: inset 0 0 0 1px rgba(var(--edge-rgb), .32); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow :is(.sv-lab, .kn-num) { position: relative; z-index: 1; pointer-events: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sv-lab { order: 1; margin: 0; font-size: var(--f-ui); color: var(--ink-2); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .kn-num { order: 2; margin-left: auto; font-size: var(--f-lead); font-weight: var(--w-strong); letter-spacing: 0; color: var(--ink); }
 /* включатели — плитки */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows { order: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle {
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows { order: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle {
   display: flex; align-items: center; justify-content: center; height: 40px; padding: 0 6px; border-radius: var(--r-btn); background: var(--r17-chip);
   font-size: var(--f-ui); color: var(--ink-2); text-align: center; text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle.on { background: var(--r17-on); color: var(--r17-on-ink); box-shadow: var(--r17-on-edge); text-shadow: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) .sv-rows .cc-toggle:is([data-cc="autohide"], [data-cc="transparency"], #sbCcTurbo) { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle.on { background: var(--r17-on); color: var(--r17-on-ink); box-shadow: var(--r17-on-edge); text-shadow: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) .sv-rows .cc-toggle:is([data-cc="autohide"], [data-cc="transparency"], #sbCcTurbo) { display: none; }
 /* низ: другое · язык · выйти, тихо */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcOtherBtn { order: 6; flex: 1 0 auto; justify-content: flex-start; white-space: nowrap; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-choice:has(#sbCcLang) { order: 7; flex: 1 0 auto; margin: 0; padding: 0; justify-content: center; align-items: center; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-choice:has(#sbCcLang) > .cc-k { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcSignOut { order: 8; flex: 1 0 auto; justify-content: flex-end; white-space: nowrap; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno :is(#sbCcOtherBtn, #sbCcSignOut, #sbCcLang .chip) {
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcOtherBtn { order: 6; flex: 1 0 auto; justify-content: flex-start; white-space: nowrap; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-choice:has(#sbCcLang) { order: 7; flex: 1 0 auto; margin: 0; padding: 0; justify-content: center; align-items: center; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-choice:has(#sbCcLang) > .cc-k { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcSignOut { order: 8; flex: 1 0 auto; justify-content: flex-end; white-space: nowrap; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno :is(#sbCcOtherBtn, #sbCcSignOut, #sbCcLang .chip) {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; min-height: 34px; padding: 0 10px; border-radius: var(--r-chip); font-size: var(--f-ui); color: var(--ink-2); text-shadow: none; background: none; box-shadow: none;
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcOtherBtn .sv-st { display: inline; color: var(--ink-3); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) #sbCcLang .chip:not(.on) { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcLang .chip.on { color: var(--ink); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) #sbCcLang .chip.on::after { content: "\2303"; display: inline; padding: 0; color: var(--ink-3); font-size: var(--f-meta); }
-@media (hover: hover) { :where(html:not([data-input="touch"])):not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno :is(#sbCcOtherBtn, #sbCcSignOut, #sbCcLang .chip, .sv-rows .cc-toggle):hover { background: var(--r17-chip-hi); color: var(--ink); } }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcOtherBtn .sv-st { display: inline; color: var(--ink-3); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) #sbCcLang .chip:not(.on) { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcLang .chip.on { color: var(--ink); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) #sbCcLang .chip.on::after { content: "\2303"; display: inline; padding: 0; color: var(--ink-3); font-size: var(--f-meta); }
+@media (hover: hover) { :where(html:not([data-input="touch"]))[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno :is(#sbCcOtherBtn, #sbCcSignOut, #sbCcLang .chip, .sv-rows .cc-toggle):hover { background: var(--r17-chip-hi); color: var(--ink); } }
 /* под «другое»: свернутое — скрыто */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) :is(.kn-hint, .sv-head, .sv-stops, #sbCcThemeBlock, .sv-choice:has(#sbCcSide), #sbCcTools, #sbCcDesks, #sbCcExport, #sbCcImport) { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open :is(.sv-head, .sv-stops, #sbCcThemeBlock, .sv-choice:has(#sbCcSide), #sbCcTools, #sbCcDesks, .sv-choice:has(#sbCcLang)) { order: 9; flex: 0 0 100%; margin: 4px 0 0; justify-content: flex-start; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open :is(#sbCcExport, #sbCcImport) { order: 10; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-hint { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) :is(.kn-hint, .sv-head, .sv-choice:has(#sbCcSide), #sbCcTools, #sbCcDesks, #sbCcExport, #sbCcImport) { display: none; }
+/* D-1623-PULT-LIGHT-ROW (основатель 08.12.2026: «Там переключатель с очага на светлицу не работает именно в быстрой панели
+   управления.»): «очаг/светлица» и четыре темы — на первом экране панели в обоих режимах; турбо, тише и дом — под «другое ›». */
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open :is(.sv-head, .sv-choice:has(#sbCcSide), #sbCcTools, #sbCcDesks, .sv-choice:has(#sbCcLang)) { order: 9; flex: 0 0 100%; margin: 4px 0 0; justify-content: flex-start; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open :is(#sbCcExport, #sbCcImport) { order: 10; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-hint { display: none; }
 /* 18 · передать: выбор ключа — полоса U9; «чего это не даёт ›» — тихая кнопка 31m */
 html:not([data-theme="light"]):not(.sb-incognito) #windowLayer .hf-modes { display: inline-flex; gap: 0; margin-left: 0; padding: 2px; border-radius: var(--r-btn); background: var(--r17-chip); box-shadow: inset 0 0 0 1px var(--r17-hair); align-self: flex-start; }
 html:not([data-theme="light"]):not(.sb-incognito) #windowLayer .hf-mode { height: 32px; padding: 0 12px; border-radius: var(--r-ctrl); color: var(--ink-2); text-shadow: none; }
@@ -1174,7 +1182,7 @@ html:not([data-theme="light"]):not(.sb-incognito) #windowLayer :is(.lt-warn, .st
   #sbVaultGate .vg-sheet:not(.vg-dialog) { align-items: flex-start; padding-top: 64px; }
   #sbVaultGate .vg-sheet:not(.vg-dialog) .vg-win { max-height: calc(100dvh - 140px); }
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcTools { display: flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: var(--r-chip); font-size: var(--f-ui); color: var(--ink-2); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcTools { display: flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: var(--r-chip); font-size: var(--f-ui); color: var(--ink-2); }
 /* 41e · пульт в панели — тонкая тлеющая черта (как в эталоне), без толстого бруска */
 html:not([data-theme="light"]):not(.sb-incognito) #sbPowerGlyph svg.ember-bar rect { height: 2px; y: 9.5px; opacity: .8; }
 /* ворота выглядят одинаково на любом устройстве (gate-plain): кнопки двери не берут слов темы хозяина — свои слова ворот */
@@ -1183,17 +1191,22 @@ html:not([data-theme="light"]):not(.sb-incognito) #sbPowerGlyph svg.ember-bar re
   --m31-q: var(--g17-q); --m31-q-hi: var(--g17-q-hi); --m31-q-edge: var(--g17-q-edge); }
 html #sbVaultGate#sbVaultGate .btn.primary { border: 0; border-radius: var(--r-btn); background: var(--g17-main); box-shadow: var(--g17-main-edge); color: var(--g17-main-ink); }
 html #sbVaultGate#sbVaultGate .btn.primary::after { content: none; display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcTools::after { content: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcTools::after { content: none; }
 /* подносы на телефоне — поля 8 | 8 (одна линия подносов) */
 @media (max-width: 600px) { .panel-overlay.is-tray .panel, .panel-overlay.is-tray .panel.panel-account { width: min(460px, calc(100vw - 16px)); } }
 #windowLayer .ky-need { text-align: left; }
 /* пульт 2a: у каждого слова и плитки — видимое кольцо фокуса клавиатуры */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno :is(#sbCcOtherBtn, #sbCcSignOut, #sbCcLang .chip, .sv-rows .cc-toggle, #sbCcTools):focus-visible { outline: none; box-shadow: var(--brass); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno :is(#sbCcOtherBtn, #sbCcSignOut, #sbCcLang .chip, .sv-rows .cc-toggle, #sbCcTools):focus-visible { outline: none; box-shadow: var(--brass); }
 html:not([data-sb-door="sobor"]):not([data-sb-door="porog"]) #sbVaultGate#sbVaultGate .vg-win #sbVaultRecover.vg-arc-hit, html:not([data-sb-door="sobor"]):not([data-sb-door="porog"]) #sbVaultGate#sbVaultGate .vg-sheet-acts button.vg-arc-hit { transition-duration: 0s; box-shadow: var(--g17-press); transform: translateY(.5px); }
 /* ── «ВЕРСИИ» в «о системе» (основатель 30.11.2026): список как 13/12b — строка 44 (имя · дата), под ней 3–6 строк; новые сверху ── */
 #windowLayer .st-versions { margin: 24px 0; }
 #windowLayer .st-ver-h { margin: 0 0 4px; font-size: var(--f-read); font-weight: var(--w-strong); color: var(--ink); text-transform: lowercase; }
 #windowLayer .st-ver-n { margin: 0 0 8px; font-size: var(--f-ui); color: var(--ink-3); }
+/* Build r11 (D-1563): заголовок «версии» — кнопка раскрытия списка (свёрнут по умолчанию), касание 44 */
+#windowLayer .st-ver-toggle { appearance: none; -webkit-appearance: none; background: none; border: 0; margin: 0; padding: 0; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; }
+#windowLayer .st-ver-toggle::after { content: "\203A"; color: var(--ink-3); transform: rotate(90deg); transition: transform var(--t-touch) var(--ease-move); }
+#windowLayer .st-ver-toggle[aria-expanded="true"]::after { transform: rotate(-90deg); }
+#windowLayer .st-ver-toggle:focus-visible { outline: none; box-shadow: var(--brass); border-radius: var(--r-btn); }
 #windowLayer .st-ver { box-shadow: inset 0 -1px 0 var(--r17-hair, var(--line)); }
 #windowLayer .st-ver > summary {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--r-btn);
@@ -1219,122 +1232,122 @@ html:not([data-sb-door="sobor"]):not([data-sb-door="porog"]) #sbVaultGate#sbVaul
 
 /* ── 2a.1 · ПУЛЬТ — ТОЧНО КАК УТВЕРЖДЁН («идеально», основатель): знаки на плитках; «другое ›» раскрывает «свет и тема»,
  * турбо, «меньше прозрачности», «унести / принести дом» (и «инструменты»); «русский ›» — список ET · EN · RU вниз. ── */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows { display: contents; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle { order: 2; flex: 1 1 calc(33.333% - 4px); min-width: 0; gap: 7px; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle[data-cc="autohide"] { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-ic { display: inline-grid; place-items: center; width: 15px; height: 15px; flex: none; color: var(--ink-3); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-ic svg.sb-znak { width: 14px; height: 14px; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .kn-ic { color: var(--ink); margin-right: 8px; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sv-lab { display: inline-flex; align-items: center; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .cc-toggle.on .kn-ic { color: var(--accent); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle:is([data-cc="transparency"], #sbCcTurbo) { order: 10; flex: 1 1 calc(50% - 3px); justify-content: flex-start; height: 36px; padding: 0 10px; background: none; box-shadow: none; color: var(--ink-2); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle:is([data-cc="transparency"], #sbCcTurbo).on { background: var(--r17-on); color: var(--r17-on-ink); box-shadow: var(--r17-on-edge); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) .sv-rows .cc-toggle:is([data-cc="transparency"], #sbCcTurbo) { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows { display: contents; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle { order: 2; flex: 1 1 calc(33.333% - 4px); min-width: 0; gap: 7px; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle[data-cc="autohide"] { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-ic { display: inline-grid; place-items: center; width: 15px; height: 15px; flex: none; color: var(--ink-3); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-ic svg.sb-znak { width: 14px; height: 14px; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .kn-ic { color: var(--ink); margin-right: 8px; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-flow .sv-lab { display: inline-flex; align-items: center; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .cc-toggle.on .kn-ic { color: var(--accent); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle:is([data-cc="transparency"], #sbCcTurbo) { order: 10; flex: 1 1 calc(50% - 3px); justify-content: flex-start; height: 36px; padding: 0 10px; background: none; box-shadow: none; color: var(--ink-2); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-rows .cc-toggle:is([data-cc="transparency"], #sbCcTurbo).on { background: var(--r17-on); color: var(--r17-on-ink); box-shadow: var(--r17-on-edge); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:not(.sv-open) .sv-rows .cc-toggle:is([data-cc="transparency"], #sbCcTurbo) { display: none; }
 /* низ: другое › · русский ⌃ · выйти, тихо */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcOtherBtn .sv-chev { display: inline-block; transform: none; transition: transform var(--t-touch) var(--ease-move); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcOtherBtn .sv-chev { transform: rotate(90deg); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-choice:has(#sbCcLang) { position: relative; order: 7; flex: 1 0 auto; margin: 0; padding: 0; justify-content: center; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open .sv-choice:has(#sbCcLang) { order: 7; flex: 1 0 auto; margin: 0; justify-content: center; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcOtherBtn .sv-chev { display: inline-block; transform: none; transition: transform var(--t-touch) var(--ease-move); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcOtherBtn .sv-chev { transform: rotate(90deg); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .sv-choice:has(#sbCcLang) { position: relative; order: 7; flex: 1 0 auto; margin: 0; padding: 0; justify-content: center; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open .sv-choice:has(#sbCcLang) { order: 7; flex: 1 0 auto; margin: 0; justify-content: center; }
 #sbControlCenter .kn-lang-now { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-lang-now {
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-lang-now {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: var(--r-chip); background: none; border: 0;
   font: inherit; font-size: var(--f-ui); color: var(--ink-2); cursor: pointer; text-transform: lowercase;
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-lang-now .kn-chev { display: inline-block; color: var(--ink-3); transform: rotate(-90deg); transition: transform var(--t-touch) var(--ease-move); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open .kn-lang-now { background: var(--r17-chip); color: var(--ink); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open .kn-lang-now .kn-chev { transform: rotate(90deg); }
-@media (hover: hover) { :where(html:not([data-input="touch"])):not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-lang-now:hover { background: var(--r17-chip-hi); color: var(--ink); } }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-lang-now:focus-visible { outline: none; box-shadow: var(--brass); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcLang { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang {
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-lang-now .kn-chev { display: inline-block; color: var(--ink-3); transform: rotate(-90deg); transition: transform var(--t-touch) var(--ease-move); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open .kn-lang-now { background: var(--r17-chip); color: var(--ink); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open .kn-lang-now .kn-chev { transform: rotate(90deg); }
+@media (hover: hover) { :where(html:not([data-input="touch"]))[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-lang-now:hover { background: var(--r17-chip-hi); color: var(--ink); } }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno .kn-lang-now:focus-visible { outline: none; box-shadow: var(--brass); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcLang { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang {
   display: flex; gap: 4px; position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 5; padding: 6px;
   border-radius: var(--r-card); background: var(--win-face); box-shadow: inset 0 0 0 1px var(--r17-hair), var(--pult17-pop-sh);
   animation: trayIn17 var(--t-move) var(--ease-enter);
 }
 @keyframes trayIn17 { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translateX(-50%); } }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip {
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 76px; height: 52px; padding: 0 10px;
   border-radius: var(--r-btn); font-size: var(--f-ui); color: var(--ink-2); background: none;
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip::after { display: block; content: ""; font-size: var(--f-micro); color: var(--ink-3); letter-spacing: var(--track-air); padding: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip[data-lang="ee"]::after { content: "ET"; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip[data-lang="en"]::after { content: "EN"; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip[data-lang="ru"]::after { content: "RU"; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip.on { background: var(--r17-on); color: var(--r17-on-ink); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip.on::after { color: rgba(var(--accent-rgb), .8); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcLang .chip.on::after { content: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip::after { display: block; content: ""; font-size: var(--f-micro); color: var(--ink-3); letter-spacing: var(--track-air); padding: 0; }   /* коды языка — прописными в самом тексте: шкала без text-transform (scales-tokens-check) */
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip[data-lang="ee"]::after { content: "ET"; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip[data-lang="en"]::after { content: "EN"; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip[data-lang="ru"]::after { content: "RU"; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip.on { background: var(--r17-on); color: var(--r17-on-ink); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.kn-lang-open #sbCcLang .chip.on::after { color: rgba(var(--accent-rgb), .8); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcLang .chip.on::after { content: none; }
 /* раскрытое «другое»: черта, «свет и тема», свет и четыре темы плитками, затем турбо · тише · унести · принести · инструменты */
 #sbControlCenter .kn-lab8 { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open .kn-lab8 { display: block; order: 9; flex: 0 0 100%; margin-top: 4px; padding-top: 10px; box-shadow: 0 -1px 0 var(--r17-hair); font-size: var(--f-meta); color: var(--ink-3); text-transform: lowercase; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcThemeBlock { order: 9; flex: 0 0 auto; margin: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcThemeBlock > .cc-k { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcThemes { display: flex; flex-direction: column; justify-content: center; gap: 0; height: 46px; padding: 2px; border-radius: var(--r-btn); background: var(--r17-chip); box-shadow: inset 0 0 0 1px var(--r17-hair); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcThemes .chip { height: 20px; padding: 0 8px; border-radius: var(--r-ctrl); font-size: var(--f-meta); color: var(--ink-3); text-shadow: none; display: flex; align-items: center; justify-content: center; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcThemes .chip.on { background: var(--r17-on); color: var(--r17-on-ink); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open .sv-stops { order: 9; flex: 1 1 0; margin: 0; padding: 0; min-width: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcMoods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcMoods [data-mood] {
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open .kn-lab8 { display: block; order: 9; flex: 0 0 100%; margin-top: 4px; padding-top: 10px; box-shadow: 0 -1px 0 var(--r17-hair); font-size: var(--f-meta); color: var(--ink-3); text-transform: lowercase; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcThemeBlock { order: 5; flex: 0 0 auto; margin: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcThemeBlock > .cc-k { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcThemes { display: flex; flex-direction: column; justify-content: center; gap: 0; height: 46px; padding: 2px; border-radius: var(--r-btn); background: var(--r17-chip); box-shadow: inset 0 0 0 1px var(--r17-hair); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcThemes .chip { height: 20px; padding: 0 8px; border-radius: var(--r-ctrl); font-size: var(--f-meta); color: var(--ink-3); text-shadow: none; display: flex; align-items: center; justify-content: center; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcThemes .chip.on { background: var(--r17-on); color: var(--r17-on-ink); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) .sv-stops { order: 5; flex: 1 1 0; margin: 0; padding: 0; min-width: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcMoods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcMoods [data-mood] {
   height: 46px; padding: 0 4px; border-radius: var(--r-btn); display: flex; align-items: center; justify-content: center; min-width: 0;
   font-size: var(--f-micro); color: var(--pult17-tile-ink); text-shadow: none; box-shadow: inset 0 0 0 1px var(--r17-hair); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcMoods [data-mood="studio"] { background: var(--pult17-m-studio); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcMoods [data-mood="ocean"] { background: var(--pult17-m-ocean); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcMoods [data-mood="aurora"] { background: var(--pult17-m-aurora); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcMoods [data-mood="ember"] { background: var(--pult17-m-ember); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcMoods [data-mood].on { box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), .9); color: var(--ink); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcMoods [data-mood="studio"] { background: var(--pult17-m-studio); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcMoods [data-mood="ocean"] { background: var(--pult17-m-ocean); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcMoods [data-mood="aurora"] { background: var(--pult17-m-aurora); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcMoods [data-mood="ember"] { background: var(--pult17-m-ember); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno:is(.sv-open, :not(.sv-open)) #sbCcMoods [data-mood].on { box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), .9); color: var(--ink); }
 html:not([data-theme="light"]):not(.sb-incognito) { --pult17-tile-ink: rgba(255, 240, 228, .85); --pult17-pop-sh: 0 18px 40px -16px rgba(0, 0, 0, .9);
   --pult17-m-studio: linear-gradient(160deg, #3b1b0c, #0b0503); --pult17-m-ocean: linear-gradient(160deg, #123447, #05111a);
   --pult17-m-aurora: linear-gradient(160deg, #2c1a44, #0b1a1c); --pult17-m-ember: linear-gradient(160deg, #1a1a1c, #000); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open :is(#sbCcExport, #sbCcImport, #sbCcTools) {
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open :is(#sbCcExport, #sbCcImport, #sbCcTools) {
   order: 10; flex: 1 1 calc(50% - 3px); display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; height: 36px; min-height: 36px; margin: 0;
   padding: 0 10px; border-radius: var(--r-chip); background: none; box-shadow: none; font-size: var(--f-ui); color: var(--ink-2); text-transform: lowercase;
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcTools .sv-st { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcTools .cc-tools-in { display: inline-flex; align-items: center; gap: 8px; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcTools svg.sb-znak { width: 14px; height: 14px; color: var(--ink-3); }
-@media (hover: hover) { :where(html:not([data-input="touch"])):not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno :is(#sbCcExport, #sbCcImport, #sbCcTools, .cc-toggle):hover { background: var(--r17-chip-hi); color: var(--ink); } }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcTools .sv-st { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcTools .cc-tools-in { display: inline-flex; align-items: center; gap: 8px; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno.sv-open #sbCcTools svg.sb-znak { width: 14px; height: 14px; color: var(--ink-3); }
+@media (hover: hover) { :where(html:not([data-input="touch"]))[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno :is(#sbCcExport, #sbCcImport, #sbCcTools, .cc-toggle):hover { background: var(--r17-chip-hi); color: var(--ink); } }
 /* раскрытое «другое» 2a — ВАРИАНТ «Б» (D-1500-PULT-B, основатель 30.11.2026: «я тоже за Б»): под «другое» ровно утверждённое
  * (свет и тема · турбо · тише · унести · принести) и больше ничего — черты с тихими строками ниже нет. Подсказка, клавиши, раскладки
  * окон — Настройки → «док и рабочий стол»; диагностика — «дополнительно»; кнопки окон — «оформление»; «добавить к своему» —
  * вопросом в самом «принести дом сюда»; инструменты — своим столом на шкале; «в сети · заряд» — только сведения, их нет.
  * Охраняется tools/pult-b-check.mjs. */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter#sbControlCenter.krupno :is(.kn-hint, #sbCcDesks, #sbCcTools, .sv-choice:has(#sbCcSide), .sv-head) { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcSignOut .kn-ic { color: var(--ink-3); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter#sbControlCenter.krupno :is(.kn-hint, #sbCcDesks, #sbCcTools, .sv-choice:has(#sbCcSide), .sv-head) { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno #sbCcSignOut .kn-ic { color: var(--ink-3); }
 #windowLayer .st-ver-n { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 #windowLayer .st-ver-age { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 /* 2a.1 — раскладка рядов: плиты по две, включатели по три, низ — три слова; раскрытое — сетка по две */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter .sv-flow { flex: 0 0 calc(50% - 3px); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter .sv-rows .cc-toggle:not([data-cc="transparency"]):not(#sbCcTurbo) { flex: 0 0 calc(33.333% - 4px); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter :is(#sbCcOtherBtn, .sv-choice:has(#sbCcLang), #sbCcSignOut) { flex: 1 1 0; min-width: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang .chip.chip.chip { display: flex; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang .chip.on.on::after { content: "RU"; display: block; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang .chip.on[data-lang="en"]::after { content: "EN"; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang .chip.on[data-lang="ee"]::after { content: "ET"; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open :is(#sbCcExport, #sbCcImport, #sbCcTools, .sv-rows .cc-toggle[data-cc="transparency"], .sv-rows #sbCcTurbo) { flex: 0 0 calc(50% - 3px); height: auto; min-height: 36px; white-space: normal; text-align: left; line-height: var(--lh-ui); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open .sv-rows #sbCcTurbo { order: 10; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open .sv-rows .cc-toggle[data-cc="transparency"] { order: 10; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open :is(#sbCcExport, #sbCcImport) { order: 11; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open #sbCcTools { order: 12; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open .sv-stops { flex: 1 1 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open .sv-stops > :not(#sbCcMoods) { display: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open #sbCcThemeBlock { flex: 0 0 64px; margin: 0; min-width: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open .sv-stops { flex: 0 0 calc(100% - 70px); }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open #sbCcThemes .chip { width: 100%; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open { overflow: visible; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang { width: max-content; flex-wrap: nowrap; flex-direction: row; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter .sv-flow .sv-lab { gap: 8px; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter .sv-flow .kn-ic { margin-right: 0; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter #sbCcOtherBtn[aria-expanded="true"] { background: none; color: var(--ink-2); text-shadow: none; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open .sv-rows .cc-toggle[data-cc="transparency"] { order: 11; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open :is(#sbCcExport, #sbCcImport) { order: 12; }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open #sbCcTools { order: 13; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter .sv-flow { flex: 0 0 calc(50% - 3px); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter .sv-rows .cc-toggle:not([data-cc="transparency"]):not(#sbCcTurbo) { flex: 0 0 calc(33.333% - 4px); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter :is(#sbCcOtherBtn, .sv-choice:has(#sbCcLang), #sbCcSignOut) { flex: 1 1 0; min-width: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang .chip.chip.chip { display: flex; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang .chip.on.on::after { content: "RU"; display: block; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang .chip.on[data-lang="en"]::after { content: "EN"; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang .chip.on[data-lang="ee"]::after { content: "ET"; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open :is(#sbCcExport, #sbCcImport, #sbCcTools, .sv-rows .cc-toggle[data-cc="transparency"], .sv-rows #sbCcTurbo) { flex: 0 0 calc(50% - 3px); height: auto; min-height: 36px; white-space: normal; text-align: left; line-height: var(--lh-ui); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open .sv-rows #sbCcTurbo { order: 10; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open .sv-rows .cc-toggle[data-cc="transparency"] { order: 10; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open :is(#sbCcExport, #sbCcImport) { order: 11; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open #sbCcTools { order: 12; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) .sv-stops { flex: 1 1 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) .sv-stops > :not(#sbCcMoods) { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) #sbCcThemeBlock { flex: 0 0 64px; margin: 0; min-width: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) .sv-stops { flex: 0 0 calc(100% - 70px); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) #sbCcThemes .chip { width: 100%; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open { overflow: visible; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.kn-lang-open #sbCcLang { width: max-content; flex-wrap: nowrap; flex-direction: row; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter .sv-flow .sv-lab { gap: 8px; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter .sv-flow .kn-ic { margin-right: 0; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter #sbCcOtherBtn[aria-expanded="true"] { background: none; color: var(--ink-2); text-shadow: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open .sv-rows .cc-toggle[data-cc="transparency"] { order: 11; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open :is(#sbCcExport, #sbCcImport) { order: 12; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter.sv-open #sbCcTools { order: 13; }
 #windowLayer .st-ver-home { margin: -4px 0 8px; font-size: var(--f-ui); color: var(--ink-3); text-align: right; }
 /* ── U17 · шов хозяина: у открытого подноса на верхней кромке — тонкая черта под его кнопкой, без свечения ── */
 html:not([data-theme="light"]):not(.sb-incognito) :is(#sbControlCenter.open, #sbClockPanel.open, .panel-overlay.is-tray .panel)::before {
   content: ""; position: absolute; top: 0; height: 1px; width: 40px; pointer-events: none; z-index: 3;
   background: linear-gradient(90deg, transparent, rgba(var(--edge-rgb), .45), transparent);
 }
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter.open::before { right: var(--seam-r, 6px); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter.open::before { right: var(--seam-r, 6px); }
 html:not([data-theme="light"]):not(.sb-incognito) #sbClockPanel.open::before { right: var(--seam-r, 20px); width: 60px; }
 html:not([data-theme="light"]):not(.sb-incognito) .panel-overlay.is-tray .panel::before { left: calc(var(--seam-x, 60px) - 20px); }
 /* ── 16b · поиск — палитра: поле со знаком и кареткой акцента; строки комнат 42 со знаком, выбранная молочная с «↵ открыть»; подсказка клавиш внизу ── */
@@ -1362,51 +1375,324 @@ html:not([data-theme="light"]):not(.sb-incognito) #windowLayer .app-search .sk-c
 /* Кегль поля поиска — общий кегль поля (--field-fs, D-819, field-one-look): одно поле везде (U6); палитру выделяет высота 44. */
 html:not([data-theme="light"]):not(.sb-incognito) #windowLayer .app-search .sk-field input { min-height: 44px; }
 
-/* ── 42c · ЯЗЫК У ВОРОТ: слово языка вверху справа, под ним по касанию — список (окно B 172×132; телефон 120×106),
- * вертикальный шов справа, строки по правому краю с засечкой к шву, выбранная — 600 и молочная точка на шве.
- * Сцена ворот тёмная в любой теме — слова ворот (--g17-*). Выбор, как прежде, только в памяти страницы. ── */
-#sbVaultGate { --g17-seam: linear-gradient(180deg, rgba(255, 240, 226, .42), rgba(255, 240, 226, .14)); --g17-tick: rgba(255, 240, 226, .30); --g17-row: rgba(245, 237, 227, .82); }
+/* ── D-1606 · ЯЗЫК У ВОРОТ — ТОЧНО КАК В BUILD (основатель 08.12.2026: «Выбор языка в воротах операционной системы должен быть
+ *    точно такой же, как и в build. А в операционной системе, наверное, не трогай.») ──────────────────────────────────────────
+ * Эталон — пилюля и меню витрины (index.php: html .topbar .b2-lang-now, .b2-lang-menu; числа — вычисленные в тёмной теме витрины):
+ * тихая стеклянная пилюля 58 × 32, скругление пилюли, кромка 1 px изнутри, тонкий глобус 14 px (.85) + код языка 12 px / 500 /
+ * разрядка .08em шрифтом интерфейса (system-ui; «SB Smile» впереди только ради знаков смайлика — буквы рисует system-ui, как у
+ * витрины); открытая — светлее, с кромкой цвета шва. Под ней — окно 128 (телефон 120), поля 12 (8), строки 36 (28) по правому
+ * краю с засечкой к вертикальному шву; выбранная — 600 и молочная точка на шве. Сцена ворот тёмная в любой теме — числа тёмные.
+ * Шапку ОС после входа (#sbLangs, .tb-lang-now, меню 42c в шапке) этот блок не трогает: все селекторы — внутри #sbVaultGate. */
+/* Слова пилюли и меню языка у ворот — числа витрины (index.php .b2-lang-now / .b2-lang-menu, тёмная тема витрины).
+ * Сцена ворот тёмная в любой теме, поэтому слова одни на все темы (как --g17-* выше). */
+#sbVaultGate {
+  --gl-pill: rgba(255, 234, 206, .035);
+  --gl-pill-hi: rgba(255, 234, 206, .07);
+  --gl-pill-on: rgba(255, 234, 206, .08);
+  --gl-pill-edge: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 244, 230, .05);
+  --gl-pill-edge-on: inset 0 0 0 1px rgba(224, 102, 60, .32), inset 0 1px 0 rgba(255, 244, 230, .06);
+  --gl-ink-2: rgba(247, 244, 240, .72);
+  --gl-ring: rgba(224, 102, 60, .75);
+  --gl-ring-row: rgb(224, 102, 60);
+  --gl-menu: rgba(44, 26, 17, .5);
+  --gl-menu-edge: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 244, 232, .06), 0 28px 70px -18px rgba(0, 0, 0, .85), 0 2px 6px rgba(0, 0, 0, .4);
+  --gl-seam: linear-gradient(180deg, rgba(255, 234, 206, .42), rgba(255, 234, 206, .14));
+  --gl-tick: rgba(255, 234, 206, .30);
+}
 #sbLogin .vg-lang-now { display: none; }
-html #sbVaultGate.vg-has-scene .vg-langs { flex-direction: column; align-items: flex-end; gap: 0; }
+#sbLogin .vg-lang-menu { display: contents; }
+html #sbVaultGate .vg-langs { position: relative; }
+html #sbVaultGate:not(.vg-has-scene) .vg-langs { width: max-content; margin-left: auto; margin-right: auto; }
 html #sbVaultGate .vg-lang-now {
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; border: 0; border-radius: var(--r-ctrl); background: none; cursor: pointer;
-  font-family: var(--font); font-size: var(--f-ui); color: var(--g17-ink-2); touch-action: manipulation;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px 0 8px; margin: 0;
+  box-sizing: border-box; width: 58px; min-width: 0; height: 32px; border: 0; border-radius: var(--r-pill); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  background: var(--gl-pill); box-shadow: var(--gl-pill-edge);
+  font-family: "SB Smile", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: var(--f-micro); line-height: var(--lh-one); letter-spacing: var(--track-gate-lang); font-weight: var(--w-gate-lang);
+  font-variant-numeric: tabular-nums; color: var(--gl-ink-2); white-space: nowrap; text-shadow: none;
+  transition: color var(--t-touch) var(--ease-move), background var(--t-touch) var(--ease-move), box-shadow var(--t-touch) var(--ease-move), transform var(--t-touch) var(--ease-move);
 }
-html #sbVaultGate .vg-lang-chev { display: inline-block; transform: rotate(90deg); color: var(--g17-ink-2); transition: transform var(--t-touch) var(--ease-move); }
-html #sbVaultGate .vg-langs.open .vg-lang-chev { transform: rotate(-90deg); }
-html #sbVaultGate .vg-lang-now:focus-visible { outline: none; box-shadow: var(--brass); }
-html #sbVaultGate#sbVaultGate .vg-langs > .vg-lang { display: none; }
-html #sbVaultGate .vg-langs::after { content: none; }
-html #sbVaultGate#sbVaultGate .vg-langs.open {
-  /* окно-список под словом */
+html #sbVaultGate .vg-lang-now .vg-globe { width: 14px; height: 14px; flex: none; display: block; opacity: .85; }
+html #sbVaultGate .vg-lang-now .vg-lang-code { display: block; line-height: var(--lh-one); }
+@media (hover: hover) { :where(html:not([data-input="touch"])) #sbVaultGate .vg-lang-now:hover { color: var(--g17-ink); background: var(--gl-pill-hi); } }
+html #sbVaultGate .vg-lang-now[aria-expanded="true"] { color: var(--g17-ink); background: var(--gl-pill-on); box-shadow: var(--gl-pill-edge-on); }
+html #sbVaultGate .vg-lang-now:active { transform: scale(.96); }
+html #sbVaultGate .vg-lang-now:focus-visible { outline: 1.5px solid var(--gl-ring); outline-offset: 2px; border-radius: var(--r-pill); box-shadow: var(--gl-pill-edge); }
+html #sbVaultGate .vg-lang-menu {
+  position: absolute; top: calc(100% + 9px); right: 0; z-index: 2; width: 128px; box-sizing: border-box; padding: 12px 0;
+  display: none; flex-direction: column; align-items: stretch; gap: 0; border-radius: var(--r-window); overflow: hidden;
+  background: var(--gl-menu); box-shadow: var(--gl-menu-edge);
 }
-html #sbVaultGate#sbVaultGate .vg-langs.open::before {
-  content: ""; position: absolute; right: 0; top: 36px; width: 172px; height: 132px; border-radius: var(--r-window);
-  background: var(--g17-win); box-shadow: var(--g17-win-edge); pointer-events: none;
+html #sbVaultGate .vg-langs.open > .vg-lang-menu { display: flex; }
+html #sbVaultGate .vg-lang-menu::after {
+  content: ""; position: absolute; right: 26px; top: 14px; bottom: 14px; width: 1px; pointer-events: none;
+  background: var(--gl-seam); transform-origin: 50% 0; animation: lang42seam .34s var(--ease-enter) both;
 }
-html #sbVaultGate#sbVaultGate .vg-langs.open::after {
-  content: ""; position: absolute; right: 26px; top: 50px; height: 104px; width: 1px; pointer-events: none;
-  background: var(--g17-seam); transform-origin: 50% 0; animation: lang42seam .34s var(--ease-unfold) both;
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang {
+  position: relative; display: flex; justify-content: flex-end; align-items: center; width: 100%; min-width: 0; height: 36px; min-height: 36px;
+  padding: 0 44px 0 12px; margin: 0; border: 0; border-radius: 0; background: none; cursor: pointer; text-shadow: none; -webkit-tap-highlight-color: transparent;
+  font-family: "SB Smile", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: var(--f-meta); line-height: var(--lh-gate-lang); letter-spacing: 0; font-weight: var(--w-text); text-transform: none;
+  color: var(--gl-ink-2); animation: lang42row .34s var(--ease-enter) both;
 }
-html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang {
-  display: flex; align-items: center; justify-content: flex-end; position: relative; z-index: 1; width: 172px; height: 36px; min-height: 36px; padding: 0 44px 0 12px; margin: 0;
-  border-radius: 0; font-size: var(--f-ui); color: var(--g17-row); text-shadow: none; background: none; animation: lang42row .34s var(--ease-unfold) both;
-}
-html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang:nth-of-type(2) { margin-top: 10px; }
-html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang:nth-of-type(3) { animation-delay: 70ms; }
-html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang:nth-of-type(4) { animation-delay: 140ms; }
-html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang::before { content: ""; position: absolute; right: 27px; top: 50%; width: 8px; height: 1px; background: var(--g17-tick); }
-html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang.on { color: var(--g17-ink); font-weight: var(--w-strong); }
-html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang.on::before { right: 23px; width: 7px; height: 7px; margin-top: -3.5px; border-radius: var(--r-round); background: var(--g17-ink); }
-@media (hover: hover) { :where(html:not([data-input="touch"])) #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang:hover { color: var(--g17-ink); } }
-@media (prefers-reduced-motion: reduce) { html #sbVaultGate#sbVaultGate .vg-langs.open::after, html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang { animation: none; } }
-html[data-motion="reduced"] #sbVaultGate#sbVaultGate .vg-langs.open::after, html[data-motion="reduced"] #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang { animation: none; }
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang:nth-child(2) { animation-delay: 70ms; }
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang:nth-child(3) { animation-delay: 140ms; }
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang:nth-child(4) { animation-delay: 210ms; }
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang:nth-child(5) { animation-delay: 280ms; }
+html #sbVaultGate .vg-lang-menu .vg-lang-t { display: block; line-height: var(--lh-gate-lang); }
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang::before { content: ""; position: absolute; right: 27px; top: 50%; width: 8px; height: 1px; margin-top: -.5px; background: var(--gl-tick); }
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang::after { content: none; display: none; }
+@media (hover: hover) { :where(html:not([data-input="touch"])) #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang:hover { color: var(--g17-ink); background: none; } }
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang.on { color: var(--g17-ink); font-weight: var(--w-strong); }
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang.on::before { right: 23px; width: 7px; height: 7px; margin-top: -3.5px; border-radius: var(--r-round); background: var(--g17-ink); z-index: 1; }
+html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang:focus-visible { outline: 2px solid var(--gl-ring-row); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { html #sbVaultGate .vg-lang-menu::after, html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang { animation: none; } }
+html[data-motion="reduced"] #sbVaultGate .vg-lang-menu::after, html[data-motion="reduced"] #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang { animation: none; }
+html[data-motion="reduced"] #sbVaultGate .vg-lang-now:active { transform: none; }
+/* телефон — как у витрины (≤600): окно 120, поля 8, строки 28; окно на 8 под пилюлей */
 @media (max-width: 600px) {
-  html #sbVaultGate#sbVaultGate .vg-langs.open::before { width: 120px; height: 106px; }
-  html #sbVaultGate#sbVaultGate .vg-langs.open::after { height: 82px; top: 48px; }
-  html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang { width: 120px; height: 28px; min-height: 28px; font-size: var(--f-ui); padding-right: 40px; }
+  html #sbVaultGate .vg-lang-menu { width: 120px; padding: 8px 0; top: calc(100% + 8px); }
+  html #sbVaultGate#sbVaultGate .vg-lang-menu > .vg-lang { height: 28px; min-height: 28px; }
 }
-html #sbVaultGate .vg-langs.open .vg-lang-chev, html #sbVaultGate .vg-lang-chev { transform: rotate(90deg); }
-html #sbVaultGate#sbVaultGate .vg-langs.open > .vg-lang:nth-of-type(2) { margin-top: 14px; }
 /* 2a.1 — кольцо фокуса у каждого слова пульта, и у раскрытого «другое» тоже (доступность не уступает виду) */
-html:not([data-theme="light"]):not(.sb-incognito) #sbControlCenter#sbControlCenter#sbControlCenter.krupno :is(.cc-toggle, #sbCcExport, #sbCcImport, #sbCcTools, #sbCcMoods [data-mood], #sbCcThemes .chip, #sbCcSide .chip, .sv-links .btn, .sv-links button):focus-visible { outline: none; box-shadow: var(--brass); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter#sbControlCenter.krupno :is(.cc-toggle, #sbCcExport, #sbCcImport, #sbCcTools, #sbCcMoods [data-mood], #sbCcThemes .chip, #sbCcSide .chip, .sv-links .btn, .sv-links button):focus-visible { outline: none; box-shadow: var(--brass); }
+
+/* ── Build r11 (D-1566, основатель: «в быстрой панели нет Светлицы, а в настройках она есть»): столбик «свет» слева от ряда
+   обоев снова показывает обе клавиши — «очаг» и «светлица» одна над другой (тот же выбор, что в Настройках: sbThemes /
+   setTheme). На касании общее правило клавиш пульта (min-height 34) делало каждую 34 px в столбике высотой 46 —
+   «светлица» уходила под ряд обоев; столбик стал шире под крупный кегль (D-1562), клавиши — по половине его высоты. ── */
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) #sbCcThemeBlock { flex: 0 0 84px; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) .sv-stops { flex: 0 0 calc(100% - 90px); }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) #sbCcThemes .chip { min-height: 0; height: 21px; padding: 0 4px; white-space: nowrap; }
+/* Build r11 (D-1562): шкала текста крупнее — пульт шире в той же пропорции (364 × 15/13 ≈ 420; светлая 372 → 430), иначе
+   «во весь экран» и «затмение» обрезаются */
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno { width: min(420px, calc(100vw - 16px)); }
+#sbControlCenter.krupno { width: min(430px, calc(100vw - 20px)); }
+/* ── БЫСТРАЯ ПАНЕЛЬ: СВЕТЛИЦА = ОЧАГ, «СВЕТ И ТЕМА» СРАЗУ (D-1623-PULT-LIGHT-ROW) ─────────────────────────────────
+   Основатель 08.12.2026: «переключатель с очага на светлицу не работает именно в быстрой панели управления»; «4 светлых
+   тем невозможно просто переключить через быструю панель». Было: в Очаге столбик «очаг / светлица» и плитки тем прятались
+   под «другое ›», а Светлица носила прежнюю панель другого устройства. Стало: устройство пульта Б одно на оба режима
+   (правила выше — html[data-theme], та же сила селектора), ряд «свет и тема» стоит на первом экране панели над строкой
+   «другое ›» и не прыгает при её раскрытии. Краска Светлицы — из её чернил (--film-rgb) и её акцента. */
+html[data-theme="light"]:not(.sb-incognito) {
+  --r17-h: 40px; --r17-h-dense: 36px;
+  --r17-chip: rgba(var(--film-rgb), .05);
+  --r17-chip-hi: rgba(var(--film-rgb), .09);
+  --r17-hair: rgba(var(--film-rgb), .12);
+  --r17-on: rgba(var(--accent-rgb), .16);
+  --r17-on-edge: inset 0 0 0 1px rgba(var(--accent-rgb), .34);
+  --r17-on-ink: var(--ink);
+  --pult17-tile-ink: rgba(var(--film-rgb), .86); --pult17-pop-sh: 0 18px 40px -16px rgba(40, 30, 20, .35);
+  --pult17-m-studio: linear-gradient(160deg, #fff8ee, #ead8c2); --pult17-m-ocean: linear-gradient(160deg, #f0f7f9, #cfe3e8);
+  --pult17-m-aurora: linear-gradient(160deg, #f1f2fc, #d2d9f2); --pult17-m-ember: linear-gradient(160deg, #f8f6f1, #dbd7cf);
+}
+/* подпись «свет и тема» не нужна: ряд говорит сам (клавиши «очаг / светлица» и имена тем на плитках). В раскрытой панели
+   она остаётся чертой-разделителем без слов: строка «другое · язык · выйти» кончается, ниже — пункты «другого». */
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter#sbControlCenter.krupno:not(.sv-open) .kn-lab8 { display: none; }
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter#sbControlCenter.krupno.sv-open .kn-lab8 { display: block; order: 9; flex: 0 0 100%; height: 0; margin: 2px 0 0; padding: 4px 0 0; font-size: 0; line-height: 0; overflow: hidden; }
+
+/* ── ОКНА «А — КАК В BUILD» (Build r13, D-1573; основатель выбрал А: «как в билде»; «остальные темы выглядят ужасно» —
+   рецепт свой у каждой темы) ─────────────────────────────────────────────────────────────────────────────────────────
+   Тело окна — три слоя, как у окон витрины: сверху тон темы (её --win-pane-1, плотность .62 в тёмных темах, .86 в
+   Светлице), под ним свет обоев темы, прибитый к экрану, снизу основа (--win-pane-2). Обои ОС рисует холст в отдельном
+   потоке — его кадр главному потоку не виден, поэтому свет обоев здесь — застывший свет той же темы (--wp-light-rgb):
+   одна радиальная лампа, как в комнате. Слой обоев прибит к экрану вручную (shell.js: --ww-x/--ww-y — минус место окна
+   в раскладке, --ww-w/--ww-h — экран): окно показывает свет стола под собой, а не другие окна, и его цвет одинаков при
+   любом наложении — в покое, в полёте и в руке (transform отключил бы background-attachment: fixed). Кромка .08 и тень
+   витрины — в тёмных темах; в Светлице — светлое окно, тёмные чернила темы, кромка и тень темы мягче. */
+html:not(.sb-incognito) {
+  --win-tint: color-mix(in srgb, var(--win-pane-1) 62%, transparent);
+  --win-base: var(--win-pane-2);
+  --win-wall-img: radial-gradient(130% 100% at 72% 10%, rgba(var(--wp-light-rgb), .34), rgba(var(--wp-light-rgb), .07) 55%, transparent 82%);
+  --win-face: linear-gradient(var(--win-tint), var(--win-tint)), var(--win-wall-img) var(--ww-x, 0px) var(--ww-y, 0px) / var(--ww-w, 100vw) var(--ww-h, 100vh) no-repeat, var(--win-base);
+}
+html:not([data-theme="light"]):not(.sb-incognito) {
+  --win-edge: rgba(255, 255, 255, .08);
+  --win-shadow: inset 0 1px 0 rgba(255, 244, 232, .06), 0 28px 70px -18px rgba(0, 0, 0, .85), 0 2px 6px rgba(0, 0, 0, .4);
+}
+html[data-theme="light"]:not(.sb-incognito) {
+  --win-tint: color-mix(in srgb, var(--win-pane-1) 86%, transparent);
+  --win-wall-img: radial-gradient(130% 100% at 72% 10%, rgba(var(--wp-light-rgb), .22), rgba(var(--wp-light-rgb), .05) 55%, transparent 82%);
+  --win-edge: rgba(20, 20, 30, .10);
+  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), calc(var(--sun-dx, 0) * 22px) calc(var(--sun-dy, .6) * 36px) 56px -20px rgba(40, 30, 20, .28), 0 2px 6px rgba(40, 30, 20, .12);   /* тень от солнца (sbSun: --sun-dx/--sun-dy), как --shadow ядра; в полдень — прежние 0 / 22 px (sun-check) */
+}
+/* тело окна — прямо здесь, а не через --win-face: место окна (--ww-*) у каждого окна своё, а слово, объявленное на корне,
+   подставило бы значения корня */
+html:not(.sb-incognito) #windowLayer .window, html:not(.sb-incognito) #windowLayer .window.focused {
+  background: linear-gradient(var(--win-tint), var(--win-tint)), var(--win-wall-img) var(--ww-x, 0px) var(--ww-y, 0px) / var(--ww-w, 100vw) var(--ww-h, 100vh) no-repeat, var(--win-base);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+/* ── ВЕРХНЯЯ ПАНЕЛЬ СВЕТЛИЦЫ = ПАНЕЛЬ ОЧАГА (Build final, D-1579; основатель: в Светлице — прежняя версия полосы) ────────
+   Та же устройство, что 41.3 / 48 выше для тёмных тем: плитка «знак · имя · колокол» слева (30 px, радиус 10), время и
+   пульт без капсул, горизонт одной чертой, на столе без языка; центр — тот же centreTopbar (касание +1,5 px). Только краска —
+   светлая: плитка и горизонт из чернил Светлицы (--film-rgb 30,29,26), часы — её чернилами. */
+html[data-theme="light"]:not(.sb-incognito) {
+  --tb17-tile: radial-gradient(120% 90% at 50% 7%, rgba(255, 255, 255, .70), rgba(255, 255, 255, .42) 59%, rgba(var(--film-rgb), .03));
+  --tb17-tile-line: rgba(var(--film-rgb), .10);
+  --tb17-tile-shade: inset 0 -10px 18px -10px rgba(var(--film-rgb), .05), 0 8px 16px -10px rgba(40, 30, 20, .18);
+  --tb17-horizon: linear-gradient(90deg, transparent, rgba(var(--film-rgb), .10) 8%, rgba(var(--film-rgb), .06) 50%, rgba(var(--film-rgb), .10) 92%, transparent);
+  --tb17-hh: var(--ink);
+  --tb17-mm: rgba(var(--film-rgb), .74);   /* контраст минут ≥ 4,5 (light-contrast-check) */
+  --tb17-date: rgba(var(--film-rgb), .48);
+}
+html[data-theme="light"]:not(.sb-incognito) #topbar .tb-tile {
+  pointer-events: auto; position: relative; display: inline-flex; align-items: center; flex: none;
+  height: 30px; padding: 0 12px 0 4px; box-sizing: border-box; border-radius: var(--r-ctrl);
+  background: var(--tb17-tile); border: .75px solid var(--tb17-tile-line); box-shadow: var(--tb17-tile-shade);
+}
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar .tb-tile :is(.tb-mark, .tb-identity, .tb-btn) {
+  height: 30px; min-width: 0; border: 0; border-radius: var(--r-ctrl); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+}
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar .tb-tile .tb-mark { padding: 0 6px; }
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar .tb-tile :is(.tb-mark, .tb-identity, .tb-btn)::before { inset: -7px -10px; }
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar .tb-tile .tb-identity { padding: 0 10px 0 7px; font-size: var(--f-ui); }
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar .tb-tile #sbBell { width: 24px; padding: 0; margin-left: 19px; }
+html[data-theme="light"]:not(.sb-incognito) #topbar .tb-tile .tb-sep { display: none; }
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar :is(.tb-clock-btn, #sbCcTrigger, .seq-item) {
+  background: none; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+}
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar .seq-item.active { border-color: transparent; }
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar .tb-clock-btn { padding: 0 6px; }
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar #sbCcTrigger { padding: 0 4px; }
+html[data-theme="light"]:not(.sb-incognito) body:not(:has(#sbVaultGate)) #topbar .tb-langs { display: none; }
+html[data-theme="light"]:not(.sb-incognito) #topbar#topbar::after {
+  content: ""; display: block; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
+  background: var(--tb17-horizon);
+}
+html[data-theme="light"]:not(.sb-incognito) #sbTopIdentity .id-name { text-shadow: none; animation: none; font-weight: var(--w-text); }
+html[data-theme="light"]:not(.sb-incognito) #sbTopIdentity[data-state="none"]::after { content: none; display: none; background: none; box-shadow: none; }
+html[data-theme="light"]:not(.sb-incognito) #sbTopIdentity[data-state="none"] { padding-right: 10px; }
+html[data-theme="light"]:not(.sb-incognito) #topbar .tb-badge { box-shadow: none; top: 6px; right: 2px; }
+html[data-theme="light"]:not(.sb-incognito) #topbar .tb-clock .tb-hh { color: var(--tb17-hh); }
+html[data-theme="light"]:not(.sb-incognito) #topbar .tb-right > .tb-clock-btn { order: -1; }
+
+/* ── «О СИСТЕМЕ» · ДОМАШНИЙ ЛОКАП (D-1577) · ветка темы живёт здесь, в словаре ──
+   В тёмных темах с лампой (не Океан, не Аврора — D-1520) знак горит лампой ОС (--lamp17-o-*, #sbLampMilk / #sbLampEmber, --f17-*), как знак полосы; буквы — без
+   света, краской комнаты (settings.css: --ink, --brand, --ink-2). В Светлице — знак простой (общее правило settings.css). */
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) .st-hero-home .sb-hs { fill: var(--lamp17-o-hs); }
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) .st-hero-home .sb-hb { fill: var(--lamp17-o-hb); }
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) .st-hero-home .sb-l1 { display: inline; fill: url(#sbLampMilk); filter: var(--f17-1); }
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) .st-hero-home .sb-l2 { display: inline; fill: url(#sbLampEmber); filter: var(--f17-2); }
+/* прежний однострочный локап «О системе» (ABOUT_LOGO = "word") — та же ветка, перенесена сюда из settings.css */
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) .st-hero-word .sb-hs { fill: var(--lamp17-o-hs); }
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) .st-hero-word .sb-hb { fill: var(--lamp17-o-hb); }
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) .st-hero-word .sb-l1 { display: inline; fill: url(#sbLampMilk); filter: var(--f17-1); }
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) .st-hero-word .sb-l2 { display: inline; fill: url(#sbLampEmber); filter: var(--f17-2); }
+
+/* ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   СЛЕДУЮЩИЙ АРХИВ ОС (журнал основателя B-01 … B-06). Каждый пункт — свой блок; ОТКАТ — снять блок.
+   ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── B-01 · ЗНАК ОС = ЭТАЛОН ВИТРИНЫ (основатель: «во всей OS (особенно ворота) знак точно такой же, как эталонный в Build
+ * (форма и цвета), РАЗМЕРЫ ПРЕЖНИЕ») ──────────────────────────────────────────────────────────────────────────────────
+ * Контур у всех знаков ОС уже витринный (HS/HB 70.57 / 63.64, D-1551). Краска: в комнатах с лампой (тёмные, кроме Океана и
+ * Авроры — как на витрине, D-1520) знак занавеса, входа и ключницы горит лампой витрины — молоко и янтарь по центру крюка
+ * (#sbLampMilk / #sbLampEmber, --lamp17-* = числа index.php) и тот же свет (--f17-1 / --f17-2 = --lamp-f1 / --lamp-f2).
+ * В комнатах без лампы — простой знак витрины (index.php: «комнаты без лампы»): в светлых крюк #1e1d1a, в Океане и Авроре
+ * молочный #efe9e1, второй — всегда краской бренда --brand. Прежде знак шапки, «Ключницы» и героя Настроек брал --accent
+ * (D-149) — в Береге он выходил бирюзовым, в Лазури синим; теперь цвета эталона в любой теме (B-01 сменяет D-149 для знака).
+ * Прощание (#sbFarewell — чёрный экран в любой теме) — тот же знак, что занавес: лампа в комнатах с лампой, иначе простой
+ * тёмный знак витрины. Знак ворот — doors/shifr.js (lampPlates) и gate.js (LAMP). Размеры прежние. */
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) :is(.cur-mark, .login-mark, .acc-mark, .farewell-mark) .sb-hs { fill: url(#sbLampMilk); filter: var(--f17-1); }
+html:not([data-theme="light"]):not(.sb-incognito):not([data-wp-mood="ocean"]):not([data-wp-mood="aurora"]) :is(.cur-mark, .login-mark, .acc-mark, .farewell-mark) .sb-hb { fill: url(#sbLampEmber); filter: var(--f17-2); }
+:is(.cur-mark, .login-mark, .acc-mark, .farewell-mark) svg { overflow: visible; }
+html[data-theme="light"] :is(#topbar, .acc-mark, .st-hero-word) .sb-hs, html[data-theme="light"] .st-hero-word .sb-ls { fill: /* своя краска: знак — краска эталона витрины (D-1597), не цвет темы */ #1e1d1a; }
+html:is([data-wp-mood="ocean"], [data-wp-mood="aurora"]):not([data-theme="light"]) :is(#topbar, .acc-mark, .st-hero-word) .sb-hs { fill: /* своя краска: знак — молоко эталона витрины (D-1597), не цвет темы */ #efe9e1; }
+html:is([data-theme="light"], [data-wp-mood="ocean"], [data-wp-mood="aurora"]) :is(#topbar, .acc-mark, .st-hero-word) :is(.sb-hb, .sb-lb) { fill: var(--brand); }
+.farewell-mark .sb-hs { fill: /* своя краска: знак прощания — молоко эталона витрины (D-1597) на чёрном экране любой темы */ #efe9e1; }
+.farewell-mark .sb-hb { fill: var(--brand); }
+
+/* ── B-03 · НИЗ ЭКРАНА — В ЦВЕТЕ ТЕМЫ, КАК В «ОКЕАНЕ» (основатель: «нижняя часть экрана в каждой теме — в цвете темы, как в
+ * «Океане»»; «Светлица — так же: … Светлица, Зенит, Берег, Лазурь … без отдельной полосы») ─────────────────────────────
+ * ПОЧЕМУ ОКЕАН ВЕРЕН. Его поле само сходит к низу в цвет пола страницы (depth.js: mix(col, 21,32,70, smoothstep(.55, 1, y) × .92)),
+ * а пол (--sb-floor: html/body, #sbFloorFade, полоса жестов, которую Brave красит цветом html) — тот же синий. Шва нет.
+ * ПОЧЕМУ ДРУГИЕ — ПОЛОСОЙ. Их поля к низу не сходятся: у Авроры вода «зеркала» под ночной вуалью ≈ 2,7,8, а пол 11,18,21;
+ * у Тайника поле 17,8,1 (в углах) и чёрная вуаль голоса посередине, а пол 8,4,0; у Светлицы ткань ≈ 236,222,198, а пол
+ * 221,200,166. 56 px #sbFloorFade и полоса жестов показывали другой цвет — отдельная полоса.
+ * ТЕПЕРЬ — РЕЦЕПТ ОКЕАНА В КАЖДОЙ ТЕМЕ. #sbFloorRise (os/index.html, внутри .wp-layer, над холстами фона, под голосом,
+ * значками, заметками и окнами) — нижние 45 % поля плавно сходят в пол той же кривой, что у Океана (smoothstep × .92),
+ * последние 56 px доводит прежний #sbFloorFade (в светлых темах его нет — D-1637, низ ведёт один сход). Пол — цвет самой темы: Тайник — угольный Мандарин его поля #110801,
+ * Аврора — глубокая бирюза её воды #081e1c, Затмение — его чернота, Светлица / Зенит / Берег / Лазурь — свой --tw-floor.
+ * В Океане слой не нужен (поле сходит само) — кроме запасного вида без шейдера (sb-depth-nogl). floor-seam-check: пол = низ. */
+html:not([data-wp-mood]):not([data-theme="light"]):not(.sb-incognito):not(:has(#sbVaultGate)),
+html:not([data-wp-mood]):not([data-theme="light"]):not(.sb-incognito):not(:has(#sbVaultGate)) body { --sb-floor: /* своя краска: пол Тайника — угольный Мандарин его поля (tainik.js #110801), не чёрная полоса */ #110801; }
+html[data-wp-mood="aurora"]:not([data-theme="light"]):not(.sb-incognito):not(:has(#sbVaultGate)),
+html[data-wp-mood="aurora"]:not([data-theme="light"]):not(.sb-incognito):not(:has(#sbVaultGate)) body { --sb-floor: /* своя краска: пол Авроры — глубокая бирюза её воды, не почти чёрная полоса */ #081e1c; }
+.wp-layer > #sbFloorRise {
+  /* B-04: сход — прямо краской фона (та же кривая smoothstep × .92, те же 11 точек), а не маской: маска над живым холстом
+     стоила отдельного прохода композитора на каждом кадре; вид тот же. ОТКАТ: background-color var(--sb-floor) + mask-image. */
+  inset: auto 0 0 0; height: 45%; z-index: 1; --fr: var(--sb-floor, transparent);
+  background: linear-gradient(180deg, transparent 0, color-mix(in srgb, var(--fr) 2.6%, transparent) 10%, color-mix(in srgb, var(--fr) 9.6%, transparent) 20%, color-mix(in srgb, var(--fr) 19.9%, transparent) 30%, color-mix(in srgb, var(--fr) 32.4%, transparent) 40%, color-mix(in srgb, var(--fr) 46%, transparent) 50%, color-mix(in srgb, var(--fr) 59.6%, transparent) 60%, color-mix(in srgb, var(--fr) 72.1%, transparent) 70%, color-mix(in srgb, var(--fr) 82.4%, transparent) 80%, color-mix(in srgb, var(--fr) 89.4%, transparent) 90%, color-mix(in srgb, var(--fr) 92%, transparent) 100%);
+}
+html.sb-tw .wp-layer > #sbFloorRise { --fr: rgb(var(--tw-floor)); }
+/* свет инструментов стола (desktime.js #sbDeskTime, desktools.js #sbDtBreath / #sbDtToday — тоже холсты .wp-layer) — над
+   сходом в пол: клавиши и слова инструментов в нижней половине стола не гаснут под ним */
+.wp-layer > :is(#sbDeskTime, #sbDtBreath, #sbDtToday) { z-index: 2; }
+/* и живой свет самих тем — тоже над сходом, как в Океане, где касания рисуются поверх уже сошедшего поля: печати касаний и
+   пыль Тайника (tainik.js #sbTainikFx), кольцо Затмения (eclipse.js #sbEclipse — «кромка поверх пола глубины», depth.css),
+   пыль Светлицы (svetlica.js #sbLightFx), касания Авроры (depth.js #sbThemeTap). В пол сходит только поле, не отклик на касание. */
+.wp-layer > :is(#sbTainikFx, #sbEclipse, #sbLightFx, #sbThemeTap) { z-index: 2; }
+html[data-wp-mood="ocean"]:not([data-theme="light"]):not(.sb-depth-nogl) .wp-layer > #sbFloorRise, html.sb-incognito .wp-layer > #sbFloorRise { display: none; }
+/* B-03a · ЗЕНИТ: ПОД СКРЫТОЙ ПОЛКОЙ НЕТ ЗОЛОТОГО КВАДРАТА (shepot-floor-check, 390×844).
+ * ПОЧЕМУ. Полка (.dock-shelf) насыщает подложку: backdrop-filter … saturate(1.5). Когда полка скрыта (visibility: hidden),
+ * Chromium всё равно кладёт её подложку — в границах фильтра свечения знака открытого приложения (#sbGlyphGlow): у самого
+ * низа остаётся квадрат ≈ 26 px насыщенного пола. У Зенита пол самый насыщенный (230,207,142), и saturate(1.5) уводит его в
+ * 241,207,112 — край квадрата сам даёт ступень ≈ 2 уровня. Прежде её гасил крутой 56-px #sbFloorFade (строки пола шли
+ * навстречу краю); с B-03 низ ровный, как в Океане, и край квадрата встал над законом (≤ 2,5) — 2,9. Теперь у Зенита
+ * подложка полки насыщается мягче (1.2): квадрата не видно, ступень 1,7. Видимая полка Зенита — та же стеклянная плита,
+ * разница под стеклом .86 не больше 6 уровней; другие темы и «меньше прозрачности» (там !important) не тронуты.
+ * ОТКАТ: снять это правило — полка Зенита снова saturate(1.5) из core.css (.dock-shelf). */
+html.sb-tw[data-sb-tw="zenit"] .dock-shelf { backdrop-filter: blur(var(--glass-blur)) saturate(1.2); }
+
+/* ── B-04 · СТЕКЛО ОКОН: ТОТ ЖЕ ВИД, ПРЕЖНЯЯ СКОРОСТЬ (основатель: «стекло окон чинить так, чтобы вид остался тем же, а
+ * скорость вернулась») ─────────────────────────────────────────────────────────────────────────────────────────────
+ * Слой обоев в теле окна «А» (D-1573) прибит к экрану словами --ww-x/--ww-y/--ww-w/--ww-h на самом окне. Как обычные
+ * свойства-слова они НАСЛЕДУЮТСЯ: каждая их запись заставляла браузер пересчитать стиль у всех узлов приложения внутри окна
+ * (сотни узлов на одно перемещение или изменение размера). Зарегистрированы без наследования — пересчитывается одно окно;
+ * вид тот же (значения читает только фон самого окна). Вторая половина — shell.js (блок «ОКНА А»): наблюдатель смотрит
+ * только на окна, а не на всё их содержимое, и не читает раскладку на кадрах переноса (там меняется лишь transform). */
+@property --ww-x { syntax: "*"; inherits: false; }
+@property --ww-y { syntax: "*"; inherits: false; }
+@property --ww-w { syntax: "*"; inherits: false; }
+@property --ww-h { syntax: "*"; inherits: false; }
+
+/* ── B-06 · D-1591 — утверждено основателем 07.12: «во весь экран» как на витрине ──────────────────────────────────────
+ * Малое приглашение под шапкой при первом входе (одно касание — полный экран; «не сейчас» — закрыть), рядом — «установить как
+ * приложение», только если браузер сам это умеет (beforeinstallprompt / navigator.install, core/install.js). В полном экране
+ * — малый знак выхода в шапке справа и один раз подсказка: обычный режим — касанием знака sys.baby. Внизу экрана — ничего.
+ * В установленном приложении (display-mode: standalone) и там, где полного экрана нет, приглашения нет. Код — topbar.js.
+ * D-1636-INVITE-CLEAR-OF-ICONS (основатель 09.12.2026 поручил выбор советнику): приглашение и подсказка не накрывают значков — встают под шапкой,
+ * но не выше нижнего края ряда значков (+12 px; --icons-b, зона значков неприкосновенна, D-845 — то же правило, что у пульта и
+ * часов). Прежде на планшете 1280 приглашение 20 с лежало на значках 4–5. ОТКАТ: top: calc(var(--topbar-box, 44px) + 10px). */
+.sb-fsp {
+  position: fixed; top: max(calc(var(--topbar-box, 44px) + 10px), calc(var(--icons-b, 0px) + 12px)); left: 50%; transform: translateX(-50%); z-index: var(--z-menu);
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; width: max-content; max-width: calc(100vw - 32px);
+  pointer-events: none; opacity: 0; transition: opacity var(--t-move) var(--ease-enter);
+}
+.sb-fsp.on { opacity: 1; }
+/* D-1647: при открытом окне значков стола не видно — приглашение не встаёт под ними посреди окна, а держится под шапкой (D-1591). */
+html.has-windows .sb-fsp { top: calc(var(--topbar-box, 44px) + 10px); }
+.sb-fsp > button {
+  pointer-events: auto; box-sizing: border-box; height: 32px; min-width: 32px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border-radius: var(--r-pill); background: var(--mark-bg); border: 1px solid var(--mark-line); color: var(--ink-2);
+  font-family: var(--font); font-size: var(--f-ui); line-height: var(--lh-one); white-space: nowrap; cursor: pointer; touch-action: manipulation;
+  transition: color var(--t-touch) var(--ease-move), transform var(--t-touch) var(--ease-enter);
+}
+.sb-fsp > button.sb-fsp-x { padding: 0; width: 32px; }
+.sb-fsp > button svg { width: 15px; height: 15px; flex: none; }
+.sb-fsp > button:active { transform: scale(.94); }
+.sb-fsp > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { :where(html:not([data-input="touch"])) .sb-fsp > button:hover { color: var(--ink); } }
+.sb-fsp-hint {
+  position: fixed; top: max(calc(var(--topbar-box, 44px) + 10px), calc(var(--icons-b, 0px) + 12px)); left: 12px; z-index: var(--z-menu); box-sizing: border-box; max-width: min(340px, calc(100vw - 24px));
+  padding: 9px 12px; border-radius: var(--r-card); background: var(--mark-bg); border: 1px solid var(--mark-line);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--ink-2); font-size: var(--f-ui); line-height: var(--lh-ui, 1.4); pointer-events: auto; cursor: default;
+  opacity: 0; transition: opacity var(--t-move) var(--ease-enter);
+}
+.sb-fsp-hint.on { opacity: 1; }
+#topbar#topbar #sbFsExit { -webkit-backdrop-filter: none; backdrop-filter: none; }
+#topbar #sbFsExit svg { width: 15px; height: 15px; }
+#topbar #sbFsExit[hidden] { display: none !important; }
+html.sb-fullscreen-window .sb-fsp-hint { display: none; }
+@media (prefers-reduced-motion: reduce) { .sb-fsp, .sb-fsp-hint { transition: none; } .sb-fsp > button:active { transform: none; } }
+html[data-motion="reduced"] :is(.sb-fsp, .sb-fsp-hint) { transition: none; }

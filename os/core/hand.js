@@ -142,7 +142,9 @@
   window.sbHand.sourceHtml = function (src) {
     if (!src || !src.room) return "";
     var st = window.sbHand.state(src);
-    var d = new Date(src.at || Date.now()).toLocaleDateString();
+    /* дата — на языке системы, а не браузера (как календарь и запасной код) */
+    var hl = window.sbLang ? window.sbLang() : "en";
+    var d = new Date(src.at || Date.now()).toLocaleDateString(hl === "ru" ? "ru-RU" : (hl === "ee" ? "et-EE" : "en-GB"));
     var head = fmt(word("hand.src.from", "Скопировано из «{room}» {d}."), { room: title(src.room), d: d });
     var line = st === "same" ? word("hand.src.same", "Совпадает с источником.")
       : st === "changed" ? word("hand.src.changed", "С тех пор источник изменился.")

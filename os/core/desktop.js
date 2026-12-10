@@ -353,7 +353,7 @@
   function mountCapture() {
     var body = window.sbWidgetHost("capture");
     if (!body) return;
-    body.innerHTML = '<form class="cap-form"><input type="text" id="sbCaptureInput" maxlength="500" autocomplete="off" placeholder="' + esc(tr("capture.placeholder")) + '" aria-label="' + esc(tr("capture.aria")) + '" /></form>' +
+    body.innerHTML = '<form class="cap-form" method="post"><input type="text" id="sbCaptureInput" maxlength="500" autocomplete="off" placeholder="' + esc(tr("capture.placeholder")) + '" aria-label="' + esc(tr("capture.aria")) + '" /></form>' +
       '<ul class="cap-recent" id="sbCaptureRecent"></ul>';
     var form = body.querySelector(".cap-form");
     var input = body.querySelector("#sbCaptureInput");

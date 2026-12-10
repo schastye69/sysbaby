@@ -166,9 +166,13 @@
       ws.onerror = function () { /* за ошибкой придёт закрытие */ };
       ws.onclose = function () { if (p.ws !== ws) return; p.ws = null; p.open = false; p.subs = {}; tell.state(); again(p); };
     }
+    /* Разброс паузы (AWS Builders' Library «Timeouts, retries and backoff with jitter»): без него все системы после сбоя
+       ретранслятора стучатся в одно мгновение. Случайность — из crypto.getRandomValues (в модулях шёпота Math.random запрещён). */
+    function rand() { var u = new Uint32Array(1); try { crypto.getRandomValues(u); } catch (e) { return 0.5; } return u[0] / 4294967296; }
     function again(p) {
       if (!on || p.timer) return;
       var ms = Math.min(60000, 5000 * Math.pow(2, p.retry)); p.retry = Math.min(p.retry + 1, 6);
+      ms = Math.round(ms * (0.5 + rand() / 2));   /* «равный разброс»: от половины до полной паузы, потолок прежний */
       p.timer = later(function () { p.timer = null; connect(p); }, ms);
     }
     function push(p, ev) { try { p.ws.send(JSON.stringify(["EVENT", ev])); p.sent++; } catch (e) { /* закрылось на лету: капля потеряна, письмо дошлётся */ } }

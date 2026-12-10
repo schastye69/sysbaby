@@ -13,6 +13,31 @@
  * Охраняется tools/terminal-truth-check.mjs. */
 (function () {
   "use strict";
+  /* разбор арифметики для «calc»: рекурсивный спуск, ни одной строки кода не выполняется; null — не арифметика */
+  function calcArith(src) {
+    var t = String(src).replace(/\s+/g, ""), i = 0;
+    function num() {
+      var m = /^(\d+(\.\d*)?|\.\d+)/.exec(t.slice(i)); if (!m) throw 0;
+      i += m[0].length; return parseFloat(m[0]);
+    }
+    function atom() {
+      if (t[i] === "-") { i++; return -atom(); }
+      if (t[i] === "+") { i++; return atom(); }
+      if (t[i] === "(") { i++; var v = sum(); if (t[i] !== ")") throw 0; i++; return v; }
+      return num();
+    }
+    function prod() {
+      var v = atom();
+      while (t[i] === "*" || t[i] === "/" || t[i] === "%") { var o = t[i++], r = atom(); v = o === "*" ? v * r : o === "/" ? v / r : v % r; }
+      return v;
+    }
+    function sum() {
+      var v = prod();
+      while (t[i] === "+" || t[i] === "-") { var o = t[i++], r = prod(); v = o === "+" ? v + r : v - r; }
+      return v;
+    }
+    try { var v = sum(); return i === t.length ? v : null; } catch (e) { return null; /* не арифметика — ответ «не умею» */ }
+  }
 
   var doc = document;
   var esc = function (s) { return window.escapeHtml ? window.escapeHtml(s) : String(s == null ? "" : s); };
@@ -157,7 +182,7 @@
         return '<button class="term-chip" type="button" data-cmd="' + c + '">' + c + "</button>";
       }).join("") + "</div>" +
       '<div class="term-out" role="log" aria-live="polite"></div>' +
-      '<form class="term-line"><span class="term-prompt">' + glyph() + '</span>' +
+      '<form class="term-line" method="post"><span class="term-prompt">' + glyph() + '</span>' +
       '<input class="term-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal input" /></form>';
 
     var out = rootEl.querySelector(".term-out");
@@ -175,16 +200,29 @@
     }
     function writeLines(lines, cls) { lines.forEach(function (l) { write(l, cls); }); }
 
+    /* Печать приветствия — по ПРОШЕДШЕМУ ВРЕМЕНИ и не дольше TYPE_MS на всю строку. Прежде — знак за тик в 18 мс:
+       56 знаков шли около секунды, а под нагрузкой тики отставали, и окно, открытое больше чем на полсекунды, всё
+       ещё показывало обрывок «type 'help» без самой подсказки (integration §3 читает окно терминала через 650 мс).
+       Теперь строка дописывается к сроку, сколько бы кадров ни пропало: вид печати тот же, подсказка видна сразу.
+       Печатает кадр анимации, а не частый таймер (timers-not-hot-check); одиночный таймер к сроку дописывает строку,
+       даже если кадров не было (окно скрыто).
+       ОТКАТ: прежний цикл — setInterval, i++ и text.slice(0, i) каждые 18 мс. */
+    var TYPE_MS = 420;
     function typewriter(text) {
       var row = write("", "term-welcome");
-      var i = 0;
       var reduced = document.documentElement.getAttribute("data-motion") === "reduced";
-      if (reduced) { row.textContent = text; return; }
-      var t = setInterval(function () {
-        i++;
+      if (reduced || typeof requestAnimationFrame !== "function") { row.textContent = text; return; }
+      var t0 = Date.now(), per = Math.min(18, TYPE_MS / Math.max(1, text.length)), done = false;
+      function finish() { if (!done) { done = true; row.textContent = text; } }
+      function tick() {
+        if (done) return;
+        var i = Math.min(text.length, Math.max(1, Math.floor((Date.now() - t0) / per)));
+        if (i >= text.length) { finish(); return; }
         row.textContent = text.slice(0, i);
-        if (i >= text.length) clearInterval(t);
-      }, 18);
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+      setTimeout(finish, Math.ceil(per * text.length) + 40);
     }
 
     function greeting() {
@@ -192,7 +230,7 @@
       var build = window.sbBuild ? window.sbBuild.stamp() : "sys.baby core";
       var reg = (window.SysBaby && window.SysBaby.order) ? window.SysBaby.order.length : 0;
       var launch = window.sbLaunchableApps ? window.sbLaunchableApps().length : 0;
-      /* Печать сборки и счёт окон — двумя строками: с именем «private home»
+      /* Печать сборки и счёт окон — двумя строками: с именем «personal home»
          (D-614) одна строка на 84 знака переносилась в окне по умолчанию
          (line-measure-check). Слова те же. */
       write(build, "term-dim");
@@ -597,7 +635,10 @@
           var safe = rest.replace(/[^0-9+\-*/(). %]/g, "");
           if (!safe.trim() || /[+\-*/%]{3,}/.test(safe)) { write("that isn't arithmetic I can do."); return; }
           var value;
-          try { value = Function('"use strict";return (' + safe + ")")(); } catch (e) { value = null; }
+          /* Основатель 08.12 («делай так, как правильнее всего»): без выполнения кода. Строка считается своим разбором —
+             числа, + − × ÷ %, скобки, унарный минус; строгая политика страницы (без 'unsafe-eval') прежний Function()
+             в рабочей системе и так запрещала — калькулятор там молчал. ОТКАТ: вернуть прежнюю строку с Function(). */
+          value = calcArith(safe);
           if (value === null || value === undefined || typeof value !== "number" || !isFinite(value)) write("that isn't arithmetic I can do.");
           else write(safe + " = " + value);
           return;

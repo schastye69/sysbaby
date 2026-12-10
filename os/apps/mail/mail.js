@@ -486,7 +486,7 @@
       } else if (m.delivery.state === "local") {
         deliveryLine = '<div class="ml-delivery quiet">' + esc(t("ml.delivery.local")) + "</div>";
       } else if (m.delivery.state === "handed") {
-        deliveryLine = '<div class="ml-delivery quiet">' + esc(t("ml.delivery.handed", { when: new Date(m.delivery.at).toLocaleString() })) + "</div>";
+        deliveryLine = '<div class="ml-delivery quiet">' + esc(t("ml.delivery.handed", { when: new Date(m.delivery.at).toLocaleString(DATE_LOCALE[window.sbLang ? window.sbLang() : "en"] || "en-GB") })) + "</div>";
       }
     }
 
@@ -697,7 +697,7 @@
           /* Дата и час, а не «пять минут назад»: копия письма живёт годами,
              и относительное время в ней застывало бы враньём (D-267). */
           text: String(m.body || "") + "\n\n— " + appName("mail") + " · " +
-                String(m.from || m.to || "") + " · " + new Date(m.ts).toLocaleString()
+                String(m.from || m.to || "") + " · " + new Date(m.ts).toLocaleString(DATE_LOCALE[window.sbLang ? window.sbLang() : "en"] || "en-GB")
         };
       });
     }
@@ -934,12 +934,16 @@
     fd.append("Sender profile", myAddress());
     fd.append("Origin", "Letters · sys.baby personal world");
 
-    fetch(RELAY, { method: "POST", body: fd, headers: { Accept: "application/json" } })
+    /* Срок 20 с: зависшее соединение отменяется и уходит в ту же ветку отказа (false). */
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var sendTimer = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
+    fetch(RELAY, { method: "POST", body: fd, signal: ctl ? ctl.signal : undefined, headers: { Accept: "application/json" } })
       .then(function (response) {
         return response.text().then(function (text) { return acceptResponse(response, text); });
       })
       .catch(function () { return false; })
       .then(function (delivered) {
+        clearTimeout(sendTimer);
         if (!delivered) { fail(t("ml.fail.refused")); return; }
 
         var draftId = win._mailCompose ? win._mailCompose.draftId : null;

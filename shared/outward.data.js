@@ -204,21 +204,20 @@ window.SB_OUTWARD = {
         "ee": "Esileht — kontaktivorm"
       },
       "where": [
-        "index.php:4430",
-        "index.php:4784"
+        "index.php:8285"
       ],
-      "side": "third",
+      "side": "self",
       "byHand": true,
-      "host": "formsubmit.co",
+      "host": "",
       "what": {
-        "ru": "То, что вписано в форму на витрине: имя, способ связи, текст, и от кого пришли, если это указано.",
-        "en": "What was entered in the form on the showcase: name, how to reach you, the text, and where you came from if that was given.",
-        "ee": "Mis vitriini vormi sisestati: nimi, kuidas sind kätte saada, tekst ja kust sa tulid, kui see on märgitud."
+        "ru": "То, что вписано в форму на витрине (заявка, звонок, чат): имя, способ связи, текст, язык страницы, раздел, откуда отправлено, и от кого пришли, если это указано.",
+        "en": "What was entered in a form on the showcase (order, callback, chat): name, how to reach you, the text, the page language, the section it was sent from, and who introduced you, if that was given.",
+        "ee": "Mis vitriini vormi sisestati (tellimus, tagasihelistamine, vestlus): nimi, kontakt, tekst, lehe keel, osa, kust saadeti, ja soovitaja, kui see on märgitud."
       },
       "who": {
-        "ru": "Та же служба formsubmit.co. Написанное проходит через чужую машину открытым.",
-        "en": "The same formsubmit.co service. What you wrote passes through someone else's machine in the clear.",
-        "ee": "Sama teenus formsubmit.co. Kirjutatu läbib võõra masina avatult."
+        "ru": "Тот, кто держит sys.baby: письмо принимает наш собственный адрес sys.baby/api/send и кладёт его в почтовый ящик sys.baby. Чужой службы форм посередине нет.",
+        "en": "Whoever hosts sys.baby: the letter is received at our own address, sys.baby/api/send, and placed in the sys.baby mailbox. No outside form service in between.",
+        "ee": "See, kes sys.baby-d hoiab: kirja võtab vastu meie oma aadress sys.baby/api/send ja paneb selle sys.baby postkasti. Võõrast vormiteenust vahel pole."
       }
     },
     {

@@ -153,7 +153,7 @@
   function keys() { return Object.keys(UI.en); }
   function guideHtml(p) {
     var steps = stepsOf(p);
-    return '<div class="sb-install-guide" role="dialog" aria-modal="true" data-platform="' + p + '">' +
+    return '<div class="sb-install-guide" role="dialog" aria-modal="true" aria-label="' + esc(t("guideTitle")) + '" data-platform="' + p + '">' +
       '<div class="sig-box"><h3>' + esc(t("guideTitle")) + "</h3>" +
       (p === "chromium" ? '<p class="sig-why">' + esc(t("crWhy")) + "</p>" : "") +
       "<ol>" + steps.map(function (k) { return "<li>" + esc(t(k)) + "</li>"; }).join("") + "</ol>" +

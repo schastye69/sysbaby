@@ -292,7 +292,7 @@
          autocomplete="off" место, логин и заметка ложились открытым видом в базу
          автозаполнения (Default/Web Data) и в файлы восстановления сеанса — мимо
          замка; у них теперь "off". У пароля сайта — "one-time-code" (ниже). */
-      out += '<form class="ky-form" id="kyForm">' +
+      out += '<form class="ky-form" id="kyForm" method="post">' +
         '<input type="text" name="place" required autocomplete="off" placeholder="' + esc(t.place) + '" aria-label="' + esc(t.place) + '">' +
         '<input type="text" name="login" autocomplete="off" placeholder="' + esc(t.login) + '" aria-label="' + esc(t.login) + '">' +
         '<label class="ky-mode"><input type="radio" name="mode" value="derived" checked> ' + esc(t.modeDerived) + "</label>" +

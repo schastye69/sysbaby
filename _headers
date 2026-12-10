@@ -4,13 +4,91 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Cross-Origin-Opener-Policy: same-origin
-  Permissions-Policy: geolocation=(self), microphone=(self), camera=(), payment=(), usb=()
-  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-KLgka53EhYPF+HaG9e5tC3nE/SnHlIUSNh7ion9cs9s=' 'sha256-vg6aV2t99APTVsX/8Hw8iQDfdrqyBnd2yCcVdAsgrgo=' 'sha256-sVl2MuYBpbtepCnHSocU9Remo90bUQbIIFEhNJIz1oA=' 'sha256-nIaQRFm+jWwFx4ipsD2ABZnGrs1p44Xxs3thFI70XXU=' 'sha256-mEy14hk/SFRm0mmKfa4nYQPEWdLpzNeaJXnzRPPsYwM=' 'sha256-+Fi/d0kvkN1EucepbC+Po45pvnWuVPwWgeNPfT+jgYI=' 'sha256-3UbGlf+rim423DBwlqEyqkMEge2jVF+lKYX9/0mcv2E=' 'sha256-Pf0J/E3CGkRt7ihNDPpC2KQYpJ55m9GfBuFvwrZ37P0=' 'sha256-PM8v+4t4yDD8nnzPi5aifotSGtyVniGrWzBP8l8Fndw=' 'sha256-6b12PNXjS4o84cn+awIQBDRXQdt4VEseDXzWPzIv8wU=' 'sha256-7ETzg1LBFg7uXxgrqSh1+iCKGCOsQSad58/nojNGuOU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; worker-src 'self'; connect-src 'self' https://duckduckgo.com https://formsubmit.co wss://relay.dwadziesciajeden.pl wss://nos.lol wss://relay.primal.net wss://relay.snort.social wss://relay.nostr.wirednet.jp; form-action 'self' https://duckduckgo.com https://formsubmit.co; frame-src 'self' https:; frame-ancestors 'self'; upgrade-insecure-requests
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: geolocation=(self), microphone=(self), camera=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), idle-detection=(), browsing-topics=()
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-E0O1m2Nq0OYW6siEle1J70lvpGLimiK3DFdUdDxkwJM=' 'sha256-QhzAmIfQpO68v2MPDNL/gQtwSGHKaUfW7v4D+O6nzTw=' 'sha256-mEM5Horhqj9m89Vu4ABZBCzV711XYKLs3tGs1xBZVcg=' 'sha256-SizkEOl4QtFSPdncjUM2z0Su40uwzBd5ZjU4HbatBI8=' 'sha256-JN5CYgLuGqHb05Uann5QaI5Sd9ceeVwHlghdhwMo8/4=' 'sha256-nIaQRFm+jWwFx4ipsD2ABZnGrs1p44Xxs3thFI70XXU=' 'sha256-L5X6Mp3pakSKT5rp47dbS9BKSf5ok4qfnP/mqx8LIv0=' 'sha256-+Fi/d0kvkN1EucepbC+Po45pvnWuVPwWgeNPfT+jgYI=' 'sha256-3UbGlf+rim423DBwlqEyqkMEge2jVF+lKYX9/0mcv2E=' 'sha256-Pf0J/E3CGkRt7ihNDPpC2KQYpJ55m9GfBuFvwrZ37P0=' 'sha256-e88yHvmf2udz00Z4vz5rg/NT69XABglt1+pjfjkB6fo=' 'sha256-6b12PNXjS4o84cn+awIQBDRXQdt4VEseDXzWPzIv8wU=' 'sha256-KLgka53EhYPF+HaG9e5tC3nE/SnHlIUSNh7ion9cs9s=' 'sha256-7ETzg1LBFg7uXxgrqSh1+iCKGCOsQSad58/nojNGuOU=' 'sha256-spcgYpXH/dbq00BGiurIdA92aCA8Me69Ammjc63gQrM=' 'sha256-5xCpYk2BPj6DzC8ATYoWJe6ZDeFXSGWCLZgDLnAk4wM=' 'sha256-Jzh3+Bdi48uDhYZjVS6XxT6edkfl4MP8LwgZIaX1D7c=' 'sha256-CjeLb/Xykx7j4USltfoI/Q62dnGAKyBFzKD2i5qRVao='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; worker-src 'self'; connect-src 'self' https://duckduckgo.com https://formsubmit.co wss://relay.dwadziesciajeden.pl wss://nos.lol wss://relay.primal.net wss://relay.snort.social wss://relay.nostr.wirednet.jp; form-action 'self' https://duckduckgo.com https://formsubmit.co; frame-src 'self' https:; frame-ancestors 'self'; upgrade-insecure-requests
 
 # Документ всегда свежий: в нём метка сборки, и он маленький.
 /
   Cache-Control: no-store
 /*.html
+  Cache-Control: no-store
+/zh-hans/
+  Cache-Control: no-store
+/hi/
+  Cache-Control: no-store
+/es/
+  Cache-Control: no-store
+/ar/
+  Cache-Control: no-store
+/fr/
+  Cache-Control: no-store
+/bn/
+  Cache-Control: no-store
+/pt/
+  Cache-Control: no-store
+/id/
+  Cache-Control: no-store
+/ur/
+  Cache-Control: no-store
+/de/
+  Cache-Control: no-store
+/uk/
+  Cache-Control: no-store
+/lv/
+  Cache-Control: no-store
+/lt/
+  Cache-Control: no-store
+/sv/
+  Cache-Control: no-store
+/nb/
+  Cache-Control: no-store
+/da/
+  Cache-Control: no-store
+/pl/
+  Cache-Control: no-store
+/it/
+  Cache-Control: no-store
+/ja/
+  Cache-Control: no-store
+/mr/
+  Cache-Control: no-store
+/vi/
+  Cache-Control: no-store
+/te/
+  Cache-Control: no-store
+/ha/
+  Cache-Control: no-store
+/tr/
+  Cache-Control: no-store
+/pa/
+  Cache-Control: no-store
+/sw/
+  Cache-Control: no-store
+/fil/
+  Cache-Control: no-store
+/ta/
+  Cache-Control: no-store
+/zh-hant/
+  Cache-Control: no-store
+/fa/
+  Cache-Control: no-store
+/ko/
+  Cache-Control: no-store
+/th/
+  Cache-Control: no-store
+/jv/
+  Cache-Control: no-store
+/gu/
+  Cache-Control: no-store
+/am/
+  Cache-Control: no-store
+/kn/
+  Cache-Control: no-store
+/yo/
+  Cache-Control: no-store
+/ml/
   Cache-Control: no-store
 
 # ── РАБОТНИК — ЕДИНСТВЕННАЯ ЧАСТЬ БЕЗ НОМЕРА СБОРКИ (D-145) ──────────
@@ -64,3 +142,7 @@
   Cache-Control: public, max-age=31536000, immutable
 /*.svg
   Cache-Control: public, max-age=31536000, immutable
+# Шрифты (08.12, закон perf-font-cache-rule): имена файлов без номера сборки — не вечно и без immutable,
+# а неделю: повторный визит не качает буквы заново, новый шрифт дойдёт не позже чем через 7 дней.
+/*.woff2
+  Cache-Control: public, max-age=604800

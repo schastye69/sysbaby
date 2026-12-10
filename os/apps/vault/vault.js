@@ -243,7 +243,7 @@
             '<p class="vw-big"><b data-num="key">' + esc(second.on ? t.keyOn : t.keyOff) + '</b></p>' +
             '<p class="vw-note">' + esc(t.keyNote) + '</p>' +
             '<p class="vw-warn">' + esc(t.keyWarn) + '</p>' +
-            '<form class="vw-keyform" hidden>' +
+            '<form class="vw-keyform" method="post" hidden>' +
               '<input type="password" class="vw-keypass" placeholder="' + esc(t.keyPass) + '" autocomplete="current-password">' +
               /* Слово второго мира — одно и то же поле в обоих мирах и при любом
                  замке (D-349): ключ пересобирает обе ячейки носителя (до v177 —

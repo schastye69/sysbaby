@@ -22,12 +22,12 @@
   if (typeof window.sbAddStrings !== "function") return;
   window.sbAddStrings({
     en: {
-      /* раунд 17 (основатель 30.11.2026): имя «private home», время B и «показывать дату», «попробовать снова» (28c), «версии» в «о системе» */
+      /* раунд 17 (основатель 30.11.2026): имя «personal home», время B и «показывать дату», «попробовать снова» (28c), «версии» в «о системе» */
       "set.appearance.showDate": "show the date", "set.appearance.showDateSub": "The weekday and the day beside the time in the top bar", "clock.showDate": "show the date in the bar", "win.retry": "try again", "set.about.versions": "versions", "set.about.versionsCount": "versions released: {n}", "set.about.versionDay": "day {n}", "cc.lightTheme": "light and theme", "sk.openKey": "↵ open", "sk.foot": "↑↓ choose · ↵ open · esc close", "set.about.homeAge": "your home: {count} days", "set.about.homeAge.one": "your home: {count} day", "set.about.homeAge.few": "your home: {count} days", "set.about.homeAge.many": "your home: {count} days",
       "acc.k.password": "word",
       "note.placeholder": "write something…", "clock.cal.hint": "touch a date — a note for that day appears on the desk.",
       "sc.expose": "every window at once", "sc.terminal": "earlier terminal commands",
-      "lock.about.body": "sys.baby is your private home in the browser. Everything lies only on this device, locked with your word: without it neither your records nor even their names can be read. Only sealed Whisper drops go out, through the postmen — and whatever you send or hand over yourself.",
+      "lock.about.body": "sys.baby is your personal home in the browser. Everything lies only on this device, locked with your word: without it neither your records nor even their names can be read. Only sealed Whisper drops go out, through the postmen — and whatever you send or hand over yourself.",
       "tip.privacy": "Everything is kept on this device.",
       "set.privacy.leavesBody": "Everything is kept on this device: no server, no sync. Only sealed Whisper drops leave it, through the postmen — and whatever you send or hand over yourself. Every exit is listed under “outward”. A copy of your data is made only by you, below.",
       "set.about.networkValue": "no analytics, no tracking, no calls home. Only sealed Whisper drops go out, through the postmen — and whatever you send or hand over yourself. Pages you open in Browser talk to their own sites. Every exit is listed under “outward”.",
@@ -42,7 +42,7 @@
       "k.everywhere": "search everywhere"
     },
     ru: {
-      /* раунд 17 (основатель 30.11.2026): имя «private home», время B и «показывать дату», «попробовать снова» (28c), «версии» в «о системе» */
+      /* раунд 17 (основатель 30.11.2026): имя «personal home», время B и «показывать дату», «попробовать снова» (28c), «версии» в «о системе» */
       "set.appearance.showDate": "показывать дату", "set.appearance.showDateSub": "День недели и число рядом со временем в панели", "clock.showDate": "показывать дату в панели", "win.retry": "попробовать снова", "set.about.versions": "версии", "set.about.versionsCount": "выпущено версий: {n}", "set.about.versionDay": "день {n}", "cc.lightTheme": "свет и тема", "sk.openKey": "↵ открыть", "sk.foot": "↑↓ выбрать · ↵ открыть · ⎋ закрыть", "set.about.homeAge": "вашему дому {count} дней", "set.about.homeAge.one": "вашему дому {count} день", "set.about.homeAge.few": "вашему дому {count} дня", "set.about.homeAge.many": "вашему дому {count} дней",
       "acc.k.password": "слово",
       "note.placeholder": "напишите что-нибудь…", "clock.cal.hint": "коснитесь даты — на столе появится заметка на этот день.",
@@ -62,12 +62,12 @@
       "k.everywhere": "искать везде"
     },
     ee: {
-      /* раунд 17 (основатель 30.11.2026): имя «private home», время B и «показывать дату», «попробовать снова» (28c), «версии» в «о системе» */
+      /* раунд 17 (основатель 30.11.2026): имя «personal home», время B и «показывать дату», «попробовать снова» (28c), «версии» в «о системе» */
       "set.appearance.showDate": "näita kuupäeva", "set.appearance.showDateSub": "Nädalapäev ja kuupäev kellaaja kõrval ülaribal", "clock.showDate": "näita ribal kuupäeva", "win.retry": "proovi uuesti", "set.about.versions": "versioonid", "set.about.versionsCount": "välja antud versioone: {n}", "set.about.versionDay": "päev {n}", "cc.lightTheme": "valgus ja teema", "sk.openKey": "↵ ava", "sk.foot": "↑↓ vali · ↵ ava · ⎋ sulge", "set.about.homeAge": "teie kodu: {count} päeva", "set.about.homeAge.one": "teie kodu: {count} päev", "set.about.homeAge.few": "teie kodu: {count} päeva", "set.about.homeAge.many": "teie kodu: {count} päeva",
       "acc.k.password": "sõna",
       "note.placeholder": "kirjutage midagi…", "clock.cal.hint": "puudutage kuupäeva — lauale ilmub selle päeva märge.",
       "sc.expose": "kõik aknad korraga", "sc.terminal": "terminali varasemad käsud",
-      "lock.about.body": "sys.baby on sinu privaatne kodu brauseris. Kõik on ainult selles seadmes ja lukus sinu sõnaga: ilma selleta ei saa lugeda ei kirjeid ega isegi nende nimesid. Välja lähevad ainult Sosina pitseeritud tilgad postiljonide kaudu — ja see, mida ise saadad või edasi annad.",
+      "lock.about.body": "sys.baby on sinu isiklik kodu brauseris. Kõik on ainult selles seadmes ja lukus sinu sõnaga: ilma selleta ei saa lugeda ei kirjeid ega isegi nende nimesid. Välja lähevad ainult Sosina pitseeritud tilgad postiljonide kaudu — ja see, mida ise saadad või edasi annad.",
       "tip.privacy": "Kõik hoitakse selles seadmes.",
       "set.privacy.leavesBody": "Kõik hoitakse selles seadmes: serverit ega sünkroonimist pole. Välja lähevad ainult Sosina pitseeritud tilgad postiljonide kaudu — ja see, mida te ise saadate või edasi annate. Kõik väljapääsud on nimetatud jaotises „välja”. Andmete koopia teete ainult teie, allpool.",
       "set.about.networkValue": "ei analüütikat, ei jälgimist, ei kõnet koju. Välja lähevad ainult Sosina pitseeritud tilgad postiljonide kaudu — ja see, mida te ise saadate või edasi annate; Brauseris avatud lehed suhtlevad oma saitidega. Kõik väljapääsud on jaotises „välja”.",

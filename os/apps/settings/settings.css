@@ -318,6 +318,16 @@
 .st-hero-word .sb-lb, .st-hero-word .sb-hb { fill: var(--accent); }
 .st-hero-word .sb-lock { width: 100%; height: auto; display: block; }
 .st-hero-word .sb-min { display: none; }
+/* r6 (D-1520, основатель 01.12.2026: логотип «Идеал круглый» — основной; «Иконка в логотипе должна
+   быть точь-в-точь как в системе…»): длинное имя — тот же локап, что в шапке Build (brand-mark-check
+   сверяет байты). Знак слева — лампа полосы ОС: в комнате с лампой тёмный след и молочный/янтарный
+   свет теми же токенами (--lamp17-*, --f17-*); буквы без света. В комнате без лампы (светлая, Океан,
+   Аврора, инкогнито) — простой знак: крюк цветом своего слова (D-157). Ширина 114 px держит прежнюю
+   высоту имени (≈16 px) при новой пропорции. */
+.st-hero-word { width: 114px; max-width: 40%; }
+.st-hero-word .sb-lock { overflow: visible; }
+.st-hero-word .sb-ld { fill: var(--accent); }
+.st-hero-word :is(.sb-l1, .sb-l2, .sb-le) { display: none; }
 .st-hero.has-wordmark::after {
   content: ""; display: block; width: 46px; height: 1px; margin: 22px auto 0;
   background: var(--line);
@@ -357,3 +367,14 @@
 .st-meet-again { margin: 10px 0 4px; }
 .st-meet .st-subtitle { margin: 22px 0 8px; font-size: var(--f-ui); font-weight: var(--w-strong); color: var(--ink-2); }
 @media (max-width: 520px) { .st-meet-input { width: 100%; } }
+/* Build r13 (D-1577): «о системе» — большой логотип «sys.baby personal home»; знак горит «ровным светом» лампы (те же токены,
+   что знак полосы ОС: --lamp17-*, --f17-*), буквы без света: «sys» молоком, «baby», точка и «home» — янтарём, «personal» —
+   молоком 74 %. В Светлице — тёмные буквы, знак без свечения (простой, как в комнате без лампы, D-157). */
+.st-hero.has-home { padding: 28px 0 24px; text-align: center; }
+.st-hero-home { display: block; margin: 0 auto; width: min(340px, 82%); }
+.st-hero-home .st-home-lock { display: block; width: 100%; height: auto; overflow: visible; }
+.st-hero-home .sb-le, .st-hero-home .sb-l1, .st-hero-home .sb-l2 { display: none; }
+.st-hero-home :is(.sb-hs, .sb-ls) { fill: var(--ink); }
+.st-hero-home :is(.sb-hb, .sb-lb, .sb-ld, .sb-lp3) { fill: var(--brand); }
+.st-hero-home .sb-lp2 { fill: var(--ink-2); }
+/* свет знака и тёмные следы лампы — ветка темы, в словаре тем (os/core/themes.css, «О СИСТЕМЕ · ДОМАШНИЙ ЛОКАП»): paint-tokens-check, os-settings-sync */

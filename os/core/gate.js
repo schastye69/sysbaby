@@ -601,12 +601,33 @@ function lpath(x0, y0, s, rot) {           // the light corner (rot: the dark-or
    If the sign changes again, change this table and nothing else. Units: sign box box[0]…box[1].
    M/L: move/line to (u, v); A: arcTo(corner u, v, to u, v, radius); Z: close. hollow: [u0, v0, u1, v1].
    __vhod.signCheck() reports any disagreement between this table and the live sign's own pixels. ═══ */
+/* Следующий архив (B-01, основатель: «во всей OS (особенно ворота) знак точно такой же, как эталонный в Build (форма и
+   цвета), РАЗМЕРЫ ПРЕЖНИЕ»): таблица — контур эталона витрины (index.php .hero-lamp, HS/HB 70.57 / 63.64 в поле 10.06…89.94,
+   D-1551 / D-1576 «знак −3 %»), переведённый в поле 0…100: молочное плечо до 75.75, янтарное плечо 24.25; внешние границы
+   и место прежние. Краска — лампа витрины (LAMP ниже). ОТКАТ: прежняя таблица 75 / 25 и INK / ORG. */
 var SIGN = {
   box: [0, 100],
-  w: [["M", 20, 0], ["L", 75, 0], ["L", 75, 25], ["L", 42.36, 25], ["A", 25, 25, 25, 42.36, 8.68], ["L", 25, 75], ["L", 0, 75], ["L", 0, 20], ["A", 0, 0, 20, 0, 20], ["Z"]],
-  o: [["M", 80, 100], ["L", 25, 100], ["L", 25, 75], ["L", 57.64, 75], ["A", 75, 75, 75, 57.64, 8.68], ["L", 75, 25], ["L", 100, 25], ["L", 100, 80], ["A", 100, 100, 80, 100, 20], ["Z"]],
-  hollow: [25, 25, 75, 75]
+  w: [["M", 20, 0], ["L", 75.75, 0], ["L", 75.75, 25], ["L", 42.36, 25], ["A", 25, 25, 25, 42.36, 8.68], ["L", 25, 75.75], ["L", 0, 75.75], ["L", 0, 20], ["A", 0, 0, 20, 0, 20], ["Z"]],
+  o: [["M", 80, 100], ["L", 25, 100], ["L", 25, 75.75], ["L", 58.39, 75.75], ["A", 75.75, 75.75, 75.75, 58.39, 8.68], ["L", 75.75, 25], ["L", 100, 25], ["L", 100, 80], ["A", 100, 100, 80, 100, 20], ["Z"]],
+  hollow: [25, 25, 75.75, 75.75]
 };
+/* Краска знака — лампа витрины (index.php: #sbLampMilk / #sbLampEmber — радиальные, по центру крюка, r 72 %; свет
+   --lamp-f1 / --lamp-f2; тёмный след под светом --lamp-o-hs / --lamp-o-hb). drop-shadow CSS — стандартное отклонение,
+   shadowBlur холста — его удвоение (в пикселях холста). */
+var LAMP = {
+  w: { c: [37.875, 37.875, 54.54], s: ["#fdf7f0", "#f5ebdf", "#ecdfd0"], f: [[1, "rgba(255,250,243,.6)"], [4, "rgba(255,238,218,.42)"], [9, "rgba(255,232,210,.18)"]], o: "#3b2c23" },
+  o: { c: [62.5, 62.5, 54], s: ["#fbaa7a", "#f38d58", "#e57a45"], f: [[1, "rgba(255,194,154,.40)"], [3.4, "rgba(246,118,58,.26)"], [7, "rgba(232,98,44,.10)"]], o: "#47291a" }
+};
+function lampFill(g, P, x0, y0, s, dpr) {
+  var k = s / (SIGN.box[1] - SIGN.box[0]);
+  g.fillStyle = LAMP.w.o; g.fill(P.w); g.fillStyle = LAMP.o.o; g.fill(P.o);   // тёмный след под светом
+  ["w", "o"].forEach(function (h) {
+    var L = LAMP[h], cx = x0 + L.c[0] * k, cy = y0 + L.c[1] * k, gr = g.createRadialGradient(cx, cy, 0, cx, cy, L.c[2] * k);
+    gr.addColorStop(0, L.s[0]); gr.addColorStop(0.6, L.s[1]); gr.addColorStop(1, L.s[2]);
+    L.f.forEach(function (f) { g.save(); g.shadowColor = f[1]; g.shadowBlur = 2 * f[0] * (dpr || 1); g.fillStyle = gr; g.fill(P[h]); g.restore(); });
+    g.fillStyle = gr; g.fill(P[h]);
+  });
+}
 function signPaths(x0, y0, s) {
   var b0 = SIGN.box[0], k = s / (SIGN.box[1] - b0), X = function (u) { return x0 + (u - b0) * k; }, Y = function (v) { return y0 + (v - b0) * k; };
   var mk = function (ops) { var p = new Path2D(); ops.forEach(function (o) { if (o[0] === "M") p.moveTo(X(o[1]), Y(o[2])); else if (o[0] === "L") p.lineTo(X(o[1]), Y(o[2])); else if (o[0] === "A") p.arcTo(X(o[1]), Y(o[2]), X(o[3]), Y(o[4]), o[5] * k); else p.closePath(); }); return p; };
@@ -616,16 +637,17 @@ function signPaths(x0, y0, s) {
 function drawClean(g, x0, y0, s) {
   var P = signPaths(x0, y0, s);
   g.fillStyle = VOID; g.fillRect(P.hx, P.hy, P.hw, P.hh);
-  g.fillStyle = INK; g.fill(P.w);
-  g.fillStyle = ORG; g.fill(P.o);
+  lampFill(g, P, x0, y0, s, DPR);   // B-01: краска лампы витрины (была INK / ORG)
 }
 function fillBody(g, x0, y0, s) { var P = signPaths(x0, y0, s); g.fillRect(P.hx, P.hy, P.hw, P.hh); g.fill(P.w); g.fill(P.o); }
-function inW(x, y) {
-  if (!((x >= 0 && x < 75 && y >= 0 && y < 25) || (x >= 0 && x < 25 && y >= 0 && y < 75))) return x >= 25 && x < 25 + MRi && y >= 25 && y < 25 + MRi && Math.hypot(x - 25 - MRi, y - 25 - MRi) > MRi;
+/* B-01: силуэт по таблице SIGN (эталон витрины): молочная половина — брус 25 до 75.75, янтарная (зеркально) — брус 24.25 до 75 */
+function inW(x, y, b, e) {
+  b = b || MB; e = e || 75.75;
+  if (!((x >= 0 && x < e && y >= 0 && y < b) || (x >= 0 && x < b && y >= 0 && y < e))) return x >= b && x < b + MRi && y >= b && y < b + MRi && Math.hypot(x - b - MRi, y - b - MRi) > MRi;
   if (x < MRo && y < MRo) return Math.hypot(x - MRo, y - MRo) <= MRo;
   return true;
 }
-function inBody(x, y) { return inW(x, y) || inW(100 - x, 100 - y) || (x >= 25 && x <= 75 && y >= 25 && y <= 75); }
+function inBody(x, y) { return inW(x, y) || inW(100 - x, 100 - y, 24.25, 75) || (x >= 25 && x <= 75.75 && y >= 25 && y <= 75.75); }
 /* for each direction: how far the silhouette reaches (EDGE, units of 100), and how much of the light disc behind it
    (radius 60) shows past the silhouette there (ESC): most at the two corner notches, some off the flat sides, none
    past the rounded corners. */
@@ -709,7 +731,7 @@ function prepCommon(g) {
   // its two layers, for the void that lightens with the hall: the void alone, and the plates alone
   var SP = signPaths(MOX, MOY, g.s);
   CMV = D.createElement("canvas"); CMV.width = CMV.height = MW; var vx = CMV.getContext("2d"); vx.setTransform(DPR, 0, 0, DPR, 0, 0); vx.fillStyle = VOID; vx.fillRect(SP.hx, SP.hy, SP.hw, SP.hh);
-  CMP = D.createElement("canvas"); CMP.width = CMP.height = MW; var px2 = CMP.getContext("2d"); px2.setTransform(DPR, 0, 0, DPR, 0, 0); px2.fillStyle = INK; px2.fill(SP.w); px2.fillStyle = ORG; px2.fill(SP.o);
+  CMP = D.createElement("canvas"); CMP.width = CMP.height = MW; var px2 = CMP.getContext("2d"); px2.setTransform(DPR, 0, 0, DPR, 0, 0); lampFill(px2, SP, MOX, MOY, g.s, DPR);
   // streamers of the corona: radial structure, strongest where the light escapes (the notches)
   var sw = Math.round(MW / 2), stc = D.createElement("canvas"); stc.width = stc.height = sw;
   var sg = stc.getContext("2d"), im = sg.createImageData(sw, sw), r2 = rng(99), K = [];

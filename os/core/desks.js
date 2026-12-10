@@ -765,7 +765,13 @@
   function later(fn) { requestAnimationFrame(function () { setTimeout(fn, 0); }); }
   /* сдвиг порядка: имя по умолчанию («Работа», «Дом») закрепляется за столом, а не за местом */
   function pinNames() { for (var j = 1; j < n; j++) if (!names[j]) names[j] = T("desks.n" + j); }
-  function plural(k) { var L = typeof window.sbLang === "function" ? window.sbLang() : "en"; if (L !== "ru") return k === 1 ? "one" : "many"; return k % 10 === 1 && k % 100 !== 11 ? "one" : k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14) ? "few" : "many"; }
+  /* Категория числа — по правилам CLDR (Intl.PluralRules), а не самодельной формулой: «один · несколько · много». */
+  function pluralCat(L, n) {
+    var c = "other";
+    try { c = new Intl.PluralRules(L === "ru" ? "ru" : (L === "ee" ? "et" : "en")).select(n); } catch (e) { c = n === 1 ? "one" : "other"; }
+    return c === "one" ? "one" : (c === "few" ? "few" : "many");
+  }
+  function plural(k) { var L = typeof window.sbLang === "function" ? window.sbLang() : "en"; return pluralCat(L, k); }
   function countWord(k) { return T("desks.notes." + plural(k), { n: k }); }
   function remove(i) {
     if (i >= 1 && i === toolsAt() && !busy) return removeTools();

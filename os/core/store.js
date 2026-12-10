@@ -1129,9 +1129,17 @@
     }
   };
 
+  /* Пределы внесённого файла — ДО разбора: огромный файл заморозил бы вкладку
+     (а при замке — посреди записи мира). Рабочий набор живёт в хранилище браузера
+     и до таких размеров не дорастает. Охраняется tools/import-size-cap-check.mjs. */
+  var IMPORT_MAX_CHARS = 64 * 1024 * 1024;
+  var IMPORT_MAX_KEYS = 100000;
+  /* Тот же предел — кнопкам, которые читают файл сами: они сверяют File.size ДО чтения. */
+  window.sbImportMaxChars = IMPORT_MAX_CHARS;
   function validateEnvelope(input) {
     var env = input;
     if (typeof input === "string") {
+      if (input.length > IMPORT_MAX_CHARS) return { ok: false, error: "That file isn't a sys.baby export." };
       try { env = JSON.parse(input); } catch (e) { return { ok: false, error: "That file isn't valid JSON." }; }
     }
     if (!env || typeof env !== "object" || Array.isArray(env)) return { ok: false, error: "That file isn't a sys.baby export." };
@@ -1143,9 +1151,10 @@
     if (!(v >= 1)) return { ok: false, error: "That export has no readable version." };
     if (v > 1) return { ok: false, error: "That export was made by a newer version of sys.baby (v" + env.version + ")." };
     if (!env.keys || typeof env.keys !== "object" || Array.isArray(env.keys)) return { ok: false, error: "That export has no keys to restore." };
-    var k;
+    var k, seen = 0;
     for (k in env.keys) {
       if (!Object.prototype.hasOwnProperty.call(env.keys, k)) continue;
+      if (++seen > IMPORT_MAX_KEYS) return { ok: false, error: "That file isn't a sys.baby export." };
       if (k.indexOf("sysbaby.") !== 0) return { ok: false, error: "That export contains a key that isn't ours: " + k };
       if (typeof env.keys[k] !== "string") return { ok: false, error: "Key " + k + " is not stored as text." };
     }
@@ -4498,7 +4507,10 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
   function openExport(input, secret, opts) {
     opts = opts || {};
     var obj = input;
-    if (typeof input === "string") { try { obj = JSON.parse(input); } catch (e) { return Promise.resolve(null); } }
+    if (typeof input === "string") {
+      if (input.length > IMPORT_MAX_CHARS) return Promise.resolve(null);
+      try { obj = JSON.parse(input); } catch (e) { return Promise.resolve(null); }
+    }
     if (!obj || obj.kind !== "sealed-export" || !obj.lock || !obj.body) return Promise.resolve(null);
     var rec = obj.lock;
     var savedHw = hwSecret;

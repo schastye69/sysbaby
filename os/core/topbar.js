@@ -186,7 +186,10 @@
     b.id = "sbLangNow";
     b.setAttribute("data-lang", cur);
     b.setAttribute("lang", cur === "ee" ? "et" : cur);
-    b.textContent = rec.word;
+    /* B-02 (основатель: выбор языка одинаков везде; на кнопке — слово «язык» на текущем языке: Keel / Language / Язык, а не
+       код и не сокращение): то же слово стоит на кнопке языка у ворот (shell.js gateLangRow). Выбранный язык — в имени
+       кнопки для чтеца и точкой в меню. ОТКАТ: b.textContent = rec.word. */
+    b.textContent = tr("aria.langs");
     b.title = tr("aria.langs") + ": " + rec.label;
     b.setAttribute("aria-label", tr("aria.langs") + ": " + rec.label);
     b.setAttribute("aria-haspopup", "menu");
@@ -218,17 +221,20 @@
       var v = window.sbT(n.getAttribute("data-i18n-aria"));
       if (v) n.setAttribute("aria-label", v);
     });
+    /* Знак питания: живая подпись (заряд · связь) сильнее слова-заглушки «Power» — после перевода
+       разметки она возвращается, если уже известна (markup-attrs-translated-check, D-1589). */
+    sayPower();
     $$("[data-i18n-ph]").forEach(function (n) {
       var v = window.sbT(n.getAttribute("data-i18n-ph"));
       if (v) n.setAttribute("placeholder", v);
     });
     /* Заголовок вкладки и описание страницы — имя и описание «твой личный дом» на языке человека (D-1433, основатель
-       25.11.2026: «„your private home“ — описание, переводится: в „что это“ и в заголовке страницы»). */
+       25.11.2026: «„your personal home“ — описание, переводится: в „что это“ и в заголовке страницы»). */
     var home = window.sbT("page.home");
     if (home && home !== "page.home") {
-      try { document.title = "sys.baby private home — " + home; } catch (e) { /* заголовок не пишется */ }
+      try { document.title = "sys.baby personal home — " + home; } catch (e) { /* заголовок не пишется */ }
       var md = doc.querySelector('meta[name="description"]');
-      if (md) md.setAttribute("content", "sys.baby private home — " + home);
+      if (md) md.setAttribute("content", "sys.baby personal home — " + home);
     }
     /* The status strip is painted from live values, not from markup, so it
        has to be repainted rather than translated in place. */
@@ -1536,6 +1542,9 @@
     });
     doc.addEventListener("pointerdown", function (ev) {
       if (!ccOpen) return;
+      /* Пока идут ставни, касание приходит к самому документу: куда нажали —
+         решит пересыльщик касания в shell.js (D-1623-PULT-LIGHT-ROW). */
+      if (ev.target === doc.documentElement && doc.documentElement.hasAttribute("data-shutters")) return;
       if (ev.target && ev.target.closest && (ev.target.closest("#sbControlCenter") || ev.target.closest("#sbCcTrigger"))) return;
       window.sbCloseControlCenter();
     });
@@ -1748,6 +1757,12 @@
            касание мимо отвечают «нет», ничего не меняя; фокус стоит на «отмена». Замена при замке спрашивает слово
            (sbAskIrreversible, D-350) — как замена из Настроек. Ни одна защита не ослаблена: прежде замена шла молча.
            Охраняется tools/pult-b-check.mjs. */
+        /* Предел — ДО чтения (tools/import-size-cap-check.mjs): тот же, что у sbValidateImport, теми же словами. */
+        if (f.size > (window.sbImportMaxChars || 67108864)) {
+          if (window.showToast) window.showToast("Import refused", "That file isn't a sys.baby export.", "", true, "toast-warn", "event");
+          importInput.value = "";
+          return;
+        }
         f.text().then(function (text) {
           var check = window.sbValidateImport ? window.sbValidateImport(text) : { ok: true };
           if (!check.ok) { if (window.showToast) window.showToast("Import refused", check.error, "", true, "toast-warn", "event"); return; }
@@ -1922,4 +1937,154 @@
 
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", init);
   else init();
+})();
+
+/* ══ D-1591 — утверждено основателем 07.12 ═════════════════════════════════════════════════════════════════════════════
+ * «Во весь экран», как на витрине (журнал основателя B-06). Ничего внизу экрана — только под шапкой и в самой шапке.
+ *   · Первый вход на этом устройстве (стол открылся, занавес ушёл): под шапкой по центру малое приглашение «Во весь экран» —
+ *     одно касание включает полный экран; рядом «Установить как приложение» — ТОЛЬКО если браузер сам это умеет
+ *     (beforeinstallprompt / navigator.install — core/install.js, sbInstall.state() === "prompt"), без подделки; «×» — не сейчас.
+ *     Приглашение показывается один раз (sysbaby.fsp.seen) и само уходит через 20 с.
+ *   · Нет приглашения: в установленном приложении (display-mode standalone / fullscreen / minimal-ui, navigator.standalone),
+ *     там, где полного экрана нет (Safari на iPhone — fsSupported() false), внутри чужой страницы (рамка витрины) и в
+ *     полном экране.
+ *   · В полном экране: малый знак выхода в шапке справа (#sbFsExit) и один раз подсказка под шапкой слева: обычный режим —
+ *     касанием знака sys.baby (так знак и работает: сначала сворачивает окна, затем выходит из полного экрана — wireMark).
+ * Слова — core/strings-vorota.js (fsp.*), en / ru / ee / fi. Стиль — themes.css, блок B-06. Вход и выход — та же дверь,
+ * что у пульта, Настроек и знака (sbToggleFullscreen): одна дверь, спорить не о чем.
+ * ОТКАТ: снять этот блок, блок B-06 в themes.css и слова fsp.* — пульт и Настройки, как прежде, держат свой выключатель. */
+(function () {
+  "use strict";
+  var doc = document, root = doc.documentElement;
+  function T(k) { return window.sbT ? window.sbT(k) : k; }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* нет хранилища — покажем ещё раз, не беда */ } }
+  function fsEl() { return doc.fullscreenElement || doc.webkitFullscreenElement || null; }
+  function canFs() {
+    var el = root;
+    if (!(el.requestFullscreen || el.webkitRequestFullscreen)) return false;
+    if (doc.fullscreenEnabled === false || doc.webkitFullscreenEnabled === false) return false;
+    return true;
+  }
+  function standalone() {
+    try {
+      if (window.matchMedia && ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"].some(function (m) { return window.matchMedia("(display-mode: " + m + ")").matches; })) return true;
+    } catch (e) { /* ignore */ }
+    return window.navigator.standalone === true;
+  }
+  function framed() { try { return window.top !== window.self; } catch (e) { return true; } }
+  function canInstall() { try { return !!(window.sbInstall && window.sbInstall.state() === "prompt"); } catch (e) { return false; } }
+  /* одна дверь полного экрана (sbToggleFullscreen, выше); запасной путь — только если двери ещё нет. Отказ браузера
+     (обещание отклонено) ловится здесь: в консоль, без необработанной ошибки страницы. */
+  function quiet(r, tag) { if (r && typeof r.then === "function") r.then(null, function (e) { console.error("[fsp] " + tag, e); }); }
+  function enterFs() {
+    if (fsEl()) return;
+    try { if (window.sbToggleFullscreen) { window.sbToggleFullscreen(); return; } quiet((root.requestFullscreen || root.webkitRequestFullscreen).call(root), "fullscreen refused"); } catch (e) { console.error("[fsp] fullscreen failed", e); }
+  }
+  function exitFs() {
+    if (!fsEl()) return;
+    try { if (window.sbToggleFullscreen) { window.sbToggleFullscreen(); return; } quiet((doc.exitFullscreen || doc.webkitExitFullscreen).call(doc), "exit refused"); } catch (e) { console.error("[fsp] exit failed", e); }
+  }
+  var MAX = (window.sbZnak && window.sbZnak("max")) || "";
+  var MIN = '<svg class="sb-znak" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true" focusable="false"><path d="M84 50H55A5 5 0 0 1 50 45V16Z"/><path d="M16 50H45A5 5 0 0 1 50 55V84Z"/></svg>';
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  /* ── знак выхода в шапке ── */
+  var exitBtn = null;
+  function mountExit() {
+    var right = doc.querySelector("#topbar .tb-right");
+    if (!right || exitBtn) return;
+    exitBtn = doc.createElement("button");
+    exitBtn.type = "button"; exitBtn.id = "sbFsExit"; exitBtn.className = "tb-btn"; exitBtn.hidden = true;
+    exitBtn.innerHTML = MIN;
+    exitBtn.addEventListener("click", exitFs);
+    right.insertBefore(exitBtn, right.firstChild);
+    paintExit();
+  }
+  function paintExit() {
+    if (!exitBtn) return;
+    exitBtn.hidden = !fsEl();
+    exitBtn.title = T("fsp.exit"); exitBtn.setAttribute("aria-label", T("fsp.exit"));
+  }
+
+  /* ── подсказка (один раз за устройство) ── */
+  function hint() {
+    if (get("sysbaby.fsp.hint") === "1" || doc.querySelector(".sb-fsp-hint")) return;
+    put("sysbaby.fsp.hint", "1");
+    var h = doc.createElement("div"); h.className = "sb-fsp-hint"; h.setAttribute("role", "status"); h.textContent = T("fsp.hint");
+    doc.body.appendChild(h);
+    requestAnimationFrame(function () { h.classList.add("on"); });
+    var gone = false, bye = function () { if (gone) return; gone = true; h.classList.remove("on"); setTimeout(function () { if (h.parentNode) h.parentNode.removeChild(h); }, 400); };
+    h.addEventListener("click", bye);
+    setTimeout(bye, 7000);
+    doc.addEventListener("fullscreenchange", function once() { if (!fsEl()) { bye(); doc.removeEventListener("fullscreenchange", once); } });
+  }
+  function onFs() { paintExit(); if (fsEl()) { closeInvite(); hint(); } }
+  doc.addEventListener("fullscreenchange", onFs);
+  doc.addEventListener("webkitfullscreenchange", onFs);
+
+  /* ── приглашение при первом входе ── */
+  var inv = null;
+  function closeInvite() {
+    if (!inv) return;
+    var el = inv; inv = null; el.classList.remove("on");
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+  }
+  function paintInstall() {
+    if (!inv) return;
+    var b = inv.querySelector(".sb-fsp-inst");
+    if (b) b.hidden = !canInstall();
+  }
+  function invite() {
+    if (inv || get("sysbaby.fsp.seen") === "1" || standalone() || framed() || !canFs() || fsEl()) return;
+    put("sysbaby.fsp.seen", "1");
+    inv = doc.createElement("div"); inv.className = "sb-fsp"; inv.setAttribute("role", "group"); inv.setAttribute("aria-label", T("fsp.goAria"));
+    inv.innerHTML = '<button type="button" class="sb-fsp-go" aria-label="' + esc(T("fsp.goAria")) + '">' + MAX + "<span>" + esc(T("fsp.go")) + "</span></button>" +
+      '<button type="button" class="sb-fsp-inst" hidden><span>' + esc(T("fsp.install")) + "</span></button>" +
+      '<button type="button" class="sb-fsp-x" aria-label="' + esc(T("fsp.later")) + '" title="' + esc(T("fsp.later")) + '">' + ((window.sbZnak && window.sbZnak("close")) || "×") + "</button>";
+    /* приглашение — часть шапки: живёт внутри #topbar и прячется вместе с ней (скрытая шапка, полноэкранное окно, кадр фона);
+       место прежнее — под шапкой по центру. ОТКАТ: doc.body.appendChild(inv). */
+    (doc.getElementById("topbar") || doc.body).appendChild(inv);
+    paintInstall();
+    inv.querySelector(".sb-fsp-go").addEventListener("click", function () { closeInvite(); enterFs(); });
+    inv.querySelector(".sb-fsp-inst").addEventListener("click", function () { closeInvite(); try { window.sbInstall.go(); } catch (e) { /* ignore */ } });
+    inv.querySelector(".sb-fsp-x").addEventListener("click", closeInvite);
+    requestAnimationFrame(function () { if (inv) inv.classList.add("on"); });
+    setTimeout(closeInvite, 20000);
+  }
+  /* язык сменился, пока приглашение на виду, — слова следуют за ним */
+  function paintInvite() {
+    if (!inv) return;
+    inv.setAttribute("aria-label", T("fsp.goAria"));
+    var go = inv.querySelector(".sb-fsp-go"), gs = go && go.querySelector("span"), ib = inv.querySelector(".sb-fsp-inst span"), x = inv.querySelector(".sb-fsp-x");
+    if (go) go.setAttribute("aria-label", T("fsp.goAria"));
+    if (gs) gs.textContent = T("fsp.go");
+    if (ib) ib.textContent = T("fsp.install");
+    if (x) { x.setAttribute("aria-label", T("fsp.later")); x.title = T("fsp.later"); }
+    var h = doc.querySelector(".sb-fsp-hint"); if (h) h.textContent = T("fsp.hint");
+  }
+  doc.addEventListener("sysbaby:install-state", paintInstall);
+  /* стол открыт и занавес ушёл — тогда, и не раньше (на воротах и под занавесом приглашения нет) */
+  function deskUp() {
+    if (doc.getElementById("sbVaultGate") || doc.getElementById("sbCurtain")) return false;
+    var lg = doc.getElementById("sbLogin");
+    return !lg || getComputedStyle(lg).display === "none" || lg.classList.contains("out");
+  }
+  function busy() {
+    var w = doc.querySelectorAll(".window");
+    for (var i = 0; i < w.length; i++) if (w[i].offsetParent !== null) return true;
+    /* модальное — только видимое: закрытые панели и палитра лежат в разметке всегда (их наличие — не занятость) */
+    var m = doc.querySelectorAll(".panel-overlay.open, .panel-overlay.on, [role=dialog][aria-modal=true]:not([hidden])");
+    for (var j = 0; j < m.length; j++) { var r = m[j].getBoundingClientRect(), cs = getComputedStyle(m[j]); if (r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05) return true; }
+    return false;
+  }
+  function wait(n) {
+    if (get("sysbaby.fsp.seen") === "1") return;
+    /* человек уже занят окном — не перебиваем: приглашение ждёт свободного стола и не тратит свой единственный показ */
+    if (deskUp() && !busy()) { setTimeout(function () { if (busy()) wait(n + 1); else invite(); }, 1600); return; }
+    if (n < 300) setTimeout(function () { wait(n + 1); }, 1500);   /* медленный опрос, до ~7 минут; ни кадра анимации */
+  }
+  function start() { mountExit(); doc.addEventListener("sysbaby:door-gone", function () { wait(0); }); wait(0); }
+  if (window.sbBus && window.sbBus.on) window.sbBus.on("translate:done", function () { paintExit(); paintInvite(); });
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start); else start();
 })();

@@ -265,7 +265,7 @@
      окнами. Каждый скрипт и стиль по адресу заменяется им самим. Больше
      ничего в документе не трогается, кроме вещей, названных поимённо:
      метка ковчега первым скриптом, манифест (у файла нет адреса, ставить
-     его как приложение некуда), груз перед концом тела и шрифт голоса
+     его как приложение некуда), адрес для поисковика (канонический — та же причина), груз перед концом тела и шрифт голоса
      (D-823): его опись rel="sb-precache" получает data:-адрес, предзагрузка
      шрифта снимается — у файла сети нет (доска H4, ark-check). */
   var TAG_RE = /<script\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/script>|<link\b[^>]*>/gi;
@@ -282,6 +282,10 @@
      целое «rel=манифест» в его тексте читалось бы как ссылка на манифест. */
   var SHEET_RE = new RegExp('\\brel="' + "style" + 'sheet"', "i");
   var MANIFEST_RE = new RegExp('\\brel="' + "mani" + 'fest"', "i");
+  /* Адрес страницы для поисковика (каноническая ссылка, она пришла на страницу ОС с законами страниц
+     мира, D-1610) — подсказка сети: у файла адреса в сети нет, и в ковчеге она была бы ссылкой наружу
+     (доска v181-H4f, ark-check: «наружу ноль ссылок»). */
+  var CANONICAL_RE = new RegExp('\\brel="' + "canon" + 'ical"', "i");
   function isSheet(tag) { return SHEET_RE.test(tag); }
   function hrefOf(tag) { var m = /\bhref="([^"]+)"/i.exec(tag); return m ? m[1] : ""; }
 
@@ -295,15 +299,17 @@
   function jsSafe(t) { return String(t).replace(/<\/(script)/gi, "<\\/$1").replace(HTML_COMMENT_RE, "<\\!--"); }
   function cssSafe(t) { return String(t).replace(/<\/(style)/gi, "<\\/$1"); }
 
+  /* D-1618: у каждого запроса срок — 30 с; браузер без AbortSignal.timeout ждёт, как прежде. */
+  function arkWithin(ms) { return (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined; }
   function getText(url) {
-    return fetch(url, { credentials: "same-origin" }).then(function (r) {
+    return fetch(url, { credentials: "same-origin", signal: arkWithin(30000) }).then(function (r) {
       if (!r.ok) throw new Error(String(r.status));
       return r.text();
     });
   }
   /* Шрифт голоса (D-823) едет в файле data:-адресом — байт в байт; у файла нет адреса, откуда его взять. */
   function getData(url) {
-    return fetch(url, { credentials: "same-origin" }).then(function (r) {
+    return fetch(url, { credentials: "same-origin", signal: arkWithin(30000) }).then(function (r) {
       if (!r.ok) throw new Error(String(r.status));
       return r.arrayBuffer();
     }).then(function (buf) {
@@ -317,7 +323,7 @@
 
   /* Ссылки наружу считаются ПО ГОТОВОМУ ФАЙЛУ: разметка без кода и без
      стилей — на src/href ресурсов; стили — на url(). Код не считается: он
-     не ссылка, а поведение, и его строки («<iframe src=…») — не адреса. */
+     не ссылка, а поведение, и его строки (тег вложенной страницы с адресом) — не адреса. */
   function outsideRefs(html) {
     var styles = [];
     var markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
@@ -371,8 +377,8 @@
         var out = html.replace(TAG_RE, function (m, src) {
           if (src) { files++; return '<script data-ark-file="' + esc(src) + '">' + jsSafe(got[src]) + "\n<\/script>"; }
           if (isSheet(m)) { var h = hrefOf(m); files++; return '<style data-ark-file="' + esc(h) + '">' + cssSafe(got[h]) + "<\/style>"; }
-          /* У файла нет адреса — ставить его приложением некуда. */
-          if (MANIFEST_RE.test(m)) return "";
+          /* У файла нет адреса: ставить его приложением некуда, и адрес для поисковика ему не нужен (см. CANONICAL_RE). */
+          if (MANIFEST_RE.test(m) || CANONICAL_RE.test(m)) return "";
           /* Предзагрузка шрифта — подсказка сети; у файла сети нет. Опись шрифта — тот же шрифт data:-адресом. */
           if (PRELOAD_FONT_RE.test(m)) return "";
           var fh = hrefOf(m);
@@ -543,7 +549,7 @@
     } else if (c && !(flag() && flag().state === "unpacked" && flag().cargo === c.createdAt)) {
       cargo = '<section class="ak-card cargo">' +
         '<p class="ak-card-p">' + esc(t.cargoIn) + "</p>" +
-        '<form class="ak-unpack" id="akForm" autocomplete="off">' +
+        '<form class="ak-unpack" id="akForm" method="post" autocomplete="off">' +
           '<input type="password" id="akWord" class="ak-word" autocomplete="current-password" aria-label="' + esc(t.word) + '" placeholder="' + esc(t.word) + '"' + (busy ? " disabled" : "") + ">" +
           '<button type="submit" class="ak-btn primary" id="akUnpack"' + (busy ? " disabled" : "") + (busy === "unpack" ? ' aria-busy="true"' : "") + ">" + esc(busy === "unpack" ? t.unpacking : t.unpack) + "</button>" +
           '<button type="button" class="ak-btn ghost" id="akLater"' + (busy ? " disabled" : "") + ">" + esc(t.later) + "</button>" +

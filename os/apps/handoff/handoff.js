@@ -363,7 +363,9 @@
           say.textContent = "";
           /* Ссылка появляется ниже поля — на телефоне это за краем окна, и
              человек не видел, что всё уже готово. Окно само подводит к ней. */
-          try { box.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { /* старый браузер: без прокрутки */ }
+          /* «меньше движения» на устройстве — прокрутка без плавности */
+          var reduced = false; try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { reduced = false; }
+          try { box.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }); } catch (e) { /* старый браузер: без прокрутки */ }
         }, function () { b.disabled = false; say.textContent = t.bad; });
         return;
       }

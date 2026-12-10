@@ -1475,7 +1475,7 @@
   function askHtml(t, L) {
     return '<section class="lt-ask" aria-labelledby="ltAskQ">' +
       '<label class="lt-ask-q" id="ltAskQ" for="ltAsk">' + esc(t.ask) + "</label>" +
-      '<form class="lt-ask-row" id="ltAskForm" autocomplete="off">' +
+      '<form class="lt-ask-row" id="ltAskForm" method="post" autocomplete="off">' +
         '<input class="lt-ask-in" id="ltAsk" type="text" name="ask" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="search" placeholder="' + esc(t.askPh) + '" value="' + esc(askText) + '">' +
         '<button type="submit" class="lt-ask-go">' + esc(t.askGo) + "</button>" +
       "</form>" +

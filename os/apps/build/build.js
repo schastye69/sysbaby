@@ -141,7 +141,8 @@
     if (win) {
       var frame = win.el.querySelector("iframe");
       if (frame && frame.contentWindow && section) {
-        try { frame.contentWindow.postMessage({ sysbaby: "open-section", section: section }, "*"); }
+        /* Адресат назван: свой же адрес. «*» остаётся только копии с диска (file://, origin "null"). */
+        try { frame.contentWindow.postMessage({ sysbaby: "open-section", section: section }, location.protocol === "file:" ? "*" : location.origin); }
         catch (err) { console.error("[build] section request failed", err); }
       }
       /* Свёрнутое — вернуть; видимое — вывести вперёд. Обе двери публичные

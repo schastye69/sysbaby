@@ -129,7 +129,6 @@ html.sb-inv.sb-vvod-itog #sbVaultGate.vg-has-scene #sbVaultPass:focus-visible{ba
 html.sb-inv.sb-vvod-itog #sbVaultGate.vg-has-scene #sbVaultPass::placeholder{letter-spacing:var(--track-air);color:rgba(var(--inv-t),.84)!important;-webkit-text-fill-color:rgba(var(--inv-t),.84)!important;text-shadow:0 0 4px rgba(var(--inv-sh),.55)}
 html.sb-inv.sb-vvod-itog #sbVaultGate.vg-has-scene.vg-inv-fv #sbVaultPass::placeholder{color:rgba(var(--inv-t),.66)!important;-webkit-text-fill-color:rgba(var(--inv-t),.66)!important}
 html.sb-inv.sb-vvod-itog #sbVaultGate.vg-has-scene #sbVaultOpen{background:none!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;height:44px;min-height:44px;min-width:44px;color:rgb(var(--inv-t));letter-spacing:var(--track-caps);text-shadow:0 0 4px rgba(var(--inv-sh),.6);-webkit-tap-highlight-color:transparent;outline:none;position:relative}
-html.sb-inv.sb-vvod-itog #sbVaultGate.vg-has-scene #sbVaultOpen:focus{outline:none}
 /* H4e7 (основатель 30.11.2026: «открыть» — с первого нажатия): касание кнопки не отдаётся жестам прокрутки — палец, сдвинувшись, не теряет нажатия (shell.js: pointerup ≤ 24 px) */
 #sbVaultGate #sbVaultOpen{touch-action:none}
 html.sb-inv.sb-vvod-itog #sbVaultGate.vg-has-scene #sbVaultOpen:focus-visible::after{content:"";position:absolute;left:-3px;right:-3px;top:-1px;bottom:-1px;border-radius:var(--r-pill);border:1.5px solid rgba(var(--inv-t),.9);pointer-events:none}

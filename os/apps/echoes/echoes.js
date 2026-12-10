@@ -16,11 +16,15 @@
   var ICON = sbZnak("echoes");
   /* «5 отзвуков» строкой, а не «Эхо: 5» (обход п.51): русская форма числа —
      одна · несколько · много; у остальных языков «несколько» = «много». */
+/* Категория числа — по правилам CLDR (Intl.PluralRules), а не самодельной формулой: «один · несколько · много». */
+  function pluralCat(L, n) {
+    var c = "other";
+    try { c = new Intl.PluralRules(L === "ru" ? "ru" : (L === "ee" ? "et" : "en")).select(n); } catch (e) { c = n === 1 ? "one" : "other"; }
+    return c === "one" ? "one" : (c === "few" ? "few" : "many");
+  }
   function countForm(n) {
     var L = window.sbLang ? window.sbLang() : "en";
-    if (n === 1 || (L === "ru" && n % 10 === 1 && n % 100 !== 11)) return "one";
-    if (L === "ru" && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) return "few";
-    return "many";
+    return pluralCat(L, n);
   }
 
   /* Trace content — the system's memory of itself, resting where removed

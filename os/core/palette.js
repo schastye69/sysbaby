@@ -159,7 +159,7 @@
       var sub = a.sub && String(a.sub).toLowerCase() !== String(a.title).toLowerCase() ? a.sub : "";
       if (a.raw && items.length === 1) sub = tr("k.empty") + " \u2014 " + tr("k.everywhere");
       var znak = a.znak && window.sbZnak ? window.sbZnak(a.znak) : (a.icon || "");
-      return '<li class="cmdk-item' + (i === 0 ? " active" : "") + '" data-i="' + i + '" role="option">' +
+      return '<li class="cmdk-item' + (i === 0 ? " active" : "") + '" data-i="' + i + '" role="option" aria-selected="' + (i === 0 ? "true" : "false") + '">' +
         '<span class="cmdk-tile">' + znak + "</span>" +
         '<span class="cmdk-text"><span class="cmdk-title">' + esc(a.title) + "</span>" +
         (sub ? '<span class="cmdk-sub">' + esc(sub) + "</span>" : "") + "</span></li>";
@@ -175,6 +175,7 @@
     active = (i + items.length) % items.length;
     Array.prototype.forEach.call(list.querySelectorAll(".cmdk-item"), function (li, n) {
       li.classList.toggle("active", n === active);
+      li.setAttribute("aria-selected", n === active ? "true" : "false");
       if (n === active && li.scrollIntoView) li.scrollIntoView({ block: "nearest" });
     });
   }

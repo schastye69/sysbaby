@@ -15,7 +15,8 @@ window.sbScenes.register('shifr', function (root, kit) {
    columns mix — and the scene fades where it stands: no zoom, nothing flies apart.
    The scene never sees the word: it learns only how many signs were typed; every seal drawn here is fresh randomness,
    not derived from anything (the real carrier's seals stay where the door already shows them). Canvas 2D: the lattice is drawn once per size; a frame redraws only the cells in motion
-   and the block. While the lock turns the key, nothing is drawn at all. */
+   and the block. While the lock turns the key, the lattice and the reflection stand; only the wheels of the block spin (Build r11) —
+   and only while the gate thinks in plain view: under a gate sheet (first word, code, move) the wheels stand too (D-1357). */
 const { setTimeout, requestAnimationFrame } = kit;
 root.innerHTML = '<canvas data-d="lat"></canvas><canvas data-d="blk"></canvas>';
 const lat = root.querySelector('[data-d="lat"]'), blk = root.querySelector('[data-d="blk"]');
@@ -251,10 +252,13 @@ const POL = (function () {
      are ONE fill and touch corner to corner at (75,25) and (25,75), with a one-device-pixel bridge there so no light shows between
      them; the seals are smaller (half a bar) with an even inset from every edge, and smaller still and drawn in from the rounded corners. */
   function signPath(x0, y0, side) {                                     // the clean mark's outline (zakryt geo), both halves, one path
-    const q = side / 100, b = 25, Ro = 20, ri = 8.68;
-    const half = (m) => { const P = (u, v) => (m > 0 ? [x0 + u * q, y0 + v * q] : [x0 + (100 - u) * q, y0 + (100 - v) * q]), p = new Path2D();
+    /* Build r13 (D-1576): знак −3 % и здесь (как HS/HB D-1551): янтарное плечо тоньше на 3 % (bE = 24,25 из 100 вместо 25),
+       концы молочного плеча продлены до 100 − bE — половины стыкуются встык, кромки на одной прямой; внешние границы прежние. */
+    const q = side / 100, b = 25, bE = 24.25, Ro = 20, ri = 8.68;
+    const half = (m) => { const th = m > 0 ? b : bE, en = 100 - (m > 0 ? bE : b);
+      const P = (u, v) => (m > 0 ? [x0 + u * q, y0 + v * q] : [x0 + (100 - u) * q, y0 + (100 - v) * q]), p = new Path2D();
       const mv = (u, v) => { const a = P(u, v); p.moveTo(a[0], a[1]); }, ln = (u, v) => { const a = P(u, v); p.lineTo(a[0], a[1]); }, at = (u1, v1, u2, v2, r) => { const a = P(u1, v1), c = P(u2, v2); p.arcTo(a[0], a[1], c[0], c[1], r * q); };
-      mv(Ro, 0); ln(100 - b, 0); ln(100 - b, b); ln(b + 2 * ri, b); at(b, b, b, b + 2 * ri, ri); ln(b, 100 - b); ln(0, 100 - b); ln(0, Ro); at(0, 0, Ro, 0, Ro); p.closePath(); return p; };
+      mv(Ro, 0); ln(en, 0); ln(en, th); ln(th + 2 * ri, th); at(th, th, th, th + 2 * ri, ri); ln(th, en); ln(0, en); ln(0, Ro); at(0, 0, Ro, 0, Ro); p.closePath(); return p; };
     const U = new Path2D(), Hw = half(1), Ho = half(-1); U.addPath(Hw); U.addPath(Ho); U.halves = [Hw, Ho]; return U;
   }
   /* D-702 (основатель 10.11.2026): верное слово зажигает знак в ЕГО контуре — те же пластины и те же печати, что в покое,
@@ -262,25 +266,52 @@ const POL = (function () {
      печати вырастали и на углах выходили за знак. Стережёт tools/sign-seals-inside-check.mjs. */
   api.sign = function (side, B) {
     B = B > 0 ? Math.min(1, B) : 0;
-    const I = api.I, x0 = BX - side / 2, y0 = BY - side / 2, q = side / 100, b = 25, Ro = 20, ri = 8.68;
+    const I = api.I, x0 = BX - side / 2, y0 = BY - side / 2, q = side / 100, b = 25, bE = 24.25, Ro = 20, ri = 8.68;   /* bE — янтарное плечо −3 % (D-1576) */
     const U = signPath(x0, y0, side);
-    const hx0 = x0 + b * q, hy0 = y0 + b * q, hx1 = x0 + (100 - b) * q, cx = (hx0 + hx1) / 2, cy = cx - x0 + y0, hr = hx1 - hx0;
-    let g = bx.createRadialGradient(cx, cy, 0, cx, cy, hr * 0.75);                          // the light seen through the hollow (as before)
-    g.addColorStop(0, 'rgba(255,214,176,' + (0.7 * I).toFixed(3) + ')'); g.addColorStop(0.5, 'rgba(255,180,128,' + (0.42 * I).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,160,110,0)');
-    bx.save(); bx.beginPath(); bx.rect(hx0, hy0, hr, hr); bx.clip(); bx.fillStyle = g; bx.fillRect(hx0, hy0, hr, hr); bx.restore();   // only in the hollow
-    bx.fillStyle = 'rgba(12,10,10,.94)'; bx.fill(U);                                       // the plates, backlit: dark, one fill
-    if (B > 0) { bx.fillStyle = 'hsla(36,10%,95%,' + (0.66 * B).toFixed(3) + ')'; bx.fill(U.halves[0]); bx.fillStyle = 'hsla(16,76%,58%,' + (0.72 * B).toFixed(3) + ')'; bx.fill(U.halves[1]); }   // lit by the right word, in the same outline
-    bx.save(); bx.clip(U); bx.lineWidth = 0.6; bx.strokeStyle = 'rgba(255,200,160,' + (0.26 * I).toFixed(3) + ')'; bx.stroke(U); bx.restore();   // a thin rim where the light grazes — inside the outline only
-    const jb = 1.1 / Math.max(1, dpr); bx.fillStyle = 'rgba(12,10,10,.94)';                // the junctions: nothing between the halves
-    for (const [u, v] of [[100 - b, b], [b, 100 - b]]) bx.fillRect(x0 + u * q - jb / 2, y0 + v * q - jb / 2, jb, jb);
-    const cells = [[0, 0, 1], [1, 0, 1], [2, 0, 1], [0, 1, 1], [0, 2, 1], [3, 1, 2], [3, 2, 2], [3, 3, 2], [1, 3, 2], [2, 3, 2]];
-    for (const [i, j, c] of cells) {
-      const key = j * 4 + i, corner = (i === 0 && j === 0) || (i === 3 && j === 3), z = (corner ? 10 : 12.5) * q;
-      const ccx = corner ? (i ? 100 - 14.5 : 14.5) : i * 25 + 12.5, ccy = corner ? (j ? 100 - 14.5 : 14.5) : j * 25 + 12.5;
-      bx.fillStyle = c === 1 ? 'hsla(' + mix(SH[key], 40, 0.5) + ',' + mix(30, 60, B).toFixed(0) + '%,' + mix(66, 84, B).toFixed(0) + '%,0.9)' : 'hsla(' + (12 + (SH[key] % 24)) + ',' + mix(60, 85, B).toFixed(0) + '%,' + mix(56, 70, B).toFixed(0) + '%,0.95)';
-      seal(bx, x0 + ccx * q - z / 2, y0 + ccy * q - z / 2, z, ST[key] ^ MB[key]);
-    }
+    const hx0 = x0 + b * q, hy0 = y0 + b * q, hx1 = x0 + (100 - bE) * q, cx = (hx0 + hx1) / 2, cy = cx - x0 + y0, hr = hx1 - hx0;
+    /* Основатель 08.12: «середину знака на воротах сделать все-таки темной» — как у знака витрины (index.php .hero-lamp
+       .sb-hole, токен витрины nb-hole = #1c1410): тёмная середина, скругления ri у двух внутренних углов; света сквозь середину нет.
+       ОТКАТ: вернуть радиальный свет в середине (scratchpad before/shifr.js.pre-darkhole). */
+    { const r = ri * q; bx.beginPath(); bx.moveTo(hx0 + r, hy0); bx.lineTo(hx1, hy0); bx.lineTo(hx1, hy0 + hr - r); bx.arcTo(hx1, hy0 + hr, hx1 - r, hy0 + hr, r);
+      bx.lineTo(hx0, hy0 + hr); bx.lineTo(hx0, hy0 + r); bx.arcTo(hx0, hy0, hx0 + r, hy0, r); bx.closePath(); bx.fillStyle = '#1c1410'; bx.fill(); }
+    /* Следующий архив (B-01, основатель: «во всей OS (особенно ворота) знак точно такой же, как эталонный в Build (форма и
+       цвета), РАЗМЕРЫ ПРЕЖНИЕ; печати внутри знака как сейчас»): пластины — лампа витрины (index.php .hero-lamp: тёмный след,
+       молочный и янтарный свет по центру крюка, свет --lamp-f1 / --lamp-f2), тот же контур (signPath = HS/HB витрины) и тот же
+       размер. Тёмные пластины, тонкая кромка и тёмный мостик на стыках сняты — у эталона их нет. Пластины рисуются один раз
+       на размер (lampPlates), кадр только копирует их. Печати ниже — прежние. ОТКАТ: прежние тёмные пластины .94, кромка .26,
+       мостик jb и вспышка пластин B. */
+    const LP = lampPlates(side, x0, y0); bx.drawImage(LP.c, LP.ox, LP.oy, LP.c.width / dpr, LP.c.height / dpr);
+    /* B-01 (D-702 сохранён): верное слово по-прежнему зажигает сам знак — лампа светлеет поверх себя (B: 0 … 1), в том же
+       контуре и с тем же ореолом. Печати лежат каждая на своём прежнем тёмном ложе (тот же тон .94, что был у пластин, ячейка
+       z + 2 px, мягкий угол): их цвета подобраны к тёмному — на молоке и янтаре лампы они бы пропали (контраст 1,0–2,0 вместо
+       6,6–14,9), а при зажжённом знаке печати снова горят, а не гаснут. ОТКАТ: снять ложе и вспышку лампы. */
+    if (B > 0) { bx.save(); bx.globalCompositeOperation = 'lighter'; bx.globalAlpha = 0.3 * B; bx.drawImage(LP.c, LP.ox, LP.oy, LP.c.width / dpr, LP.c.height / dpr); bx.restore(); }
+    /* Основатель 08.12: «Убери, пожалуйста, печати из знака нашего логотипа в воротах, а то выглядит некрасиво» — в знаке
+       только лампа витрины, без печатей и их тёмных лож (D-1604-GATE-SIGN-NO-SEALS). Печати колец и решётки вокруг — прежние.
+       ОТКАТ: вернуть цикл cells (тёмное ложе + seal()) — см. scratchpad before/shifr.js.pre-noseals. */
   };
+  /* знак-лампа витрины: тёмный след, молоко и янтарь (радиальные, cx/cy 50 %, r 72 % от рамки крюка), свет — три
+     drop-shadow эталона (CSS — стандартное отклонение, shadowBlur — его удвоение, в пикселях холста). Один холст на
+     размер и место знака (меняются только при раскладке). */
+  let LPC = null;
+  function lampPlates(side, x0, y0) {
+    const key = side.toFixed(3) + ',' + x0.toFixed(3) + ',' + y0.toFixed(3) + ',' + dpr;
+    if (LPC && LPC.key === key) return LPC;
+    const pad = 30, ox = Math.floor((x0 - pad) * dpr) / dpr, oy = Math.floor((y0 - pad) * dpr) / dpr, n = Math.ceil((side + 2 * pad) * dpr) + 2;
+    const c = (LPC && LPC.c) || document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'), q = side / 100, U = signPath(x0, y0, side);
+    g.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr);
+    g.fillStyle = '#3b2c23'; g.fill(U.halves[0]); g.fillStyle = '#47291a'; g.fill(U.halves[1]);   // тёмный след под светом (--lamp-o-hs / --lamp-o-hb)
+    const H = [[U.halves[0], 37.875, 54.54, ['#fdf7f0', '#f5ebdf', '#ecdfd0'], [[1, 'rgba(255,250,243,.6)'], [4, 'rgba(255,238,218,.42)'], [9, 'rgba(255,232,210,.18)']]],
+      [U.halves[1], 62.5, 54, ['#fbaa7a', '#f38d58', '#e57a45'], [[1, 'rgba(255,194,154,.40)'], [3.4, 'rgba(246,118,58,.26)'], [7, 'rgba(232,98,44,.10)']]]];
+    for (const [p, cc, r, st, fl] of H) {
+      const gr = g.createRadialGradient(x0 + cc * q, y0 + cc * q, 0, x0 + cc * q, y0 + cc * q, r * q);
+      gr.addColorStop(0, st[0]); gr.addColorStop(0.6, st[1]); gr.addColorStop(1, st[2]);
+      for (const [b, col] of fl) { g.save(); g.shadowColor = col; g.shadowBlur = 2 * b * dpr; g.fillStyle = gr; g.fill(p); g.restore(); }
+      g.fillStyle = gr; g.fill(p);
+    }
+    return (LPC = { key, c, ox, oy });
+  }
   function size(c, w, h, d) { c.width = Math.max(1, Math.round(w * d)); c.height = Math.max(1, Math.round(h * d)); c.style.width = w + 'px'; c.style.height = h + 'px'; const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g; }
   // depth rows z = 1, 1.42, … toward the horizon (y measured from the horizon), rays from the vanishing point on it
   function rows() { const Y0 = fh * 1.08, out = []; for (let k = 0; k < 40; k++) { const y = Y0 / (1 + k * 0.42); if (y < 3) break; out.push(y); } return out; }
@@ -876,8 +907,9 @@ const MCELL = [[0, 0, 1], [1, 0, 1], [2, 0, 1], [0, 1, 1], [0, 2, 1], [3, 1, 2],
 // in the 512-unit icon's sign box 130…382: the light corner and the orange corner meet corner to corner.
 function markPaths(x0, y0, k) {
   const q = 2.52 * k, M = new DOMMatrix([q, 0, 0, q, x0, y0]), w = new Path2D(), o = new Path2D();
-  w.addPath(new Path2D('M20 0H75V25H33.68A8.68 8.68 0 0 0 25 33.68V75H0V20A20 20 0 0 1 20 0Z'), M);
-  o.addPath(new Path2D('M80 100H25V75H66.32A8.68 8.68 0 0 0 75 66.32V25H100V80A20 20 0 0 1 80 100Z'), M);
+  /* B-01: контур эталона витрины (HS/HB 70.57 / 63.64 → 75.75 / 67.07 в поле 0…100), внешние границы прежние */
+  w.addPath(new Path2D('M20 0H75.75V25H33.68A8.68 8.68 0 0 0 25 33.68V75.75H0V20A20 20 0 0 1 20 0Z'), M);
+  o.addPath(new Path2D('M80 100H25V75.75H67.07A8.68 8.68 0 0 0 75.75 67.07V25H100V80A20 20 0 0 1 80 100Z'), M);
   return [w, o];
 }
 // the sign whole, and the field's own seals cut out of it as dark hollows
@@ -1026,6 +1058,7 @@ function frame(now) {
   }
   ripples = ripples.filter((w) => w.done < (w.rmax ? w.rmax + 20 : Math.hypot(vw, vh) + 40));
   spinFrame(dt);
+  if (workSpin && !opening) spinWheels(dt);   /* Build r11 (D-1564): ворота думают — колёса крутятся с первого кадра */
   // cells in motion cool down and are redrawn; only they cost anything
   /* D-1356: кадр не держит главный поток дольше ACT_BUDGET мс. Обычное устройство укладывается целиком — вид тот же;
      на слабом телефоне то, что не уложилось, остывает и перерисовывается следующим кадром: волна идёт медленнее,
@@ -1115,9 +1148,15 @@ function spinFrame(dt) {
    ровно, раунд за раундом; последние раунды всё горит целиком, затем сцена тихо гаснет на месте. Приближения нет
    (apart = 0), длительность входа прежняя (OPEN_ROUNDS × OPEN_RD + OPEN_FADE). */
 const OPEN_ROUNDS = 10, OPEN_RD = 0.08, OPEN_FADE = 0.42, OPEN_SWEEP = 8, OPEN_RISE = 0.12;
+const OPEN_WAIT_MAX = 2.5;   /* Build r11: столько самое большее раунды ждут, пока решётка закрасится до конца */
 function stepOpen(t) {
   const o = opening, e = t - o.t0, RD = OPEN_RD, NR = OPEN_ROUNDS, n = Math.min(NR, Math.floor(e / RD) + 1);
-  if (e < NR * RD) {
+  /* Build r11 (D-1565, основатель: «анимация должна закрасить ВСЕ печати до того, как появится система»): угасание (и с ним
+     уход ворот к столу) начинается, только когда раунды проиграны И каждая печать решётки разгорелась до конца (в очереди
+     act не осталось незакрашенных); на слабом устройстве раунды ждут закраску, запас — OPEN_WAIT_MAX с. */
+  const unlit = act.length > 0 && (e - NR * RD) < OPEN_WAIT_MAX;
+  if (e < NR * RD || (unlit && !o.fade)) {
+    if (e >= NR * RD) { for (let k = 0; k < 16; k++) SL[k] = 1; for (const w of WH) w.l.fill(1); return; }
     while (o.round < n) {
       o.round++; ticksLit = Math.round(o.round * 14 / NR); keyFill = Math.round((o.round / NR) * 256); keyRot += 0.028; if (o.round > NR - 4) gate = (o.round - (NR - 4)) / 4;
       for (let r = 1; r < 4; r++) { const row = [0, 1, 2, 3].map((q) => [ST[r * 4 + q], SH[r * 4 + q]]); for (let q = 0; q < 4; q++) { ST[r * 4 + q] = row[(q + r) & 3][0]; SH[r * 4 + q] = row[(q + r) & 3][1]; } } // ShiftRows
@@ -1138,6 +1177,35 @@ function stepOpen(t) {
     if (!o.fade) { o.fade = t; for (let k = 0; k < 16; k++) SL[k] = 1; for (const w of WH) w.l.fill(1); root.style.transition = 'opacity ' + OPEN_FADE + 's ease'; root.style.opacity = '0'; }
     if (t - o.fade >= OPEN_FADE && !o.fired) { o.fired = 1; o.done && o.done(); }
   }
+}
+
+// ---------- while the key turns: only the wheels spin (Build r11, D-1564) ----------
+let turnRaf = 0, turnLast = 0, workSpin = false;
+const spinWheels = (dt) => { WH.forEach((w, k) => { w.a += dt * (k % 2 ? -1.1 : 1.6) / (1 + k * 0.35); }); keyRot += dt * 0.9; };
+/* колёса начинают крутиться в тот же кадр, что и нажатие: ворота встают в vg-work (shell.js tryOpen) — до растяжки,
+   ещё пока смыкается кнопка; ответ замка (vg-work снят) — вращение кончается, дальше вход или отказ, как прежде */
+(function () {
+  /* ворота — ближайший диалог над сценой; имени замка в файлах сцены нет (door-truth-check п.5) */
+  const g = root.closest && root.closest('[role="dialog"]');
+  if (!g || !window.MutationObserver) return;
+  /* 07.12 (одна минута ответа, D-1357): под листом ворот (первое слово, код, переезд) колёса не крутятся — блок закрыт листом
+     и слоем «Рождения», а кадр колёс отнимает главный поток у работы замка: на слабом телефоне (×6) пустое устройство отвечало
+     на ступень (6 с) позже устройства с миром (замер: 18,5–20,3 с работы против 13,3–14,8 с). Колёса D-1564 — для «открыть» на виду. */
+  const upd = () => { const w = g.classList.contains('vg-work') && !opening && !g.querySelector('.vg-sheet'); if (w !== workSpin) { workSpin = w; if (w) { if (held) turnLoop(); else loop(); } } };
+  new MutationObserver(upd).observe(g, { attributes: true, attributeFilter: ['class'] });
+})();
+function turnLoop() {
+  if (turnRaf || RM) return;
+  turnLast = 0;
+  const step = (now) => {
+    turnRaf = 0;
+    if (!held || opening || kit.dead()) return;
+    const t = now / 1000, dt = Math.min(0.05, turnLast ? t - turnLast : 0.016); turnLast = t;
+    spinWheels(dt);
+    drawBlock(t);
+    turnRaf = requestAnimationFrame(step);
+  };
+  turnRaf = requestAnimationFrame(step);
 }
 
 // ---------- the door talks to the scene ----------
@@ -1165,8 +1233,11 @@ return {
      третьего): первый кадр после нажатия лёгкий, и отклик ворот виден сразу, на любом телефоне. Глазу — 30 мс покоя. */
   quiet() { quietN = 2; },
   hold(on) {
-    held = !!on; // while the key turns, the scene draws nothing: its frames must cost the key nothing
-    if (!held) { last = 0; loop(); }
+    held = !!on; // while the key turns, the lattice and the reflection draw nothing: their frames must cost the key nothing
+    /* Build r11 (D-1564, основатель: «при нажатии „открыть“ сейф должен сразу начать крутиться — сейчас пауза и тишина»):
+       растяжка слова идёт в отдельном потоке (argon2.js, Worker), поэтому пока ключ поворачивается, крутятся колёса сейфа —
+       только блок (одна маленькая канва, колёса через одно в разные стороны); решётка и отражение по-прежнему стоят. */
+    if (held) { if (workSpin) turnLoop(); } else { last = 0; loop(); }   /* колёса — только когда ворота думают на виду (workSpin, D-1357) */
   },
   wrong() {
     const t = performance.now() / 1000;

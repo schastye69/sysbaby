@@ -1,5 +1,6 @@
 {
-  "name": "sys.baby private home",
+  "name": "sys.baby personal home",
+  "lang": "en",
   "short_name": "sys.baby",
   "description": "A personal world in your browser: nothing you make leaves your device in readable form.",
   "id": "os/",

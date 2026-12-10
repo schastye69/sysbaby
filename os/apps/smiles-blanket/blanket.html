@@ -2591,7 +2591,7 @@ function dragFrom(ev,e){const sx=ev.clientX,sy=ev.clientY;let g=null,moved=false
   g.remove();const r=caretAt(u.clientX,u.clientY);if(r&&ED.el.contains(r.startContainer)){ED.el.focus({preventScroll:true});insertAt(r,e);}};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);}
 function edMount(){const box=$('#smInl');if(!box||ED.el)return;
- box.innerHTML=`<h4>В строке текста</h4><div class="edw"><div class="ed" id="smEd" contenteditable="true" autocomplete="off" spellcheck="false" aria-label="Строка текста со смайликами"></div>
+ box.innerHTML=`<h4>В строке текста</h4><div class="edw"><div class="ed" id="smEd" contenteditable="true" role="textbox" aria-multiline="false" autocomplete="off" spellcheck="false" aria-label="Строка текста со смайликами"></div>
  <div class="szchip" id="smChip" role="group" aria-label="Размер смайлика" hidden><button type="button" data-z="s">м</button><button type="button" data-z="m">с</button><button type="button" data-z="b">б</button></div></div>
  <div class="edbar"><div class="pal" id="smPal" role="group" aria-label="Смайлики набора"></div><p class="hint">Нажмите — встанет в место курсора · перетащите в любое место · или наберите <b>:)</b> <b>:(</b> <b>&lt;3</b></p></div>`;
  ED.el=$('#smEd');ED.pal=$('#smPal');ED.chip=$('#smChip');
@@ -3286,7 +3286,8 @@ window.TM={layout,select,freeze,ctx,layer,rg,LC,SL,NM};
   var BYI = Object.keys(NI).reduce(function (o, k) { o[NI[k]] = k; return o; }, {});
   var cur = NM[Q.get("set")] ? Q.get("set") : "perlamutr", ready = false;
   function uid(h, p) { return h.replace(/id="([^"]+)"/g, 'id="' + p + '$1"').replace(/url\(#([^)]+)\)/g, "url(#" + p + "$1)").replace(/href="#([^"]+)"/g, 'href="#' + p + '$1"'); }
-  function tell(kind) { try { parent.postMessage({ sbBlanket: kind, set: cur }, "*"); } catch (e) { /* без родителя */ } }
+  /* Адресат назван: свой же адрес. «*» остаётся только копии с диска (file://, origin "null"). */
+  function tell(kind) { try { parent.postMessage({ sbBlanket: kind, set: cur }, location.protocol === "file:" ? "*" : location.origin); } catch (e) { /* без родителя */ } }
 
   function layout() {
     var sc = $("#smScroll"), zc = $(".zoomcard");
@@ -3294,7 +3295,7 @@ window.TM={layout,select,freeze,ctx,layer,rg,LC,SL,NM};
     var side = document.createElement("div"); side.className = "tm-side"; bot.appendChild(side);
     side.innerHTML = '<div class="tm-name"><b></b><span></span></div><p class="tm-lede"></p>' +
       '<div class="tm-cats" role="radiogroup" aria-label="Наборы">' + SL.map(function (s) {
-        return '<button type="button" role="radio" class="tm-cat" data-s="' + s + '" style="--lc:' + LC[s] + '" aria-label="' + NM[s] + '"><i class="q"></i><span class="ic" aria-hidden="true">' + uid(ODL.sm(s, ODL.feel(s) || "happy", {}), "tc" + s) + '</span><i class="t">' + (s === "plyush" ? "Игрушка" : NM[s]) + "</i></button>";
+        return '<button type="button" role="radio" aria-checked="false" class="tm-cat" data-s="' + s + '" style="--lc:' + LC[s] + '" aria-label="' + NM[s] + '"><i class="q"></i><span class="ic" aria-hidden="true">' + uid(ODL.sm(s, ODL.feel(s) || "happy", {}), "tc" + s) + '</span><i class="t">' + (s === "plyush" ? "Игрушка" : NM[s]) + "</i></button>";
       }).join("") + "</div>" +
       '<div class="tm-foot"><button type="button" class="c">Отмена</button><button type="button" class="ok">Выбрать</button></div>';
     side.addEventListener("click", function (ev) {

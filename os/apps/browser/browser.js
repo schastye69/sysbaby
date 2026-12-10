@@ -70,7 +70,11 @@
      Вынесена наружу нарочно: закон должен проверять разбор, не открывая
      ни одной страницы и не выходя в сеть. Тот же приём, что у хода краски
      (sbAccentForTime) и у срока заметки (sbNoteDue). */
-  var SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+  /* Адресом считается только http(s): «javascript://», «data://», «file://» и прочие
+     схемы адресом не признаются и уходят в поиск как обычные слова.
+     Охраняется tools/browser-scheme-allowlist-check.mjs. */
+  var SCHEME = /^https?:\/\//i;
+  window.sbBrowserIsWeb = function (url) { return typeof url === "string" && SCHEME.test(url); };
   var LOOKS_LIKE_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/.*)?$/i;
   var LOOKS_LIKE_IP = /^\d{1,3}(\.\d{1,3}){3}(:\d+)?(\/.*)?$/;
   var LOCALHOST = /^localhost(:\d+)?(\/.*)?$/i;
@@ -239,6 +243,9 @@
       frame = null;
     }
     function show(url, push) {
+      /* Вторая стена: адрес мог прийти не из строки, а из сохранённой истории
+         или закладок (их может принести чужая выгрузка). Не http(s) — не открываем. */
+      if (!window.sbBrowserIsWeb(url)) return;
       if (push) { stack = stack.slice(0, at + 1); stack.push(url); at = stack.length - 1; }
       /* Хозяин, о котором человек уже сказал «пусто», встречается карточкой, а
          не серым листом. Рамка к нему даже не идёт — и запроса наружу нет. */
@@ -252,6 +259,11 @@
         frame = doc.createElement("iframe");
         frame.className = "br-frame";
         frame.setAttribute("referrerpolicy", "no-referrer");
+        /* Песочница: чужая страница работает как обычно (скрипты, формы, окна,
+           загрузки), но увести ВЕРХНЮЮ страницу — нашу систему — на подделку не может:
+           разрешения на навигацию верхнего окна здесь нет и быть не должно.
+           Охраняется tools/iframe-sandbox-check.mjs. */
+        frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads");
         frame.setAttribute("allow", "clipboard-write; fullscreen");
         frame.setAttribute("title", t("br.frameTitle"));
         /* Рамка ВСТАВЛЯЕТСЯ, а не заменяет собой сцену: карточка «пусто?» и
