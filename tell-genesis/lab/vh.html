@@ -1,0 +1,139 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<canvas id="gl" style="display:none"></canvas><canvas id="out" width="1600" height="900" style="display:block"></canvas>
+<img id="bg" src="bg.jpg" style="display:none">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script src="anim.js"></script><script src="c3dv.js"></script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';import {Pass} from 'three/addons/postprocessing/Pass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';import * as SU from 'three/addons/utils/SkeletonUtils.js';
+const IW=1672,IH=941,HZ=585,F=900,HC=1.296,cl=(v,a,b)=>v<a?a:v>b?b:v;
+const P=new URLSearchParams(location.search),VN=+(P.get('v')||2);
+const bg=document.getElementById('bg');await new Promise(r=>bg.complete?r():bg.onload=r);
+let LM,LW,LH;{let c=document.createElement('canvas');c.width=IW;c.height=IH;c.getContext('2d').drawImage(bg,0,0);
+ while(c.width>110){const n=document.createElement('canvas');n.width=Math.round(c.width/2);n.height=Math.round(c.height/2);n.getContext('2d').drawImage(c,0,0,n.width,n.height);c=n}
+ LW=c.width;LH=c.height;LM=c.getContext('2d').getImageData(0,0,LW,LH).data}
+function lm(x,y){const u=cl(x/IW*LW-.5,0,LW-1.001),v=cl(y/IH*LH-.5,0,LH-1.001),i=u|0,j=v|0,fu=u-i,fv=v-j,o=[0,0,0];
+ for(let k=0;k<3;k++){const a=LM[(j*LW+i)*4+k],b=LM[(j*LW+i+1)*4+k],c=LM[((j+1)*LW+i)*4+k],d=LM[((j+1)*LW+i+1)*4+k];o[k]=(a*(1-fu)+b*fu)*(1-fv)+(c*(1-fu)+d*fu)*fv}return o}
+const lum=c=>(c[0]*.3+c[1]*.55+c[2]*.15)/255,hS=y=>1.35*(y-HZ);
+function light(e){const h=hS(e.y)*e.hf,x=e.x,y=e.y;const body=lm(x,y-.55*h),fl=lm(x,y+.02*h),L=lm(x-.75*h,y-.6*h),R=lm(x+.75*h,y-.6*h),T=lm(x,y-1.15*h);
+ const amb=[0,1,2].map(i=>cl((body[i]*.55+fl[i]*.45)/255*1.35+.035,0,1));const lL=lum(L),lR=lum(R);
+ return{amb,rl:cl((lL-lR)*1.6+lL*.25-.06,0,.32),rr:cl((lR-lL)*1.6+lR*.25-.06,0,.32),cL:L,cR:R,top:cl(lum(T)*.7-.1,0,.22),cT:T}}
+let HFX=null;let LOOKS=[
+ {skin:'#d8ae8f',hair:'short',hc:'#1d1814',coat:'#3b3d42',cl:22,pants:'#24252a',shoe:'#121212',sw:1.04,umb:null,stubble:1,eye:'#3b2c20'},
+ {skin:'#e6c2a6',hair:'long',hc:'#3a2a20',coat:'#8a6e50',cl:20,pants:'#1f2024',shoe:'#171312',sw:.92,umb:null,belt:'#5a4632',eye:'#4a5a3a'},
+ {skin:'#9a6648',hair:'hood',hc:'#151210',coat:'#4a4d3c',cl:6,pants:'#2f3a52',shoe:'#1a1a1a',sw:1,umb:null,eye:'#20140c'},
+ {skin:'#c69373',hair:'buzz',hc:'#2a221c',coat:'#1c1b1e',cl:-2,pants:'#2e3646',shoe:'#0f0f0f',sw:1.06,umb:null,hoodie:'#5a5c61',stubble:1,eye:'#2a1c12'}];
+const EXPR=[{mouthSmile_L:.32,mouthSmile_R:.26,eyeSquint_L:.25,eyeSquint_R:.2,browInnerUp:.1},{browInnerUp:.45,mouthFrown_L:.25,mouthFrown_R:.2,eyeLookOut_R:.2,eyeLookIn_L:.2},{eyeSquint_L:.4,eyeSquint_R:.4,browDown_L:.45,browDown_R:.45,mouthPress_L:.35,mouthPress_R:.35},{browOuterUp_L:.35,eyeWide_L:.15,eyeWide_R:.15,mouthLeft:.2,jawOpen:.06}];
+LOOKS.forEach((l,i)=>l.expr=EXPR[i]);
+const VOPT={10:{anat:1},1:{anat:1},2:{anat:1},3:{anat:1},4:{anat:1,wet:1},5:{anat:1},6:{anat:1},7:{anat:1},8:{anat:1},9:{anat:1}}[VN];
+if(VN===3||VN===6||VN===9)LOOKS=[Object.assign({},LOOKS[0],{scarf:'#6b2a26',flatcap:'#2f2a26',cl:24}),Object.assign({},LOOKS[1],{scarf:'#b9a88f',beanie:1,cap:'#2c2f36',hair:'long'}),Object.assign({},LOOKS[2],{fur:'#7a6a55',puffy:1}),Object.assign({},LOOKS[3],{hoodUp:1})];
+
+const CINE=VN===5||VN===6;let GRADE=null,POSX=null,VIEW=null,INSET=true,HERO=0,OPTX={};
+if(VN===7){const g=await new GLTFLoader().loadAsync('rpm.glb');VOPT.rpm={scene:g.scene};VOPT.SU=SU;
+ LOOKS=[{rpm:{hat:1,beard:1,top:'#5a5a60',bot:'#4a4a50',hatc:'#3a3a3a',smile:0}},{rpm:{hat:1,beard:0,top:'#8a7a66',bot:'#5a5048',hatc:'#5a5046',skin:'#f0dccc'}},{rpm:{hat:1,beard:0,top:'#3a3c46',bot:'#2c2e36',skin:'#d8b8a0',hatc:'#77706a'}},{rpm:{hat:1,beard:1,top:'#2c2a2a',bot:'#262424',hatc:'#1c1c1c',skin:'#c8a088',h:1.03}}];
+ POSX=[[742,706,.55],[812,698,-.2],[885,712,-.6],[668,716,.95]];VIEW=[3.0,800,632];GRADE='noir';OPTX={ambK:1.7,rimK:1.9,topK:3,rimF:3.2}}
+if(VN===8){const B=LOOKS,D={pants:'#141416',shoe:'#0c0c0c'};LOOKS=[Object.assign({},B[0],D,{coat:'#1a1b1e',umb:'#121214',cl:30}),Object.assign({},B[1],D,{coat:'#24201c',cl:30,scarf:'#2a2624'}),Object.assign({},B[3],D,{hoodUp:1,hoodie:'#2a2b2e'}),Object.assign({},B[0],D,{coat:'#202226',cl:28,flatcap:'#151515',scarf:'#2a1a18'}),Object.assign({},B[1],D,{coat:'#1c1a1a',umb:'clear',cl:26}),Object.assign({},B[2],D,{coat:'#1e2020',fur:'#2a2622'})];
+ POSX=[[612,744,-2.6,0],[742,712,2.4,1.1],[860,770,-.4,1.25],[985,724,-2.9,1.2],[1105,760,-.9,0],[1215,708,2.8,1.15]];VIEW=[1.62,900,612];GRADE='sil';INSET=false;OPTX={ambK:.1,rimK:1.25,topK:1.2,rimF:4.2}}
+if(VN===9){LOOKS=[Object.assign({},LOOKS[0],{umb:'#161618'}),Object.assign({},LOOKS[1]),Object.assign({},LOOKS[2]),Object.assign({},LOOKS[3])];LOOKS[1].expr={browInnerUp:.25,eyeWide_L:.2,eyeWide_R:.2,mouthSmile_L:.08,jawOpen:.04};LOOKS[0].expr={browDown_L:.3,browDown_R:.3,mouthPress_L:.3,mouthPress_R:.3};
+ POSX=[[700,742,.6,0],[905,905,-.28,0],[1040,730,-.9,0],[1190,712,-2.6,1.2]];VIEW=[2.25,900,598];GRADE='cam';HERO=1;INSET=false;OPTX={ambK:1.5,rimK:.55,topK:.8,rimF:1.4}}
+if(VN===10){const SER={browDown_L:.12,browDown_R:.12,mouthPress_L:.18,mouthPress_R:.18,eyeSquint_L:.12,eyeSquint_R:.12};const ex=o=>Object.assign({},SER,o);
+ LOOKS=[
+  {street:1,fs:[1.03,1.02,1],skin:'#e2bfa4',hair:'wavy',hc:'#4a3526',hth:.1,top:'hoodie',topc:'#3a3b3f',jacket:1,jkc:'#111113',pants:'#121215',straps:1,expr:ex({browInnerUp:.1})},
+  {street:1,fs:[.93,.98,.97],fem:1,skin:'#e8c6ad',hair:'longw',hc:'#1c1512',len:1.2,top:'crop',topc:'#111113',pants:'#141417',belt:1,ear:1,expr:ex({mouthSmile_L:.05,eyeLookOut_L:.1})},
+  {street:1,fs:[1.05,1,1.02],skin:'#d8b294',hair:'slick',hc:'#120f0d',hth:.1,top:'hoodie',topc:'#141416',under:'#e8e6e2',pants:'#121215',expr:ex({browDown_L:.25,browDown_R:.25})},
+  {street:1,fs:[.92,.97,.96],fem:1,skin:'#efd2bc',hair:'longw',hc:'#9a7350',len:1.18,top:'cropw',topc:'#e6e2dc',jacket:1,jkc:'#d8d0c2',jkMatte:1,pants:'#5e5f63',ear:1,expr:ex({mouthPress_L:.05,mouthPress_R:.05,browInnerUp:.12})},
+  {street:1,fs:[1.06,.99,1.02],skin:'#c89a78',hair:'fringe',hc:'#141110',hth:.06,top:'hoodie',topc:'#8e8f93',jacket:1,jkc:'#0f0f11',pants:'#121215',expr:ex({browDown_L:.3,browDown_R:.3})},
+  {street:1,fs:[.94,1,.97],fem:1,skin:'#dcb393',hair:'long',hc:'#0f0c0b',len:1.15,top:'turtle',topc:'#121214',pants:'#121215',belt:1,straps:1,expr:ex({})},
+  {street:1,fs:[1.04,1.01,1.03],skin:'#5a3a28',hair:'hightop',hc:'#0c0a09',hth:.03,top:'hoodie',topc:'#121214',pants:'#111114',expr:ex({browDown_L:.2,browDown_R:.2})},
+  {street:1,fs:[.93,.96,.96],fem:1,skin:'#e4c0a2',hair:'bun',hc:'#2a1d16',hth:.06,top:'sweat',topc:'#141416',pants:'#9a9ba0',expr:ex({eyeLookDown_L:.1,eyeLookDown_R:.1,mouthPress_L:.25,mouthPress_R:.25})},
+  {street:1,fs:[1.02,1.03,1],skin:'#c9a184',hair:'wavy',hc:'#3a2a20',hth:.08,top:'sweat',topc:'#121214',pants:'#111114',chain:1,watch:1,shoe:'#141416',sole:'#e8e6e2',acc:'#e8e6e2',expr:ex({})}];
+ POSX=[[662,701,.25,0,'pockets'],[728,703,-.1,0,'hip'],[800,700,0,0,'cross'],[872,703,.1,0,'pocket1'],[942,700,-.15,0,'pockets'],[1010,702,-.35,0,'neck'],[704,722,.35,0,'crouch'],[836,724,.05,0,'sitK'],[980,724,-.3,0,'sitU']];
+ HFX=[1.07,.97,1.06,.96,1.05,.98,1.04,.95,1.03];VIEW=[3.0,836,626];GRADE='cine';HERO=3;INSET=!!P.get('ins');OPTX={post:STPOSE,ambK:1.5,topK:1.3}}
+if(VN===1){const g=await new GLTFLoader().loadAsync('LeePerrySmith.glb');const m=g.scene.getObjectByName('LeePerrySmith');let geo=m.geometry;const pos=geo.attributes.position,idx=geo.index.array,keep=[];
+ const ok=i=>{const x=pos.getX(i),y=pos.getY(i);return y>-2.35&&(y>-1.1||Math.abs(x)<1.85)};
+ for(let i=0;i<idx.length;i+=3)if(ok(idx[i])&&ok(idx[i+1])&&ok(idx[i+2]))keep.push(idx[i],idx[i+1],idx[i+2]);geo=geo.clone();geo.setIndex(keep);
+ const tl=new THREE.TextureLoader();const map=await tl.loadAsync('Map-COL.jpg');map.colorSpace=THREE.SRGBColorSpace;map.flipY=false;const nmap=await tl.loadAsync('Infinite-Level_02_Tangent_SmoothUV.jpg');nmap.flipY=false;
+ VOPT.scan={geo,map,nmap,k:+(P.get('k')||.0475),top:3.97,dy:+(P.get('dy')||0),dz:+(P.get('dz')||.012)}}
+if(VN>=2&&P.get('face')!=='0'){const tmpR=new THREE.WebGLRenderer();const k2=new KTX2Loader().setTranscoderPath('node_modules/three/examples/jsm/libs/basis/').detectSupport(tmpR);const g=await new GLTFLoader().setKTX2Loader(k2).setMeshoptDecoder(MeshoptDecoder).loadAsync('facecap.glb');
+ VOPT.face={scene:g.scene,k:+(P.get('k')||.098),top:1.37,dy:+(P.get('dy')||0),dz:+(P.get('dz')||.035)}}
+
+function STPOSE(c,e,H){const B=c.bones,R=c.root,q=R.quaternion,W=(x,y,z)=>R.localToWorld(new H.V3(x,y,z)),D=(x,y,z)=>new H.V3(x,y,z).normalize().applyQuaternion(q);
+ const hipsY=B.Hips.position.y,P=e.pz,up=()=>R.updateMatrixWorld(true);
+ const arm=(s,t,pole)=>{const S=s>0?'Left':'Right';H.ik(B[S+'Arm'],B[S+'ForeArm'],B[S+'Hand'],W(...t),D(...pole))};
+ const leg=(s,t,pole,yaw)=>{const S=s>0?'Left':'Right';H.ik(B[S+'UpLeg'],B[S+'Leg'],B[S+'Foot'],W(...t),D(...pole));H.footFlat(c,B[S+'Foot'],R.rotation.y+(yaw||0))};
+ const pocket=s=>arm(s,[s*.19,.93,.05],[s*1,-.2,-.8]);
+ if(P==='pockets'||P==='pocket1'||P==='hip'||P==='cross'||P==='neck'){H.rotB(B.Hips,0,0,(P==='hip'?.07:.03)*(e.x%2?1:-1));H.rotB(B.Spine1,0,0,P==='hip'?-.06:-.02);up();
+  if(P==='pockets'){pocket(1);pocket(-1)}
+  if(P==='pocket1'){pocket(-1);arm(1,[.2,.98,.1],[1,-.3,-.6])}
+  if(P==='hip'){arm(1,[.2,1.0,.02],[1,0,-.3]);arm(-1,[-.2,.86,.06],[-1,-.3,-.4])}
+  if(P==='cross'){arm(1,[-.12,1.22,.2],[1,-.6,.2]);up();arm(-1,[.13,1.25,.17],[-1,-.6,.3])}
+  if(P==='neck'){arm(-1,[-.05,1.6,-.05],[-1,.2,.3]);arm(1,[.19,.94,.06],[1,-.2,-.8])}
+  H.rotB(B.Head,-.04,0,(e.x%3-1)*.05)}
+ if(P==='crouch'){B.Hips.position.set(0,.5,-.1);up();H.rotB(B.Hips,.55,0,0);H.rotB(B.Spine,.1,0,0);H.rotB(B.Spine2,-.05,0,0);up();
+  leg(1,[.19,.1,.12],[.5,.2,1],.35);leg(-1,[-.19,.1,.06],[-.5,.2,1],-.35);up();
+  arm(1,[.1,.48,.46],[1,-.5,-.2]);arm(-1,[-.12,.46,.44],[-1,-.5,-.2]);H.rotB(B.Neck,-.35,0,0);H.rotB(B.Head,-.3,0,0)}
+ if(P==='sitK'){B.Hips.position.set(0,.14,0);up();H.rotB(B.Hips,-.05,0,0);H.rotB(B.Spine1,.18,0,.05);up();
+  leg(1,[.06,.08,.55],[.3,1,.4],.1);leg(-1,[-.3,.08,.5],[-.3,1,.4],-.6);up();
+  arm(-1,[-.075,.76,.11],[-.2,-1,.5]);arm(1,[.18,.2,.35],[1,-.2,-.4]);H.rotB(B.Head,.05,.1,.22)}
+ if(P==='sitU'){B.Hips.position.set(0,.14,-.04);up();H.rotB(B.Hips,-.12,0,0);H.rotB(B.Spine1,.2,0,0);up();
+  leg(1,[.2,.08,.46],[.3,1,.5],.2);leg(-1,[-.2,.08,.46],[-.3,1,.5],-.2);up();
+  arm(1,[.14,.4,.58],[1,-.4,-.2]);arm(-1,[-.14,.4,.6],[-1,-.4,-.2]);H.rotB(B.Head,-.15,0,0)}}
+const OPT=Object.assign({F,HC,IW,IH,HZ,canvas:document.getElementById('gl'),aa:true,bg,v:VOPT},OPTX);const C=C3D(THREE,ANIM,OPT);
+const out=document.getElementById('out'),o=out.getContext('2d');
+const POS=P.get('prof')?[[575,800,1.57],[705,792,1.57],[835,800,1.57],[965,794,1.57]]:[[575,800,.45],[705,792,-.15],[835,800,.2],[965,794,-.5]];
+const PP=POSX||POS;const E=LOOKS.map((L,i)=>({look:L,x:PP[i][0],y:PP[i][1],yaw:PP[i][2],hf:HFX?HFX[i]:[1.02,.95,1,1.04,.98,.96,1.03][i],spd:PP[i][3]||0,gph:(i*.37)%1,umb:!!L.umb,pz:PP[i][4]}));
+E.forEach(e=>C.add(e));E.forEach(e=>e.L=light(e));
+let comp=null;
+function render(w,h,view,noBg){C.resize(w,h,1);
+ if(CINE||GRADE){if(!comp){comp=new EffectComposer(C.R);const dof={noir:9,sil:6,cam:0}[GRADE]??14,foc={noir:7.4,sil:9,cam:7}[GRADE]??6.1;class CP extends Pass{render(r,wb,rb){C.render(E,this.view,1/30,1,0,!this.noBg,{target:wb,dof:this.noBg?0:dof,foc,noBg:this.noBg,clear:0x0b0c10})}};comp.cp=new CP();comp.addPass(comp.cp);
+   comp.bloom=new UnrealBloomPass(new THREE.Vector2(w,h),.75,.55,.62);comp.addPass(comp.bloom);
+   const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+   const H='uniform sampler2D tDiffuse;uniform vec2 uRes;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n';
+   const RAIN=`float rain(vec2 px,float L,float dens){float o=0.;for(int k=0;k<2;k++){float sc=k==0?1.:1.8;vec2 q=px/sc;float col=floor((q.x+q.y*.14)/2.);float off=h(vec2(col,7.+float(k)));float y=q.y/(55.+off*40.)+off*30.;float r=h(vec2(col,floor(y)+float(k)*31.));o+=step(dens,r)*sin(3.1416*fract(y))*(k==0?1.:.6);}return o;}\n`;
+   const FS={
+    cine:H+`void main(){vec2 d=(vUv-.5);float r2=dot(d,d);vec3 c;c.r=texture2D(tDiffuse,vUv-d*.006).r;c.g=texture2D(tDiffuse,vUv).g;c.b=texture2D(tDiffuse,vUv+d*.006).b;
+     float l=dot(c,vec3(.3,.6,.1));c=mix(c,c*vec3(.82,.95,1.12),smoothstep(.12,0.,l)*.6);c=mix(c,c*vec3(1.12,1.,.86),smoothstep(.05,.5,l)*.5);c=max(c,0.);vec3 cc=min(c,1.);c=cc*cc*(3.-2.*cc)*.35+c*.65;c*=1.-r2*.9;gl_FragColor=vec4(c,1.);}`,
+    noir:H+RAIN+`void main(){vec2 px=vUv*uRes,d=vUv-.5;float r2=dot(d,d);vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.42,.46,.12));
+     vec3 b=texture2D(tDiffuse,vUv+vec2(0.,.02)).rgb;float lb=dot(b,vec3(.33));l+=rain(px,lb,.985)*(.012+lb*.5);
+     l=max(l,0.);l=pow(l,1.32)*1.55;l=l/(1.+l*.35);float g=h(px*.5+3.7)-.5;l+=g*.035*(.25+sqrt(l));l*=1.-r2*1.6;l=max(l,0.);
+     gl_FragColor=vec4(vec3(l)*vec3(1.,.975,.93),1.);}`,
+    sil:H+RAIN+`void main(){vec2 px=vUv*uRes,d=vUv-.5;float r2=dot(d,d);vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.3,.6,.1));
+     c=mix(c,vec3(l)*vec3(.55,.8,1.05),.35*smoothstep(.25,0.,l));c=mix(c,c*vec3(1.25,.95,.7),smoothstep(.1,.8,l)*.55);
+     c+=vec3(.012,.018,.026)*smoothstep(.75,.35,vUv.y)*smoothstep(.05,.45,vUv.y);c+=rain(px,l,.982)*(.01+l*.35)*vec3(.9,.95,1.);
+     c=max(c,0.);c=pow(c,vec3(1.12))*1.15;c*=1.-r2*1.2;c+=(h(px+1.3)-.5)*.02;gl_FragColor=vec4(max(c,0.),1.);}`,
+    cam:H+`uniform float uIns;vec3 sm(vec2 u){vec3 a=vec3(0.);for(int i=-2;i<=2;i++)a+=texture2D(tDiffuse,u+vec2(float(i)*.0011,0.)).rgb;return a/5.;}
+     void main(){vec2 px=vUv*uRes;vec2 d=vUv-.5;float an=uIns>.5?0.:-.045;d=mat2(cos(an),-sin(an),sin(an),cos(an))*d;d.x*=uRes.x/uRes.y;float r2=dot(d,d);d*=1.-.07*r2;d*=.9;d.x/=uRes.x/uRes.y;vec2 u=.5+d;
+      vec3 c=sm(u);vec3 bl=(texture2D(tDiffuse,u+vec2(.002,0.)).rgb+texture2D(tDiffuse,u-vec2(.002,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,.003)).rgb+texture2D(tDiffuse,u-vec2(0.,.003)).rgb)*.25;c+=(c-bl)*.5;
+      c=max(c,0.)*1.45;c=1.-exp(-c*1.25);c=pow(c,vec3(1.,.98,.9))*vec3(.94,1.02,1.04);float l=dot(c,vec3(.3,.6,.1));
+      vec2 bp=floor(px/2.);float n=(h(bp+1.1)-.5)*.11*(1.25-l);vec3 cn=vec3(h(bp+2.2),h(bp+3.3),h(bp+4.4))-.5;c+=n+cn*.05*(1.-l);
+      c=floor(c*40.+h(floor(px/8.))*.6)/40.;c*=1.-r2*.55;gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),1.);}`,
+    paint:H+`void main(){vec2 t=1./uRes;const int R=6;vec3 m[4];vec3 q[4];for(int k=0;k<4;k++){m[k]=vec3(0.);q[k]=vec3(0.);}
+     for(int j=0;j<=R;j++)for(int i=0;i<=R;i++){vec2 o=vec2(float(i),float(j))*t*1.3;
+      vec3 a=texture2D(tDiffuse,vUv+vec2(-o.x,-o.y)).rgb;m[0]+=a;q[0]+=a*a;vec3 b=texture2D(tDiffuse,vUv+vec2(o.x,-o.y)).rgb;m[1]+=b;q[1]+=b*b;
+      vec3 c=texture2D(tDiffuse,vUv+vec2(o.x,o.y)).rgb;m[2]+=c;q[2]+=c*c;vec3 e=texture2D(tDiffuse,vUv+vec2(-o.x,o.y)).rgb;m[3]+=e;q[3]+=e*e;}
+     float n=float((R+1)*(R+1)),best=1e9;vec3 col=vec3(0.);for(int k=0;k<4;k++){vec3 mu=m[k]/n;vec3 v=abs(q[k]/n-mu*mu);float s=v.r+v.g+v.b;if(s<best){best=s;col=mu;}}
+     vec2 px=vUv*uRes;float w=sin(px.x*1.7+sin(px.y*.21)*2.)*sin(px.y*1.7+sin(px.x*.19)*2.);col*=1.+w*.045+(h(floor(px/2.))-.5)*.05;
+     float l=dot(col,vec3(.3,.6,.1));col=mix(vec3(l),col,1.22);col=mix(col,col*vec3(.75,.85,1.1),smoothstep(.15,0.,l)*.5);col=mix(col,col*vec3(1.15,1.02,.82),smoothstep(.1,.7,l)*.4);
+     vec2 d=vUv-.5;col*=1.-dot(d,d)*1.1;gl_FragColor=vec4(max(col,0.),1.);}`};
+   comp.grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uIns:{value:0},uRes:{value:new THREE.Vector2(w,h)}},vertexShader:VS,fragmentShader:FS[GRADE||'cine']});comp.addPass(comp.grade);
+   comp.addPass(new OutputPass())}
+  comp.setSize(w,h);comp.grade.uniforms.uRes.value.set(w,h);comp.grade.uniforms.uIns.value=noBg?1:0;comp.cp.view=view;comp.cp.noBg=noBg;
+  const BL={cine:[.75,.62,.28,.85],noir:[.9,.5,.35,.8],cam:[1.1,.5,.2,.9],sil:[1.15,.42,.4,.8],paint:[.55,.6,.2,.9]}[GRADE||'cine'];comp.bloom.strength=noBg?BL[2]:BL[0];comp.bloom.threshold=noBg?BL[3]:BL[1];C.setShadow(1);comp.render();return}
+ C.render(E,view,1/30,1,0,!noBg,{noBg,clear:0x0b0c10})}
+for(let i=0;i<12;i++)render(1600,900,mainView(),false);
+function mainView(){const S=Math.max(1600/IW,900/IH),V=S*(VIEW?VIEW[0]:2.05),cx=VIEW?VIEW[1]:770,cy=VIEW?VIEW[2]:660;return[cl(800-cx*V,1600-IW*V,0),cl(450-cy*V,900-IH*V,0),V,1600,900]}
+render(1600,900,mainView(),false);o.drawImage(C.R.domElement,0,0);
+// close-up
+if(INSET){const hero=E[+(P.get('h')||HERO)],hh=hS(hero.y)*hero.hf,V2=10.5,hx=hero.x+(+(P.get('hx')||0)),hy=hero.y-hh*.935;
+render(440,440,[220-hx*V2,220-hy*V2,V2,440,440],true);
+o.save();o.shadowColor='rgba(0,0,0,.7)';o.shadowBlur=30;o.fillStyle='#000';o.fillRect(1130,430,440,440);o.restore();o.drawImage(C.R.domElement,1130,430);o.strokeStyle='rgba(255,255,255,.35)';o.lineWidth=1;o.strokeRect(1130.5,430.5,439,439);}
+const T={1:['Скан лица','настоящая отсканированная голова человека на доработанном теле'],2:['Живое лицо','реалистичная голова с мимикой: 52 выражения, моргание, взгляд; пальцы и крой одежды'],3:['Уличный гардероб','шарфы, кепки, капюшоны, мех: лица частично в тени, как у ночных прохожих'],4:['Мокрые материалы','блеск мокрой ткани и кожи, капли воды на плечах и волосах'],5:['Кинокамера','глубина резкости, свечение огней, цветокор: люди «впечатаны» в кадр'],6:['База: живое лицо + гардероб + кинокамера','зафиксированный вариант — от него дальше'],7:['Нуар 1947','текстурные реалистичные модели: костюмы, шляпы, усы; ч/б, контраст, дождь'],8:['Тени под дождём','толпа против света: силуэты, зонты, пар и капли — лица не нужны'],10:['Команда (по твоему фото)','оверсайз-худи, карго, кроп-топы, белые кроссовки; позы: стоят, на корточках, сидят'],9:['Снято на телефон','ночная съёмка с рук: шум, пересвет, линза — мозг верит, что это видео']}[VN];
+if(VN===9){o.fillStyle='#ff3b30';o.beginPath();o.arc(70,62,9,0,7);o.fill();o.fillStyle='rgba(255,255,255,.88)';o.font='600 24px monospace';o.fillText('REC  00:03:47',90,71);o.font='20px monospace';o.fillText('4K · 30 FPS',1400,71);}
+if(P.get('port')){const ids=P.get('port').split(',').map(Number);const tw=Math.floor(1600/ids.length);o.fillStyle='#07080b';o.fillRect(0,0,1600,900);
+ ids.forEach((id,k)=>{const hr=E[id],hh2=hS(hr.y)*hr.hf,V3s=+(P.get('pv')||8.2),hx2=hr.x,hy2=hr.y-hh2*(+(P.get('py')||.87));render(tw,900,[tw/2-hx2*V3s,450-hy2*V3s,V3s,tw,900],true);o.drawImage(C.R.domElement,k*tw,0);if(k){o.fillStyle='#000';o.fillRect(k*tw-1,0,2,900)}});
+ o.fillStyle='rgba(6,7,10,.72)';o.fillRect(24,808,520,68);o.fillStyle='#d9a45a';o.font='600 15px sans-serif';o.fillText('ПО ФОТО · КРУПНО',44,836);o.fillStyle='#bdb7ac';o.font='15px sans-serif';o.fillText('лица и волосы — те же модели, что в общем кадре',44,862);document.title='done'}
+else{
+const ty=784;o.fillStyle='rgba(6,7,10,.72)';o.fillRect(24,ty,760,92);o.fillStyle='#d9a45a';o.font='600 15px sans-serif';o.fillText(VN===6?'БАЗА':VN===10?'ПО ФОТО':VN>6?'НОВЫЙ '+(VN-6):'ВАРИАНТ '+VN,44,ty+30);o.fillStyle='#efe9df';o.font='600 30px serif';o.fillText(T[0],150,ty+34);o.fillStyle='#bdb7ac';o.font='15px sans-serif';o.fillText(T[1],44,ty+72);
+document.title='done'}
+</script></body></html>
