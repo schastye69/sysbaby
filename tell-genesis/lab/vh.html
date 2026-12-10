@@ -9,7 +9,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';imp
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';import * as SU from 'three/addons/utils/SkeletonUtils.js';
 const IW=1672,IH=941,HZ=585,F=900,HC=1.296,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const P=new URLSearchParams(location.search),VN=+(P.get('v')||2);
-const bg=document.getElementById('bg');await new Promise(r=>bg.complete?r():bg.onload=r);if(VN>=11&&VN<=13){bg.src='bgc.jpg';await new Promise(r=>bg.complete&&bg.naturalWidth&&bg.src.endsWith('bgc.jpg')?r():bg.onload=r)}
+const bg=document.getElementById('bg');await new Promise(r=>bg.complete?r():bg.onload=r);if(VN>=11&&VN<=14){bg.src='bgc.jpg';await new Promise(r=>bg.complete&&bg.naturalWidth&&bg.src.endsWith('bgc.jpg')?r():bg.onload=r)}
 let LM,LW,LH;{let c=document.createElement('canvas');c.width=IW;c.height=IH;c.getContext('2d').drawImage(bg,0,0);
  while(c.width>110){const n=document.createElement('canvas');n.width=Math.round(c.width/2);n.height=Math.round(c.height/2);n.getContext('2d').drawImage(c,0,0,n.width,n.height);c=n}
  LW=c.width;LH=c.height;LM=c.getContext('2d').getImageData(0,0,LW,LH).data}
@@ -26,7 +26,7 @@ let HFX=null;let LOOKS=[
  {skin:'#c69373',hair:'buzz',hc:'#2a221c',coat:'#1c1b1e',cl:-2,pants:'#2e3646',shoe:'#0f0f0f',sw:1.06,umb:null,hoodie:'#5a5c61',stubble:1,eye:'#2a1c12'}];
 const EXPR=[{mouthSmile_L:.32,mouthSmile_R:.26,eyeSquint_L:.25,eyeSquint_R:.2,browInnerUp:.1},{browInnerUp:.45,mouthFrown_L:.25,mouthFrown_R:.2,eyeLookOut_R:.2,eyeLookIn_L:.2},{eyeSquint_L:.4,eyeSquint_R:.4,browDown_L:.45,browDown_R:.45,mouthPress_L:.35,mouthPress_R:.35},{browOuterUp_L:.35,eyeWide_L:.15,eyeWide_R:.15,mouthLeft:.2,jawOpen:.06}];
 LOOKS.forEach((l,i)=>l.expr=EXPR[i]);
-const VOPT={10:{anat:1},11:{anat:1},12:{anat:1},13:{anat:1},1:{anat:1},2:{anat:1},3:{anat:1},4:{anat:1,wet:1},5:{anat:1},6:{anat:1},7:{anat:1},8:{anat:1},9:{anat:1}}[VN];
+const VOPT={14:{anat:1},10:{anat:1},11:{anat:1},12:{anat:1},13:{anat:1},1:{anat:1},2:{anat:1},3:{anat:1},4:{anat:1,wet:1},5:{anat:1},6:{anat:1},7:{anat:1},8:{anat:1},9:{anat:1}}[VN];
 if(VN===3||VN===6||VN===9)LOOKS=[Object.assign({},LOOKS[0],{scarf:'#6b2a26',flatcap:'#2f2a26',cl:24}),Object.assign({},LOOKS[1],{scarf:'#b9a88f',beanie:1,cap:'#2c2f36',hair:'long'}),Object.assign({},LOOKS[2],{fur:'#7a6a55',puffy:1}),Object.assign({},LOOKS[3],{hoodUp:1})];
 
 const CINE=VN===5||VN===6;let GRADE=null,POSX=null,VIEW=null,INSET=true,HERO=0,OPTX={};
@@ -37,7 +37,7 @@ if(VN===8){const B=LOOKS,D={pants:'#141416',shoe:'#0c0c0c'};LOOKS=[Object.assign
  POSX=[[612,744,-2.6,0],[742,712,2.4,1.1],[860,770,-.4,1.25],[985,724,-2.9,1.2],[1105,760,-.9,0],[1215,708,2.8,1.15]];VIEW=[1.62,900,612];GRADE='sil';INSET=false;OPTX={ambK:.1,rimK:1.25,topK:1.2,rimF:4.2}}
 if(VN===9){LOOKS=[Object.assign({},LOOKS[0],{umb:'#161618'}),Object.assign({},LOOKS[1]),Object.assign({},LOOKS[2]),Object.assign({},LOOKS[3])];LOOKS[1].expr={browInnerUp:.25,eyeWide_L:.2,eyeWide_R:.2,mouthSmile_L:.08,jawOpen:.04};LOOKS[0].expr={browDown_L:.3,browDown_R:.3,mouthPress_L:.3,mouthPress_R:.3};
  POSX=[[700,742,.6,0],[905,905,-.28,0],[1040,730,-.9,0],[1190,712,-2.6,1.2]];VIEW=[2.25,900,598];GRADE='cam';HERO=1;INSET=false;OPTX={ambK:1.5,rimK:.55,topK:.8,rimF:1.4}}
-if(VN>=10&&VN<=13){const SER={browDown_L:.12,browDown_R:.12,mouthPress_L:.18,mouthPress_R:.18,eyeSquint_L:.12,eyeSquint_R:.12};const ex=o=>Object.assign({},SER,o);
+if(VN>=10&&VN<=14){const SER={browDown_L:.12,browDown_R:.12,mouthPress_L:.18,mouthPress_R:.18,eyeSquint_L:.12,eyeSquint_R:.12};const ex=o=>Object.assign({},SER,o);
  LOOKS=[
   {street:1,fs:[1.03,1.02,1],skin:'#e2bfa4',hair:'wavy',hc:'#4a3526',hth:.1,top:'hoodie',topc:'#3a3b3f',jacket:1,jkc:'#111113',pants:'#121215',straps:1,expr:ex({browInnerUp:.1})},
   {street:1,fs:[.93,.98,.97],fem:1,skin:'#e8c6ad',hair:'longw',hc:'#1c1512',len:1.2,top:'crop',topc:'#111113',pants:'#141417',belt:1,ear:1,expr:ex({mouthSmile_L:.05,eyeLookOut_L:.1})},
@@ -50,7 +50,8 @@ if(VN>=10&&VN<=13){const SER={browDown_L:.12,browDown_R:.12,mouthPress_L:.18,mou
   {street:1,fs:[1.02,1.03,1],skin:'#c9a184',hair:'wavy',hc:'#3a2a20',hth:.08,top:'sweat',topc:'#121214',pants:'#111114',chain:1,watch:1,shoe:'#141416',sole:'#e8e6e2',acc:'#e8e6e2',expr:ex({})}];
  POSX=[[662,701,.25,0,'pockets'],[728,703,-.1,0,'hip'],[800,700,0,0,'cross'],[872,703,.1,0,'pocket1'],[942,700,-.15,0,'pockets'],[1010,702,-.35,0,'neck'],[704,722,.35,0,'crouch'],[836,724,.05,0,'sitK'],[980,724,-.3,0,'sitU']];
  HFX=[1.07,.97,1.06,.96,1.05,.98,1.04,.95,1.03];VIEW=[3.0,836,626];GRADE='cine';HERO=3;INSET=!!P.get('ins');OPTX={post:STPOSE,ambK:1.5,topK:1.3}}
-if(VN>=11&&VN<=13)LOOKS.forEach(l=>{l.expr=Object.assign({},l.expr);{const c=new THREE.Color(l.skin).multiplyScalar(.45);l.skin='#'+c.getHexString()}if(!l.shoe){l.shoe='#bdbab4';l.sole='#a8a59f'}else{l.sole='#a8a59f';l.acc='#a8a59f'}});
+if(VN>=11&&VN<=14)LOOKS.forEach(l=>{l.expr=Object.assign({},l.expr);{const c=new THREE.Color(l.skin).multiplyScalar(VN===14?.3:.45);l.skin='#'+c.getHexString()}if(VN===14){l.matteSole=1;if(l.pants==='#9a9ba0')l.pants='#5c5d62';if(l.topc==='#e6e2dc')l.topc='#a8a49e';if(l.jkc==='#d8d0c2')l.jkc='#8e877c';if(l.shoe){l.shoe='#151517'}else{l.shoe='#a19e98'}l.sole='#87847e';l.acc='#5a5856'}if(!l.shoe){l.shoe='#bdbab4';l.sole='#a8a59f'}else{l.sole='#a8a59f';l.acc='#a8a59f'}});
+if(VN===14){VIEW=[2.45,836,606];GRADE='fin';INSET=false;OPTX={post:STPOSE,ambK:.06,rimK:1.4,topK:1.45,rimF:5,rimP:5,faceK:.1}}
 if(VN===11){VIEW=[2.6,836,612];GRADE='sil2';INSET=false;OPTX={post:STPOSE,ambK:.07,rimK:1.35,topK:1.1,rimF:4.6,rimP:4.5,faceK:.13}}
 if(VN===12){VIEW=[3.05,836,626];GRADE='blue';INSET=false;OPTX={post:STPOSE,ambK:.1,rimK:1.1,topK:1.0,rimF:4,rimP:4,faceK:.12}}
 if(VN===13){POSX=POSX.map(q=>[q[0]+262,q[1]+4,...q.slice(2)]);VIEW=[2.25,1098,602];GRADE='hard';INSET=false;OPTX={post:STPOSE,ambK:.04,rimK:1.2,topK:1.0,rimF:5,rimP:6,faceK:.1}}
@@ -62,6 +63,7 @@ if(VN===1){const g=await new GLTFLoader().loadAsync('LeePerrySmith.glb');const m
 if(VN>=2&&P.get('face')!=='0'){const tmpR=new THREE.WebGLRenderer();const k2=new KTX2Loader().setTranscoderPath('node_modules/three/examples/jsm/libs/basis/').detectSupport(tmpR);const g=await new GLTFLoader().setKTX2Loader(k2).setMeshoptDecoder(MeshoptDecoder).loadAsync('facecap.glb');
  VOPT.face={scene:g.scene,k:+(P.get('k')||.098),top:1.37,dy:+(P.get('dy')||0),dz:+(P.get('dz')||.035)}}
 
+const TWK=+(new URLSearchParams(location.search).get('tw')??1.4);
 function STPOSE(c,e,H){const B=c.bones,R=c.root,q=R.quaternion,W=(x,y,z)=>R.localToWorld(new H.V3(x,y,z)),D=(x,y,z)=>new H.V3(x,y,z).normalize().applyQuaternion(q);
  const hipsY=B.Hips.position.y,P=e.pz,up=()=>R.updateMatrixWorld(true);
  const arm=(s,t,pole)=>{const S=s>0?'Left':'Right';H.ik(B[S+'Arm'],B[S+'ForeArm'],B[S+'Hand'],W(...t),D(...pole))};
@@ -76,13 +78,13 @@ function STPOSE(c,e,H){const B=c.bones,R=c.root,q=R.quaternion,W=(x,y,z)=>R.loca
   H.rotB(B.Head,-.04,0,(e.x%3-1)*.05)}
  if(P==='crouch'){B.Hips.position.set(0,.5,-.1);up();H.rotB(B.Hips,.55,0,0);H.rotB(B.Spine,.1,0,0);H.rotB(B.Spine2,-.05,0,0);up();
   leg(1,[.19,.1,.12],[.5,.2,1],.35);leg(-1,[-.19,.1,.06],[-.5,.2,1],-.35);up();
-  arm(1,[.1,.48,.46],[1,-.5,-.2]);arm(-1,[-.12,.46,.44],[-1,-.5,-.2]);H.rotB(B.Neck,-.35,0,0);H.rotB(B.Head,-.3,0,0)}
+  arm(1,[.1,.48,.46],[1,-.5,-.2]);arm(-1,[-.12,.46,.44],[-1,-.5,-.2]);{const tw=TWK;H.rotB(B.LeftHand,tw,0,0);H.rotB(B.RightHand,-tw,0,0)}H.rotB(B.Neck,-.35,0,0);H.rotB(B.Head,-.3,0,0)}
  if(P==='sitK'){B.Hips.position.set(0,.14,0);up();H.rotB(B.Hips,-.05,0,0);H.rotB(B.Spine1,.18,0,.05);up();
   leg(1,[.06,.08,.55],[.3,1,.4],.1);leg(-1,[-.3,.08,.5],[-.3,1,.4],-.6);up();
   arm(-1,[-.075,.76,.11],[-.2,-1,.5]);arm(1,[.18,.2,.35],[1,-.2,-.4]);H.rotB(B.Head,.05,.1,.22)}
  if(P==='sitU'){B.Hips.position.set(0,.14,-.04);up();H.rotB(B.Hips,-.12,0,0);H.rotB(B.Spine1,.2,0,0);up();
   leg(1,[.2,.08,.46],[.3,1,.5],.2);leg(-1,[-.2,.08,.46],[-.3,1,.5],-.2);up();
-  arm(1,[.14,.4,.58],[1,-.4,-.2]);arm(-1,[-.14,.4,.6],[-1,-.4,-.2]);H.rotB(B.Head,-.15,0,0)}}
+  arm(1,[.14,.4,.58],[1,-.4,-.2]);arm(-1,[-.14,.4,.6],[-1,-.4,-.2]);{const tw=TWK;H.rotB(B.LeftHand,tw,0,0);H.rotB(B.RightHand,-tw,0,0)}H.rotB(B.Head,-.15,0,0)}}
 const OPT=Object.assign({F,HC,IW,IH,HZ,canvas:document.getElementById('gl'),aa:true,bg,v:VOPT},OPTX);const C=C3D(THREE,ANIM,OPT);
 const out=document.getElementById('out'),o=out.getContext('2d');
 const POS=P.get('prof')?[[575,800,1.57],[705,792,1.57],[835,800,1.57],[965,794,1.57]]:[[575,800,.45],[705,792,-.15],[835,800,.2],[965,794,-.5]];
@@ -90,7 +92,7 @@ const PP=POSX||POS;const E=LOOKS.map((L,i)=>({look:L,x:PP[i][0],y:PP[i][1],yaw:P
 E.forEach(e=>C.add(e));E.forEach(e=>e.L=light(e));
 let comp=null;
 function render(w,h,view,noBg){C.resize(w,h,1);
- if(CINE||GRADE){if(!comp){comp=new EffectComposer(C.R);const dof={noir:9,sil:6,cam:0,sil2:3.6,blue:3.2,hard:3}[GRADE]??14,foc={noir:7.4,sil:9,cam:7,sil2:9.6,blue:9.6,hard:9.6}[GRADE]??6.1;class CP extends Pass{render(r,wb,rb){C.render(E,this.view,1/30,1,0,!this.noBg,{target:wb,dof:this.noBg?0:dof,foc,noBg:this.noBg,clear:0x0b0c10})}};comp.cp=new CP();comp.addPass(comp.cp);
+ if(CINE||GRADE){if(!comp){comp=new EffectComposer(C.R);const dof={noir:9,sil:6,cam:0,sil2:3.6,blue:3.2,hard:3,fin:4.2}[GRADE]??14,foc={noir:7.4,sil:9,cam:7,sil2:9.6,blue:9.6,hard:9.6,fin:9.4}[GRADE]??6.1;class CP extends Pass{render(r,wb,rb){C.render(E,this.view,1/30,1,0,!this.noBg,{target:wb,dof:this.noBg?0:dof,foc,soft:GRADE==='fin',noBg:this.noBg,clear:0x0b0c10})}};comp.cp=new CP();comp.addPass(comp.cp);
    comp.bloom=new UnrealBloomPass(new THREE.Vector2(w,h),.75,.55,.62);comp.addPass(comp.bloom);
    const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
    const H='uniform sampler2D tDiffuse;uniform vec2 uRes;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n';
@@ -112,6 +114,10 @@ function render(w,h,view,noBg){C.resize(w,h,1);
       c=max(c,0.)*1.45;c=1.-exp(-c*1.25);c=pow(c,vec3(1.,.98,.9))*vec3(.94,1.02,1.04);float l=dot(c,vec3(.3,.6,.1));
       vec2 bp=floor(px/2.);float n=(h(bp+1.1)-.5)*.11*(1.25-l);vec3 cn=vec3(h(bp+2.2),h(bp+3.3),h(bp+4.4))-.5;c+=n+cn*.05*(1.-l);
       c=floor(c*40.+h(floor(px/8.))*.6)/40.;c*=1.-r2*.55;gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),1.);}`,
+    fin:H+`void main(){vec2 px=vUv*uRes,d=vUv-.5;float r2=dot(d,d);vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.3,.6,.1));
+     c=mix(c,vec3(l)*vec3(.5,.66,.95),.45*smoothstep(.22,0.,l));c=mix(c,c*vec3(1.2,.97,.78),smoothstep(.12,.85,l)*.5);
+     c+=vec3(.008,.012,.02)*smoothstep(.75,.35,vUv.y)*smoothstep(.05,.45,vUv.y);c=max(c-.003,0.);c=pow(c,vec3(1.12))*1.15;c*=1.-r2*1.1;
+     c+=(h(px+.37)-.5)*.011*(.4+sqrt(max(l,0.)));gl_FragColor=vec4(max(c,0.),1.);}`,
     sil2:H+`void main(){vec2 px=vUv*uRes,d=vUv-.5;float r2=dot(d,d);vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.3,.6,.1));
      c=mix(c,vec3(l)*vec3(.55,.8,1.05),.35*smoothstep(.25,0.,l));c=mix(c,c*vec3(1.22,.96,.74),smoothstep(.1,.8,l)*.5);
      c+=vec3(.01,.015,.022)*smoothstep(.75,.35,vUv.y)*smoothstep(.05,.45,vUv.y);c=max(c,0.);c=pow(c,vec3(1.1))*1.12;c*=1.-r2*1.15;c+=(h(px+1.3)-.5)*.014;gl_FragColor=vec4(max(c,0.),1.);}`,
@@ -132,7 +138,7 @@ function render(w,h,view,noBg){C.resize(w,h,1);
    comp.grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uIns:{value:0},uRes:{value:new THREE.Vector2(w,h)}},vertexShader:VS,fragmentShader:FS[GRADE||'cine']});comp.addPass(comp.grade);
    comp.addPass(new OutputPass())}
   comp.setSize(w,h);comp.grade.uniforms.uRes.value.set(w,h);comp.grade.uniforms.uIns.value=noBg?1:0;comp.cp.view=view;comp.cp.noBg=noBg;
-  const BL={cine:[.75,.62,.28,.85],noir:[.9,.5,.35,.8],sil2:[.8,.62,.3,.8],blue:[.55,.7,.3,.8],hard:[1.1,.6,.3,.8],cam:[1.1,.5,.2,.9],sil:[1.15,.42,.4,.8],paint:[.55,.6,.2,.9]}[GRADE||'cine'];comp.bloom.strength=noBg?BL[2]:BL[0];comp.bloom.threshold=noBg?BL[3]:BL[1];C.setShadow(1);comp.render();return}
+  const BL={cine:[.75,.62,.28,.85],noir:[.9,.5,.35,.8],sil2:[.8,.62,.3,.8],fin:[.7,.66,.3,.8],blue:[.55,.7,.3,.8],hard:[1.1,.6,.3,.8],cam:[1.1,.5,.2,.9],sil:[1.15,.42,.4,.8],paint:[.55,.6,.2,.9]}[GRADE||'cine'];comp.bloom.strength=noBg?BL[2]:BL[0];comp.bloom.threshold=noBg?BL[3]:BL[1];C.setShadow(1);comp.render();return}
  C.render(E,view,1/30,1,0,!noBg,{noBg,clear:0x0b0c10})}
 for(let i=0;i<12;i++)render(1600,900,mainView(),false);
 function mainView(){const S=Math.max(1600/IW,900/IH),V=S*(VIEW?VIEW[0]:2.05),cx=VIEW?VIEW[1]:770,cy=VIEW?VIEW[2]:660;return[cl(800-cx*V,1600-IW*V,0),cl(450-cy*V,900-IH*V,0),V,1600,900]}
@@ -141,12 +147,12 @@ render(1600,900,mainView(),false);o.drawImage(C.R.domElement,0,0);
 if(INSET){const hero=E[+(P.get('h')||HERO)],hh=hS(hero.y)*hero.hf,V2=10.5,hx=hero.x+(+(P.get('hx')||0)),hy=hero.y-hh*.935;
 render(440,440,[220-hx*V2,220-hy*V2,V2,440,440],true);
 o.save();o.shadowColor='rgba(0,0,0,.7)';o.shadowBlur=30;o.fillStyle='#000';o.fillRect(1130,430,440,440);o.restore();o.drawImage(C.R.domElement,1130,430);o.strokeStyle='rgba(255,255,255,.35)';o.lineWidth=1;o.strokeRect(1130.5,430.5,439,439);}
-const T={1:['Скан лица','настоящая отсканированная голова человека на доработанном теле'],2:['Живое лицо','реалистичная голова с мимикой: 52 выражения, моргание, взгляд; пальцы и крой одежды'],3:['Уличный гардероб','шарфы, кепки, капюшоны, мех: лица частично в тени, как у ночных прохожих'],4:['Мокрые материалы','блеск мокрой ткани и кожи, капли воды на плечах и волосах'],5:['Кинокамера','глубина резкости, свечение огней, цветокор: люди «впечатаны» в кадр'],6:['База: живое лицо + гардероб + кинокамера','зафиксированный вариант — от него дальше'],7:['Нуар 1947','текстурные реалистичные модели: костюмы, шляпы, усы; ч/б, контраст, дождь'],8:['Тени под дождём','толпа против света: силуэты, зонты, пар и капли — лица не нужны'],11:['Тени · контровой свет','силуэты команды против тёплых огней, тонкий холодный контур'],12:['Тени · синий час','холодные сумерки как на фото, лица в тени'],13:['Тени · против фонаря','группа прямо перед светом: чёрные силуэты и отражения на мокром'],10:['Команда (по твоему фото)','оверсайз-худи, карго, кроп-топы, белые кроссовки; позы: стоят, на корточках, сидят'],9:['Снято на телефон','ночная съёмка с рук: шум, пересвет, линза — мозг верит, что это видео']}[VN];
+const T={1:['Скан лица','настоящая отсканированная голова человека на доработанном теле'],2:['Живое лицо','реалистичная голова с мимикой: 52 выражения, моргание, взгляд; пальцы и крой одежды'],3:['Уличный гардероб','шарфы, кепки, капюшоны, мех: лица частично в тени, как у ночных прохожих'],4:['Мокрые материалы','блеск мокрой ткани и кожи, капли воды на плечах и волосах'],5:['Кинокамера','глубина резкости, свечение огней, цветокор: люди «впечатаны» в кадр'],6:['База: живое лицо + гардероб + кинокамера','зафиксированный вариант — от него дальше'],7:['Нуар 1947','текстурные реалистичные модели: костюмы, шляпы, усы; ч/б, контраст, дождь'],8:['Тени под дождём','толпа против света: силуэты, зонты, пар и капли — лица не нужны'],11:['Тени · контровой свет','силуэты команды против тёплых огней, тонкий холодный контур'],14:['Тени · контровой свет · финал','позы с фото, лица в тени, мягкий фон, проработанные силуэты'],12:['Тени · синий час','холодные сумерки как на фото, лица в тени'],13:['Тени · против фонаря','группа прямо перед светом: чёрные силуэты и отражения на мокром'],10:['Команда (по твоему фото)','оверсайз-худи, карго, кроп-топы, белые кроссовки; позы: стоят, на корточках, сидят'],9:['Снято на телефон','ночная съёмка с рук: шум, пересвет, линза — мозг верит, что это видео']}[VN];
 if(VN===9){o.fillStyle='#ff3b30';o.beginPath();o.arc(70,62,9,0,7);o.fill();o.fillStyle='rgba(255,255,255,.88)';o.font='600 24px monospace';o.fillText('REC  00:03:47',90,71);o.font='20px monospace';o.fillText('4K · 30 FPS',1400,71);}
 if(P.get('port')){const ids=P.get('port').split(',').map(Number);const tw=Math.floor(1600/ids.length);o.fillStyle='#07080b';o.fillRect(0,0,1600,900);
  ids.forEach((id,k)=>{const hr=E[id],hh2=hS(hr.y)*hr.hf,V3s=+(P.get('pv')||8.2),hx2=hr.x,hy2=hr.y-hh2*(+(P.get('py')||.87));render(tw,900,[tw/2-hx2*V3s,450-hy2*V3s,V3s,tw,900],true);o.drawImage(C.R.domElement,k*tw,0);if(k){o.fillStyle='#000';o.fillRect(k*tw-1,0,2,900)}});
  o.fillStyle='rgba(6,7,10,.72)';o.fillRect(24,808,520,68);o.fillStyle='#d9a45a';o.font='600 15px sans-serif';o.fillText('ПО ФОТО · КРУПНО',44,836);o.fillStyle='#bdb7ac';o.font='15px sans-serif';o.fillText('лица и волосы — те же модели, что в общем кадре',44,862);document.title='done'}
 else{
-const ty=784;o.fillStyle='rgba(6,7,10,.72)';o.fillRect(24,ty,760,92);o.fillStyle='#d9a45a';o.font='600 15px sans-serif';o.fillText(VN===6?'БАЗА':VN>10&&VN<14?'ТЕНИ · '+(VN-10):VN===10?'ПО ФОТО':VN>6?'НОВЫЙ '+(VN-6):'ВАРИАНТ '+VN,44,ty+30);o.fillStyle='#efe9df';o.font='600 30px serif';o.fillText(T[0],150,ty+34);o.fillStyle='#bdb7ac';o.font='15px sans-serif';o.fillText(T[1],44,ty+72);
+const ty=784;o.fillStyle='rgba(6,7,10,.72)';o.fillRect(24,ty,760,92);o.fillStyle='#d9a45a';o.font='600 15px sans-serif';o.fillText(VN===6?'БАЗА':VN===14?'ЛИДЕР':VN>10&&VN<14?'ТЕНИ · '+(VN-10):VN===10?'ПО ФОТО':VN>6?'НОВЫЙ '+(VN-6):'ВАРИАНТ '+VN,44,ty+30);o.fillStyle='#efe9df';o.font='600 30px serif';o.fillText(T[0],150,ty+34);o.fillStyle='#bdb7ac';o.font='15px sans-serif';o.fillText(T[1],44,ty+72);
 document.title='done'}
 </script></body></html>

@@ -111,8 +111,8 @@ function street(L,VO){const g=GB(),gl=GB();const tube=(G,r,K,c,w,o)=>_tube(G,r,M
   if(L.straps)ellip(gl,new V3(px+s*.012,.55,.06),new V3(.004,.07,.004),col('#2a2a2c'),lw,{nl:3,nj:6});
   // chunky sneakers
   const up=col(L.shoe||'#e9e7e3'),so=col(L.sole||'#dcdad6');const fw=p=>skin(p,[S+'Foot',S+'ToeBase']);const fx=BP[S+'Foot'].x*1.04;
-  ellip(gl,new V3(fx,.064,.052),new V3(.052,.052,.124),up,fw,{keep:p=>p.y>.03,nl:9,nj:16});
-  ellip(gl,new V3(fx,.022,.052),new V3(.058,.024,.134),so,fw,{nl:5,nj:16});
+  ellip(L.matteSole?g:gl,new V3(fx,.064,.052),new V3(.052,.052,.124),up,fw,{keep:p=>p.y>.03,nl:9,nj:16});
+  ellip(L.matteSole?g:gl,new V3(fx,.022,.052),new V3(.058,.024,.134),so,fw,{nl:5,nj:16});
   ellip(gl,new V3(fx+s*.047,.062,.06),new V3(.006,.016,.065),col(L.acc||'#2a2b2e'),fw,{rot:new THREE.Euler(.25,0,0),nl:3,nj:8});
   ellip(gl,new V3(fx,.104,.098),new V3(.026,.01,.052),up.clone().multiplyScalar(.92),fw,{rot:new THREE.Euler(-.35,0,0),nl:4,nj:10})}
  // ---------- torso ----------
@@ -133,7 +133,7 @@ function street(L,VO){const g=GB(),gl=GB();const tube=(G,r,K,c,w,o)=>_tube(G,r,M
   tube(g,rs,22,topC,tw,{rf:fold(7,.035,1.32,.86)});bust(topC,add);sleeve=.034;
   tube(g,[ring(.83,.168,.128,.138,.016,add-.016),ring(.865,.168,.128,.138,.016,add-.014)],22,topC.clone().multiplyScalar(.85),tw);
   if(top==='hoodie'){ellip(g,new V3(0,1.0,.142),new V3(.1,.055,.012),topC.clone().multiplyScalar(.96),tw,{nl:5,nj:12});
-   ellip(g,new V3(0,1.505,-.09),new V3(.14,.075,.085),topC,p=>skin(p,['Spine2','Neck']),{nl:8,nj:16,d:(t,p)=>1+.07*Math.sin(p*5)+.04*Math.sin(t*7)});
+   ellip(g,new V3(0,1.51,-.095),new V3(.15,.082,.092),topC,p=>skin(p,['Spine2','Neck']),{nl:8,nj:16,d:(t,p)=>1+.07*Math.sin(p*5)+.04*Math.sin(t*7)});
    for(const s of[1,-1])tube(gl,[{c:new V3(s*.034,1.46,.142),t:new V3(0,-1,0),a:.0035,b:.0035},{c:new V3(s*.038,1.33,.152),t:new V3(0,-1,0),a:.0035,b:.0035},{c:new V3(s*.04,1.27,.156),t:new V3(0,-1,0),a:.005,b:.005}],5,col(L.str||'#8a8884'),tw)}
   else tube(g,[ring(1.47,.085,.074,.08,-.034),ring(1.5,.075,.068,.072,-.034)],16,topC.clone().multiplyScalar(.85),p=>skin(p,['Spine2','Neck']));
   if(L.under)tube(g,[ring(.81,.17,.13,.14,.016,add-.02),ring(.85,.17,.13,.14,.016,add-.02)],22,col(L.under),tw)}
@@ -168,23 +168,24 @@ function street(L,VO){const g=GB(),gl=GB();const tube=(G,r,K,c,w,o)=>_tube(G,r,M
  const hw=W1('Head');if(L.ear)for(const s of[1,-1])ellip(gl,new V3(s*.094,1.628,-.03),new V3(.004,.007,.004),col('#c8c4b8'),hw,{nl:3,nj:6});
  // ---------- hair extras (around facecap head: centre ~(0,1.665,0), r .093/.115/.115) ----------
  const H=L.hair;const hc=hairC;let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
- const strand=(pts,w,th,c,fr)=>{const rs=pts.map((p,i)=>{const f=i/(pts.length-1),nx=i<pts.length-1?pts[i+1].clone().sub(p):p.clone().sub(pts[i-1]);return{c:p,t:nx.normalize(),a:th*(1-f*.55),b:w*(1-f*.5)}});
+ const strand=(pts,w,th,c,fr,tp=.5)=>{const rs=pts.map((p,i)=>{const f=i/(pts.length-1),nx=i<pts.length-1?pts[i+1].clone().sub(p):p.clone().sub(pts[i-1]);return{c:p,t:nx.normalize(),a:th*(1-f*.55),b:w*(1-f*tp)}});
   tube(g,rs,6,c,p=>p.y>1.6?[[BI.Head,1]]:skin(p,['Head','Neck','Spine2']),{front:fr||new V3(0,0,1),capB:true})};
  if(H==='long'||H==='longw'){const wav=H==='longw'?.016:.006,len=L.len||1.18;
   const hx=y=>.093*Math.sqrt(Math.max(0,1-((y-1.665)/.115)**2)),hz=y=>.116*Math.sqrt(Math.max(0,1-((y-1.665)/.118)**2));
   const RR=y=>{if(y>1.6)return[hx(y)+.006,hz(y)+.01];const t=cl((1.6-y)/.16,0,1),e=t*t*(3-2*t);return[lerp(hx(1.6)+.006,.124,e),lerp(hz(1.6)+.01,.16,e)]};
-  for(let i=0;i<36;i++){const u=i/35,a=Math.PI*(-.08+u*1.16),ph=rn()*6,c=hc.clone().multiplyScalar(.8+rn()*.32),ln=len+(rn()-.5)*.05;const pts=[];
+  for(let i=0;i<48;i++){const u=i/47,a=Math.PI*(-.08+u*1.16),ph=rn()*6,c=hc.clone().multiplyScalar(.8+rn()*.32),ln=len+(rn()-.5)*.14;const pts=[];
    for(let k=0;k<=10;k++){const f=k/10,y=lerp(1.748,ln,f),[rx,rz]=RR(y);let x=Math.cos(a)*rx,z=-Math.sin(a)*rz;if(y<1.52)z=Math.min(z,-.075-.03*cl((1.52-y)/.2,0,1));
     x+=Math.sin(f*9+ph)*wav*f;z+=Math.cos(f*7+ph)*wav*f*.5;pts.push(new V3(x,y,z))}
-   strand(pts,.048,.007,c,new V3(Math.sin(a),0,Math.cos(a)))}
+   strand(pts,.05,.006,c,new V3(Math.sin(a),0,Math.cos(a)),.55)}
+  for(let i=0;i<7;i++){const a=Math.PI*(-.05+rn()*1.1),ph=rn()*6,ln=len+(rn()-.3)*.18,o=.012+rn()*.022;const pts=[];for(let k=0;k<=8;k++){const f=k/8,y=lerp(1.7,ln,f),[rx,rz]=RR(y);let x=Math.cos(a)*(rx+o*f),z=-Math.sin(a)*(rz+o*f);if(y<1.52)z=Math.min(z,-.08);pts.push(new V3(x+Math.sin(f*11+ph)*.012*f,y,z))}strand(pts,.007,.003,hc,new V3(Math.sin(a),0,Math.cos(a)),.9)}
   for(const s of[1,-1])for(let j=0;j<(L.front??4);j++){const ph=rn()*6,c=hc.clone().multiplyScalar(.8+rn()*.3),ln=len+.08+(rn()-.5)*.05;const pts=[];
    for(let k=0;k<=10;k++){const f=k/10,y=lerp(1.735,ln,f);const t=cl((1.58-y)/.14,0,1),e=t*t*(3-2*t);
     const x=s*lerp(hx(Math.max(y,1.56))+.006+.004*j,.1+.01*j,e),z=lerp(.045-.012*j,.085-.01*j,e);
     pts.push(new V3(x+Math.sin(f*8+ph)*wav*f*1.3,y,z+Math.cos(f*6+ph)*wav*f*.4))}strand(pts,.026,.007,c,new V3(s*.2,0,.98))}}
  if(H==='bun'){ellip(g,new V3(0,1.81,-.045),new V3(.045,.042,.044),hc,hw,{nl:8,nj:12,d:(t,p)=>1+.08*Math.sin(p*7+t*5)});for(let i=0;i<3;i++){const s=i?(i===1?1:-1):0;strand([new V3(s*.08,1.71,.06),new V3(s*.095,1.66,.07),new V3(s*.1,1.6,.08)],.012,.004,hc)}}
  if(H==='hightop')ellip(g,new V3(0,1.795,-.008),new V3(.088,.052,.1),hc,hw,{keep:p=>p.y>1.75,nl:9,nj:16,d:(t,p)=>1+.05*Math.sin(p*17)*Math.sin(t*13)});
- if(H==='wavy'||H==='fringe'){const n=H==='wavy'?7:5;
-  for(let i=0;i<n;i++){const a=rn()*TAU,r=rn()*.07,c=hc.clone().multiplyScalar(.8+rn()*.35);const x=Math.cos(a)*r,z=Math.sin(a)*r*.9+.0;const y=1.758+Math.sqrt(Math.max(0,1-(r/.1)**2))*.01;
+ if(H==='wavy'||H==='fringe'){const n=H==='wavy'?13:7;
+  for(let i=0;i<n;i++){const a=rn()*TAU,r=rn()*.07,c=hc.clone().multiplyScalar(.8+rn()*.35);const x=Math.cos(a)*r,z=Math.sin(a)*r*.9+.0;const y=1.756+Math.sqrt(Math.max(0,1-(r/.1)**2))*.01+(rn()-.4)*.012;
    ellip(g,new V3(x,y-.006,z),new V3(.034,.011,.046),c,hw,{rot:new THREE.Euler(H==='slick'?-.3:-.6+rn()*.5,rn()*.6,rn()*.4),nl:5,nj:9,d:(t,p)=>1+.12*Math.sin(p*5+t*4)})}
   if(H==='fringe')for(let i=0;i<4;i++){const x=(i-1.5)*.03+(rn()-.5)*.01;strand([new V3(x,1.765,.065),new V3(x*1.1,1.745,.1),new V3(x*1.2+.01,1.715,.112)],.016,.007,hc)}}
  return[g,gl]}
@@ -305,15 +306,15 @@ const hemi=new THREE.HemisphereLight(0x56607a,0x2a2018,.3);scene.add(hemi);
 const moon=new THREE.DirectionalLight(0xaebdf0,1.1);moon.position.set(9,14,-24);scene.add(moon);scene.add(moon.target);
 const MIR={value:0};
 const tex=new THREE.Texture(O.bg);tex.colorSpace=THREE.NoColorSpace;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;tex.needsUpdate=true;
-const UB={tBg:{value:tex},uOff:{value:new THREE.Vector2()},uV:{value:1},uRS:{value:1},uH:{value:1},uFlash:{value:0},uDof:{value:0},uFoc:{value:6},uLin:{value:0}};
+const UB={uSoft:{value:0},tBg:{value:tex},uOff:{value:new THREE.Vector2()},uV:{value:1},uRS:{value:1},uH:{value:1},uFlash:{value:0},uDof:{value:0},uFoc:{value:6},uLin:{value:0}};
 const tri3=()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));return g};
 const VS='void main(){gl_Position=vec4(position.xy,0.,1.);}';
-const bgM=new THREE.ShaderMaterial({uniforms:UB,vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tBg;uniform vec2 uOff;uniform float uV,uRS,uH,uFlash,uDof,uFoc,uLin;
+const bgM=new THREE.ShaderMaterial({uniforms:UB,vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform float uSoft;uniform sampler2D tBg;uniform vec2 uOff;uniform float uV,uRS,uH,uFlash,uDof,uFoc,uLin;
 void main(){vec2 fc=vec2(gl_FragCoord.x,uH-gl_FragCoord.y)/uRS;vec2 uv=(fc-uOff)/uV/vec2(${IW}.,${IH}.);
 if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){gl_FragColor=vec4(.02,.023,.03,1.);return;}
 vec3 c=texture2D(tBg,vec2(uv.x,1.-uv.y)).rgb;
 if(uDof>0.){float iy=uv.y*${IH}.;float iD=iy>${HZ}.?(iy-${HZ}.)/(${F}.*${HC}):0.;float coc=uDof*clamp(abs(iD-1./uFoc)*uFoc*1.4,0.,1.)/uV/${IW}.;
- vec3 acc=c;float n=1.;for(int i=1;i<24;i++){float fi=float(i);float r=sqrt(fi/24.)*coc;float a=fi*2.39996;vec2 o=vec2(cos(a),sin(a)*1.777)*r;vec3 s2=texture2D(tBg,vec2(uv.x,1.-uv.y)+o).rgb;float w=1.+dot(s2,vec3(.3,.6,.1))*2.;acc+=s2*w;n+=w;}c=acc/n;}float sky=smoothstep(.75,.2,uv.y);c=c*(1.+uFlash*(.5+sky*1.6))+uFlash*vec3(.16,.18,.26)*sky;if(uLin>.5)c=pow(c,vec3(2.2));gl_FragColor=vec4(c,1.);}`});
+ vec3 acc=c;float n=1.;for(int i=1;i<48;i++){float fi=float(i);float r=sqrt(fi/48.)*coc;float a=fi*2.39996;vec2 o=vec2(cos(a),sin(a)*1.777)*r;vec3 s2=texture2D(tBg,vec2(uv.x,1.-uv.y)+o).rgb;float lm=dot(s2,vec3(.3,.6,.1));float w=uSoft>.5?exp(-2.2*fi/48.)*(1.+lm*.25):(i<24?1.+lm*2.:0.);acc+=s2*w;n+=w;}c=acc/n;}float sky=smoothstep(.75,.2,uv.y);c=c*(1.+uFlash*(.5+sky*1.6))+uFlash*vec3(.16,.18,.26)*sky;if(uLin>.5)c=pow(c,vec3(2.2));gl_FragColor=vec4(c,1.);}`});
 const bgScene=new THREE.Scene(),oc=new THREE.Camera();const bgQ=new THREE.Mesh(tri3(),bgM);bgQ.frustumCulled=false;bgScene.add(bgQ);
 let rt=new THREE.WebGLRenderTarget(4,4,{depthBuffer:true});
 const UR={tR:{value:rt.texture},uRes:{value:new THREE.Vector2(1,1)},uT:{value:0},uStr:{value:.42},uLin:{value:0}};
@@ -489,7 +490,7 @@ return{
  gesture(e,n){const c=CS.get(e);if(c)c.gest={n,t:0}},
  handPos(e,s){const c=CS.get(e);if(!c)return null;const b=c.bones[(s||'Right')+'Hand'];b.getWorldPosition(_v);return _v.clone()},
  project(p){_v.copy(p).project(cam);return[(_v.x*.5+.5)*W/RSv,(-_v.y*.5+.5)*Hh/RSv]},
- render(E,view,dt,t,flash,refl,op={}){UB.uDof.value=op.dof||0;UB.uFoc.value=op.foc||6;UB.uLin.value=UR.uLin.value=op.target?1:0;
+ render(E,view,dt,t,flash,refl,op={}){UB.uDof.value=op.dof||0;UB.uSoft.value=op.soft?1:0;UB.uFoc.value=op.foc||6;UB.uLin.value=UR.uLin.value=op.target?1:0;
   const [OX,OY,V,CW,CHh]=view;cam.setViewOffset(IW,2*HZ,-OX/V,-OY/V,CW/V,CHh/V);
   UB.uOff.value.set(OX,OY);UB.uV.value=V;UB.uFlash.value=flash||0;UR.uT.value=t;
   for(const e of E){const c=CS.get(e);if(!c)continue;const [X,Z]=img2w(e.x,e.y);
