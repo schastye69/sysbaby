@@ -437,8 +437,12 @@ function fpose(fp,mir){
   else{P.lean+=.42*e;P.hr=.3*e;P.hy-=.05*e;P.lh=[lerp(.07,.06,e),lerp(1.43,1.08+z*-.0,e),lerp(.3,.2,e)];P.rh=[lerp(-.08,-.04,e),lerp(1.46,1.12,e),lerp(.16,.2,e)]}}
  else if(m==='down'){const d=ease(Math.min(1,k));P.hy=lerp(.95,.56,d);P.lf=[.13,0,lerp(.2,.32,d)];P.rf=[-.13,lerp(0,.06,d),lerp(-.2,-.42,d)];P.rp=[0,0,1];P.lean=lerp(.12,.5,d);P.hr=.45*d;P.yaw=lerp(-.32,0,d);
   P.lh=[lerp(.07,.13,d),lerp(1.43,.66,d),lerp(.3,.36,d)];P.rh=[lerp(-.08,-.2,d),lerp(1.46,.5,d),lerp(.16,.0,d)];P.hyaw=lerp(.25,0,d)}
- else if(m==='load'){const r=ease(Math.min(1,k*5));P.ro=-.05*r;P.yaw=lerp(-.32,-.55,r);P.tw=-.3*r;P.lean=.12+.05*r;P.hy-=.03*r;
-  if(z>=3){P.rf=[-.13,lerp(0,.06,r),lerp(-.2,-.32,r)];P.lean=.12-.06*r;P.lh=[.1,1.46,.26];P.rh=[-.1,1.44,.12]}else if(z===2){P.lh=[lerp(.07,.12,r),lerp(1.43,1.3,r),lerp(.3,.1,r)];P.rh=[-.08,1.47,.18]}else{P.rh=[lerp(-.08,-.16,r),lerp(1.46,1.5,r),lerp(.16,.0,r)];P.lh=[.1,1.48,.24]}}
+ else if(m==='load'){const r=ease(Math.min(1,k*5));P.ro=-.05*r;P.yaw=lerp(-.32,-.55,r);P.tw=-.3*r;P.lean=.12+.05*r;P.hy-=.03*r;P.lh=[.1,1.5,.24];
+  if(z===0){P.rh=[lerp(-.08,-.15,r),lerp(1.46,1.6,r),lerp(.16,.02,r)];P.hr=-.08*r}
+  else if(z===1){P.rh=[lerp(-.08,-.19,r),lerp(1.46,1.36,r),lerp(.16,-.02,r)];P.tw=-.4*r}
+  else if(z===2){P.lh=[lerp(.07,.15,r),lerp(1.43,1.16,r),lerp(.3,.06,r)];P.rh=[-.08,1.48,.18];P.hy-=.05*r;P.lean=.12+.12*r;P.tw=.15*r;P.yaw=lerp(-.32,-.2,r)}
+  else if(z===3){P.rf=[-.13,lerp(0,.3,r),lerp(-.2,.02,r)];P.lean=.12-.08*r;P.rp=[0,.3,1]}
+  else{P.rf=[-.13,lerp(0,.05,r),lerp(-.2,-.4,r)];P.hy-=.06*r;P.lean=.12-.04*r;P.yaw=lerp(-.32,-.7,r)}}
  else if(m==='relax')P.relax=1;
  if(mir){const mx=v=>v&&[-v[0],v[1],v[2]];const a=mx(P.lh),b=mx(P.rh),c=mx(P.lf),d=mx(P.rf),lp=mx(P.lp),rp=mx(P.rp);P.lh=b;P.rh=a;P.lf=d;P.rf=c;P.lp=rp;P.rp=lp;P.yaw=-P.yaw;P.tw=-P.tw;P.hyaw=-P.hyaw;P.mir=1}
  return P}

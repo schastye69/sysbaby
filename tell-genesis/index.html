@@ -649,8 +649,12 @@ function fpose(fp,mir){
   else{P.lean+=.42*e;P.hr=.3*e;P.hy-=.05*e;P.lh=[lerp(.07,.06,e),lerp(1.43,1.08+z*-.0,e),lerp(.3,.2,e)];P.rh=[lerp(-.08,-.04,e),lerp(1.46,1.12,e),lerp(.16,.2,e)]}}
  else if(m==='down'){const d=ease(Math.min(1,k));P.hy=lerp(.95,.56,d);P.lf=[.13,0,lerp(.2,.32,d)];P.rf=[-.13,lerp(0,.06,d),lerp(-.2,-.42,d)];P.rp=[0,0,1];P.lean=lerp(.12,.5,d);P.hr=.45*d;P.yaw=lerp(-.32,0,d);
   P.lh=[lerp(.07,.13,d),lerp(1.43,.66,d),lerp(.3,.36,d)];P.rh=[lerp(-.08,-.2,d),lerp(1.46,.5,d),lerp(.16,.0,d)];P.hyaw=lerp(.25,0,d)}
- else if(m==='load'){const r=ease(Math.min(1,k*5));P.ro=-.05*r;P.yaw=lerp(-.32,-.55,r);P.tw=-.3*r;P.lean=.12+.05*r;P.hy-=.03*r;
-  if(z>=3){P.rf=[-.13,lerp(0,.06,r),lerp(-.2,-.32,r)];P.lean=.12-.06*r;P.lh=[.1,1.46,.26];P.rh=[-.1,1.44,.12]}else if(z===2){P.lh=[lerp(.07,.12,r),lerp(1.43,1.3,r),lerp(.3,.1,r)];P.rh=[-.08,1.47,.18]}else{P.rh=[lerp(-.08,-.16,r),lerp(1.46,1.5,r),lerp(.16,.0,r)];P.lh=[.1,1.48,.24]}}
+ else if(m==='load'){const r=ease(Math.min(1,k*5));P.ro=-.05*r;P.yaw=lerp(-.32,-.55,r);P.tw=-.3*r;P.lean=.12+.05*r;P.hy-=.03*r;P.lh=[.1,1.5,.24];
+  if(z===0){P.rh=[lerp(-.08,-.15,r),lerp(1.46,1.6,r),lerp(.16,.02,r)];P.hr=-.08*r}
+  else if(z===1){P.rh=[lerp(-.08,-.19,r),lerp(1.46,1.36,r),lerp(.16,-.02,r)];P.tw=-.4*r}
+  else if(z===2){P.lh=[lerp(.07,.15,r),lerp(1.43,1.16,r),lerp(.3,.06,r)];P.rh=[-.08,1.48,.18];P.hy-=.05*r;P.lean=.12+.12*r;P.tw=.15*r;P.yaw=lerp(-.32,-.2,r)}
+  else if(z===3){P.rf=[-.13,lerp(0,.3,r),lerp(-.2,.02,r)];P.lean=.12-.08*r;P.rp=[0,.3,1]}
+  else{P.rf=[-.13,lerp(0,.05,r),lerp(-.2,-.4,r)];P.hy-=.06*r;P.lean=.12-.04*r;P.yaw=lerp(-.32,-.7,r)}}
  else if(m==='relax')P.relax=1;
  if(mir){const mx=v=>v&&[-v[0],v[1],v[2]];const a=mx(P.lh),b=mx(P.rh),c=mx(P.lf),d=mx(P.rf),lp=mx(P.lp),rp=mx(P.rp);P.lh=b;P.rh=a;P.lf=d;P.rf=c;P.lp=rp;P.rp=lp;P.yaw=-P.yaw;P.tw=-P.tw;P.hyaw=-P.hyaw;P.mir=1}
  return P}
@@ -1201,7 +1205,8 @@ function frame(t){const raw=(t-last)/1000,dt=cl(raw,0,.05);last=t;update(dt);con
  requestAnimationFrame(frame)}
 function init3D(){if(G3||!window.C3D)return;import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js').then(T=>{try{
   const g=C3D(T,ANIM,{F,HC,IW,IH,HZ,canvas:$('#gl'),aa:Q>0,bg,v:{anat:1,skinK:.22,headK:.4},ambK:.06,rimK:1.4,topK:1.45,rimF:5,rimP:5,post:POSTF,grade:Q>0?'fin':null});G3R=Q>1?1.25:1;G3=g;E.forEach(e=>G3.add(e));resize();PCs={};renderLooks()}catch(err){console.warn('3D off',err);G3=null}}).catch(err=>console.warn('3D load failed',err))}
-function start(){buildLM();requestAnimationFrame(frame);renderLooks();init3D();
+const READ={vesna:.7,oskar:.35,lucia:.55,amara:.5,kaito:.8,mei:.45};
+function start(){E.forEach(e=>{if(e.data&&e.data.ai)e.data.ai.read=READ[e.id]??.5});buildLM();requestAnimationFrame(frame);renderLooks();init3D();
  $('#title').classList.add('on');setTimeout(()=>$('#title').classList.remove('on'),3300);setTimeout(()=>$('#intro').classList.remove('pre'),4300)}
 if(bg.complete)start();else bg.onload=start;
 
@@ -1258,12 +1263,12 @@ $('#chat').addEventListener('submit',ev=>{ev.preventDefault();const t=$('#msg').
 function npcLines(a){const L=[],m=Math.max(...a.sw),mx=a.sw.indexOf(m);
  L.push(m>.3?`Бьёт в ${ZA[mx]} в ${Math.round(m*100)}% разменов.`:'Удары распределяет почти ровно. Трудно читается.');
  if(a.repeatOnHit)L.push('После пропущенного удара бьёт туда же, куда бил.');if(a.switchOnHit)L.push('После пропущенного удара всегда меняет зону.');
- if(a.doubleUp)L.push('Любит бить в одну зону дважды подряд.');if(a.lowWhenBehind)L.push('Когда проигрывает, закрывает низ.');return L}
+ if(a.doubleUp)L.push('Любит бить в одну зону дважды подряд.');if(a.lowWhenBehind)L.push('Когда проигрывает, закрывает низ.');if(a.read>=.6)L.push('Ведётся на замах: закрывает, куда ты замахнулся.');else if(a.read<=.4)L.push('На замах почти не реагирует.');return L}
 function guardOf(a){const g=[.17,.21,.21,.21,.17];if(a.lowWhenBehind){g[3]+=.2;g[4]+=.2;g[0]-=.1;g[1]-=.1}return g}
 const bars=(st,gd)=>ZN.map((z,i)=>`<div class="zr"><span>${z}</span><div class="zb"><i style="width:${Math.round(st[i]*100)}%;background:var(--acc)"></i></div><div class="zb"><i style="width:${Math.round(gd[i]*100)}%;background:var(--tea)"></i></div></div>`).join('');
 function meLines(){if(!ST.n)return['Ни одного боя. Первая же дуэль начнёт запись — и её увидят все.',...(ST.push?[`Толчков на площади: ${ST.push}.`]:[])];const L=[],mx=ST.str.indexOf(Math.max(...ST.str));
  L.push(`Бил в ${ZA[mx]} в ${ST.str[mx]} из ${ST.n} разменов.`);const gm=Math.min(ST.grd.indexOf(Math.max(...ST.grd)),3);L.push(`Чаще всего закрывал ${ZA[gm]} и ${ZA[gm+1]}.`);
- if(ST.afterHit[1])L.push(`После пропущенного удара бил туда же ${ST.afterHit[0]} из ${ST.afterHit[1]} раз.`);L.push(`Бил в одну зону дважды подряд: ${ST.rep} раз.`);if(ST.push)L.push(`Толчков на площади: ${ST.push}.`);return L}
+ if(ST.afterHit[1])L.push(`После пропущенного удара бил туда же ${ST.afterHit[0]} из ${ST.afterHit[1]} раз.`);L.push(`Бил в одну зону дважды подряд: ${ST.rep} раз.`);if(ST.fe)L.push(`Финтов: ${ST.fe} из ${ST.n} ударов.`);if(ST.push)L.push(`Толчков на площади: ${ST.push}.`);return L}
 function openDos(e){DOSE=e;const d=$('#dos'),h=HOUSES[e.house],isMe=e.isMe;let st,gd,lines,rec,circle;
  if(isMe){const n=ST.n||1;st=ST.str.map(v=>v/n);gd=ST.grd.map(v=>v/n/2);lines=meLines();rec=`${ST.w}–${ST.l}`;circle='I'}else{st=e.data.ai.sw;gd=guardOf(e.data.ai);lines=npcLines(e.data.ai);rec=e.rec;circle=e.circle}
  d.innerHTML=`<h3>${esc(e.name)}</h3><div style="margin-top:4px"><span class="hs"><i style="background:${h.c}"></i>${h.n}</span> <span class="sub">· Круг ${circle} · ${rec}</span></div>
@@ -1367,7 +1372,7 @@ function callBtn(e){if(!canFight())return`<button class="go" disabled>Травм
  if(e.inj)return`<button class="go" disabled>Восстанавливается · <span id="dCallT" data-who="${e.id}">${fmt(e.inj.left)}</span></button>`;return'<button class="go" id="dCall">Вызвать</button>'}
 
 /* ---------- touch fight: tap yourself = guard, tap the opponent = strike ---------- */
-let FUI=1,FH=null,FFX=[];
+let FUI=3,FH=null,FFX=[];
 const ZLO=[.83,.64,.53,.42,0],ZHI=[1.0,.83,.64,.53,.42];
 function zAt(e,cx,cy){const r=$('#st').getBoundingClientRect(),x=(cx-r.left-OX)/V,y=(cy-r.top-OY)/V,h=hS(e.y)*e.hf,u=(e.y-y)/h;
  if(u<-.02||u>1.04||Math.abs(x-e.x)>h*.2)return null;const z=u>.83?0:u>.64?1:u>.53?2:u>.42?3:4;return{z,f:cl((u-ZLO[z])/(ZHI[z]-ZLO[z]),0,1)}}
@@ -1380,15 +1385,15 @@ const hap=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function guardSnd(){const a=AC;if(!a||a.state!=='running')return;const t=a.currentTime;nz(a,t,.09,'bandpass',900,1.2,.22,2400);tone(a,t+.05,.07,'triangle',210,120,.18)}
 function loadSnd(){const a=AC;if(!a||a.state!=='running')return;nz(a,a.currentTime,.16,'bandpass',500,1.6,.12,1300)}
 $('#fhit').addEventListener('pointermove',ev=>{FH=fHitTest(ev);$('#fhit').style.cursor=FH?'pointer':'crosshair';
- if(FP){if(FH&&FH.who==='op'){if(FH.z!==FP.z){FP.z=FH.z;me.anim={m:'load',z:FH.z,t:.2,dur:.5}}FP.off=false}else FP.off=true}});
+ if(FP){if(FH&&FH.who==='op'){if(FH.z!==FP.z){FP.z=FH.z;FP.hist.push({z:FH.z,t:performance.now()});me.anim={m:'load',z:FH.z,t:.06,dur:.5};loadSnd()}FP.off=false}else FP.off=true}});
 $('#fhit').addEventListener('pointerleave',()=>{if(!FP)FH=null});
 $('#fhit').addEventListener('pointerdown',ev=>{const d=duel;if(!d||d.busy||!FUI)return;ac();const h=fHitTest(ev);FFX.push({k:'press',t:0,x:ev.clientX,y:ev.clientY});if(!h)return;
  if(h.who==='me'){const same=d.g===h.g;d.g=h.g;me.anim={m:'block',z:d.g,t:0,dur:.18};guardSnd();hap(12);shake(1.5);if(!same)FFX.push({k:'g',t:0,g:d.g});fState();return}
  if(d.g==null){fHint('Сначала защита — нажми на себя',true);FFX.push({k:'need',t:0});hap([20,40,20]);snd('block');return}
- FP={z:h.z,id:ev.pointerId,off:false};me.anim={m:'load',z:h.z,t:0,dur:.5};loadSnd();hap(8);ZT=ZTB*1.035;try{$('#fhit').setPointerCapture(ev.pointerId)}catch(e){}});
+ FP={z:h.z,id:ev.pointerId,off:false,hist:[{z:h.z,t:performance.now()}]};fHint('Отпусти — удар · веди палец — финт');me.anim={m:'load',z:h.z,t:0,dur:.5};loadSnd();hap(8);ZT=ZTB*1.035;try{$('#fhit').setPointerCapture(ev.pointerId)}catch(e){}});
 function fRelease(ev,cancel){const d=duel;if(!FP||!d)return;const f=FP;FP=null;ZT=ZTB;try{$('#fhit').releasePointerCapture(f.id)}catch(e){}
  if(cancel||f.off||d.busy){me.anim={m:'block',z:d.g,t:0,dur:.2};fHint('Удар отменён');setTimeout(fState,900);return}
- d.s=f.z;FFX.push({k:'s',t:0,z:f.z,x:ev.clientX,y:ev.clientY});FH=null;exchange()}
+ const now=performance.now();let rd=null;for(const q of f.hist)if(now-q.t>=350)rd=q.z;d.read=rd;d.s=f.z;FFX.push({k:'s',t:0,z:f.z,x:ev.clientX,y:ev.clientY});FH=null;exchange()}
 $('#fhit').addEventListener('pointerup',ev=>fRelease(ev,false));$('#fhit').addEventListener('pointercancel',ev=>fRelease(ev,true));
 document.querySelectorAll('.fv').forEach(b=>b.onclick=()=>{FUI=+b.dataset.v;if(duel)renderFight()});
 function zRect(e,z){const h=hS(e.y)*e.hf,cy=e.y-h*(ZLO[z]+ZHI[z])/2;return{x:e.x*V+OX,y:cy*V+OY,h:h*(ZHI[z]-ZLO[z])*V,w:h*.13*V,H:h*V}}
@@ -1427,6 +1432,7 @@ function fdraw(ts){requestAnimationFrame(fdraw);const on=duel&&$('#fight').class
   if(hov&&hov.who==='me'&&hov.g!==gd){const r=gRect(me,hov.g);br(r.x+dir*r.w*.3,r.y,r.w*3,r.h,'#9fe6da',.4);fLabel(`${ZN[PAIRS[hov.g][0]]} + ${ZN[PAIRS[hov.g][1]]}`.toUpperCase(),r.x-r.w*1.4,r.y+r.h/2+16,'#9fe6da',.75,1)}
   if(hov&&hov.who==='op'){const r=zRect(o,hov.z),k=1+.06*Math.sin(fTm*6),a=gd==null?.4:1,h2=Math.max(r.h,r.w*1.2);br(r.x,r.y,r.w*3.2*k,h2*k,'#ff7a66',a);
    const tx=r.x+r.w*2.2;fLabel(ZN[hov.z].toUpperCase(),tx,r.y-2,'#ffb3a6',a);fLabel(gd==null?'сначала защита':`по досье закрывает ${Math.round(gp[hov.z]*200)}%`,tx,r.y+13,gd==null?'#ff8a77':'#cfc6b8',.85,1)}
+  if(FP&&!FP.off&&FP.hist){const now=performance.now();let rd=null;for(const q of FP.hist)if(now-q.t>=350)rd=q.z;if(rd!=null){const r=zRect(o,rd),hh=Math.max(r.h,r.w*1.2)*1.3;fcx.save();fcx.setLineDash([3,4]);fcx.strokeStyle='rgba(255,255,255,.5)';fcx.lineWidth=1;fcx.strokeRect(r.x-r.w*2,r.y-hh/2,r.w*4,hh);fcx.restore();fLabel('видит соперник',r.x-r.w*2,r.y-hh/2-7,'#ffffff',.6,1)}}
   FFX.forEach(f=>{if(f.k==='s'){const r=zRect(o,f.z),k=1-f.t*.6;br(r.x,r.y,r.w*3.2*k,Math.max(r.h,r.w*1.2)*k,'#ff7a66',1-f.t)}if(f.k==='need'){const r=gRect(me,1);br(r.x,r.y,r.w*4,r.H*.9,'#ff7a66',.8*(1-f.t))}})}}
 requestAnimationFrame(fdraw);
 
@@ -1483,12 +1489,13 @@ async function exchange(){const d=duel,o=d.opp,a=o.data.ai;clearTimeout(tmr);d.b
  if(a.repeatOnHit&&d.lastOppHit&&d.lastOs!=null&&Math.random()<.8)os=d.lastOs;else if(a.switchOnHit&&d.lastOppHit&&d.lastOs!=null){const w=a.sw.slice();w[d.lastOs]=0;os=wpick(w)}
  else if(a.doubleUp&&d.lastOs!=null&&!d.dbl&&Math.random()<.7){os=d.lastOs;d.dbl=true}else{os=wpick(a.sw);d.dbl=false}
  let og;if(a.lowWhenBehind&&d.hp[1]<d.hp[0]&&Math.random()<.7)og=3;else if(ST.n+d.round>1&&Math.random()<.55){const all=ST.str.map((v,i)=>v+d.oppStr[i]);og=Math.min(all.indexOf(Math.max(...all)),3)}else og=Math.floor(Math.random()*4);
+ if(d.read!=null&&Math.random()<(a.read??.5)){const z=d.read;og=z===0?0:z===4?3:(Math.random()<.5?z-1:z)}d.fk=d.read!=null&&d.read!==d.s;if(d.fk)ST.fe=(ST.fe||0)+1;d.read=null;
  const ms=d.s,mg=d.g,myHit=!PAIRS[og].includes(ms),oppHit=!PAIRS[mg].includes(os);
  ST.str[ms]++;PAIRS[mg].forEach(z=>ST.grd[z]++);ST.n++;d.oppStr[ms]++;if(d.myLast!=null){if(d.myLast===ms)ST.rep++;if(d.myHitLast){ST.afterHit[1]++;if(d.myLast===ms)ST.afterHit[0]++}}d.myLast=ms;d.myHitLast=oppHit;
  const d1=myHit?5+(d.wound[1][ms]?2:0):0,d2=oppHit?5+(d.wound[0][os]&&BAND!==os?2:0):0;
  await strikeSeq(me,o,ms,myHit,og,d1);
  if(myHit){d.wound[1][ms]=1;d.hp[1]=Math.max(0,d.hp[1]-d1);d.taken[1]+=d1;if(d1>5)d.opened[1]++;d.hitZ[1][ms]++}renderFight();
- big(myHit?(d1>5?'Рана открылась':'Попадание'):'Блок',myHit?'red':'cool',`${ZN[ms]}${myHit?' · −'+d1:''}`);
+ big(myHit?(d.fk?'Финт':d1>5?'Рана открылась':'Попадание'):(d.fk?'Финт прочитан':'Блок'),myHit?'red':'cool',`${ZN[ms]}${myHit?' · −'+d1:''}`);
  await sleep(500);
  if(d.hp[1]>0){await strikeSeq(o,me,os,oppHit,mg,d2);if(oppHit){d.wound[0][os]=1;d.hp[0]=Math.max(0,d.hp[0]-d2);d.taken[0]+=d2;if(d2>5)d.opened[0]++;d.hitZ[0][os]++}
   big(oppHit?(d2>5?'Рана открылась':'Пропущено'):'Закрылся',oppHit?'red':'cool',`${esc(o.name)} → ${ZA[os]}${oppHit?' · −'+d2:''}`)}
