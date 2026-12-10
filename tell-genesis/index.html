@@ -138,6 +138,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
  #bar .hide{display:none}
 }
 @media(max-width:600px){.looks{grid-template-columns:repeat(2,minmax(0,1fr))}.lk canvas{height:120px}#intro h2{font-size:34px}#me span{display:none}}
+
+#injc{right:16px;top:74px;padding:7px 12px;font-size:12.5px;display:none;text-align:right;border-color:rgba(208,86,76,.45)}
+#injc b{color:#ff8a77;font-weight:600}#injc u{text-decoration:none;color:#f1d39a}
+#inj{right:16px;top:84px;width:370px;max-height:calc(100% - 170px);overflow:auto;padding:18px}
+#inj h3{font:600 30px/1.05 'Cormorant Garamond',Georgia,serif;margin:0}
+.tmr{font:600 46px/1 'Cormorant Garamond',serif;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+.ib{height:4px;background:rgba(255,255,255,.08)}.ib i{display:block;height:100%;background:linear-gradient(90deg,#8b1d16,#c9a774);transition:width .3s}
+.itm{border:1px solid var(--ln);border-radius:4px;padding:10px 12px;margin:8px 0;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+.itm h4{margin:0;font-size:14px;font-weight:600}.itm p{margin:0;font-size:12.5px;line-height:1.4;color:var(--mut);grid-column:1/-1}
+.itm .go{padding:6px 12px;min-height:38px;font-size:13px}.itm.used{opacity:.5}
+.itm svg{width:26px;height:26px;flex:none;stroke:#d9c7a4;fill:none;stroke-width:1.3}
+.itm .ih{display:flex;gap:10px;align-items:center}
+.wal{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12.5px;color:var(--mut);margin-top:12px;border-top:1px solid var(--ln);padding-top:10px}
+.wal b{color:#f1d39a;font-weight:600}
+@media(max-width:820px){#inj{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:64%}}
 </style>
 </head>
 <body>
@@ -150,6 +165,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
  <div id="joy"><i></i></div>
  <div class="hud" id="loc"><b>Площадь Хроники</b><span><i></i>47 онлайн · 23:41 · после дождя</span></div>
  <button class="hud" id="me" style="display:none"><b id="meN">—</b><span id="meS">без Дома · досье пусто</span></button>
+ <button class="hud" id="injc" aria-label="Травма: открыть восстановление"></button>
  <div class="hud" id="help"><kbd>WASD</kbd> / стрелки — идти · <kbd>Shift</kbd> — бег · <kbd>U</kbd> — зонт · <kbd>Enter</kbd> — чат · клик по человеку — досье</div>
  <div class="hud" id="bar">
   <button class="b" id="bRun">Бег</button><button class="b" id="bUmb">Зонт</button>
@@ -164,6 +180,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div id="fbig"></div></div>
  <div class="panel" id="dos"></div>
  <div class="panel" id="duel"></div>
+ <div class="panel" id="inj" role="dialog" aria-label="Восстановление"></div>
  <div class="panel" id="terms"></div>
  <div class="panel on pre" id="intro">
   <h2>TELL</h2>
@@ -996,10 +1013,10 @@ function update(dt){
    if(joy&&joy.on){ix=joy.vx;iz=joy.vy}
    if(ix||iz)e.tx=null;
    const fast=run||keys.has('shift')||(joy&&joy.on&&Math.hypot(joy.vx,joy.vy)>.95);
-   sp=fast?3.8:1.55}
+   sp=me.inj?1.05:fast?3.8:1.55}
   else if(!e.isMe&&!e.busy&&!duel&&e.tx==null){e.wait-=dt;if(e.wait<0){if(!e.lazy||Math.random()<.25){const[x,y]=rpt();e.tx=x;e.ty=y}e.wait=rnd(4,12)}}
   if(e.tx!=null&&!(ix||iz)){const[X,D]=i2w(e.x,e.y),[TX,TD]=i2w(e.tx,e.ty),mx=TX-X,mz=D-TD,d=Math.hypot(mx,mz);
-   if(d<.12){e.tx=null;if(e.onArrive){const f=e.onArrive;e.onArrive=null;f()}}else{ix=mx/d;iz=mz/d;if(!sp)sp=e.isMe?(run?3.8:1.55):rnd(1.15,1.3);if(d<.5)sp*=Math.max(.3,d/.5)}}
+   if(d<.12){e.tx=null;if(e.onArrive){const f=e.onArrive;e.onArrive=null;f()}}else{ix=mx/d;iz=mz/d;if(!sp)sp=e.isMe?(me.inj?1.05:run?3.8:1.55):rnd(1.15,1.3)*(e.inj?.72:1);if(d<.5)sp*=Math.max(.3,d/.5)}}
   const n=Math.hypot(ix,iz);let moving=false;
   if(n>.05){ix/=Math.max(1,n);iz/=Math.max(1,n);const m=moveEnt(e,ix,iz,sp*Math.min(1,n),dt);moving=m>0;if(!m&&e.tx!=null&&!e.isMe)e.tx=null}
   const ta=moving?(sp>2.5?1.55:1):0;e.amp+=(ta-e.amp)*Math.min(1,dt*8);const tsp=moving?sp*Math.min(1,n):0;e.spd+=(tsp-e.spd)*Math.min(1,dt*(tsp>e.spd?6:9));
@@ -1091,10 +1108,10 @@ $('#looks').addEventListener('click',ev=>{const b=ev.target.closest('.lk');if(!b
 $('#enter').addEventListener('click',()=>{ac();me.nw=0;me.name=$('#nm').value.trim()||LOOKS[selLook].t;setLook(LOOKS[selLook]);$('#intro').classList.remove('on');started=true;document.body.classList.add('in');$('#me').style.display='';meCard();syncB();
  toast(matchMedia('(pointer:coarse)').matches?'Тяни по экрану, чтобы идти. Нажми на человека — откроется досье.':'WASD или стрелки — идти, Shift — бег. Клик по человеку — его досье.');
  setTimeout(()=>say(E[1],'Новенький? Почитай моё досье, если не боишься.'),2500)});
-const ST={str:[0,0,0,0,0],grd:[0,0,0,0,0],n:0,afterHit:[0,0],rep:0,w:0,l:0,d:0};
-function meCard(){$('#meN').textContent=me.name;$('#meS').textContent=ST.n?`без Дома · ${ST.w}–${ST.l} · досье открыто`:'без Дома · досье пусто'}
-$('#me').addEventListener('click',()=>{if(started&&!duel)openDos(me)});
-function syncB(){$('#bRun').classList.toggle('on',run);$('#bUmb').classList.toggle('on',!!(me.umb&&me.look.umb));$('#bUmb').disabled=!me.look.umb;$('#bUmb').style.opacity=me.look.umb?1:.4}
+const ST={str:[0,0,0,0,0],grd:[0,0,0,0,0],n:0,afterHit:[0,0],rep:0,w:0,l:0,d:0,scars:[]};
+function meCard(){$('#meN').textContent=me.name;$('#meS').textContent=(ST.n?`без Дома · ${ST.w}–${ST.l}`:'без Дома · досье пусто')+` · ${WALLET} жет.`}
+$('#me').addEventListener('click',()=>{if(started&&!duel){$('#inj').classList.remove('on');openDos(me)}});
+function syncB(){$('#bRun').classList.toggle('on',run&&!me.inj);$('#bRun').disabled=!!me.inj;$('#bRun').style.opacity=me.inj?.4:1;$('#bUmb').classList.toggle('on',!!(me.umb&&me.look.umb));$('#bUmb').disabled=!me.look.umb;$('#bUmb').style.opacity=me.look.umb?1:.4}
 $('#bRun').onclick=()=>{run=!run;syncB()};$('#bUmb').onclick=()=>{if(me.look.umb){me.umb=!me.umb;syncB()}};
 document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{say(me,b.dataset.em,2500,'em');if(G3)G3.gesture(me,'agree')});
 
@@ -1102,7 +1119,7 @@ document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>{say(me,b.datase
 addEventListener('keydown',ev=>{const k=ev.key.toLowerCase();if(document.activeElement===$('#msg')){if(k==='escape')$('#msg').blur();return}
  if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
  if(k==='enter'&&started){ev.preventDefault();$('#msg').focus();return}
- if(k==='escape'){$('#dos').classList.remove('on');$('#terms').classList.remove('on')}
+ if(k==='escape'){$('#dos').classList.remove('on');$('#terms').classList.remove('on');$('#inj').classList.remove('on')}
  if(k==='u'&&me.look.umb){me.umb=!me.umb;syncB()}
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){keys.add(k);ev.preventDefault()}});
 addEventListener('keyup',ev=>keys.delete(ev.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
@@ -1128,20 +1145,20 @@ function npcLines(a){const L=[],m=Math.max(...a.sw),mx=a.sw.indexOf(m);
  if(a.doubleUp)L.push('Любит бить в одну зону дважды подряд.');if(a.lowWhenBehind)L.push('Когда проигрывает, закрывает низ.');return L}
 function guardOf(a){const g=[.17,.21,.21,.21,.17];if(a.lowWhenBehind){g[3]+=.2;g[4]+=.2;g[0]-=.1;g[1]-=.1}return g}
 const bars=(st,gd)=>ZN.map((z,i)=>`<div class="zr"><span>${z}</span><div class="zb"><i style="width:${Math.round(st[i]*100)}%;background:var(--acc)"></i></div><div class="zb"><i style="width:${Math.round(gd[i]*100)}%;background:var(--tea)"></i></div></div>`).join('');
-function meLines(){if(!ST.n)return['Ни одного боя. Первая же дуэль начнёт запись — и её увидят все.'];const L=[],mx=ST.str.indexOf(Math.max(...ST.str));
+function meLines(){if(!ST.n)return['Ни одного боя. Первая же дуэль начнёт запись — и её увидят все.'];if(!ST.scars)ST.scars=[];const L=[],mx=ST.str.indexOf(Math.max(...ST.str));
  L.push(`Бил в ${ZA[mx]} в ${ST.str[mx]} из ${ST.n} разменов.`);const gm=Math.min(ST.grd.indexOf(Math.max(...ST.grd)),3);L.push(`Чаще всего закрывал ${ZA[gm]} и ${ZA[gm+1]}.`);
- if(ST.afterHit[1])L.push(`После пропущенного удара бил туда же ${ST.afterHit[0]} из ${ST.afterHit[1]} раз.`);L.push(`Бил в одну зону дважды подряд: ${ST.rep} раз.`);return L}
-function openDos(e){const d=$('#dos'),h=HOUSES[e.house],isMe=e.isMe;let st,gd,lines,rec,circle;
- if(isMe){const n=ST.n||1;st=ST.str.map(v=>v/n);gd=ST.grd.map(v=>v/n/2);lines=meLines();rec=`${ST.w}–${ST.l}`;circle='I'}else{st=e.data.ai.sw;gd=guardOf(e.data.ai);lines=npcLines(e.data.ai);rec=e.rec;circle=e.circle}
+ if(ST.afterHit[1])L.push(`После пропущенного удара бил туда же ${ST.afterHit[0]} из ${ST.afterHit[1]} раз.`);L.push(`Бил в одну зону дважды подряд: ${ST.rep} раз.`);ST.scars.forEach(s=>L.push(`Шрам: ${s.from}, удар в ${ZA[s.z]}.`));return L}
+function openDos(e){DOSE=e;const d=$('#dos'),h=HOUSES[e.house],isMe=e.isMe;let st,gd,lines,rec,circle;
+ if(isMe){const n=ST.n||1;st=ST.str.map(v=>v/n);gd=ST.grd.map(v=>v/n/2);lines=meLines();rec=`${ST.w}–${ST.l}`;circle='I'}else{st=e.data.ai.sw;gd=guardOf(e.data.ai);lines=npcLines(e.data.ai);if(e.insight)lines.push(INS);rec=e.rec;circle=e.circle}
  d.innerHTML=`<h3>${esc(e.name)}</h3><div style="margin-top:4px"><span class="hs"><i style="background:${h.c}"></i>${h.n}</span> <span class="sub">· Круг ${circle} · ${rec}</span></div>
  <div class="lab"><span>Досье · привычки в бою</span><span><span style="color:var(--acc)">удары</span> / <span style="color:var(--tea)">блоки</span></span></div>${bars(st,gd)}
  <ul class="tl" style="margin-top:12px">${lines.map(l=>`<li>${esc(l)}</li>`).join('')}${(isMe?[]:e.data.recent).map(r=>`<li class="n">${esc(r)}</li>`).join('')}</ul>
- <div class="btns">${!isMe&&!e.data.noFight?'<button class="go" id="dCall">Вызвать</button>':''}<button class="b" id="dX">Закрыть</button></div>
- <p class="note">${isMe?'Это видят все на площади.':e.data.noFight?esc(e.data.noFight):`Круг ${circle} выше твоего. Вызов вверх можно бросить всегда.`}</p>`;
- d.classList.add('on');$('#dX').onclick=()=>d.classList.remove('on');if($('#dCall'))$('#dCall').onclick=()=>{d.classList.remove('on');openTerms(e)}}
+ <div class="btns">${!isMe&&!e.data.noFight?callBtn(e):''}${isMe&&me.inj?'<button class="go" id="dInj">Восстановление</button>':''}<button class="b" id="dX">Закрыть</button></div>
+ <p class="note">${e.inj&&!isMe?`${esc(e.name)} восстанавливается после боя. `:''}${isMe?'Это видят все на площади.':e.data.noFight?esc(e.data.noFight):`Круг ${circle} выше твоего. Вызов вверх можно бросить всегда.`}</p>`;
+ d.classList.add('on');$('#dX').onclick=()=>d.classList.remove('on');if($('#dCall'))$('#dCall').onclick=()=>{if(me.inj||e.inj)return openDos(e);d.classList.remove('on');openTerms(e)};if($('#dInj'))$('#dInj').onclick=openInj}
 const STAKES=[['На интерес','Только запись в досье.'],['Цвета Дома до утра','Проигравший носит цвета победителя.'],['Публичное признание','Проигравший говорит на площади одну правду о себе.']];
 function openTerms(e){let s=1;const t=$('#terms');const r=()=>{t.innerHTML=`<h3>Вызов: ${esc(e.name)}</h3><p class="note" style="margin:4px 0 6px">Условия видят все на площади.</p>${STAKES.map((x,i)=>`<button class="opt${i===s?' sel':''}" data-i="${i}">${x[0]}<small>${x[1]}</small></button>`).join('')}<div class="btns"><button class="go" id="tGo">Предложить</button><button class="b" id="tX">Отмена</button></div>`;
- t.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{s=+b.dataset.i;r()});$('#tX').onclick=()=>t.classList.remove('on');$('#tGo').onclick=()=>{t.classList.remove('on');startDuel(e,s)}};r();t.classList.add('on')}
+ t.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{s=+b.dataset.i;r()});$('#tX').onclick=()=>t.classList.remove('on');$('#tGo').onclick=()=>{t.classList.remove('on');if(me.inj||e.inj)return toast('Сейчас бой невозможен: травма.');startDuel(e,s)}};r();t.classList.add('on')}
 
 /* ---------- audio ---------- */
 let AC=null,NB=null;
@@ -1170,6 +1187,71 @@ function snd(k,heavy){const a=ac();if(!a)return;const t=a.currentTime;
  else if(k==='thunder'){nz(a,t,3.8,'lowpass',220,.5,.55,60);nz(a,t+.06,2.6,'lowpass',90,.8,.7);nz(a,t,.5,'bandpass',600,.5,.12)}
  else if(k==='crowd'){nz(a,t,.9,'bandpass',700,.6,.07);nz(a,t+.05,.7,'bandpass',1100,.8,.05)}}
 
+/* ---------- injury & recovery ---------- */
+/* Время без боёв после поражения:
+   T = 0,06·D² мин + 1 мин за каждую вскрытую рану (удар по уже раненой зоне), не меньше 2 и не больше 30 мин.
+   D — весь урон, который ты пропустил за бой (с перебором при нокауте).
+   Поражение в течение 30 мин после прошлого: ×1,25 за каждое подряд (до ×2), итог не больше 45 мин.
+   Близкое поражение по очкам (D=10) ≈ 6 мин, тяжёлое (D=17) ≈ 19 мин, нокаут (D=20+) ≈ 26–30 мин. */
+let WALLET=180,DEMOX=1,SONG=null,DOSE=null;
+const INS='Разбор плёнки: в половине разменов закрывает ту зону, куда ты бьёшь чаще всего. Меняй цель.';
+function injMin(D,W,streak){return Math.min(45,cl(.06*D*D+W,2,30)*Math.min(2,Math.pow(1.25,streak)))}
+const fmt=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function injure(e,D,W,fromE,zone,ko){const now=Date.now(),streak=e.lastLoss&&now-e.lastLoss<30*60e3?(e.streak||0)+1:0;e.streak=streak;e.lastLoss=now;
+ const T=injMin(D,W,streak)*60;e.inj={T,left:T,D,W,streak,fromE,from:fromE.name,zone,tape:false,
+  lv:ko?'Нокаут':D<=8?'Ушиб':D<=14?'Травма':'Тяжёлая травма'};if(e===me){syncB();injHud()}}
+function healed(e,how){e.inj=null;if(e!==me)return;syncB();injHud();meCard();
+ if(how!=='scar')toast('Восстановился. Можно снова вызывать.',4500);if($('#inj').classList.contains('on'))renderInj()}
+const nearSong=e=>{if(!SONG||!SONG.e)return false;const[a,b]=i2w(e.x,e.y),[c,d]=i2w(SONG.e.x,SONG.e.y);return Math.hypot(a-c,b-d)<4.2};
+const injRate=e=>nearSong(e)?4:1;
+const TUNE=[4,5,6,5,4,2,3,4,2,1,2,3,4,3,2,0];
+function pnote(f,v){const a=AC;if(!a||a.state!=='running')return;const t=a.currentTime;[1,2,3].forEach((h,k)=>{const o=a.createOscillator();o.type=k?'sine':'triangle';o.frequency.value=f*h;const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime([.05,.014,.005][k]*v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+2.2-k*.5);o.connect(g);if(RV)g.connect(RV);g.connect(MG||a.destination);o.start(t);o.stop(t+2.3)})}
+let injLast=Date.now(),songBeat=0;
+setInterval(()=>{const now=Date.now(),rdt=(now-injLast)/1000,dt=rdt*DEMOX;injLast=now;
+ E.forEach(e=>{const j=e.inj;if(!j)return;j.left-=dt*injRate(e);if(j.left<=0)healed(e)});
+ if(SONG){SONG.left-=dt;songBeat+=rdt;
+  if(songBeat>.46){songBeat=0;SONG.i=(SONG.i||0)+1;pnote(SCL[TUNE[SONG.i%TUNE.length]],SONG.i%4===0?1.2:.85);if(SONG.i%8===0&&SONG.e)say(SONG.e,pick(['♪','♫ ♪','♪ ♫ ♪']),2600,'em')}
+  if(SONG.left<=0){const m=SONG.e;SONG=null;if(m){m.busy=false;m.wait=rnd(1,3);say(m,'Всё. Береги себя.',2500)}if($('#inj').classList.contains('on'))renderInj()}}
+ injHud();if($('#inj').classList.contains('on'))injLive();
+ const dc=$('#dCallT');if(dc&&dc.dataset.who){const w=dc.dataset.who==='me'?me:E.find(e=>e.id===dc.dataset.who);if(w&&w.inj)dc.textContent=fmt(w.inj.left);else if(DOSE&&$('#dos').classList.contains('on'))openDos(DOSE)}},250);
+function injHud(){const c=$('#injc'),j=me.inj;if(!j||!started){c.style.display='none';return}c.style.display='block';
+ c.innerHTML=`<b>${j.lv}</b> · ${fmt(j.left)}${nearSong(me)?' · <u>♪ ×4</u>':''}`}
+$('#injc').onclick=()=>openInj();
+const ITEMS=[
+ {k:'tape',n:'Плёнка с записью боя',p:35,ic:'<rect x="3" y="6" width="20" height="14" rx="2"/><circle cx="9" cy="13" r="2.6"/><circle cx="17" cy="13" r="2.6"/><path d="M9 15.6h8"/>',
+  d:'Пересматриваешь своё поражение кадр за кадром. Оставшееся время −40%. В досье соперника открывается его скрытая привычка.'},
+ {k:'song',n:'Песня уличного музыканта',p:50,ic:'<path d="M10 18V6l10-2v12"/><circle cx="7.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  d:'Музыкант 3 минуты играет для тебя. Пока ты рядом с ним, заживает в 4 раза быстрее. Лечит всех раненых, кто слушает, даже твоего соперника.'},
+ {k:'scar',n:'Шрам у тату-мастера',p:90,ic:'<path d="M5 19L19 5"/><path d="M7 12l3 3M10 9l3 3M13 6l3 3"/>',
+  d:'Рана закрывается сразу. Но шрам навсегда остаётся в твоём досье: все видят, куда тебя ранили, и бьют туда чаще.'}];
+function itemState(it){const j=me.inj;if(!j)return['нет травмы',true];if(it.k==='tape'&&j.tape)return['уже разобрал',true];
+ if(it.k==='song'&&SONG)return['уже играет',true];if(WALLET<it.p)return['мало жетонов',true];return[`${it.p} жетонов`,false]}
+function openInj(){$('#dos').classList.remove('on');renderInj();$('#inj').classList.add('on')}
+function renderInj(){const el=$('#inj'),j=me.inj;
+ if(!j){el.innerHTML=`<h3>Ты в форме</h3><p class="note">Травмы нет. Можно вызывать на бой.</p><div class="wal"><span>Жетоны: <b>${WALLET}</b></span></div><div class="btns"><button class="b" id="iC">Закрыть</button></div>`;$('#iC').onclick=()=>el.classList.remove('on');return}
+ el.innerHTML=`<h3>${j.lv}</h3><p class="sub" style="margin:4px 0 0">От ${esc(j.from)} · пропущено ${j.D} урона${j.W?` · вскрыто ран: ${j.W}`:''}${j.streak?` · поражение подряд ×${Math.min(2,Math.pow(1.25,j.streak)).toFixed(2).replace('.',',')}`:''}</p>
+ <div class="tmr" id="iT">${fmt(j.left)}</div><div class="ib"><i id="iB" style="width:${100-j.left/j.T*100}%"></i></div>
+ <p class="note" id="iS">${injSongTxt()}</p>
+ <div class="lab"><span>Чем ускорить</span><span>за жетоны</span></div>
+ ${ITEMS.map(it=>{const[t,dis]=itemState(it);return`<div class="itm${dis&&(it.k==='tape'&&j.tape||it.k==='song'&&SONG)?' used':''}"><div class="ih"><svg viewBox="0 0 26 26" aria-hidden="true">${it.ic}</svg><h4>${it.n}</h4></div><button class="go" data-it="${it.k}"${dis?' disabled':''}>${t}</button><p>${it.d}</p></div>`}).join('')}
+ <div class="wal"><span>Жетоны: <b>${WALLET}</b> · в игре — за победы в мини-играх</span><button class="b" id="iX" style="min-height:32px;padding:4px 10px;font-size:12px">${DEMOX>1?'Обычное время':'Время ×30 (демо)'}</button></div>
+ <div class="btns"><button class="b" id="iC">Закрыть</button></div>`;
+ el.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>useItem(b.dataset.it));
+ $('#iX').onclick=()=>{DEMOX=DEMOX>1?1:30;renderInj()};$('#iC').onclick=()=>el.classList.remove('on')}
+function injSongTxt(){const j=me.inj;if(SONG)return nearSong(me)?`♪ Музыкант играет ещё ${fmt(SONG.left)}. Ты рядом: заживает в 4 раза быстрее.`:`♪ Музыкант играет ещё ${fmt(SONG.left)}, но ты отошёл. Вернись к нему.`;
+ return 'Вызывать на бой нельзя, бегать тоже. Ходить можно.'}
+function injLive(){const j=me.inj;if(!j||!$('#iT'))return;$('#iT').textContent=fmt(j.left);$('#iB').style.width=(100-j.left/j.T*100)+'%';$('#iS').textContent=injSongTxt()}
+function useItem(k){const j=me.inj,it=ITEMS.find(i=>i.k===k);if(!j||itemState(it)[1])return;WALLET-=it.p;meCard();ac();
+ if(k==='tape'){j.tape=true;const before=j.left;j.left*=.6;if(j.fromE)j.fromE.insight=true;snd('whoosh');toast(`Разобрал бой: −${fmt(before-j.left)}. Привычка ${j.from} теперь в его досье.`,5000)}
+ else if(k==='song'){const m=E.filter(e=>!e.isMe&&!e.busy&&!e.inj).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
+  SONG={left:180,e:m||null,i:0};if(m){m.busy=true;let tx=me.x+(me.x<760?80:-80),ty=me.y+6,n=0;while(!ok(tx,ty)&&n++<30){tx+=(me.x-tx)*.15;ty+=(me.y-ty)*.15}m.tx=tx;m.ty=ty;m.onArrive=()=>faceTo(m,me.x,me.y);setTimeout(()=>say(m,'Эту — для тебя.',3000),600)}
+  toast('Музыкант играет 3 минуты. Стой рядом.',4500)}
+ else if(k==='scar'){ST.scars.push({z:j.zone,from:j.from});flash('white');snd('block');healed(me,'scar');toast(`Шрам: ${ZN[j.zone]}, от ${j.from}. Теперь это видят все.`,5000)}
+ renderInj();injHud()}
+const scarW=sw=>{const w=sw.slice();ST.scars.forEach(s=>w[s.z]+=.15);return w};
+function callBtn(e){if(me.inj)return`<button class="go" disabled>Травма · <span id="dCallT" data-who="me">${fmt(me.inj.left)}</span></button>`;
+ if(e.inj)return`<button class="go" disabled>Восстанавливается · <span id="dCallT" data-who="${e.id}">${fmt(e.inj.left)}</span></button>`;return'<button class="go" id="dCall">Вызвать</button>'}
+
 /* ---------- duel ---------- */
 const REACT=['Ого!','Читает её.','¡Qué golpe!','Ну давай!','Clean read.','Знала, куда.','Ох…','Ещё!'];
 const ZH=[.9,.72,.57,.47,.22];let TS=1,SHK=0,ZT=1,ZM=1,sparks=[],beatT=null;
@@ -1190,8 +1272,8 @@ function bodySVG(kind){const d=duel,id=kind==='s'?'cS':'cG',sel=kind==='s'?(d.s=
  <g clip-path="url(#${id})"><rect width="100" height="240" fill="url(#b${id})"/>${z}</g>
  <path d="${BODY}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".8"/><ellipse cx="50" cy="19" rx="11.5" ry="14.5" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".8"/>${sh}${ch}
  ${ZB.map(([a,b],i)=>`<rect class="zone" data-k="${kind}" data-z="${i}" x="0" y="${a}" width="100" height="${b-a}" fill="transparent"/>`).join('')}</svg>`}
-function startDuel(o,stake){ac();say(me,`Вызываю. Ставка: ${STAKES[stake][0].toLowerCase()}.`,3000);setTimeout(()=>say(o,'Принято. Площадь смотрит.',3000),1100);
- duel={opp:o,stake,hp:[20,20],wound:[[0,0,0,0,0],[0,0,0,0,0]],s:null,g:null,round:0,lastOs:null,lastOppHit:false,oppStr:[0,0,0,0,0],myLast:null,myHitLast:false,busy:true};
+function startDuel(o,stake){if(me.inj||o.inj){toast('Сейчас бой невозможен: травма.');return}ac();say(me,`Вызываю. Ставка: ${STAKES[stake][0].toLowerCase()}.`,3000);setTimeout(()=>say(o,'Принято. Площадь смотрит.',3000),1100);
+ duel={opp:o,stake,taken:[0,0],opened:[0,0],hitZ:[[0,0,0,0,0],[0,0,0,0,0]],hp:[20,20],wound:[[0,0,0,0,0],[0,0,0,0,0]],s:null,g:null,round:0,lastOs:null,lastOppHit:false,oppStr:[0,0,0,0,0],myLast:null,myHitLast:false,busy:true};
  $('#dos').classList.remove('on');o.busy=true;me.tx=588;me.ty=778;o.tx=737;o.ty=778;
  E.filter(e=>!e.isMe&&e!==o).forEach((w,i)=>{w.busy=true;const a=Math.PI*[1.08,1.3,1.5,1.7,1.92][i%5];w.tx=662+Math.cos(a)*310;w.ty=778+Math.sin(a)*68;let k=0;while(!ok(w.tx,w.ty)&&k++<30){w.tx+=(660-w.tx)*.1;w.ty+=(778-w.ty)*.1}w.onArrive=()=>{w.view='side';w.dir=w.x<660?1:-1;faceTo(w,662,778)}});
  setTimeout(()=>say(pick(E.filter(e=>!e.isMe&&e!==o)),'Бой! Все сюда.',2500),1500);
@@ -1202,7 +1284,7 @@ function big(t,cls='',sub=''){const b=$('#fbig');b.innerHTML=`<b>${t}</b>${sub?`
 let tmr=null;function startTimer(){clearTimeout(tmr);const r=$('#fring');if(r){r.style.animation='none';void r.getBoundingClientRect();r.style.animation=''}tmr=setTimeout(()=>{const d=duel;if(!d||d.busy)return;if(d.s==null)d.s=Math.floor(Math.random()*5);if(d.g==null)d.g=Math.floor(Math.random()*4);exchange()},12000)}
 function renderFight(){const d=duel,o=d.opp,a=o.data.ai;
  $('#fhp').innerHTML=`<div class="fs"><b>${esc(me.name)}</b><div class="bar"><i style="width:${d.hp[0]*5}%"></i><u style="width:${d.hp[0]*5}%"></u></div></div><div class="frd">Размен ${Math.min(d.round+1,7)}<small>из 7</small></div><div class="fs r"><b>${esc(o.name)}</b><div class="bar"><i style="width:${d.hp[1]*5}%"></i><u style="width:${d.hp[1]*5}%"></u></div></div>`;
- $('#fread').innerHTML=`<b>Досье ${esc(o.name)}:</b> ${npcLines(a).map(esc).join(' ')}`;
+ $('#fread').innerHTML=`<b>Досье ${esc(o.name)}:</b> ${[...npcLines(a),...(o.insight?[INS]:[])].map(esc).join(' ')}`;
  $('#fG').innerHTML=`<span>Защита</span>${bodySVG('g')}<em>${d.g==null?'закрой две зоны':ZN[PAIRS[d.g][0]]+' + '+ZN[PAIRS[d.g][1]]}</em>`;
  $('#fS').innerHTML=`<span>Удар</span>${bodySVG('s')}<em>${d.s==null?'выбери цель':ZN[d.s]}</em>`;
  const go=$('#fgo');go.disabled=d.s==null||d.g==null||d.busy;$('#fight').classList.toggle('busy',!!d.busy);
@@ -1220,17 +1302,17 @@ async function strikeSeq(att,def,z,hit,gp,dmg){
  else{hitstop(60);snd('block');shake(4);burst(def,z,'190,235,230',8);fx(def,'блок','bl')}
  await sleep(hit?560:420);att.anim={m:'guard'};def.anim={m:'guard'}}
 async function exchange(){const d=duel,o=d.opp,a=o.data.ai;clearTimeout(tmr);d.busy=true;renderFight();let os;
- if(a.repeatOnHit&&d.lastOppHit&&d.lastOs!=null&&Math.random()<.8)os=d.lastOs;else if(a.switchOnHit&&d.lastOppHit&&d.lastOs!=null){const w=a.sw.slice();w[d.lastOs]=0;os=wpick(w)}
- else if(a.doubleUp&&d.lastOs!=null&&!d.dbl&&Math.random()<.7){os=d.lastOs;d.dbl=true}else{os=wpick(a.sw);d.dbl=false}
+ if(a.repeatOnHit&&d.lastOppHit&&d.lastOs!=null&&Math.random()<.8)os=d.lastOs;else if(a.switchOnHit&&d.lastOppHit&&d.lastOs!=null){const w=scarW(a.sw);w[d.lastOs]=0;os=wpick(w)}
+ else if(a.doubleUp&&d.lastOs!=null&&!d.dbl&&Math.random()<.7){os=d.lastOs;d.dbl=true}else{os=wpick(scarW(a.sw));d.dbl=false}
  let og;if(a.lowWhenBehind&&d.hp[1]<d.hp[0]&&Math.random()<.7)og=3;else if(ST.n+d.round>1&&Math.random()<.55){const all=ST.str.map((v,i)=>v+d.oppStr[i]);og=Math.min(all.indexOf(Math.max(...all)),3)}else og=Math.floor(Math.random()*4);
  const ms=d.s,mg=d.g,myHit=!PAIRS[og].includes(ms),oppHit=!PAIRS[mg].includes(os);
  ST.str[ms]++;PAIRS[mg].forEach(z=>ST.grd[z]++);ST.n++;d.oppStr[ms]++;if(d.myLast!=null){if(d.myLast===ms)ST.rep++;if(d.myHitLast){ST.afterHit[1]++;if(d.myLast===ms)ST.afterHit[0]++}}d.myLast=ms;d.myHitLast=oppHit;
  const d1=myHit?5+(d.wound[1][ms]?2:0):0,d2=oppHit?5+(d.wound[0][os]?2:0):0;
  await strikeSeq(me,o,ms,myHit,og,d1);
- if(myHit){d.wound[1][ms]=1;d.hp[1]=Math.max(0,d.hp[1]-d1)}renderFight();
+ if(myHit){d.wound[1][ms]=1;d.hp[1]=Math.max(0,d.hp[1]-d1);d.taken[1]+=d1;if(d1>5)d.opened[1]++;d.hitZ[1][ms]++}renderFight();
  big(myHit?(d1>5?'Рана открылась':'Попадание'):'Блок',myHit?'red':'cool',`${ZN[ms]}${myHit?' · −'+d1:''}`);
  await sleep(500);
- if(d.hp[1]>0){await strikeSeq(o,me,os,oppHit,mg,d2);if(oppHit){d.wound[0][os]=1;d.hp[0]=Math.max(0,d.hp[0]-d2)}
+ if(d.hp[1]>0){await strikeSeq(o,me,os,oppHit,mg,d2);if(oppHit){d.wound[0][os]=1;d.hp[0]=Math.max(0,d.hp[0]-d2);d.taken[0]+=d2;if(d2>5)d.opened[0]++;d.hitZ[0][os]++}
   big(oppHit?(d2>5?'Рана открылась':'Пропущено'):'Закрылся',oppHit?'red':'cool',`${esc(o.name)} → ${ZA[os]}${oppHit?' · −'+d2:''}`)}
  if(Math.random()<.8)say(pick(E.filter(e=>!e.isMe&&e!==o)),pick(REACT),1800);
  d.lastOs=os;d.lastOppHit=myHit;d.round++;d.s=null;d.g=null;
@@ -1239,7 +1321,8 @@ async function exchange(){const d=duel,o=d.opp,a=o.data.ai;clearTimeout(tmr);d.b
  if(d.hp[0]<=0||d.hp[1]<=0||d.round>=7)return endDuel();
  d.busy=false;renderFight();startTimer()}
 async function endDuel(){const d=duel,o=d.opp,res=d.hp[0]>d.hp[1]?'w':d.hp[0]<d.hp[1]?'l':'d';clearInterval(beatT);clearTimeout(tmr);
- if(res==='w')ST.w++;else if(res==='l')ST.l++;else ST.d++;meCard();
+ if(res==='w')ST.w++;else if(res==='l')ST.l++;else ST.d++;meCard();const zmax=a=>a.indexOf(Math.max(...a));
+ if(res==='l')injure(me,d.taken[0],d.opened[0],o,zmax(d.hitZ[0]),d.hp[0]<=0);if(res==='w')injure(o,d.taken[1],d.opened[1],me,zmax(d.hitZ[1]),d.hp[1]<=0);
  const loser=res==='w'?o:res==='l'?me:null,winner=loser===o?me:loser===me?o:null;
  if(loser){loser.anim={m:'down',t:0,dur:1.1};shake(8);snd('hit',true)}if(winner)setTimeout(()=>winner.anim={m:'relax'},600);
  big(res==='w'?'Победа':res==='l'?'Поражение':'Ничья',res==='w'?'gold':res==='l'?'red':'cool',`${d.hp[0]} : ${d.hp[1]}`);snd('gong');setTimeout(()=>snd('crowd'),300);
@@ -1247,10 +1330,12 @@ async function endDuel(){const d=duel,o=d.opp,res=d.hp[0]>d.hp[1]?'w':d.hp[0]<d.
  await sleep(2400);$('#fight').classList.remove('on');
  $('#duel').innerHTML=`<h3 style="font-size:34px">${res==='w'?'Победа':res==='l'?'Поражение':'Ничья'} · ${d.hp[0]} : ${d.hp[1]}</h3><p class="note" style="margin-top:2px">Ставка: ${STAKES[d.stake][0].toLowerCase()}. Хроника записала бой.</p>
  <div class="lab"><span>Твоё досье обновлено — его видят все</span></div><ul class="tl">${meLines().map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
- <p class="note">${esc(o.name)} уже читает это.</p><div class="btns"><button class="go" id="rA">Реванш</button><button class="b" id="rB">На площадь</button></div>`;
+ ${res==='l'?`<div class="lab"><span style="color:#ff8a77">${me.inj.lv}</span><span>без боёв ${fmt(me.inj.T)}</span></div><p class="note" style="margin-top:0">Пропущено ${me.inj.D} урона${me.inj.W?`, вскрыто ран: ${me.inj.W}`:''}. Ходить можно, бегать и драться — нет, пока не заживёт.</p>`:res==='w'?`<p class="note">${esc(o.name)} восстанавливается ${fmt(o.inj.T)}. Реванш — после.</p>`:`<p class="note">${esc(o.name)} уже читает это.</p>`}
+ <div class="btns">${res==='l'?'<button class="go" id="rH">Восстановиться</button>':res==='d'?'<button class="go" id="rA">Реванш</button>':''}<button class="b" id="rB">На площадь</button></div>`;
  $('#duel').classList.add('on');
  const close=()=>{$('#duel').classList.remove('on');$('#st').classList.remove('fighting');ZT=1;E.forEach(e=>{e.busy=false;e.anim=null;e.mir=false;e.wait=rnd(1,4)});duel=null};
- $('#rB').onclick=close;$('#rA').onclick=()=>{close();setTimeout(()=>startDuel(o,d.stake),200)}}
+ $('#rB').onclick=close;if($('#rA'))$('#rA').onclick=()=>{close();setTimeout(()=>startDuel(o,d.stake),200)};if($('#rH'))$('#rH').onclick=()=>{close();openInj()};
+ if(res==='l')setTimeout(()=>{const n=E.find(e=>!e.isMe&&e!==o&&!e.inj);if(n)say(n,'Сходи к музыканту. Помогает.',3500)},3200)}
 }
 </script>
 </body>
