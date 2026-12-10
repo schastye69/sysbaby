@@ -91,7 +91,8 @@ function body(L){const g=GB(),gl=GB();
   if(H==='bun')ellip(g,new V3(0,1.745,-.085),new V3(.042,.04,.04),hairC,hw,{nl:6,nj:10})}
  if(L.hoodie)ellip(g,new V3(0,1.49,-.1),new V3(.11,.055,.06),col(L.hoodie),p=>skin(p,['Spine2','Neck']),{nl:6,nj:12});
  return[g,gl]}
-function street(L,VO){const g=GB(),gl=GB();
+const _tube=tube,_ellip=ellip;
+function street(L,VO){const g=GB(),gl=GB();const tube=(G,r,K,c,w,o)=>_tube(G,r,Math.round(K*1.6),c,w,o),ellip=(G,c0,r,cc,w,o={})=>_ellip(G,c0,r,cc,w,Object.assign({},o,{nl:Math.round((o.nl||10)*1.4),nj:Math.round((o.nj||14)*1.4)}));
  const skinC=col(L.skin),hairC=col(L.hc),fem=!!L.fem,sw=fem?.9:(L.sw||1.04);
  const ring=(y,a,bf,bb,z,add=0)=>({c:new V3(0,y,z),t:new V3(0,1,0),a:a+add,b:bf+add,bb:bb+add});
  const tw=p=>skin(p,TORSO);
@@ -170,14 +171,16 @@ function street(L,VO){const g=GB(),gl=GB();
  const strand=(pts,w,th,c,fr)=>{const rs=pts.map((p,i)=>{const f=i/(pts.length-1),nx=i<pts.length-1?pts[i+1].clone().sub(p):p.clone().sub(pts[i-1]);return{c:p,t:nx.normalize(),a:th*(1-f*.55),b:w*(1-f*.5)}});
   tube(g,rs,6,c,p=>p.y>1.6?[[BI.Head,1]]:skin(p,['Head','Neck','Spine2']),{front:fr||new V3(0,0,1),capB:true})};
  if(H==='long'||H==='longw'){const wav=H==='longw'?.016:.006,len=L.len||1.18;
-  for(let i=0;i<30;i++){const u=i/29,a=Math.PI*(.12+u*.76);const x0=Math.cos(a)*.08,z0=-Math.sin(a)*.098,sx=Math.sign(x0)||1;const ph=rn()*6,c=hc.clone().multiplyScalar(.82+rn()*.3);const pts=[];
-   for(let k=0;k<=8;k++){const f=k/8,y=lerp(1.72,len,f);const out=f<.4?f/.4:1;let x=x0*(1+.35*out)+sx*.04*out*Math.abs(Math.cos(a)),z=z0*(1+.25*out)-.035*out;if(Math.abs(Math.cos(a))>.75&&y<1.5){z=Math.min(z,-.07)}
-    x+=Math.sin(f*9+ph)*wav*f;z+=Math.cos(f*7+ph)*wav*f*.5;pts.push(new V3(x,y,z))}strand(pts,.05,.008,c,new V3(Math.sin(a),0,Math.cos(a)))}
-  for(const s of[1,-1])for(let j=0;j<(L.front??5);j++){const ph=rn()*6,c=hc.clone().multiplyScalar(.8+rn()*.3);const pts=[];const fwd=j<3;
-   for(let k=0;k<=9;k++){const f=k/9,y=lerp(1.74,len+(fwd?.1:.0),f);const sh=cl((1.56-y)/.12,0,1);
-    const x=s*(.07+.012*j+.03*cl((1.72-y)/.1,0,1)+(fwd?.035:.06)*sh),z=(fwd?.035:-.02)-.006*j+(fwd?.075*sh:-.03*sh);
-    pts.push(new V3(x+Math.sin(f*8+ph)*wav*f*1.5,y,z+Math.cos(f*6+ph)*wav*f*.5))}strand(pts,fwd?.042:.05,.007,c,fwd?new V3(1,0,.25*s):new V3(0,0,1))}
-  ellip(g,new V3(0,1.69,-.03),new V3(.105,.1,.115),hc,hw,{keep:p=>p.z<.0&&p.y>1.6,nl:10,nj:16,d:(t,p)=>1+.03*Math.sin(p*13)})}
+  const hx=y=>.093*Math.sqrt(Math.max(0,1-((y-1.665)/.115)**2)),hz=y=>.116*Math.sqrt(Math.max(0,1-((y-1.665)/.118)**2));
+  const RR=y=>{if(y>1.6)return[hx(y)+.006,hz(y)+.01];const t=cl((1.6-y)/.16,0,1),e=t*t*(3-2*t);return[lerp(hx(1.6)+.006,.124,e),lerp(hz(1.6)+.01,.16,e)]};
+  for(let i=0;i<36;i++){const u=i/35,a=Math.PI*(-.08+u*1.16),ph=rn()*6,c=hc.clone().multiplyScalar(.8+rn()*.32),ln=len+(rn()-.5)*.05;const pts=[];
+   for(let k=0;k<=10;k++){const f=k/10,y=lerp(1.748,ln,f),[rx,rz]=RR(y);let x=Math.cos(a)*rx,z=-Math.sin(a)*rz;if(y<1.52)z=Math.min(z,-.075-.03*cl((1.52-y)/.2,0,1));
+    x+=Math.sin(f*9+ph)*wav*f;z+=Math.cos(f*7+ph)*wav*f*.5;pts.push(new V3(x,y,z))}
+   strand(pts,.048,.007,c,new V3(Math.sin(a),0,Math.cos(a)))}
+  for(const s of[1,-1])for(let j=0;j<(L.front??4);j++){const ph=rn()*6,c=hc.clone().multiplyScalar(.8+rn()*.3),ln=len+.08+(rn()-.5)*.05;const pts=[];
+   for(let k=0;k<=10;k++){const f=k/10,y=lerp(1.735,ln,f);const t=cl((1.58-y)/.14,0,1),e=t*t*(3-2*t);
+    const x=s*lerp(hx(Math.max(y,1.56))+.006+.004*j,.1+.01*j,e),z=lerp(.045-.012*j,.085-.01*j,e);
+    pts.push(new V3(x+Math.sin(f*8+ph)*wav*f*1.3,y,z+Math.cos(f*6+ph)*wav*f*.4))}strand(pts,.026,.007,c,new V3(s*.2,0,.98))}}
  if(H==='bun'){ellip(g,new V3(0,1.81,-.045),new V3(.045,.042,.044),hc,hw,{nl:8,nj:12,d:(t,p)=>1+.08*Math.sin(p*7+t*5)});for(let i=0;i<3;i++){const s=i?(i===1?1:-1):0;strand([new V3(s*.08,1.71,.06),new V3(s*.095,1.66,.07),new V3(s*.1,1.6,.08)],.012,.004,hc)}}
  if(H==='hightop')ellip(g,new V3(0,1.795,-.008),new V3(.088,.052,.1),hc,hw,{keep:p=>p.y>1.75,nl:9,nj:16,d:(t,p)=>1+.05*Math.sin(p*17)*Math.sin(t*13)});
  if(H==='wavy'||H==='fringe'){const n=H==='wavy'?7:5;
@@ -325,10 +328,10 @@ const shGeo=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
 function mat(U,rough,coat,sheen,P){const m=new THREE[(coat||sheen)?'MeshPhysicalMaterial':'MeshStandardMaterial'](Object.assign({vertexColors:!P,roughness:rough,metalness:0},coat?{clearcoat:1,clearcoatRoughness:.08}:{},sheen?{sheen:1,sheenRoughness:.35,sheenColor:new THREE.Color(.5,.52,.58)}:{},P||{}));
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uMir:MIR});
   s.vertexShader='varying float vWY;\n'+s.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\nvWY=(modelMatrix*vec4(transformed,1.)).y;');
-  s.fragmentShader='uniform vec3 uAmb,uL,uR,uT;uniform float uMir,uRim;varying float vWY;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  s.fragmentShader='uniform vec3 uAmb,uL,uR,uT;uniform float uMir,uRim,uRP;varying float vWY;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 vec3 nV=normal;if(uMir>.5)nV.y=-nV.y;
 vec3 irr=uAmb*(.34+.3*nV.y+.16*nV.z)+(uL*pow(max(-nV.x,0.),2.)+uR*pow(max(nV.x,0.),2.))*.3+uT*pow(max(nV.y,0.),2.)*.5;
-float fr=pow(1.-clamp(abs(nV.z),0.,1.),3.);
+float fr=pow(1.-clamp(abs(nV.z),0.,1.),uRP);
 vec3 rimc=(uL*max(-nV.x,0.)+uR*max(nV.x,0.)+uT*max(nV.y,0.)*.9+uAmb*.5)*fr*uRim;
 totalEmissiveRadiance+=diffuseColor.rgb*irr+rimc*(.08+diffuseColor.rgb*1.3);`).replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(uMir>.5)gl_FragColor.a=exp(vWY*1.5);')};
  m.customProgramCacheKey=()=>'c3d'+(coat?1:0)+(sheen?1:0)+(P?1:0);return m}
@@ -353,11 +356,11 @@ function mkChar(L){
  for(const n of BN){const b=new THREE.Bone();b.name=n;const p=PAR[n];b.position.set(...AN.rest[n]);if(p)bones[p].add(b);bones[n]=b;list.push(b)}
  const root=new THREE.Group(),rig=new THREE.Group();root.add(rig);rig.add(bones.Hips);
  const sk=new THREE.Skeleton(list);
- const U={uAmb:{value:new THREE.Color()},uL:{value:new THREE.Color()},uR:{value:new THREE.Color()},uT:{value:new THREE.Color()},uRim:{value:2.4}};
+ const U={uRP:{value:3},uAmb:{value:new THREE.Color()},uL:{value:new THREE.Color()},uR:{value:new THREE.Color()},uT:{value:new THREE.Color()},uRim:{value:2.4}};
  const RP=L.rpm&&O.v&&O.v.rpm;const [g,gl]=RP?[{I:[]},{I:[]}]:O.v?(L.street?street(L,O.v):body2(L,O.v)):body(L);const meshes=[];const wet=O.v&&O.v.wet;
  for(const [gg,r] of[[g,wet?.62:.82],[gl,wet?.14:.42]]){if(!gg.I.length)continue;const m=new THREE.SkinnedMesh(toGeo(gg),mat(U,r,wet&&r<.3?1:0,wet&&r>.3?1:0));m.frustumCulled=false;rig.add(m);meshes.push(m)}
  if(O.v&&O.v.face&&!RP){const FS=O.v.face,fg=FS.scene.clone(true),lin=c=>new THREE.Color(L.skin);const sk2=new THREE.Color(L.skin);
-  fg.traverse(m=>{if(!m.isMesh)return;const om=m.material,isHead=m.morphTargetDictionary&&m.morphTargetDictionary.jawOpen!=null;m.material=mat(U,isHead?.48:.15,0,0,{map:om.map,color:isHead?new THREE.Color(sk2.r/.3,sk2.g/.3,sk2.b/.3):new THREE.Color(.75,.72,.7)});m.frustumCulled=false;
+  fg.traverse(m=>{if(!m.isMesh)return;const om=m.material,isHead=m.morphTargetDictionary&&m.morphTargetDictionary.jawOpen!=null;m.material=mat(U,isHead?.48:.15,0,0,{map:om.map,color:isHead?new THREE.Color(sk2.r/.3,sk2.g/.3,sk2.b/.3).multiplyScalar(O.faceK??1):new THREE.Color(.75,.72,.7).multiplyScalar(O.faceK??1)});m.frustumCulled=false;
    if(isHead&&L.expr){m.morphTargetInfluences=m.morphTargetInfluences.slice();for(const k in L.expr){const i=m.morphTargetDictionary[k];if(i!=null)m.morphTargetInfluences[i]=L.expr[k]}}});
   const hs=L.hoodUp||L.hair==='hood'?null:hairShell(FS,L.hth||(L.hair==='buzz'?.03:L.hair==='long'?.11:.075),L.hair==='longw'?'long':L.hair);if(hs){const hmm=mat(U,.55,0,0,{color:new THREE.Color(L.hc)});hmm.polygonOffset=true;hmm.polygonOffsetFactor=-2;hmm.polygonOffsetUnits=-4;const hm2=new THREE.Mesh(hs,hmm);hm2.frustumCulled=false;fg.add(hm2)}
   const k=FS.k;fg.scale.setScalar(k);if(L.fs)fg.scale.set(k*L.fs[0],k*L.fs[1],k*L.fs[2]);fg.position.set(0,1.775-FS.top*k-BP.Head.y+FS.dy,FS.dz-BP.Head.z);bones.Head.add(fg)}
@@ -497,7 +500,7 @@ return{
     const fl=(flash||0)*.6;c.U.uAmb.value.setRGB(lin(L.amb[0])*.6*k+fl*.7,lin(L.amb[1])*.6*k+fl*.78,lin(L.amb[2])*.62*k+fl);
     const sc=(cc,w,o)=>o.setRGB(lin(cc[0]/255)*w*3,lin(cc[1]/255)*w*3,lin(cc[2]/255)*w*3);
     const br=c=>{const m=Math.max(c[0],c[1],c[2],1);return c.map(v=>v*255/m)};
-    sc(br(L.cL),L.rl*k,c.U.uL.value);sc(br(L.cR),L.rr*k,c.U.uR.value);sc(br(L.cT),L.top*k,c.U.uT.value);c.U.uAmb.value.multiplyScalar(O.ambK??1);c.U.uL.value.multiplyScalar(O.rimK??1);c.U.uR.value.multiplyScalar(O.rimK??1);c.U.uT.value.multiplyScalar(O.topK??1);c.U.uRim.value=O.rimF??2.4}
+    sc(br(L.cL),L.rl*k,c.U.uL.value);sc(br(L.cR),L.rr*k,c.U.uR.value);sc(br(L.cT),L.top*k,c.U.uT.value);c.U.uAmb.value.multiplyScalar(O.ambK??1);c.U.uL.value.multiplyScalar(O.rimK??1);c.U.uR.value.multiplyScalar(O.rimK??1);c.U.uT.value.multiplyScalar(O.topK??1);c.U.uRim.value=O.rimF??2.4;c.U.uRP.value=O.rimP??3}
    c.shadow.position.set(X,.004,Z);c.shadow.scale.set(.9*s,1,.7*s)}
   // mirror pass
   if(refl){R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();world.scale.y=-1;MIR.value=1;cam.layers.set(0);fogTmp=scene.fog;scene.fog=null;
