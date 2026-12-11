@@ -16,9 +16,24 @@
   window.sbVersionsStart = START_DATE;
   window.sbVersions = [
     {
+      "build": "0.0.182",
+      "name": "H4g",
+      "date": "@RELEASE@",
+      "approx": false,
+      "ru": [
+        "Сайты клиентов — своей проверкой."
+      ],
+      "en": [
+        "Client sites: their own checks."
+      ],
+      "ee": [
+        "Klientide saidid: oma kontroll."
+      ]
+    },
+    {
       "build": "0.0.181",
       "name": "H4f",
-      "date": "@RELEASE@",
+      "date": "2026-12-10",
       "approx": false,
       "ru": [
         "Текст крупнее и читается легче: одна шкала размеров для всей системы.",

@@ -1758,3 +1758,42 @@ html:not(.has-dock) .dockfly{display:none}
   .masthead .lang a{min-width:0;width:36px;padding-left:0;padding-right:0}
   .masthead .burger{width:40px;min-width:40px}
 }
+
+/* ═══ v37 — founder 09.12 ═══ */
+/* the menu shows the logo exactly as it is */
+.brand--inv img{filter:none}
+/* top bar: the languages always hold the right edge; the menu stands to their left (and first in the logo's place) */
+.masthead .chip{order:1}.masthead .mhcall{order:2}.masthead .burger{order:3}.masthead .lang{order:4}
+/* status: open until 18:00 by day; at night and at weekends «Tow truck 24/7» — a tap calls the tow line */
+/* the status wherever it fits: a phone shows it while the logo is still on the road, and lets it go as the logo arrives */
+/* (a phone has no room for it next to the logo's place: there the call bar below carries «Puksiir 24h») */
+[data-dock="menu"] .masthead .chip{transform:translateX(calc(var(--menuW,0px) * (1 - var(--dp,0))))}
+/* maps: Apple Maps and Waze next to Google */
+.mapcard__alt{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-2)}
+.mapcard__alt .btn{flex:1 1 0;min-width:8.5rem;width:auto;justify-content:center;margin-top:0;min-height:46px;padding:.6rem 1rem;white-space:nowrap}
+.mapcard__alt .btn--ghost{color:var(--c-ink-inv);border-color:var(--c-rule-inv-strong)}
+.mapcard__alt .btn--ghost:hover{border-color:var(--c-ink-inv);background:rgb(255 255 255 /.06)}
+/* v38: when the menu would not fit, the chip steps out first, then the call button keeps only its icon (app.js fit) */
+.masthead.mh-t1 .chip,.masthead.mh-t1 .chip[data-state]{display:none}
+.masthead.mh-t2 .mhcall__t{display:none}
+/* v38: a short wide screen whose first screen would not fit (ru, et): the hero's inner spacing tightens (app.js measure) */
+.hero.hero--snug .hero__t{margin-top:10px}.hero.hero--snug .hero__sub{margin-top:10px}.hero.hero--snug .hero__cta{margin-top:16px}
+/* v40: the tow line under the buttons is always amber, right under «open / closed» */
+.hero .hero__247--tow{color:var(--c-amber)}
+.chip[data-fx="hours"]{display:none!important}
+/* v40: the menu with four languages: one more step before anything overlaps (app.js fit) */
+.masthead.mh-t3 .nav{gap:.45rem}.masthead.mh-t3 .navdl{padding:.3rem .45rem}
+/* v41 (09.12): four languages (FI) — on phones up to 479px the top bar keeps to the screen width, no sideways scroll */
+@media (max-width:479px){
+  .masthead .masthead__right{flex:0 0 auto;gap:6px}
+  .masthead .lang a{min-width:0;width:36px;padding-left:0;padding-right:0}
+  .drawer .lang a{min-width:0;width:40px;padding-left:0;padding-right:0}
+}
+/* v46 (founder 09.12): the page overture — M2 «Без деревьев» (assets/kload.js) */
+/* kahjuabi24 · page overtures round 2 (kload2.js) — the cover from the first paint; pure CSS gives up at 12 s */
+html.kl2-on::after{content:"";position:fixed;inset:0;z-index:2147483600;background:#07080b url(/kahjuabi24/assets/kpost-l.jpg) center/cover no-repeat;pointer-events:none;animation:kl2-gone 0s linear 12s forwards}
+html.kl2-canvas::after{content:none}
+#kl2{position:fixed;inset:0;width:100%;height:100%;z-index:2147483601;display:block;touch-action:none;background:#07080b;animation:kl2-gone 0s linear 12.5s forwards}
+@keyframes kl2-gone{to{visibility:hidden;pointer-events:none}}
+@media (orientation:portrait){html.kl2-on::after{background-image:url(/kahjuabi24/assets/kpost-p.jpg)}}   /* v48e: no dark wait — the opening shot of the road stands there until the flight is drawn */
+@media print{html.kl2-on::after,#kl2{display:none!important}}
