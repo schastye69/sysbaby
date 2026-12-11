@@ -1268,7 +1268,7 @@ function guardOf(a){const g=[.17,.21,.21,.21,.17];if(a.lowWhenBehind){g[3]+=.2;g
 const bars=(st,gd)=>ZN.map((z,i)=>`<div class="zr"><span>${z}</span><div class="zb"><i style="width:${Math.round(st[i]*100)}%;background:var(--acc)"></i></div><div class="zb"><i style="width:${Math.round(gd[i]*100)}%;background:var(--tea)"></i></div></div>`).join('');
 function meLines(){if(!ST.n)return['Ни одного боя. Первая же дуэль начнёт запись — и её увидят все.',...(ST.push?[`Толчков на площади: ${ST.push}.`]:[])];const L=[],mx=ST.str.indexOf(Math.max(...ST.str));
  L.push(`Бил в ${ZA[mx]} в ${ST.str[mx]} из ${ST.n} разменов.`);const gm=Math.min(ST.grd.indexOf(Math.max(...ST.grd)),3);L.push(`Чаще всего закрывал ${ZA[gm]} и ${ZA[gm+1]}.`);
- if(ST.afterHit[1])L.push(`После пропущенного удара бил туда же ${ST.afterHit[0]} из ${ST.afterHit[1]} раз.`);L.push(`Бил в одну зону дважды подряд: ${ST.rep} раз.`);if(ST.fe)L.push(`Финтов: ${ST.fe} из ${ST.n} ударов.`);if(ST.push)L.push(`Толчков на площади: ${ST.push}.`);return L}
+ if(ST.afterHit[1])L.push(`После пропущенного удара бил туда же ${ST.afterHit[0]} из ${ST.afterHit[1]} раз.`);L.push(`Бил в одну зону дважды подряд: ${ST.rep} раз.`);if(ST.fe)L.push(`Финтов: ${ST.fe} из ${ST.n} ударов.`+(ST.n>=4&&ST.fe/ST.n>.4?' Замаху перестают верить.':''));if(ST.push)L.push(`Толчков на площади: ${ST.push}.`);return L}
 function openDos(e){DOSE=e;const d=$('#dos'),h=HOUSES[e.house],isMe=e.isMe;let st,gd,lines,rec,circle;
  if(isMe){const n=ST.n||1;st=ST.str.map(v=>v/n);gd=ST.grd.map(v=>v/n/2);lines=meLines();rec=`${ST.w}–${ST.l}`;circle='I'}else{st=e.data.ai.sw;gd=guardOf(e.data.ai);lines=npcLines(e.data.ai);rec=e.rec;circle=e.circle}
  d.innerHTML=`<h3>${esc(e.name)}</h3><div style="margin-top:4px"><span class="hs"><i style="background:${h.c}"></i>${h.n}</span> <span class="sub">· Круг ${circle} · ${rec}</span></div>
@@ -1428,11 +1428,17 @@ function fdraw(ts){requestAnimationFrame(fdraw);const on=duel&&$('#fight').class
  else if(FUI===3){ // Прицел: corner brackets + dossier read
   const br=(x,y,w,h,c,a,k)=>{const L=Math.min(12,w*.5,h*.5);fcx.strokeStyle=c;fcx.globalAlpha=a;fcx.lineWidth=1.5;fcx.beginPath();
    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sy])=>{const X=x+sx*w/2,Y=y+sy*h/2;fcx.moveTo(X-sx*L,Y);fcx.lineTo(X,Y);fcx.lineTo(X,Y-sy*L)});fcx.stroke();fcx.globalAlpha=1};
-  if(gd!=null){const r=gRect(me,gd);br(r.x+dir*r.w*.3,r.y,r.w*3,r.h,'#9fe6da',.9);fLabel('ЗАЩИТА',r.x-r.w*1.2,r.y-r.h/2-8,'#9fe6da',.85,1)}
-  if(hov&&hov.who==='me'&&hov.g!==gd){const r=gRect(me,hov.g);br(r.x+dir*r.w*.3,r.y,r.w*3,r.h,'#9fe6da',.4);fLabel(`${ZN[PAIRS[hov.g][0]]} + ${ZN[PAIRS[hov.g][1]]}`.toUpperCase(),r.x-r.w*1.4,r.y+r.h/2+16,'#9fe6da',.75,1)}
+  const gBand=(g,al,lab)=>{const r=gRect(me,g),t0=r.y-r.h/2+2,t1=r.y+r.h/2-2,x0=me.x*V+OX+dir*r.w*1.25,b=dir*Math.max(10,r.w*.55);
+   fcx.save();fcx.globalAlpha=al;const gr=fcx.createLinearGradient(x0,0,x0+b*1.4,0);gr.addColorStop(0,'rgba(159,230,218,0)');gr.addColorStop(1,'rgba(159,230,218,.22)');
+   fcx.fillStyle=gr;fcx.beginPath();fcx.moveTo(x0,t0);fcx.quadraticCurveTo(x0+b*2,r.y,x0,t1);fcx.quadraticCurveTo(x0+b*1.1,r.y,x0,t0);fcx.fill();
+   fcx.strokeStyle='#9fe6da';fcx.lineWidth=1.5;fcx.shadowColor='rgba(159,230,218,.8)';fcx.shadowBlur=8;fcx.beginPath();fcx.moveTo(x0,t0);fcx.quadraticCurveTo(x0+b*2,r.y,x0,t1);fcx.stroke();
+   fcx.shadowBlur=0;fcx.lineWidth=1;fcx.beginPath();[t0,t1].forEach(y=>{fcx.moveTo(x0-dir*5,y);fcx.lineTo(x0+dir*3,y)});fcx.stroke();fcx.restore();
+   if(lab){const lx=dir>0?x0-6:x0-130;fLabel(lab[0],lx,t1+18,'#9fe6da',.9*al,1);fLabel(lab[1],lx,t1+32,'#cfe9e4',.55*al,1)}};
+  if(gd!=null)gBand(gd,1,['ЗАЩИТА',`${ZN[PAIRS[gd][0]]} + ${ZN[PAIRS[gd][1]]} · не видна`]);
+  if(hov&&hov.who==='me'&&hov.g!==gd)gBand(hov.g,.45,[`${ZN[PAIRS[hov.g][0]]} + ${ZN[PAIRS[hov.g][1]]}`.toUpperCase(),'нажми — поставить']);
   if(hov&&hov.who==='op'){const r=zRect(o,hov.z),k=1+.06*Math.sin(fTm*6),a=gd==null?.4:1,h2=Math.max(r.h,r.w*1.2);br(r.x,r.y,r.w*3.2*k,h2*k,'#ff7a66',a);
    const tx=r.x+r.w*2.2;fLabel(ZN[hov.z].toUpperCase(),tx,r.y-2,'#ffb3a6',a);fLabel(gd==null?'сначала защита':`по досье закрывает ${Math.round(gp[hov.z]*200)}%`,tx,r.y+13,gd==null?'#ff8a77':'#cfc6b8',.85,1)}
-  if(FP&&!FP.off&&FP.hist){const now=performance.now();let rd=null;for(const q of FP.hist)if(now-q.t>=350)rd=q.z;if(rd!=null){const r=zRect(o,rd),hh=Math.max(r.h,r.w*1.2)*1.3;fcx.save();fcx.setLineDash([3,4]);fcx.strokeStyle='rgba(255,255,255,.5)';fcx.lineWidth=1;fcx.strokeRect(r.x-r.w*2,r.y-hh/2,r.w*4,hh);fcx.restore();fLabel('видит соперник',r.x-r.w*2,r.y-hh/2-7,'#ffffff',.6,1)}}
+  if(FP&&!FP.off&&FP.hist){const now=performance.now();let rd=null;for(const q of FP.hist)if(now-q.t>=350)rd=q.z;if(rd!=null){const r=zRect(o,rd),hh=Math.max(r.h,r.w*1.2)*1.3;fcx.save();fcx.setLineDash([3,4]);fcx.strokeStyle='rgba(255,255,255,.5)';fcx.lineWidth=1;fcx.strokeRect(r.x-r.w*2,r.y-hh/2,r.w*4,hh);fcx.restore();fLabel('видит соперник',r.x-r.w*2,r.y+hh/2+14,'#ffffff',.6,1)}}
   FFX.forEach(f=>{if(f.k==='s'){const r=zRect(o,f.z),k=1-f.t*.6;br(r.x,r.y,r.w*3.2*k,Math.max(r.h,r.w*1.2)*k,'#ff7a66',1-f.t)}if(f.k==='need'){const r=gRect(me,1);br(r.x,r.y,r.w*4,r.H*.9,'#ff7a66',.8*(1-f.t))}})}}
 requestAnimationFrame(fdraw);
 
@@ -1489,10 +1495,10 @@ async function exchange(){const d=duel,o=d.opp,a=o.data.ai;clearTimeout(tmr);d.b
  if(a.repeatOnHit&&d.lastOppHit&&d.lastOs!=null&&Math.random()<.8)os=d.lastOs;else if(a.switchOnHit&&d.lastOppHit&&d.lastOs!=null){const w=a.sw.slice();w[d.lastOs]=0;os=wpick(w)}
  else if(a.doubleUp&&d.lastOs!=null&&!d.dbl&&Math.random()<.7){os=d.lastOs;d.dbl=true}else{os=wpick(a.sw);d.dbl=false}
  let og;if(a.lowWhenBehind&&d.hp[1]<d.hp[0]&&Math.random()<.7)og=3;else if(ST.n+d.round>1&&Math.random()<.55){const all=ST.str.map((v,i)=>v+d.oppStr[i]);og=Math.min(all.indexOf(Math.max(...all)),3)}else og=Math.floor(Math.random()*4);
- if(d.read!=null&&Math.random()<(a.read??.5)){const z=d.read;og=z===0?0:z===4?3:(Math.random()<.5?z-1:z)}d.fk=d.read!=null&&d.read!==d.s;if(d.fk)ST.fe=(ST.fe||0)+1;d.read=null;
+ const fkr=ST.n>=4&&(ST.fe||0)/ST.n>.4;if(d.read!=null&&Math.random()<(a.read??.5)*(fkr?.5:1)){const z=d.read;og=z===0?0:z===4?3:(Math.random()<.5?z-1:z)}d.fk=d.read!=null&&d.read!==d.s;if(d.fk)ST.fe=(ST.fe||0)+1;d.read=null;
  const ms=d.s,mg=d.g,myHit=!PAIRS[og].includes(ms),oppHit=!PAIRS[mg].includes(os);
  ST.str[ms]++;PAIRS[mg].forEach(z=>ST.grd[z]++);ST.n++;d.oppStr[ms]++;if(d.myLast!=null){if(d.myLast===ms)ST.rep++;if(d.myHitLast){ST.afterHit[1]++;if(d.myLast===ms)ST.afterHit[0]++}}d.myLast=ms;d.myHitLast=oppHit;
- const d1=myHit?5+(d.wound[1][ms]?2:0):0,d2=oppHit?5+(d.wound[0][os]&&BAND!==os?2:0):0;
+ const d1=myHit?(d.fk?4:5)+(d.wound[1][ms]?2:0):0,d2=oppHit?5+(d.wound[0][os]&&BAND!==os?2:0):0;
  await strikeSeq(me,o,ms,myHit,og,d1);
  if(myHit){d.wound[1][ms]=1;d.hp[1]=Math.max(0,d.hp[1]-d1);d.taken[1]+=d1;if(d1>5)d.opened[1]++;d.hitZ[1][ms]++}renderFight();
  big(myHit?(d.fk?'Финт':d1>5?'Рана открылась':'Попадание'):(d.fk?'Финт прочитан':'Блок'),myHit?'red':'cool',`${ZN[ms]}${myHit?' · −'+d1:''}`);
