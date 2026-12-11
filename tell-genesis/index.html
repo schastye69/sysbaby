@@ -341,6 +341,45 @@ body:has(#ann.on) .toast{opacity:0!important}
 #inj .itm .ih{flex:1}
 @media (max-width:760px){#bar .b{letter-spacing:.14em}}
 </style>
+<style>/* patch13 */
+#loc span{display:block}
+body:has(.panel.on:not(#intro)) #ann,body.spoton #ann{opacity:0!important}
+#spot .sx{margin-top:12px;font:500 9.5px Inter,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:rgba(242,236,226,.62)}
+#spot .sx+.sx{margin-top:7px}
+.tl.rd li{border-left-color:rgba(242,236,226,.28)!important;color:rgba(242,236,226,.78)}
+.tl.rd li b{font-weight:400;color:#f2ece2}
+#dos .nb{font:300 12.5px/1.6 Inter,sans-serif;color:rgba(242,236,226,.5);margin:8px 0 0}
+</style>
+<style>/* patch14 */
+#terms .sv.sp{letter-spacing:.3em;font-size:11px}
+#terms .stk b.w{font-size:64px;letter-spacing:.18em}
+#terms .tg{display:flex;align-items:center;gap:12px;width:100%;margin-top:18px;background:none;border:0;border-top:1px solid rgba(242,236,226,.12);padding:14px 0 0;font:500 10px Inter,sans-serif;letter-spacing:.34em;color:rgba(242,236,226,.7);cursor:pointer;text-align:left}
+#terms .tg i{flex:none;width:9px;height:9px;border:1px solid rgba(242,236,226,.5);transform:rotate(45deg)}
+#terms .tg.on{color:#f1d39a}#terms .tg.on i{background:#f1d39a;border-color:#f1d39a;box-shadow:0 0 8px #f1d39a}
+#terms .tg.fx{cursor:default}
+#terms .tg small{margin-left:auto;font:300 11px Inter,sans-serif;letter-spacing:.04em;text-transform:none;color:rgba(242,236,226,.45)}
+#terms .err{color:#ff8a77;min-height:0}
+#spot .nm.dim,#dos h3.dim{color:rgba(242,236,226,.45)}
+</style>
+<style>/* patch15 */
+.tl.rd li.dbt{border-left-color:rgba(255,154,122,.55)!important}
+</style>
+<style>/* patch16 */
+#spot .sb button{width:min(170px,23.5vw)}
+@media (max-width:760px){#spot .sb button{letter-spacing:.26em}}
+#dos .buy{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+#dos .buy span{font:300 13.5px/1.6 Inter,sans-serif;color:#ff9a86}
+#dos .buy button{background:none;border:0;border-top:1px solid #f1d39a;padding:10px 0 0;font:500 10px Inter,sans-serif;letter-spacing:.34em;color:#f1d39a;cursor:pointer}
+#dos .buy button:disabled{color:rgba(242,236,226,.3);border-top-color:rgba(242,236,226,.12);cursor:default}
+</style>
+<style>/* patch17 */
+#ann.lc b{color:#9fe6da}#ann.lc i{background:#9fe6da}#ann.lc em{color:#9fe6da}
+#terms .lab.ch,#terms .lab.ch span{color:#9fe6da!important}
+</style>
+<style>/* patch18 */
+#fight .frd:after{content:"";display:block}
+#fight.dark .frd:after{content:"во тьме";margin-top:8px;font:500 8.5px Inter,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:rgba(159,182,255,.8)}
+</style>
 </head>
 <body>
 <div id="st">
@@ -365,7 +404,7 @@ body:has(#ann.on) .toast{opacity:0!important}
   <canvas id="fov"></canvas><div id="fhit"></div><div class="fcol" id="fG"></div><div class="fcol" id="fS"></div><div id="fhint"></div><div id="ftm"><i></i></div><div id="fvar"><button class="fv" data-v="1">Тишина</button><button class="fv" data-v="2">Свет</button><button class="fv" data-v="3">Прицел</button><button class="fv" data-v="0">Старый</button></div>
   <button id="fgo" disabled><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/><circle id="fring" cx="50" cy="50" r="46" fill="none" stroke="#e0503f" stroke-width="3" stroke-dasharray="289" transform="rotate(-90 50 50)"/></svg><b>Бить</b></button>
   <div id="fbig"></div><div id="fpot"><small>БАНК</small><b id="fpotN">0</b><span class="cb" id="fpotC"></span><button id="fdbl"><span>УДВОИТЬ</span><em></em></button></div><div id="fdec"></div></div>
- <div id="spot"><div class="sd"></div><div class="sl" id="sL"></div><div class="sb"><button class="go" id="sCall">ВЫЗВАТЬ</button><button id="sDos">ДОСЬЕ</button><button id="sX">МИМО</button></div></div>
+ <div id="spot"><div class="sd"></div><div class="sl" id="sL"></div><div class="sb"><button class="go" id="sCall">ВЫЗВАТЬ</button><button id="sDos">ДОСЬЕ</button><button id="sOrd">ЗАКАЗАТЬ</button><button id="sX">МИМО</button></div></div>
  <div class="panel" id="dos"></div>
  <div class="panel" id="duel"></div>
  <div class="panel" id="inj" role="dialog" aria-label="Восстановление"></div>
@@ -914,6 +953,19 @@ UB.uDof.value=op.dof||0;UB.uSoft.value=op.soft?1:0;UB.uFoc.value=op.foc||6;UB.uL
 </script>
 <script>
 {
+/* ---------- TUNE: стартовые значения механик, подбираются игрой ---------- */
+var NIGHT_MS=20*60e3,WEEK_NIGHTS=7,NEWBIE_FIGHTS=5;
+var TRAIL_MERGE_MS=2*60e3,TRAIL_TOAST_MS=30e3,TRAIL_NPC_MS=[60e3,180e3],TRAIL_BIZ_W=3,TRAIL_NPC_NPC=.3;
+var NAME_P={vesna:.6,kaito:.85,mei:.35,lucia:.5,oskar:.9,amara:0};   /* готовность NPC поставить имя */
+var NAME_TAUNT_MS=[3*60e3,5*60e3],NAME_DEMAND_MS=[90e3,240e3];
+var DEBT_DAYS=7,DEBT_GRACE=2,DEBT_MAX=2,DEBT_LOW=25,DEBT_COLLECT_NIGHTS=3,DEBT_ADD_P=.3;
+var DEBT_P={vesna:.8,kaito:.5,mei:.7,lucia:.9,oskar:1,amara:0};   /* готовность NPC драться в долг */
+var CONTRACT_STAKES=[25,50,100],CONTRACT_REFUND=.5,CONTRACT_NPC_P=.4,CONTRACT_HUNT_MS=[60e3,150e3],CONTRACT_BOUT_MS=[40e3,120e3],CONTRACT_CITY_P=.5;
+var CHRON_AT=[.2,.6],CHRON_NPC_MS=[60e3,120e3],CHRON_RETRY_MS=10e3,CHRON_BIZ=100,CHRON_WS_K=3,CHRON_CROWD_MS=2200;
+var DARK_FLASH_P=.6,DARK_FLASH_MS=250,DARK_FLASH_WIN=[800,5000],DARK_FADE_S=1,DARK_R=560,DARK_ALPHA=.93,DARK_MIN_FIGHTS=5;
+var DARK_P={vesna:.7,kaito:.9,mei:.6,lucia:.4,oskar:.8,amara:.3};       /* готовность NPC драться во тьме */
+var FEINT_DARK={vesna:.25,kaito:.4,mei:.2,lucia:.3,oskar:.1,amara:.15};  /* как часто NPC замахивается ложно */
+/*TUNE-END*/
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],cl=(v,a,b)=>v<a?a:v>b?b:v;
 const IW=1672,IH=941,HZ=585,F=900,HC=1.296;let G3=null,FL=0;
@@ -1346,13 +1398,13 @@ function breath(dt){for(const e of E){if(e.brT==null)e.brT=rnd(0,4);e.brT-=dt;if
 function koCheck(def,dmg){if(!duel)return false;const hp=def===me?duel.hp[0]:duel.hp[1];if(hp-dmg>0)return false;
  setTimeout(()=>{nextL=0},1150);return true}
 function glows(t,dt){ctx.globalCompositeOperation='lighter';
- LAMPS.forEach(([x,y,s],i)=>{let a=.5+.05*Math.sin(t*1.7+i*2.1);if(i===3){const f=Math.sin(t*.9)+Math.sin(t*2.3);if(f>1.55)a*=Math.random()<.5?.15:.6}const r=170*s;LA[i]=a;ctx.globalAlpha=a;ctx.drawImage(GLOW,x-r,y-r,r*2,r*2)});cones(t,dt);
- const cp=.07+.035*Math.sin(t*.8)+CHG;ctx.globalAlpha=Math.min(.6,cp);ctx.drawImage(CHR,1205-230,400-260,460,520);
+ LAMPS.forEach(([x,y,s],i)=>{let a=.5+.05*Math.sin(t*1.7+i*2.1);if(i===3){const f=Math.sin(t*.9)+Math.sin(t*2.3);if(f>1.55)a*=Math.random()<.5?.15:.6}a*=1-DKv*lampNear(x,y);const r=170*s;LA[i]=a;ctx.globalAlpha=a;ctx.drawImage(GLOW,x-r,y-r,r*2,r*2)});cones(t,dt);
+ const cp=.07+.035*Math.sin(t*.8)+CHG+(chronOn()?.17+.07*Math.sin(t*2.1):0);ctx.globalAlpha=Math.min(.6,cp);ctx.drawImage(CHR,1205-230,400-260,460,520);if(chronOn())chronRibbon(t);
  for(const m of motes){m.y-=m.v*dt*(1+CHG*4);m.a+=dt*1.3;if(m.y<250){m.y=rnd(500,560);m.x=rnd(1130,1290)}ctx.globalAlpha=(.25+.25*Math.sin(m.a))*(1+CHG*3);ctx.fillStyle='#cfe4ff';ctx.fillRect(m.x+Math.sin(m.a*.7)*6,m.y,m.s,m.s)}
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';moths(t,dt);drawBolt()}
 function frame(t){const raw=(t-last)/1000,dt=cl(raw,0,.05);last=t;update(dt);const ts=t/1000;
  chatT-=dt;if(chatT<0&&!duel&&started){chatT=rnd(6,12);const n=pick(E.filter(e=>!e.isMe));say(n,pick(n.lines));if(G3&&Math.random()<.4)G3.gesture(n,Math.random()<.6?'agree':'headShake')}
- if(!RM&&ts>nextL){nextL=ts+rnd(22,48);lightning(ts)}
+ if(!RM&&ts>nextL&&!DARKF()){nextL=ts+rnd(22,48);lightning(ts)}
  FL=0;for(const [lt,a] of LP){const d=ts-lt;if(d>=0)FL+=a*Math.exp(-d*9)}
  CHG*=Math.pow(.25,dt);
  ZM+=(ZT-ZM)*Math.min(1,dt*(started?2.2:.35));V=S*ZM;
@@ -1379,15 +1431,14 @@ function frame(t){const raw=(t-last)/1000,dt=cl(raw,0,.05);last=t;update(dt);con
  ctx.setTransform(V*RS,0,0,V*RS,OX*RS,OY*RS);
  if(Q>0)glows(ts,dt);
  if(Q>0)for(let i=0;i<2;i++){const x=(ts*.12*(i+1)*10+i*700)%(IW+800)-400;ctx.drawImage(FOG,x-420,150+i*30,840,840)}if(Q>0)mist(ts);
- atmosphere(dt,ts);
+ atmosphere(dt,ts);darkFX(dt,ts);
  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.t+=dt*Math.max(TS,.15);const a=1-p.t/p.l;if(a<=0){sparks.splice(i,1);continue}
   if(p.ring){ctx.strokeStyle=`rgba(${p.c},${a*.8})`;ctx.lineWidth=3*a+.5;ctx.beginPath();ctx.ellipse(p.x,p.y,p.ring*(1-a*.7),p.ring*(1-a*.7)*.8,0,0,7);ctx.stroke();continue}
   p.x+=p.vx*dt*TS;p.y+=p.vy*dt*TS;p.vy+=900*dt*TS;ctx.strokeStyle=`rgba(${p.c},${a})`;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.025,p.y-p.vy*.025);ctx.stroke()}
  ctx.setTransform(RS,0,0,RS,0,0);ctx.font='300 11.5px Inter,sans-serif';ctx.textAlign='center';
  const fightOn=$('#fight').classList.contains('on');
  for(const e of order){if(SPOT||!started||(fightOn&&(e===me||e===duel?.opp)))continue;const h=hS(e.y)*e.hf,X=e.x*V+OX,Y=(e.y-h*(e.umb&&e.look.umb?1.3:1.08))*V+OY-8,hc=HOUSES[e.house].c;
-  const w=e.nw||(e.nw=ctx.measureText(e.name).width);ctx.globalAlpha=.9;ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=8;ctx.fillStyle=hc;ctx.save();ctx.translate(X-w/2-4,Y-4);ctx.rotate(Math.PI/4);ctx.fillRect(-2,-2,4,4);ctx.restore();
-  ctx.fillStyle=e.isMe?'#f2ece2':'rgba(242,236,226,.86)';ctx.fillText(e.name,X+5,Y);{const bb=BNT(e.isMe?(ST.ws||0):(e.ws||0));if(bb){ctx.font='500 8.5px Inter,sans-serif';ctx.fillStyle='rgba(241,211,154,.95)';try{ctx.letterSpacing='2.5px'}catch(_){}ctx.fillText('НАГРАДА '+bb,X+3,Y+14);try{ctx.letterSpacing='0px'}catch(_){}ctx.font='300 11.5px Inter,sans-serif'}}ctx.shadowBlur=0;ctx.globalAlpha=1;
+  drawTag(e,X,Y,hc);ctx.shadowBlur=0;ctx.globalAlpha=1;
   if(e.bub.classList.contains('on')){e.bub.style.left=X+'px';e.bub.style.top=(Y-18)+'px'}}
  ctx.setTransform(1,0,0,1,0,0);
  OX-=sx;OY-=sy;
@@ -1488,7 +1539,7 @@ if(matchMedia('(pointer:coarse)').matches)document.documentElement.classList.add
 (function spotLoop(){requestAnimationFrame(spotLoop);const e=SPOT;if(!e)return;if(duel){closeSpot();return}
  const sp=$('#spot'),h=hS(e.y)*e.hf*V,X=e.x*V+OX,Yt=(e.y-hS(e.y)*e.hf)*V+OY,Yf=e.y*V+OY,rx=Math.max(70,h*.55),ry=h*.66;
  sp.style.setProperty('--x',X+'px');sp.style.setProperty('--y',(Yt+Yf)/2+'px');sp.style.setProperty('--rx',rx+'px');sp.style.setProperty('--ry',ry+'px');
- const L=$('#sL'),right=X+rx+380<innerWidth;L.classList.toggle('rt',!right);L.style.left=(right?X+rx*.95:X-rx*.95-340)+'px';L.style.top=cl(Yt-8,70,innerHeight-430)+'px'})();
+ const L=$('#sL'),right=X+rx+380<innerWidth;L.classList.toggle('rt',!right);L.style.left=(right?X+rx*.95:X-rx*.95-340)+'px';L.style.top=cl(Yt-8,70,innerHeight-Math.max(430,L.offsetHeight+130))+'px'})();
 
 function openDos(e){DOSE=e;const d=$('#dos'),h=HOUSES[e.house],isMe=e.isMe;let st,gd,lines,rec,circle;
  if(isMe){const n=ST.n||1;st=ST.str.map(v=>v/n);gd=ST.grd.map(v=>v/n/2);lines=meLines();rec=`${ST.w}–${ST.l}`;circle='I'}else{st=e.data.ai.sw;gd=guardOf(e.data.ai);lines=npcLines(e.data.ai);rec=e.rec;circle=e.circle}
@@ -1671,9 +1722,9 @@ function fdraw(ts){requestAnimationFrame(fdraw);const on=duel&&$('#fight').class
    fcx.moveTo(r.x-5,r.y);fcx.lineTo(r.x+5,r.y);fcx.moveTo(r.x,r.y-5);fcx.lineTo(r.x,r.y+5);fcx.stroke();
    const mono=(t,x,y,c,al)=>{fcx.save();fcx.globalAlpha=al;fcx.font="500 10.5px "+getComputedStyle(document.documentElement).getPropertyValue('--mono');fcx.letterSpacing='.08em';fcx.fillStyle=c;fcx.shadowColor='rgba(0,0,0,.9)';fcx.shadowBlur=6;fcx.fillText(t,x,y);fcx.restore()};
    mono(hold?(fk?'AF · ФИНТ':'AF · ЗАМАХ'):'AF',r.x-hb,r.y-hb-9,col,.55);
-   mono(gd==null?'СНАЧАЛА ЗАЩИТА':`${ZN[tz].toUpperCase()}  ·  ${Math.round(gp[tz]*200)}%  ·  −${dm}`,r.x-hb,r.y+hb+18,col,1)}
+   mono(gd==null?'СНАЧАЛА ЗАЩИТА':`${ZN[tz].toUpperCase()}  ·  ${DARKF()?'?':Math.round(gp[tz]*200)+'%'}  ·  −${dm}`,r.x-hb,r.y+hb+18,col,1)}
   const ff=$('#ffoc');if(tz!=null){const r=zRect(o,tz);ff.style.setProperty('--x',r.x+'px');ff.style.setProperty('--y',r.y+'px')}ff.classList.toggle('on',tz!=null&&!busy);
-  if(FP&&!FP.off&&FP.hist){const now=performance.now();let rd=null;for(const q of FP.hist)if(now-q.t>=350)rd=q.z;if(rd!=null&&rd!==FP.z){const r=zRect(o,rd),hh=Math.max(r.h,r.w*1.2)*1.3;fcx.save();fcx.setLineDash([3,4]);fcx.strokeStyle='rgba(255,255,255,.5)';fcx.lineWidth=1;fcx.strokeRect(r.x-r.w*2,r.y-hh/2,r.w*4,hh);fcx.restore();fLabel('видит соперник',r.x-r.w*2,r.y+hh/2+14,'#ffffff',.6,1)}}
+  if(FP&&!FP.off&&FP.hist&&!DARKF()){const now=performance.now();let rd=null;for(const q of FP.hist)if(now-q.t>=350)rd=q.z;if(rd!=null&&rd!==FP.z){const r=zRect(o,rd),hh=Math.max(r.h,r.w*1.2)*1.3;fcx.save();fcx.setLineDash([3,4]);fcx.strokeStyle='rgba(255,255,255,.5)';fcx.lineWidth=1;fcx.strokeRect(r.x-r.w*2,r.y-hh/2,r.w*4,hh);fcx.restore();fLabel('видит соперник',r.x-r.w*2,r.y+hh/2+14,'#ffffff',.6,1)}}
   FFX.forEach(f=>{if(f.k==='s'){const r=zRect(o,f.z),hb=cl(r.w*3.3,44,r.H*.3)/2*(.86-.5*f.t);fcx.save();fcx.globalAlpha=1-f.t;fcx.strokeStyle='#ff7a66';fcx.lineWidth=1.6;fcx.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sy])=>{const X=r.x+sx*hb,Y=r.y+sy*hb,L=Math.min(12,hb*.45);fcx.moveTo(X,Y-sy*L);fcx.lineTo(X,Y);fcx.lineTo(X-sx*L,Y)});fcx.stroke();fcx.restore()}if(f.k==='need'){const r=gRect(me,1);br(r.x,r.y,r.w*4,r.H*.9,'#ff7a66',.8*(1-f.t))}})}}
 requestAnimationFrame(fdraw);
 
@@ -1727,10 +1778,10 @@ async function strikeSeq(att,def,z,hit,gp,dmg){
  else{hitstop(60);snd('block');shake(4);burst(def,z,'190,235,230',8);fx(def,'блок','bl');if(att===me)hap([10,30,10])}
  await sleep(hit?560:420);att.anim={m:'guard'};def.anim={m:'guard'}}
 async function exchange(){const d=duel,o=d.opp,a=o.data.ai;clearTimeout(tmr);d.busy=true;renderFight();let os;
- if(a.repeatOnHit&&d.lastOppHit&&d.lastOs!=null&&Math.random()<.8)os=d.lastOs;else if(a.switchOnHit&&d.lastOppHit&&d.lastOs!=null){const w=a.sw.slice();w[d.lastOs]=0;os=wpick(w)}
+ if(d.pOs!=null){os=d.pOs;d.pOs=null}else if(a.repeatOnHit&&d.lastOppHit&&d.lastOs!=null&&Math.random()<.8)os=d.lastOs;else if(a.switchOnHit&&d.lastOppHit&&d.lastOs!=null){const w=a.sw.slice();w[d.lastOs]=0;os=wpick(w)}
  else if(a.doubleUp&&d.lastOs!=null&&!d.dbl&&Math.random()<.7){os=d.lastOs;d.dbl=true}else{os=wpick(a.sw);d.dbl=false}
  let og;if(a.lowWhenBehind&&d.hp[1]<d.hp[0]&&Math.random()<.7)og=3;else if(ST.n+d.round>1&&Math.random()<.55){const all=ST.str.map((v,i)=>v+d.oppStr[i]);og=Math.min(all.indexOf(Math.max(...all)),3)}else og=Math.floor(Math.random()*4);
- const fkr=ST.n>=4&&(ST.fe||0)/ST.n>.4;if(d.read!=null&&Math.random()<(a.read??.5)*(fkr?.5:1)){const z=d.read;og=z===0?0:z===4?3:(Math.random()<.5?z-1:z)}d.fk=d.read!=null&&d.read!==d.s;if(d.fk)ST.fe=(ST.fe||0)+1;d.read=null;
+ if(d.m&&d.m.dark&&!d.flashSeen){const g=guardOf(a);og=wpick([0,1,2,3].map(p=>g[p]+g[p+1]));d.read=null}const fkr=ST.n>=4&&(ST.fe||0)/ST.n>.4;if(d.read!=null&&Math.random()<(a.read??.5)*(fkr?.5:1)){const z=d.read;og=z===0?0:z===4?3:(Math.random()<.5?z-1:z)}d.fk=d.read!=null&&d.read!==d.s;if(d.fk)ST.fe=(ST.fe||0)+1;d.read=null;
  const ms=d.s,mg=d.g,myHit=!PAIRS[og].includes(ms),oppHit=!PAIRS[mg].includes(os);
  ST.str[ms]++;PAIRS[mg].forEach(z=>ST.grd[z]++);ST.n++;d.oppStr[ms]++;if(d.myLast!=null){if(d.myLast===ms)ST.rep++;if(d.myHitLast){ST.afterHit[1]++;if(d.myLast===ms)ST.afterHit[0]++}}d.myLast=ms;d.myHitLast=oppHit;
  const d1=myHit?(d.fk?4:5)+(d.wound[1][ms]?2:0):0,d2=oppHit?5+(d.wound[0][os]&&BAND!==os?2:0):0;
@@ -1754,7 +1805,7 @@ async function endDuel(){const d=duel,o=d.opp,res=d.fold?(d.fold==='me'?'l':'w')
  big(res==='w'?'Победа':res==='l'?'Поражение':'Ничья',res==='w'?'gold':res==='l'?'red':'cool',`${d.hp[0]} : ${d.hp[1]}`);snd('gong');setTimeout(()=>snd('crowd'),300);
  setTimeout(()=>say(o,res==='w'?'Хорошо прочитано. Реванш за мной.':res==='l'?'Я же говорила.':'Ничья. Запомню.',3500),900);
  await sleep(2400);$('#fight').classList.remove('on');
- $('#duel').innerHTML=`<h3 style="font-size:34px">${res==='w'?'Победа':res==='l'?'Поражение':'Ничья'}${d.fold?'':` · ${d.hp[0]} : ${d.hp[1]}`}</h3><p class="note" style="margin-top:2px">${d.fold==='opp'?esc(o.name)+' сдался на удвоении. ':d.fold==='me'?'Ты сдался на удвоении. ':d.forced==='hunt'?'Охота за головой. ':d.forced?'Бой без вызова: ответ на толчок. ':''}Хроника записала бой.</p>${payHTML(d,res,PAY,o)}
+ $('#duel').innerHTML=`<h3 style="font-size:34px">${res==='w'?'Победа':res==='l'?'Поражение':'Ничья'}${d.fold?'':` · ${d.hp[0]} : ${d.hp[1]}`}</h3><p class="note" style="margin-top:2px">${d.fold==='opp'?esc(o.name)+' сдался на удвоении. ':d.fold==='me'?'Ты сдался на удвоении. ':d.forced==='hunt'?((d.m&&d.m.why)||'Охота за головой.')+' ':d.forced?'Бой без вызова: ответ на толчок. ':''}Хроника записала бой.</p>${payHTML(d,res,PAY,o)}
  <div class="lab"><span>Твоё досье обновлено — его видят все</span></div><ul class="tl">${meLines().map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
  ${res==='l'?`<div class="lab"><span style="color:#ff8a77">${me.inj.lv}</span><span>без боёв ${fmt(me.inj.T)}</span></div><p class="note" style="margin-top:0">Пропущено ${me.inj.D} урона${me.inj.W?`, вскрыто ран: ${me.inj.W}`:''}. Ходить можно, бегать и драться — нет, пока не заживёт.</p>`:res==='w'?`<p class="note">${esc(o.name)} восстанавливается ${fmt(o.inj.T)}. Реванш — после.</p>`:`<p class="note">${esc(o.name)} уже читает это.</p>`}
  <div class="btns">${res==='l'?'<button class="go" id="rH">Восстановиться</button>':res==='d'?'<button class="go" id="rA">Реванш</button>':''}<button class="b" id="rB">На площадь</button></div>`;
@@ -1823,7 +1874,7 @@ async function offerTheirs(D){const d=duel,o=d.opp,add=d.base*d.cube,np=d.pot*2;
   await sleep(1500);decHide();dblFX(false);d.pend=0;d.busy=false;renderFight();startTimer()}
  else{decResult('СДАЛСЯ','red');snd('crowd');say(o,'Так и думала.',2200);await sleep(1500);decHide();dblFX(false);d.pend=0;d.fold='me';endDuel()}}
 $('#fdbl').onclick=ev=>{ev.stopPropagation();offerMine()};
-setInterval(()=>{const d=duel,p=$('#fpot');if(!p)return;if(!d||!d.pot){p.classList.add('no');return}p.classList.remove('no');const fb=$('#fbig');p.classList.toggle('hid',!!fb&&+getComputedStyle(fb).opacity>.05);$('#fpotN').textContent=d.pot;$('#fpotC').textContent=d.cube>1?'куб ×'+d.cube:'';
+setInterval(()=>{const d=duel,p=$('#fpot');if(!p)return;const sm=p.querySelector('small');if(d&&d.m&&d.m.tag){p.classList.remove('no');$('#fpotN').textContent=d.m.tag;$('#fpotC').textContent=d.m.tagSub||'';$('#fdbl').classList.remove('on');sm.textContent='СТАВКА';return}sm.textContent='БАНК';if(!d||!d.pot){p.classList.add('no');return}p.classList.remove('no');const fb=$('#fbig');p.classList.toggle('hid',!!fb&&+getComputedStyle(fb).opacity>.05);$('#fpotN').textContent=d.pot;$('#fpotC').textContent=d.cube>1?'куб ×'+d.cube:'';
  const on=!d.busy&&!d.pend&&canDbl()&&d.cubeOwner!=='opp'&&d.round>=1&&$('#fight').classList.contains('on');const b=$('#fdbl');b.classList.toggle('on',on);b.querySelector('em').textContent=d.pot*2},150);
 /* досье помнит и удвоения */
 {const _ml=meLines;meLines=function(){const L=_ml();if(ST.dbl)L.push(`Удваивал банк ${ST.dbl} раз${ST.dblB?`, без перевеса — ${ST.dblB}`:''}.`);if(ST.dodge)L.push(`Уклонился от вызова: ${ST.dodge}.`);return L}}
@@ -1871,6 +1922,364 @@ function cones(t,dt){if(!CONE)CONE=mkCone();ctx.save();ctx.globalCompositeOperat
  ctx.restore()}
 /* низкий туман на трёх глубинах: ближний движется быстрее */
 function mist(ts){ctx.save();ctx.globalCompositeOperation='screen';[[606,.08,7,1.6],[648,.05,13,2.2]].forEach(([y,al,sp,sc],i)=>{const w=900*sc*.6,h=120*sc*.5;for(let k=0;k<3;k++){const x=((ts*sp+k*(IW+w)/3+i*300)%(IW+w))-w/2;ctx.globalAlpha=al;ctx.drawImage(FOG,x-w/2,y-h/2,w,h)}});ctx.restore()}
+
+/* ---------- patch13: ночь и рассвет · общие механизмы · следы ---------- */
+/* Состояние города — один объект, чтобы потом перенести на сервер. */
+var CITY={night:1,t:0,abs:0,trails:[],seen:{},lostTo:{},st:{},nextRead:rnd(...TRAIL_NPC_MS)};
+var DAWNH=[],RESH=[],TAGH=[],SPOTH=[],DOSH=[],NIGHTH=[],BIZH=[];
+function SS(e){const k=e.isMe?'me':e.id;return CITY.st[k]||(CITY.st[k]={})}
+function byId(id){return id==='me'?me:E.find(x=>x.id===id)}
+function entOf(a){return E.find(x=>x.data&&x.data.ai===a)}
+function fights(e){if(e.isMe)return(ST.w||0)+(ST.l||0)+(ST.d||0);const[a,b]=String(e.rec).split('–').map(Number);return(a||0)+(b||0)}
+function newbie(e){return fights(e)<NEWBIE_FIGHTS}
+function onPlaza(e){return e.isMe?(started&&!document.hidden):true}
+function nightFrac(){return CITY.t/NIGHT_MS}
+function isFriday(n){return(n??CITY.night)%WEEK_NIGHTS===0}
+function clockStr(){const m=Math.floor(22*60+nightFrac()*8*60)%(24*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function ago(t){const m=Math.floor((CITY.abs-t)/60e3);return m<1?'только что':m<60?m+' мин назад':Math.floor(m/60)+' ч назад'}
+function plural(n,a,b,c){const k=n%100,j=n%10;return k>10&&k<20?c:j===1?a:j>=2&&j<=4?b:c}
+function locTxt(){const el=$('#loc span');if(el)el.innerHTML=`<i></i>площадь · ${isFriday()?'пятница':'ночь '+CITY.night} · ${clockStr()}`}
+function bizWith(e){return BIZH.some(f=>{try{return f(e)}catch(_){return false}})}
+BIZH.push(e=>CITY.lostTo[e.id]===CITY.night);
+let cityLast=Date.now();
+setInterval(()=>{const n=Date.now(),dt=(n-cityLast)*DEMOX;cityLast=n;if(!started)return;CITY.t+=dt;CITY.abs+=dt;if(onPlaza(me))CITY.seen[CITY.night]=1;
+ NIGHTH.forEach(f=>{try{f(dt)}catch(err){console.warn(err)}});let k=0;while(CITY.t>=NIGHT_MS&&k++<8)dawn();locTxt()},250);
+function dawn(){CITY.t=Math.max(0,CITY.t-NIGHT_MS);CITY.night++;const subs=[];DAWNH.forEach(f=>{try{const r=f();if(r)subs.push(r)}catch(err){console.warn(err)}});
+ announce('РАССВЕТ',subs.length?subs.join(' · '):(isFriday()?'пятница · сегодня все бои во тьме':'ночь '+CITY.night+' · следы стёрты'),1);locTxt()}
+
+/* режим боя: имя, долг, Хроника, тьма — всё едет в duel.m */
+var NEXTM=null;
+function startDuelM(o,stake,m,forced){NEXTM=m||{};startDuel(o,stake,forced)}
+{const _sd=startDuel;startDuel=function(o,stake,forced){if(BOUT)boutEnd(true);const m=NEXTM||{};NEXTM=null;_sd(o,stake,forced);if(duel&&duel.opp===o){duel.m=m;if(!forced){const s=SS(me);s.calls=(s.calls||0)+1;if(CITY.trails.some(t=>t.by==='me'&&t.of===o.id&&t.full))s.callsRead=(s.callsRead||0)+1}}}}
+function fireRes(win,lose,m,draw,d){RESH.forEach(f=>{try{f(win,lose,m,draw,d)}catch(err){console.warn(err)}})}
+{const _se=settle;settle=function(d,res){const P=_se(d,res),m=d.m||(d.m={});m.pay=m.pay||[];m.notes=m.notes||[];const o=d.opp;fireRes(res==='l'?o:me,res==='l'?me:o,m,res==='d',d);return P}}
+{const _ph=payHTML;payHTML=function(d,res,P,o){let h=_ph(d,res,P,o);const m=d.m||{};
+ (m.pay||[]).forEach(([t,v])=>h+=`<div class="lab bt"><span>${esc(t)}</span><span>${v>0?'+':v<0?'−':''}${Math.abs(v)}</span></div>`);(m.notes||[]).forEach(t=>h+=`<p class="note">${esc(t)}</p>`);return h}}
+RESH.push((w,l,m,draw)=>{if(!draw&&w===me&&!l.isMe)CITY.lostTo[l.id]=CITY.night});
+
+/* над головой: имя и строки под ним */
+function tagName(e){return{t:e.name,dim:false}}
+function tagLines(e){const L=[],bb=BNT(e.isMe?(ST.ws||0):(e.ws||0));if(bb)L.push(['НАГРАДА '+bb,'rgba(241,211,154,.95)']);
+ TAGH.forEach(f=>{const r=f(e);if(r)(Array.isArray(r[0])?r:[r]).forEach(x=>L.push(x))});return L}
+function drawTag(e,X,Y,hc){const N=tagName(e);ctx.font='300 11.5px Inter,sans-serif';const w=ctx.measureText(N.t).width;
+ ctx.globalAlpha=.9;ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=8;ctx.fillStyle=hc;ctx.save();ctx.translate(X-w/2-4,Y-4);ctx.rotate(Math.PI/4);ctx.fillRect(-2,-2,4,4);ctx.restore();
+ ctx.fillStyle=N.dim?'rgba(242,236,226,.4)':e.isMe?'#f2ece2':'rgba(242,236,226,.86)';ctx.fillText(N.t,X+5,Y);
+ let y=Y+14;for(const[t,c,it,gl]of tagLines(e)){ctx.font=it?'italic 300 10.5px Inter,sans-serif':'500 8.5px Inter,sans-serif';try{ctx.letterSpacing=it?'0px':'2.5px'}catch(_){}ctx.fillStyle=c;ctx.fillText(t,X+3,y);if(gl==='chain'){const tw=ctx.measureText(t).width,x0=X+3-tw/2-24;ctx.save();ctx.strokeStyle=c;ctx.lineWidth=.8;for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(x0+k*6,y-3,3.4,1.9,0,0,TAU);ctx.stroke()}ctx.restore()}y+=13}
+ try{ctx.letterSpacing='0px'}catch(_){}ctx.font='300 11.5px Inter,sans-serif'}
+/* Прожектор и досье принимают строки от механик */
+{const _sh=spotHTML;spotHTML=function(e){let h=_sh(e);SPOTH.forEach(f=>{const r=f(e);if(r)(Array.isArray(r[0])?r:[r]).forEach(x=>h+=`<div class="sx"${x[1]?` style="color:${x[1]}"`:''}>${x[0]}</div>`)});return h}}
+{const _od=openDos;openDos=function(e){_od(e);const d=$('#dos'),b=d.querySelector('.btns');if(b)DOSH.forEach(f=>{const r=f(e);if(!r)return;b.insertAdjacentHTML('beforebegin',r.h||r);if(r.bind)r.bind()})}}
+
+/* NPC подходит сам и вызывает: охота, долг, имя, Хроника, заказ */
+function approach(h,cb,dist){const[X1,D1]=i2w(me.x,me.y),[X2,D2]=i2w(h.x,h.y),dd=Math.hypot(X2-X1,D2-D1)||1,q=dist||1.4;let p=w2i(X1+(X2-X1)/dd*q,D1+(D2-D1)/dd*q),k=0;
+ while(!ok(p[0],p[1])&&k++<20)p=[p[0]+(me.x-p[0])*.15,p[1]+(me.y-p[1])*.15];h.tx=p[0];h.ty=p[1];let done=0;const go=()=>{if(done)return;done=1;cb()};h.onArrive=go;setTimeout(go,9000)}
+function freeNPC(e){return!!e&&!e.isMe&&!!e.data&&!e.data.noFight&&!e.inj&&!e.busy&&!(duel&&duel.opp===e)&&!(BOUT&&(BOUT.a===e||BOUT.b===e))}
+function calmMe(){return started&&!duel&&!SPOT&&!HUNTING&&!BOUT&&!document.querySelector('.panel.on:not(#intro)')&&canFight()&&onPlaza(me)}
+function npcCall(h,o){if(!calmMe()||!freeNPC(h))return false;readBeforeCall(h);HUNTING=h;h.busy=true;say(h,o.say1||pick(['Эй. Ты.','Стой.','Вот ты где.']),2200);
+ approach(h,()=>{if(duel||!started||!canFight()){h.busy=false;HUNTING=null;o.fail&&o.fail();return}faceTo(h,me.x,me.y);say(h,o.say2||'Есть разговор.',3200);setTimeout(()=>callPanel(h,o),1300)});return true}
+function callPanel(h,o){if(duel){h.busy=false;HUNTING=null;return}closeSpot();document.querySelectorAll('.panel.on:not(#intro)').forEach(x=>x.classList.remove('on'));
+ const t=$('#terms'),cap=Math.max(0,Math.min(WALLET,purse(h))),opts=o.stakes?o.stakes.filter(v=>v<=cap):null;let st=Math.min(o.stake||0,cap);
+ const r=()=>{t.innerHTML=`<h3>${esc(h.name)}</h3><p class="sub">${esc(o.sub||'вызывает тебя')}</p>${o.big?`<div class="stk"><b>${o.big}</b><small>${esc(o.bigSub||'')}</small></div>`:`<div class="stk"><b>${st}</b><small>${st?'ставка · жетонов':'без ставки'}</small></div>`}
+ ${opts&&opts.length>1?`<div class="stkr">${opts.map(v=>`<button class="sv${v===st?' sel':''}" data-v="${v}">${v||'БЕЗ'}</button>`).join('')}</div>`:''}
+ ${(o.lines||[]).map(([a,b,c])=>`<div class="lab${c?' '+c:''}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}
+ <p class="note">${esc(o.note||'')}</p><div class="btns"><button class="go" id="tGo">${esc(o.acc||'Принять')}</button>${o.noRefuse?'':`<button class="b" id="tX">${esc(o.ref||'Уклониться')}</button>`}</div>`;
+ t.querySelectorAll('.sv').forEach(x=>x.onclick=()=>{st=+x.dataset.v;try{tick()}catch(_){}r()});
+ $('#tGo').onclick=()=>{t.classList.remove('on','lock');HUNTING=null;if(o.accept)o.accept(st);startDuelM(h,st,Object.assign({},o.m||{}),'hunt')};
+ if($('#tX'))$('#tX').onclick=()=>{t.classList.remove('on','lock');h.busy=false;HUNTING=null;if(o.refuse)o.refuse()}};
+ r();t.classList.toggle('lock',!!o.noRefuse);t.classList.add('on');sfx('boom');hap2([50,80,50])}
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#terms').classList.contains('lock')&&$('#terms').classList.contains('on'))ev.stopImmediatePropagation()},true);
+/* бой двух NPC на площади */
+var BOUT=null;
+function bStr(e){const[w,l]=String(e.rec).split('–').map(Number);return .3+(w+1)/(w+l+2)+(e.ws||0)*.03}
+function npcBout(a,b,m){if(BOUT||duel||!freeNPC(a)||!freeNPC(b))return false;readBeforeCall(a,b);a.busy=b.busy=true;
+ const fix=p=>{let k=0;while(!ok(p[0],p[1])&&k++<30){p[0]+=(760-p[0])*.1;p[1]+=(780-p[1])*.1}return p},mx=cl((a.x+b.x)/2,460,1200),my=cl((a.y+b.y)/2,700,850),p1=fix([mx-60,my]),p2=fix([mx+60,my]);
+ a.tx=p1[0];a.ty=p1[1];b.tx=p2[0];b.ty=p2[1];BOUT={a,b,m:m||{},t0:Date.now()};say(a,(m&&m.say)||'Ты и я. Сейчас.',2600);
+ const wait=()=>{if(!BOUT||BOUT.a!==a)return;if((a.tx==null&&b.tx==null)||Date.now()-BOUT.t0>12000)boutRun();else setTimeout(wait,200)};setTimeout(wait,300);return true}
+async function boutRun(){const B=BOUT;if(!B||B.run)return;B.run=1;const{a,b}=B;a.tx=b.tx=null;a.view=b.view='side';a.dir=a.x<b.x?1:-1;b.dir=-a.dir;faceTo(a,b.x,b.y);faceTo(b,a.x,a.y);a.anim={m:'guard'};b.anim={m:'guard'};
+ E.forEach(w=>{if(w!==a&&w!==b&&!w.isMe&&!w.busy)faceTo(w,(a.x+b.x)/2,a.y)});setTimeout(()=>{const w=E.find(x=>!x.isMe&&x!==a&&x!==b&&!x.busy);if(w)say(w,'Бой! Смотрите.',2200)},900);
+ const aw=Math.random()<bStr(a)/(bStr(a)+bStr(b));
+ for(let i=0;i<5;i++){if(BOUT!==B)return;const at=i%2?b:a,df=at===a?b:a,z=Math.floor(Math.random()*5),hit=Math.random()<((at===a)===aw?.62:.4);
+  at.anim={m:'strike',z,t:0,dur:.46};df.anim={m:'block',z:Math.min(z,3),t:0,dur:.6};await sleep(230);if(BOUT!==B)return;
+  if(hit){df.anim={m:'hit',z,t:0,dur:.55};burst(df,z,'255,240,220',8);snd('hit')}else{burst(df,z,'190,235,230',5);snd('block')}
+  await sleep(650);if(BOUT!==B)return;at.anim={m:'guard'};df.anim={m:'guard'};await sleep(320)}
+ if(BOUT===B)boutEnd(false,aw)}
+function boutEnd(instant,aw){const B=BOUT;if(!B)return;BOUT=null;const{a,b,m}=B;if(aw==null)aw=Math.random()<bStr(a)/(bStr(a)+bStr(b));const win=aw?a:b,lose=aw?b:a;
+ recAdd(win,true);recAdd(lose,false);injure(lose,8+Math.floor(Math.random()*6),0,win,Math.floor(Math.random()*5),false);
+ if(!instant){lose.anim={m:'down',t:0,dur:1.1};setTimeout(()=>{win.anim={m:'relax'};say(win,pick(['Ещё кто-нибудь?','Хроника видела.','Запишите.']),2600)},700);setTimeout(()=>[a,b].forEach(e=>{if(!(duel&&duel.opp===e)){e.anim=null;e.busy=false;e.wait=rnd(2,5)}}),3200)}
+ else[a,b].forEach(e=>{e.anim=null;e.busy=false});fireRes(win,lose,m,false,null)}
+
+/* ---------- механика 1: СЛЕДЫ ---------- */
+var READH={vesna:1,kaito:1,mei:1,lucia:0,oskar:0,amara:0};   /* 1 — читает полностью перед вызовом, 0 — заглядывает мельком */
+var TRT={};
+function trail(by,of,full){if(!by||!of||by===of)return;const T=CITY.trails,t=CITY.abs,bi=by.isMe?'me':by.id,oi=of.isMe?'me':of.id;let L=null;
+ for(let i=T.length-1;i>=0;i--)if(T[i].by===bi&&T[i].of===oi){L=T[i];break}
+ if(L&&t-L.t<TRAIL_MERGE_MS){L.t=t;L.full=L.full||!!full}else T.push({by:bi,of:oi,t,full:!!full});
+ if(of.isMe&&!by.isMe&&started&&!duel&&onPlaza(me)&&Date.now()-(TRT[bi]||0)>TRAIL_TOAST_MS){TRT[bi]=Date.now();toast(`${by.name} читает твоё досье`,3200);if(!by.busy)faceTo(by,me.x,me.y)}}
+function readsOf(of){const oi=of.isMe?'me':of.id,M={};for(const t of CITY.trails)if(t.of===oi){const r=M[t.by]||(M[t.by]={by:t.by,n:0,last:0,full:false});r.n++;r.last=Math.max(r.last,t.t);r.full=r.full||t.full}
+ return Object.values(M).sort((a,b)=>b.last-a.last)}
+function readBeforeCall(h,target){const t=target||me;trail(h,t,!!READH[h.id]);const s=SS(h);s.calls=(s.calls||0)+1;if(READH[h.id])s.callsRead=(s.callsRead||0)+1}
+{const _hu=hunt;hunt=function(h,b){readBeforeCall(h);return _hu(h,b)}}
+{const _os=openSpot;openSpot=function(e){_os(e);if(SPOT===e)trail(me,e,false)}}
+DOSH.push(e=>{if(!e.isMe)trail(me,e,true);return null});
+DOSH.push(e=>{const L=readsOf(e);if(!e.isMe&&!L.length)return null;
+ const li=L.map(r=>{const w=r.by==='me'?'Ты':byId(r.by).name;return`<li><b>${esc(w)}</b> · ${r.n} ${plural(r.n,'раз','раза','раз')} · ${ago(r.last)}${r.full?'':' · мельком'}</li>`}).join('');
+ return`<div class="lab"><span>Сегодня читали</span><span>до рассвета</span></div>${L.length?`<ul class="tl rd">${li}</ul>`:'<p class="nb">Пока никто.</p>'}`});
+SPOTH.push(e=>{const r=readsOf(me).find(x=>x.by===e.id);return r?[`Читал твоё досье: ${r.n} ${plural(r.n,'раз','раза','раз')} сегодня`,'rgba(242,236,226,.75)']:null});
+NIGHTH.push(dt=>{CITY.nextRead-=dt;if(CITY.nextRead>0)return;CITY.nextRead=rnd(...TRAIL_NPC_MS);
+ const npcs=E.filter(e=>!e.isMe&&e.data&&!(duel&&duel.opp===e));if(!npcs.length)return;
+ if(Math.random()<TRAIL_NPC_NPC){const a=pick(npcs),b=pick(npcs.filter(x=>x!==a));if(b)trail(a,b,Math.random()<.5);return}
+ const w=npcs.map(e=>bizWith(e)?TRAIL_BIZ_W:1);let r=Math.random()*w.reduce((x,y)=>x+y,0),i=0;for(;i<w.length-1;i++){r-=w[i];if(r<=0)break}trail(npcs[i],me,Math.random()<.6)});
+DAWNH.push(()=>{CITY.trails=[];return''});
+{const _ml=meLines;meLines=function(){const L=_ml(),s=SS(me);if((s.calls||0)>=3){const k=(s.callsRead||0)/s.calls;if(k>=.99)L.push('Читает досье соперника перед каждым вызовом.');else if(k<.34)L.push('Вызывает, не читая.')}return L}}
+{const _nl=npcLines;npcLines=function(a){const L=_nl(a),e=entOf(a);if(e)L.push(READH[e.id]?'Читает досье соперника перед каждым вызовом.':'Вызывает, не читая.');return L}}
+locTxt();
+
+/* ---------- patch14: окно вызова · СТАВКА ИМЕНЕМ ---------- */
+var TOPT=[],TTOG=[];   /* особые ставки (ИМЯ, В ДОЛГ) и переключатели (ВО ТЬМЕ) */
+function key(e){return e.isMe?'me':e.id}
+function gw(e,m,f){return e.look&&e.look.fem&&!e.isMe?f:m}
+openTerms=function(e,ctx){ctx=ctx||{};const t=$('#terms'),cap=Math.max(0,Math.min(WALLET,purse(e))),opts=[10,25,50,100].filter(v=>v<=cap);if(cap>0&&!opts.includes(cap))opts.push(cap);
+ let st=ctx.stake!=null?Math.min(ctx.stake,cap):opts.includes(25)?25:(opts[opts.length-1]||0),sp=null;const tog={},bt=BNT(e.ws||0);TTOG.forEach(g=>tog[g.k]=!!(g.forced&&g.forced(e)));
+ const avail=()=>TOPT.filter(o=>o.avail(e));
+ const r=()=>{const S=sp?TOPT.find(o=>o.k===sp):null,sps=avail(),sv=opts.map(v=>`<button class="sv${!S&&v===st?' sel':''}" data-v="${v}">${[10,25,50,100].includes(v)?v:'ВСЁ'}</button>`).join('')+(ctx.free?`<button class="sv${!S&&!st?' sel':''}" data-v="0">БЕЗ</button>`:'')+sps.map(o=>`<button class="sv sp${sp===o.k?' sel':''}" data-s="${o.k}">${o.label(e)}</button>`).join('');
+  t.innerHTML=`<h3>${esc(ctx.title||'Вызов: '+e.name)}</h3><p class="sub">${esc(S?S.sub(e):ctx.sub||'Победитель забирает банк')}</p>
+ <div class="stk"><b${S?' class="w"':''}>${S?S.big(e):st}</b><small>${S?S.small(e):st?'твоя ставка · жетонов':opts.length?'без ставки':'жетонов нет · бой без ставки'}</small></div>
+ ${sv?`<div class="stkr">${sv}</div>`:''}${S?'':`<div class="lab"><span>Банк</span><span>${st*2}</span></div>`}${bt?`<div class="lab bt"><span>Награда за голову</span><span>+${bt}</span></div>`:''}
+ ${TTOG.map(g=>{if(!g.avail(e))return'';const f=g.forced&&g.forced(e);return`<button class="tg${tog[g.k]?' on':''}${f?' fx':''}" data-g="${g.k}"><i></i>${g.label}<small>${f||g.hint}</small></button>`}).join('')}
+ <p class="note">${S?S.note(e):ctx.note||'В бою любой из вас может удвоить банк. Не принял удвоение — проиграл.'}</p>
+ <div class="btns"><button class="go" id="tGo">${S?S.go(e):(ctx.go||'Вызвать')+(st?' · '+st:'')}</button>${ctx.noRefuse?'':'<button class="b" id="tX">Отмена</button>'}</div><p class="note err" id="tErr"></p>`;
+  t.querySelectorAll('.sv').forEach(x=>x.onclick=()=>{if(x.dataset.s){sp=x.dataset.s}else{sp=null;st=+x.dataset.v}try{tick()}catch(_){}r()});
+  t.querySelectorAll('.tg').forEach(x=>x.onclick=()=>{const g=TTOG.find(q=>q.k===x.dataset.g);if(g.forced&&g.forced(e))return;tog[g.k]=!tog[g.k];try{tick()}catch(_){}r()});
+  if($('#tX'))$('#tX').onclick=()=>{t.classList.remove('on','lock');ctx.cancel&&ctx.cancel()};
+  $('#tGo').onclick=()=>{if(!canFight()||e.inj)return toast('Сейчас бой невозможен: травма.');const m=Object.assign({},ctx.m||{});if(S)Object.assign(m,S.m(e));
+   TTOG.forEach(g=>{if(tog[g.k])Object.assign(m,g.m(e))});
+   const no=[S&&S.consent?S.consent(e,m):null,...TTOG.filter(g=>tog[g.k]&&g.consent).map(g=>g.consent(e,m))].find(x=>x);
+   if(no){say(e,no,3200);$('#tErr').textContent=`${e.name}: «${no}»`;snd('block');return}
+   t.classList.remove('on','lock');startDuelM(e,S?0:st,m);if(m.callSay)setTimeout(()=>say(me,m.callSay,3000),20)}};
+ r();t.classList.toggle('lock',!!ctx.noRefuse);t.classList.add('on')};
+
+/* ---------- механика 2: СТАВКА ИМЕНЕМ ---------- */
+CITY.names={};CITY.nameTaunt=rnd(...NAME_TAUNT_MS);CITY.demand={};
+function nameless(e){return!!CITY.names[key(e)]}
+function namesHeld(e){return Object.keys(CITY.names).filter(k=>CITY.names[k]===key(e)).map(byId)}
+TOPT.push({k:'name',
+ avail:e=>{if(CITY.names.me===e.id)return true;if(nameless(me)||nameless(e)||newbie(e))return false;return true},
+ label:e=>CITY.names.me===e.id?'ВЕРНУТЬ ИМЯ':'ИМЯ',big:e=>'ИМЯ',
+ small:e=>CITY.names.me===e.id?'реванш · вернуть своё':'ставят оба · жетоны не ставятся',
+ sub:e=>CITY.names.me===e.id?`Твоё имя у ${e.name}. Победишь — вернёшь.`:'Проигравший до рассвета ходит Безымянным',
+ note:e=>CITY.names.me===e.id?'Реванш на имя нельзя отклонить один раз за ночь. Удвоения нет.':'Удвоения нет. Проигравший до рассвета — «Безымянный», победитель носит его имя. Вернуть имя можно только боем на имя.',
+ go:e=>CITY.names.me===e.id?'Вернуть имя':'Поставить имя',
+ m:e=>({name:true,rematch:CITY.names.me===e.id,why:'Бой на имя.',tag:'ИМЯ',callSay:CITY.names.me===e.id?'Верни моё имя.':'Ставлю имя.'}),
+ consent:(e,m)=>{const s=SS(e);if(m.rematch){if(s.remN!==CITY.night){s.remN=CITY.night;return null}return Math.random()<(NAME_P[e.id]??.5)?null:'Не сегодня. Носи без имени до утра.'}
+  if(Math.random()<(NAME_P[e.id]??.5))return null;s.nameRef=(s.nameRef||0)+1;return'Имя не ставлю.'}});
+{const _cd=canDbl;canDbl=function(){if(duel&&duel.m&&(duel.m.name||duel.m.nodbl))return false;return _cd()}}
+RESH.push((w,l,m,draw)=>{if(!m.name||draw)return;const W=key(w),L=key(l);
+ if(CITY.names[W]===L){delete CITY.names[W];const s=SS(w);s.nameBack=(s.nameBack||0)+1;announce('ИМЯ ВОЗВРАЩЕНО',`${w.name} ${gw(w,'отыграл','отыграла')} своё имя`,2);
+  if(w.isMe)m.notes&&m.notes.push(`Ты вернул своё имя. ${l.name} больше его не носит.`);else{m.notes&&m.notes.push(`${w.name} забирает своё имя обратно.`);delete CITY.demand[w.id]}return}
+ if(CITY.names[L]){if(w.isMe&&CITY.names[L]==='me')CITY.demand[l.id]=CITY.abs+rnd(...NAME_DEMAND_MS);return}CITY.names[L]=W;const s=SS(l);s.nameLost=(s.nameLost||0)+1;announce('ИМЯ ПОТЕРЯНО',`${l.name} ${gw(l,'проиграл','проиграла')} имя ${w.name}`,2);
+ if(l.isMe){m.notes&&m.notes.push(`До рассвета ты — Безымянный. Твоё имя носит ${w.name}. Вернуть — только боем на имя.`);CITY.nameTaunt=rnd(...NAME_TAUNT_MS)}
+ else{m.notes&&m.notes.push(`${l.name} до рассвета без имени. Ты носишь его.`);if(w.isMe)CITY.demand[l.id]=CITY.abs+rnd(...NAME_DEMAND_MS)}});
+DAWNH.push(()=>{const ks=Object.keys(CITY.names);if(!ks.length)return'';ks.forEach(k=>{const h=byId(CITY.names[k]);if(h){const s=SS(h);s.heldDawn=(s.heldDawn||0)+1}});CITY.names={};CITY.demand={};return'Рассвет. Имена вернулись к хозяевам'});
+BIZH.push(e=>CITY.names.me===e.id||CITY.names[e.id]==='me');
+{const _tn=tagName;tagName=function(e){return nameless(e)?{t:'Безымянный',dim:true}:_tn(e)}}
+TAGH.push(e=>{const H=namesHeld(e);if(!H.length)return null;return['носит имя '+H[H.length-1].name+(H.length>1?' +'+(H.length-1):''),'rgba(242,236,226,.66)',1]});
+{const _sh=spotHTML;spotHTML=function(e){let h=_sh(e);if(nameless(e))h=h.replace(`<div class="nm">${esc(e.name)}</div>`,'<div class="nm dim">Безымянный</div>');return h}}
+SPOTH.push(e=>{const L=[];if(nameless(e)){const h=byId(CITY.names[e.id]);L.push([`Безымянный · имя у ${h.isMe?'тебя':esc(h.name)}`,'rgba(242,236,226,.55)'])}
+ const H=namesHeld(e);if(H.length)L.push([`Носит имя ${H.map(x=>esc(x.name)).join(', ')}`,'rgba(242,236,226,.75)']);return L.length?L:null});
+DOSH.push(e=>{const hd=$('#dos h3');if(nameless(e)&&hd){hd.textContent='Безымянный';hd.classList.add('dim')}
+ const L=[];if(nameless(e)){const h=byId(CITY.names[key(e)]);L.push(`Имя у ${h.isMe?'тебя':h.name} до рассвета.`)}const H=namesHeld(e);if(H.length)L.push(`Носит ${H.length>1?'имена':'имя'}: ${H.map(x=>x.name).join(', ')}.`);
+ return L.length?`<ul class="tl rd">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:null});
+{const _mc=meCard;meCard=function(){_mc();if(nameless(me))$('#meN').textContent='Безымянный'}}
+function nameLines(e,L){const s=SS(e);if(s.nameLost)L.push(`Проигрывал имя: ${s.nameLost} ${plural(s.nameLost,'раз','раза','раз')}, отыграл ${s.nameBack||0}.`);else if(s.nameBack)L.push(`Отыгрывал своё имя: ${s.nameBack}.`);
+ if(s.heldDawn)L.push(`Держал чужое имя до рассвета: ${s.heldDawn} ${plural(s.heldDawn,'раз','раза','раз')}.`)}
+{const _ml=meLines;meLines=function(){const L=_ml();nameLines(me,L);return L}}
+{const _nl=npcLines;npcLines=function(a){const L=_nl(a),e=entOf(a);if(e){L.push((NAME_P[e.id]??0)>=.3?'Ставит имя.':'Никогда не ставит имя.');nameLines(e,L)}return L}}
+/* NPC: носит твоё имя — подходит и дразнит; потерял своё — приходит за реваншем */
+NIGHTH.push(dt=>{const hk=CITY.names.me;if(hk){CITY.nameTaunt-=dt;const h=byId(hk);if(CITY.nameTaunt<=0&&h&&freeNPC(h)&&started&&!duel&&!HUNTING&&!BOUT){CITY.nameTaunt=rnd(...NAME_TAUNT_MS);h.busy=true;
+  approach(h,()=>{faceTo(h,me.x,me.y);say(h,pick(['Хорошее имя. Мне идёт.','Твоё имя? Теперь моё.','Как тебя звать? А, точно.']),3400);setTimeout(()=>{h.busy=false;h.wait=rnd(2,4)},3600)},1.9)}}
+ for(const id in CITY.demand){if(CITY.abs<CITY.demand[id])continue;const h=byId(id);if(CITY.names[id]!=='me'){delete CITY.demand[id];continue}
+  const first=SS(me).remN!==CITY.night;
+  const ok2=npcCall(h,{sub:'требует реванш · бой на имя',big:'ИМЯ',bigSub:'вернуть своё',noRefuse:first,ref:'Отказать',say1:'Эй. Верни.',say2:'Моё имя. Сейчас.',
+   note:first?'Отказаться от реванша на имя нельзя — один раз за ночь.':'Сегодня ты уже дрался за это имя. Можешь отказать.',
+   lines:[['Удвоения нет','']],m:{name:true,rematch:true,why:'Реванш на имя.',tag:'ИМЯ'},
+   accept:()=>{SS(me).remN=CITY.night},refuse:()=>{say(h,'Утром оно и так вернётся. Но я запомню.',3200);CITY.demand[id]=CITY.abs+rnd(...NAME_DEMAND_MS)},
+   fail:()=>{CITY.demand[id]=CITY.abs+30e3}});
+  if(ok2)CITY.demand[id]=Infinity;else CITY.demand[id]=CITY.abs+15e3;break}});
+
+/* ---------- patch15: ДОЛГ ЧЕСТИ ---------- */
+/* Вызов может прийти с особым смыслом: взыскать долг, бой Хроники. Первый подходящий контекст побеждает. */
+var CALLX=[];
+function callCtx(e){for(const f of CALLX){const c=f(e);if(c)return c}return null}
+$('#sCall').onclick=()=>{const e=SPOT;if(!e||e.data.noFight)return;closeSpot();if(!canFight()||e.inj)return openDos(e);openTerms(e,callCtx(e)||undefined)};
+{const _os=openSpot;openSpot=function(e){_os(e);const c=callCtx(e),b=$('#sCall');if(c&&c.btn&&!b.disabled)b.textContent=c.btn}}
+DOSH.push(e=>{const c=callCtx(e),b=$('#dCall');if(!b||e.isMe)return null;if(c&&c.btn)b.textContent=c.btn[0]+c.btn.slice(1).toLowerCase();b.onclick=()=>{if(!canFight()||e.inj)return openDos(e);$('#dos').classList.remove('on');openTerms(e,c||undefined)};return null});
+
+CITY.debts=[];let DEBTN=0;
+function openDebts(e){return CITY.debts.filter(d=>!d.done&&d.debtor===key(e))}
+function owes(a,b){return CITY.debts.find(d=>!d.done&&d.debtor===key(a)&&d.creditor===key(b))}
+function nightsLeft(d){return Math.max(0,d.until-CITY.night+1)}
+function nl(n){return`${n} ${plural(n,'ночь','ночи','ночей')}`}
+TOPT.push({k:'debt',
+ avail:e=>(WALLET<DEBT_LOW||!!(me.inj&&me.inj.used.pk))&&!newbie(e)&&openDebts(me).length<DEBT_MAX&&!owes(me,e)&&!owes(e,me),
+ label:e=>'В ДОЛГ',big:e=>'ДОЛГ',small:e=>'без ставки · проигравший должен бой',sub:e=>'Проигравший должен победителю один бой',
+ note:e=>`Проиграешь — ${DEBT_DAYS} ночей ${e.name} может один раз вызвать тебя, и отказаться будет нельзя. Удвоения нет. Должным можно быть не больше чем ${DEBT_MAX} людям.`,
+ go:e=>'Драться в долг',m:e=>({debt:true,nodbl:true,tag:'ДОЛГ',tagSub:'проигравший должен бой',why:'Бой в долг.',callSay:'В долг. Проиграю — должен.'}),
+ consent:(e,m)=>{if(openDebts(e).length>=DEBT_MAX)return'Я и так в долгах.';return Math.random()<(DEBT_P[e.id]??.5)?null:'В долг не дерусь.'}});
+CALLX.push(e=>{const d=owes(e,me);if(!d)return null;return{btn:'ВЗЫСКАТЬ',title:`Долг: ${e.name}`,sub:`${e.name} ${gw(e,'должен','должна')} тебе бой · отказаться нельзя`,stake:0,free:true,
+ note:'Долг закроется этим боем, чем бы он ни кончился. Ставку можно добавить.',go:'Взыскать',m:{collect:d.id,why:'Возврат долга.'}}});
+RESH.push((w,l,m,draw)=>{
+ if(m.collect){const d=CITY.debts.find(x=>x.id===m.collect);if(d&&!d.done){d.done='paid';const db=byId(d.debtor),cr=byId(d.creditor),s=SS(db);s.debtPaid=(s.debtPaid||0)+1;
+  announce('ДОЛГ ВОЗВРАЩЁН',`${db.name} и ${cr.name} в расчёте`,1);m.notes&&m.notes.push(`Долг закрыт: ${db.isMe?'ты':db.name} и ${cr.isMe?'ты':cr.name} в расчёте.`)}return}
+ if(!m.debt)return;[w,l].forEach(x=>{const s=SS(x);s.debtFights=(s.debtFights||0)+1});if(draw){m.notes&&m.notes.push('Ничья — долга нет.');return}
+ const d={id:++DEBTN,debtor:key(l),creditor:key(w),from:CITY.night,until:CITY.night+DEBT_DAYS-1,tries:0,absent:{},done:false,
+  at:CITY.abs+Math.max(2*60e3,rnd(.1,DEBT_COLLECT_NIGHTS)*NIGHT_MS)};CITY.debts.push(d);
+ if(l.isMe)m.notes&&m.notes.push(`Ты должен ${w.name} бой. ${DEBT_DAYS} ночей ${w.name} может вызвать тебя — отказаться нельзя.`);
+ else m.notes&&m.notes.push(`${l.name} ${gw(l,'должен','должна')} тебе бой. Взыскать можно ${DEBT_DAYS} ночей — в Прожекторе «Взыскать».`)});
+/* кредитор-NPC сам приходит за долгом */
+NIGHTH.push(dt=>{for(const d of CITY.debts){if(d.done||d.debtor!=='me'||CITY.abs<d.at)continue;const cr=byId(d.creditor);
+  if(!onPlaza(me)){d.tries++;d.absent[CITY.night]=1;d.at=CITY.abs-CITY.t+NIGHT_MS+rnd(.1,.5)*NIGHT_MS;continue}
+  if(!freeNPC(cr)){d.at=CITY.abs+20e3;continue}
+  const add=Math.random()<DEBT_ADD_P?Math.min(25,WALLET,purse(cr)):0;
+  const ok2=npcCall(cr,{sub:'пришёл за долгом',noRefuse:true,say1:'Эй. Помнишь?',say2:'Ты должен мне бой. Сейчас.',stake:0,stakes:add?[0,add]:null,
+   lines:[['Долг',`бой · осталось ${nl(nightsLeft(d))}`]],note:add?`${cr.name} предлагает ставку ${add}. Можно согласиться или драться без ставки. Отказаться от боя нельзя.`:'Отказаться нельзя. Бой без ставки закроет долг, чем бы он ни кончился.',
+   m:{collect:d.id,why:'Возврат долга.'},fail:()=>{d.at=CITY.abs+60e3}});
+  if(ok2){d.tries++;d.at=Infinity}else d.at=CITY.abs+15e3;break}});
+DAWNH.push(()=>{for(const d of CITY.debts){if(d.done)continue;const db=byId(d.debtor),cr=byId(d.creditor);
+  let run=0,mx=0;for(let n=d.from;n<CITY.night;n++){if(d.absent[n]){run++;mx=Math.max(mx,run)}else run=0}
+  if(mx>DEBT_GRACE||(CITY.night>d.until&&d.tries>0)){d.done='unpaid';const s=SS(db);(s.unpaid=s.unpaid||[]).push(cr.name);announce('ДОЛГ НЕ ВОЗВРАЩЁН',`${db.name} · ${cr.name}`,3)}
+  else if(CITY.night>d.until)d.done='lapsed';
+  else if(d.debtor==='me'&&d.at===Infinity)d.at=CITY.abs+rnd(.1,.6)*NIGHT_MS}return''});
+BIZH.push(e=>!!owes(e,me)||!!owes(me,e));
+TAGH.push(e=>{const D=openDebts(e);if(!D.length)return null;return D.map(d=>{const c=byId(d.creditor);return[gw(e,'должен ','должна ')+(c.isMe&&!e.isMe?'тебе':c.name),'rgba(255,170,140,.9)',1,'chain']})});
+SPOTH.push(e=>{const L=openDebts(e).map(d=>{const c=byId(d.creditor);return[`${gw(e,'Должен','Должна')} ${c.isMe?'тебе':esc(c.name)} · осталось ${nl(nightsLeft(d))}`,'rgba(255,170,140,.9)']});
+ const o=owes(me,e);if(o)L.push([`Ты должен ${esc(e.name)} · осталось ${nl(nightsLeft(o))}`,'rgba(255,170,140,.9)']);return L.length?L:null});
+DOSH.push(e=>{const L=[];openDebts(e).forEach(d=>{const c=byId(d.creditor);L.push(`${gw(e,'Должен','Должна')} ${c.isMe?'тебе':c.name} бой · осталось ${nl(nightsLeft(d))}`)});
+ if(e.isMe)CITY.debts.filter(d=>!d.done&&d.creditor==='me').forEach(d=>L.push(`${byId(d.debtor).name} ${gw(byId(d.debtor),'должен','должна')} тебе бой · осталось ${nl(nightsLeft(d))}`));
+ return L.length?`<div class="lab"><span>Долги чести</span><span></span></div><ul class="tl rd">${L.map(x=>`<li class="dbt">${esc(x)}</li>`).join('')}</ul>`:null});
+var DEBT_HAB={oskar:{debtFights:3,debtPaid:2},lucia:{debtFights:1,debtPaid:1}};
+function debtLines(e,L){const s=Object.assign({},DEBT_HAB[e.id]||{},SS(e));if(s.debtFights)L.push('Дерётся в долг.');const u=(s.unpaid||[]).length;
+ if(s.debtPaid&&!u)L.push('Возвращает долги.');if(u){L.push(`Не вернул долг: ${u}.`);s.unpaid.forEach(n=>L.push(`Не вернул долг ${n}.`))}}
+{const _ml=meLines;meLines=function(){const L=_ml();debtLines(me,L);return L}}
+{const _nl=npcLines;npcLines=function(a){const L=_nl(a),e=entOf(a);if(e)debtLines(e,L);return L}}
+
+/* ---------- patch16: ЗАКАЗ ---------- */
+/* Кто заказал — не хранится нигде, кроме самого заказа, и не показывается ни в одном окне. */
+CITY.contracts=[];CITY.cHunt={};CITY.cHuntMe=rnd(...CONTRACT_HUNT_MS);
+function bounty2(e){return CITY.contracts.filter(c=>c.target===key(e)).reduce((a,c)=>a+c.amt,0)}
+function canOrder(e){return!!e&&!e.isMe&&!newbie(e)&&!(e.house!=='none'&&e.house===me.house)}
+function placeOrder(by,e,amt){CITY.contracts.push({target:key(e),amt,by:key(by),night:CITY.night});const s=SS(e);s.ordered=(s.ordered||0)+1;
+ announce('ЗАКАЗ',`За ${e.name} дают ${bounty2(e)}`,2);if(e.isMe)meCard();if(e.isMe)setTimeout(()=>toast(`Тебя заказали · ${bounty2(e)}`,4500),600);else if(!CITY.cHunt[e.id])CITY.cHunt[e.id]=CITY.abs+rnd(...CONTRACT_BOUT_MS)}
+function openOrder(e){closeSpot();const t=$('#terms'),opts=CONTRACT_STAKES.filter(v=>v<=WALLET);let st=opts.includes(50)?50:opts[opts.length-1]||0;
+ const r=()=>{const cur=bounty2(e);t.innerHTML=`<h3>Заказ: ${esc(e.name)}</h3><p class="sub">Анонимно · до рассвета</p>
+ <div class="stk"><b>${st}</b><small>${st?'жетонов · списываются сразу':'жетонов не хватает'}</small></div>
+ ${opts.length?`<div class="stkr">${opts.map(v=>`<button class="sv${v===st?' sel':''}" data-v="${v}">${v}</button>`).join('')}</div>`:''}
+ ${cur?`<div class="lab bt"><span>Уже заказан</span><span>${cur}</span></div>`:''}${BNT(e.ws||0)?`<div class="lab bt"><span>Награда за голову</span><span>+${BNT(e.ws||0)}</span></div>`:''}
+ <p class="note">Кто первым победит ${esc(e.name)} до рассвета — заберёт сумму. Не выполнят — тебе вернётся ${Math.round(CONTRACT_REFUND*100)}%, остальное забирает город. Кто заказал, не узнает никто, даже ${esc(e.name)}.</p>
+ <div class="btns"><button class="go" id="tGo"${st?'':' disabled'}>Заказать${st?' · '+st:''}</button><button class="b" id="tX">Отмена</button></div>`;
+  t.querySelectorAll('.sv').forEach(x=>x.onclick=()=>{st=+x.dataset.v;try{tick()}catch(_){}r()});$('#tX').onclick=()=>t.classList.remove('on');
+  $('#tGo').onclick=()=>{if(!st||WALLET<st)return;WALLET-=st;meCard();t.classList.remove('on');sfx('coin');placeOrder(me,e,st);toast(`Заказ принят. За ${e.name} дают ${bounty2(e)}.`,3500)}};r();t.classList.add('on')}
+$('#sOrd').onclick=()=>{const e=SPOT;if(canOrder(e))openOrder(e)};
+{const _os=openSpot;openSpot=function(e){_os(e);const b=$('#sOrd'),ok3=canOrder(e)&&WALLET>=CONTRACT_STAKES[0];b.disabled=!ok3;b.title=newbie(e)?'Новичка заказать нельзя':''}}
+RESH.push((w,l,m,draw)=>{if(draw)return;const amt=bounty2(l);if(!amt)return;CITY.contracts=CITY.contracts.filter(c=>c.target!==key(l));delete CITY.cHunt[l.id];
+ const s=SS(w);s.contractsDone=(s.contractsDone||0)+1;if(w.isMe){WALLET+=amt;meCard();m.pay&&m.pay.push([`Заказ · ${l.name}`,amt])}else{w.purse=purse(w)+amt;if(l.isMe)m.notes&&m.notes.push(`${w.name} забирает и заказ на тебя: ${amt}.`)}
+ setTimeout(()=>announce('ЗАКАЗ ВЫПОЛНЕН',`${w.name} забирает ${amt} за ${l.name}`,2),w.isMe||l.isMe?0:1500)});
+/* побил NPC — он может заказать тебя */
+RESH.push((w,l,m,draw)=>{if(draw||!w.isMe||l.isMe||!l.data||newbie(me))return;if(Math.random()>=CONTRACT_NPC_P)return;const a=[50,25].find(v=>v<=purse(l));if(!a)return;l.purse-=a;setTimeout(()=>placeOrder(l,me,a),7000)});
+DAWNH.push(()=>{if(!CITY.contracts.length)return'';CITY.contracts.forEach(c=>{const by=byId(c.by),back=Math.round(c.amt*CONTRACT_REFUND);if(!by)return;if(by.isMe){WALLET+=back;meCard();setTimeout(()=>toast(`Заказ не выполнен. Вернулось ${back}.`,4000),4800)}else by.purse=purse(by)+back});
+ CITY.contracts=[];CITY.cHunt={};return'Невыполненные заказы сняты'});
+DAWNH.push(()=>{if(Math.random()<CONTRACT_CITY_P)setTimeout(cityOrder,rnd(20e3,60e3));return''});
+function cityOrder(){const c=E.filter(e=>!e.isMe&&e.data&&canOrder(e)&&!e.inj);if(c.length<2)return;const t=pick(c),by=pick(E.filter(e=>!e.isMe&&e.data&&e!==t)),a=pick([25,50]);if(purse(by)<a)return;by.purse-=a;placeOrder(by,t,a)}
+setTimeout(()=>{if(Math.random()<CONTRACT_CITY_P)cityOrder()},rnd(90e3,180e3));
+/* заказанного NPC вызывают другие; на заказанного игрока охотятся — слабые чаще */
+NIGHTH.push(dt=>{for(const id in CITY.cHunt){if(CITY.abs<CITY.cHunt[id])continue;const t=byId(id);if(!bounty2(t)){delete CITY.cHunt[id];continue}
+  const ob=CITY.contracts.filter(c=>c.target===id).map(c=>c.by),c=E.filter(e=>e!==t&&freeNPC(e)&&!ob.includes(e.id));if(!freeNPC(t)||!c.length||duel){CITY.cHunt[id]=CITY.abs+20e3;continue}
+  const h=c.sort((a,b)=>bStr(a)-bStr(b))[Math.random()<.6?0:Math.floor(Math.random()*c.length)];if(npcBout(h,t,{contract:1,say:`За тебя дают ${bounty2(t)}. Выходи.`}))CITY.cHunt[id]=CITY.abs+rnd(...CONTRACT_BOUT_MS);else CITY.cHunt[id]=CITY.abs+20e3;break}
+ const amt=bounty2(me);if(!amt)return;CITY.cHuntMe-=dt;if(CITY.cHuntMe>0)return;CITY.cHuntMe=rnd(...CONTRACT_HUNT_MS);
+ const ob=CITY.contracts.filter(c=>c.target==='me').map(c=>c.by),c=E.filter(e=>freeNPC(e)&&!ob.includes(e.id));if(!c.length)return;const w=c.map(e=>1/bStr(e)**2);let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;for(;i<w.length-1;i++){r-=w[i];if(r<=0)break}const h=c[i];
+ if(!npcCall(h,{sub:'вызывает тебя · заказ',say2:`За тебя дают ${amt}. Заберу.`,stake:Math.min(25,WALLET,purse(h)),lines:[['За тебя дают',String(amt),'bt']],
+  note:`Проиграешь — заказ уйдёт к ${h.name}. Уклонишься — в досье появится «уклонился».`,m:{why:'Охота по заказу.'},refuse:()=>{ST.dodge=(ST.dodge||0)+1;say(h,'Так и запишем.',2600)}}))CITY.cHuntMe=20e3});
+TAGH.push(e=>{const a=bounty2(e);return a?['◆ ЗАКАЗАН · '+a,'#ff9a86']:null});
+SPOTH.push(e=>{const a=bounty2(e);return a?[`Заказан · ${a}`,'#ff9a86']:null});
+DOSH.push(e=>{const a=bounty2(e);if(!a)return null;if(!e.isMe)return`<ul class="tl rd"><li class="dbt">Заказан · ${a}. Кто победит до рассвета — заберёт.</li></ul>`;
+ return{h:`<div class="lab"><span>Заказ</span><span></span></div><div class="buy"><span>Тебя заказали · ${a}</span><button id="dBuy"${WALLET<a?' disabled':''}>Выкупить · ${a}</button></div>`,
+  bind:()=>{$('#dBuy').onclick=()=>{const v=bounty2(me);if(WALLET<v)return;WALLET-=v;CITY.contracts=CITY.contracts.filter(c=>c.target!=='me');meCard();sfx('coin');toast(`Заказ снят. Заплачено ${v}.`,3500);openDos(me)}}}});
+{const _mc=meCard;meCard=function(){_mc();const a=bounty2(me);if(a)$('#meS').textContent+=' · заказан '+a}}
+function contractLines(e,L){const s=SS(e);if(s.ordered)L.push(`Заказывали: ${s.ordered} ${plural(s.ordered,'раз','раза','раз')}.`);if(s.contractsDone)L.push(`Выполнил заказов: ${s.contractsDone}.`)}
+{const _ml=meLines;meLines=function(){const L=_ml();contractLines(me,L);return L}}
+{const _nl=npcLines;npcLines=function(a){const L=_nl(a),e=entOf(a);if(e)contractLines(e,L);return L}}
+
+/* ---------- patch17: ХРОНИКА ВЫБИРАЕТ ---------- */
+CITY.chron=null;
+function chronInit(){CITY.chron={night:CITY.night,at:CITY.abs-CITY.t+NIGHT_MS*rnd(...CHRON_AT),pair:null,done:false,tries:0,due:0}}
+function chronOn(){const c=CITY.chron;return!!(c&&c.night===CITY.night&&c.pair&&!c.done)}
+function inPair(e){return chronOn()&&CITY.chron.pair.includes(key(e))}
+function partnerOf(e){if(!inPair(e))return null;const k=CITY.chron.pair.find(x=>x!==key(e));return byId(k)}
+function wsOf(e){return e.isMe?(ST.ws||0):(e.ws||0)}
+function chronCands(){return E.filter(e=>e.isMe?(started&&onPlaza(me)&&!newbie(me)&&!me.inj):(!!e.data&&!e.data.noFight&&!e.inj&&!newbie(e)))}
+function pairBiz(a,b){return!!(owes(a,b)||owes(b,a)||CITY.names[key(a)]===key(b)||CITY.names[key(b)]===key(a)||(a.isMe&&CITY.lostTo[b.id]===CITY.night)||(b.isMe&&CITY.lostTo[a.id]===CITY.night))}
+function chronPick(){const C=chronCands();let best=null,bs=-1e9;for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const a=C[i],b=C[j],sc=(pairBiz(a,b)?CHRON_BIZ:0)-Math.abs(wsOf(a)-wsOf(b))*CHRON_WS_K+rnd(0,6);if(sc>bs){bs=sc;best=[a,b]}}return best}
+function chronFire(){const c=CITY.chron,P=chronPick();if(!P){c.at=CITY.abs+CHRON_RETRY_MS;return}c.pair=P.map(key);P.forEach(e=>{const s=SS(e);s.chron=(s.chron||0)+1});
+ try{lightning(performance.now()/1000)}catch(_){}CHG=Math.max(CHG,.55);announce('ХРОНИКА ВЫБРАЛА',`${P[0].name} и ${P[1].name} · до рассвета`,'c');c.due=CITY.abs+rnd(...CHRON_NPC_MS);
+ if(P.some(e=>e.isMe))setTimeout(()=>toast(`Хроника назначила тебе бой: ${P.find(e=>!e.isMe).name}. Отказаться нельзя.`,5000),5200)}
+NIGHTH.push(dt=>{let c=CITY.chron;if(!c||c.night!==CITY.night){chronInit();c=CITY.chron}
+ if(!c.pair){if(CITY.abs>=c.at)chronFire();return}if(c.done||CITY.abs<c.due)return;const[a,b]=c.pair.map(byId);
+ if(a.isMe||b.isMe){const n=a.isMe?b:a;if(!onPlaza(me)){c.tries++;c.due=CITY.abs+rnd(...CHRON_NPC_MS);return}if(!freeNPC(n)){c.due=CITY.abs+20e3;return}
+  const ok4=npcCall(n,{sub:'Хроника назначила бой',noRefuse:true,say1:'Хроника выбрала нас.',say2:'Ты слышал. До рассвета — значит, сейчас.',stake:0,stakes:[0,10,25,50],
+   lines:[['Назначено Хроникой','отказа нет','ch']],note:'Отказаться нельзя. Ставка — по согласию, можно без неё.',m:{chron:1,why:'Назначено Хроникой.'},fail:()=>{c.due=CITY.abs+60e3}});
+  if(ok4){c.tries++;c.due=Infinity}else c.due=CITY.abs+15e3}
+ else{if(npcBout(a,b,{chron:1,say:'Хроника назначила. Выходи.'}))c.due=Infinity;else c.due=CITY.abs+20e3}});
+RESH.push((w,l,m,draw)=>{if(!chronOn())return;const c=CITY.chron;if(!(c.pair.includes(key(w))&&c.pair.includes(key(l))))return;c.done=1;
+ if(!draw){const s=SS(w);s.chronWin=(s.chronWin||0)+1}
+ const t=draw?`${w.name} и ${l.name} · ничья`:`${w.name} ${gw(w,'выиграл','выиграла')} назначенный бой`;setTimeout(()=>announce('ХРОНИКА',t,'c'),w.isMe||l.isMe?0:1800)});
+DAWNH.push(()=>{const c=CITY.chron;if(!c||!c.pair||c.done)return'';const P=c.pair.map(byId);
+ if(P.some(e=>e.isMe)&&c.tries>0){const n=P.find(e=>!e.isMe),s=SS(me),sn=SS(n);s.chronDodge=(s.chronDodge||0)+1;sn.chronWin=(sn.chronWin||0)+1;return`${me.name} уклонился от Хроники`}return''});
+CALLX.push(e=>{if(!inPair(e)||!inPair(me))return null;return{title:`Хроника: ${e.name}`,sub:'Назначено Хроникой · до рассвета',stake:0,free:true,
+ note:'Хроника выбрала вас двоих. Ставка — по согласию, можно без неё.',m:{chron:1,why:'Назначено Хроникой.'}}});
+BIZH.push(e=>inPair(e)&&inPair(me));
+TAGH.push(e=>inPair(e)?['НАЗНАЧЕНО ХРОНИКОЙ','#9fe6da']:null);
+SPOTH.push(e=>{const p=partnerOf(e);return p?[`Назначено Хроникой · бой с ${p.isMe?'тобой':esc(p.name)} до рассвета`,'#9fe6da']:null});
+DOSH.push(e=>{const p=partnerOf(e);return p?`<ul class="tl rd"><li style="border-left-color:#9fe6da!important">Назначено Хроникой: бой с ${esc(p.isMe?'тобой':p.name)} до рассвета.</li></ul>`:null});
+function chronRibbon(t){const c=CITY.chron,P=c.pair.map(byId),a=.78+.22*Math.sin(t*2.1);ctx.save();ctx.globalCompositeOperation='lighter';ctx.textAlign='center';
+ try{ctx.letterSpacing='5px'}catch(_){}ctx.font='300 17px Inter,sans-serif';ctx.shadowColor='rgba(110,230,215,.95)';ctx.shadowBlur=18;
+ P.forEach((e,i)=>{ctx.globalAlpha=a*(.85+.15*Math.sin(t*1.3+i*2));ctx.fillStyle='#bff5ec';ctx.fillText(e.name.toUpperCase(),1205,348+i*44)});
+ ctx.globalAlpha=a*.6;ctx.fillStyle='#9fe6da';ctx.fillRect(1205-14,366,28,1);try{ctx.letterSpacing='0px'}catch(_){}ctx.restore()}
+function chronLines(e,L){const s=SS(e);if(s.chron)L.push(`Выбран Хроникой: ${s.chron}, ${gw(e,'победил','победила')} ${s.chronWin||0}.`);if(s.chronDodge)L.push(s.chronDodge>1?`Уклонился от Хроники: ${s.chronDodge}.`:'Уклонился от Хроники.')}
+{const _ml=meLines;meLines=function(){const L=_ml();chronLines(me,L);return L}}
+{const _nl=npcLines;npcLines=function(a){const L=_nl(a),e=entOf(a);if(e)chronLines(e,L);return L}}
+/* на назначенный бой площадь смотрит вдвое громче */
+setInterval(()=>{const d=duel;if(!d||!d.m||!d.m.chron||d.m.dark||!$('#fight').classList.contains('on'))return;const w=E.filter(e=>!e.isMe&&e!==d.opp);if(w.length)say(pick(w),pick(['Хроника смотрит.','Назначенный бой!','Давай!','Это записано.',...REACT]),1700)},CHRON_CROWD_MS);
+
+/* ---------- patch18: БОЙ ВО ТЬМЕ ---------- */
+var DKv=0,DREV=0,DKC=[662,760];
+function DARKF(){return!!(duel&&duel.m&&duel.m.dark&&$('#fight').classList.contains('on'))}
+function darkCenter(){if(DARKF())return[662,760];if(BOUT&&BOUT.run&&BOUT.m&&BOUT.m.dark)return[(BOUT.a.x+BOUT.b.x)/2,BOUT.a.y-40];return null}
+function lampNear(x,y){if(DKv<.01||y<440)return 0;return cl(1-(Math.abs(x-DKC[0])-220)/160,0,1)}
+function darkFX(dt,ts){const c=darkCenter();if(c)DKC=c;DKv+=((c?1:0)-DKv)*Math.min(1,dt*3/DARK_FADE_S);if(DKv<.01)return;DREV=Math.max(0,DREV-dt*1000/DARK_FLASH_MS);
+ const lift=Math.max(DREV,Math.min(1,FL*1.3)),al=DARK_ALPHA*DKv*(1-.88*lift),[cx,cy]=DKC;ctx.save();ctx.translate(cx,cy);ctx.scale(1,.62);
+ const g=ctx.createRadialGradient(0,0,40,0,0,DARK_R);g.addColorStop(0,`rgba(2,3,7,${al})`);g.addColorStop(.5,`rgba(2,3,7,${al*.92})`);g.addColorStop(1,'rgba(2,3,7,0)');ctx.fillStyle=g;ctx.fillRect(-DARK_R,-DARK_R,DARK_R*2,DARK_R*2);ctx.restore();
+ if(DREV>.02){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=DREV*.22;ctx.fillStyle='#9fb6ff';ctx.fillRect(cx-DARK_R,cy-DARK_R*.7,DARK_R*2,DARK_R*1.4);ctx.restore()}}
+function planOs(d,a){if(a.repeatOnHit&&d.lastOppHit&&d.lastOs!=null&&Math.random()<.8)return d.lastOs;if(a.switchOnHit&&d.lastOppHit&&d.lastOs!=null){const w=a.sw.slice();w[d.lastOs]=0;return wpick(w)}
+ if(a.doubleUp&&d.lastOs!=null&&!d.dbl&&Math.random()<.7){d.dbl=true;return d.lastOs}d.dbl=false;return wpick(a.sw)}
+TTOG.push({k:'dark',label:'ВО ТЬМЕ',hint:'фонари гаснут · замах виден только в молнии',avail:e=>true,forced:e=>isFriday()?'пятница · все бои во тьме':null,m:e=>({dark:true}),
+ consent:(e,m)=>isFriday()?null:Math.random()<(DARK_P[e.id]??.5)?null:'Во тьме не дерусь.'});
+{const _sd=startDuel;startDuel=function(o,st,f){_sd(o,st,f);if(duel&&duel.opp===o&&isFriday()&&duel.m)duel.m.dark=true}}
+{const _nb=npcBout;npcBout=function(a,b,m){m=m||{};if(isFriday())m.dark=true;return _nb(a,b,m)}}
+DAWNH.push(()=>isFriday()?'пятница · сегодня все бои во тьме':'');
+/* соперник во тьме: замах выбран в начале размена; ложный замах держится, пока не сменится на настоящий */
+setInterval(()=>{const d=duel;$('#fight').classList.toggle('dark',DARKF());if(!DARKF()||d.busy||d.pend)return;const o=d.opp,now=Date.now();
+ if(d.planR!==d.round){d.planR=d.round;d.pOs=planOs(d,o.data.ai);d.flashSeen=false;const fk=Math.random()<(FEINT_DARK[o.id]??.25);
+  d.pose=fk?pick([0,1,2,3,4].filter(z=>z!==d.pOs)):d.pOs;d.poseSw=fk?now+rnd(1500,6000):0;o.anim={m:'load',z:d.pose,t:0,dur:.5};d.flashAt=Math.random()<DARK_FLASH_P?now+rnd(...DARK_FLASH_WIN):0}
+ if(d.poseSw&&now>=d.poseSw){d.poseSw=0;d.pose=d.pOs;o.anim={m:'load',z:d.pose,t:0,dur:.35}}
+ if(d.flashAt&&now>=d.flashAt){d.flashAt=0;d.flashSeen=true;d.flashPose=d.pose;DREV=1;try{lightning(performance.now()/1000)}catch(_){}}},100);
+/* звук: только дождь и дыхание, удары громче */
+{const _s=snd;snd=function(k,h){if(DARKF()){if(k==='crowd')return;if(k==='hit'||k==='block'){_s(k,h);_s(k,h);return}}return _s(k,h)}}
+setInterval(()=>{if(!DARKF())return;const a=AC;if(a&&a.state==='running'){const t=a.currentTime;nz(a,t,.8,'bandpass',420,.9,.05,260);nz(a,t+1,.7,'bandpass',360,.9,.035,240)}},2100);
+RESH.push((w,l,m,draw)=>{if(!m.dark||draw)return;[w,l].forEach(x=>{const s=SS(x);s.dkN=(s.dkN||0)+1;if(x===w)s.dkW=(s.dkW||0)+1})});
+var DARK_REC={kaito:[7,1],mei:[6,1],vesna:[3,4]};
+function darkLines(e,L){const s=SS(e),[sw,sl]=DARK_REC[e.id]||[0,0],n=(s.dkN||0)+sw+sl,dw=(s.dkW||0)+sw;if(n<DARK_MIN_FIGHTS)return;
+ const all=e.isMe?[ST.w||0,(ST.l||0)]:String(e.rec).split('–').map(Number),ln=all[0]+all[1]-n,lw=all[0]-dw,lr=ln>0?lw/ln:.5;if(dw/n>lr)L.push('Во тьме выигрывает чаще, чем при свете.')}
+{const _ml=meLines;meLines=function(){const L=_ml();darkLines(me,L);return L}}
+{const _nl=npcLines;npcLines=function(a){const L=_nl(a),e=entOf(a);if(e)darkLines(e,L);return L}}
 
 }
 </script>
