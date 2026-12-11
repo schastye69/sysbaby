@@ -1797,3 +1797,6 @@ html.kl2-canvas::after{content:none}
 @keyframes kl2-gone{to{visibility:hidden;pointer-events:none}}
 @media (orientation:portrait){html.kl2-on::after{background-image:url(/kahjuabi24/assets/kpost-p.jpg)}}   /* v48e: no dark wait — the opening shot of the road stands there until the flight is drawn */
 @media print{html.kl2-on::after,#kl2{display:none!important}}
+
+@media (orientation:portrait) and (max-width:599px){html.kl2-on::after{background-image:url(/kahjuabi24/assets/kpost-mp.jpg)}}
+@media (orientation:landscape) and (max-height:599px){html.kl2-on::after{background-image:url(/kahjuabi24/assets/kpost-ml.jpg)}}   /* v48y: a phone opens on the road, low, the car ahead */

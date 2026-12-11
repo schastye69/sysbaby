@@ -3,7 +3,8 @@
    version. Tap / click / key: sooner. Any error or 12 s: gone. Files: this one = options + traffic9.js + kload2.js. */
 (function () {
   var W = window, t = 'mix';   /* v48 (founder 10.12): one flow instead of Поток 2 / 3 (between them); overture twice as fast */
-  W.__kl2Opt = { traffic: t, ts: .39, road: true, air: true, t0: 1.3, hold: .8 };   /* v48e (founder 10.12): open on the road itself — cars going, the hazard car blinking — then fly */
+  var ph = false; try { ph = W.matchMedia('(orientation:portrait) and (max-width:599px), (orientation:landscape) and (max-height:599px)').matches; } catch (e) {}   /* v48y (founder 11.12): a phone flies the short way — from the road, past the car, into the page */
+  W.__kl2Opt = { traffic: t, ts: .39, road: true, air: true, t0: ph ? 2.2 : 1.3, hold: ph ? .5 : .8 };   /* v48e (founder 10.12): open on the road itself — cars going, the hazard car blinking — then fly */
   W.__heroOpt = { trees: false, tl: false, fog2: false, plan: true, traffic: true };
 })();
 
@@ -934,9 +935,13 @@
     var hr0 = W.__heroReal; run.lw = !calm && v === 'M' && !!hr0 && hr0.mode === 'real' && !hr0.err && !(hr0.paints > 0); W.__kload2.planFirst = run.lw;
     if (run.lw) { run.dur0 = run.dur; run.dur = 1e9; clearTimeout(safety); if (!W.__kl2Test) safety = setTimeout(hardEnd, 22000); }
     run.hold = true; W.__kload2.state = 'hold';
-    raf = requestAnimationFrame(function (n) { frame(n); cancelAnimationFrame(raf); if (cv) cv.style.visibility = ''; H.classList.add('kl2-canvas'); var live = null; try { live = mkLive(); } catch (e) {} var h0 = performance.now();
+    raf = requestAnimationFrame(function (n) { frame(n); cancelAnimationFrame(raf); var late = MOP.t0 >= 3; if (!late) { if (cv) cv.style.visibility = ''; H.classList.add('kl2-canvas'); }   /* v48y: low on the road the still frame is the poster until the plan is there (the maps alone draw a false V) */ var live = null; try { live = mkLive(); } catch (e) {} var h0 = performance.now();
       (function poll() { if (!run) return; var hr = W.__heroReal, ok = !hr || hr.mode !== 'real' || hr.err || ((run.lw || hr.paints > 0) && (hr.plan || hr.planErr || !MOP.road));   /* v48t: on a first visit only the plan is waited for */
         if (ok || performance.now() - h0 > 4000) { W.__kload2.holdMs = Math.round(performance.now() - h0); requestAnimationFrame(function (n2) { if (!run) return; run.hold = false; run.last = n2; run.vt = 0; run.w0 = performance.now();
+            if (MOP.t0 >= 3) { if (cv) cv.style.visibility = ''; H.classList.add('kl2-canvas'); }
+            if (MOP.t0 > 2 && cv && run.lw) { try { var snap = D.createElement('canvas'); snap.width = cv.width; snap.height = cv.height; snap.getContext('2d').drawImage(cv, 0, 0); snap.setAttribute('aria-hidden', 'true');   /* v48z: the still frame (drawn before the road's plan) melts into the flight (with it) — no jump */
+              snap.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483601;pointer-events:none;transition:opacity .5s linear'; cv.parentNode.insertBefore(snap, cv.nextSibling);
+              requestAnimationFrame(function () { requestAnimationFrame(function () { snap.style.opacity = '0'; }); }); setTimeout(function () { if (snap.parentNode) snap.parentNode.removeChild(snap); }, 800); } catch (e) {} }
             W.__kload2.state = 'run';   /* v48w: no new epoch — the cars' clock stood still on the first frame and goes on from there */ frame(n2); if (live) { live.style.opacity = '0'; setTimeout(function () { if (live.parentNode) live.parentNode.removeChild(live); }, 400); } }); }
         else setTimeout(poll, 40); })(); });
   }

@@ -1,3 +1,9 @@
+/* v48x (founder 11.12): on a phone the address bar comes and goes while the page scrolls, and the window's height with it.
+   The road, its doors and the background must not move: on a touch screen the height is taken once and changes only with
+   the width (turning the device); with a mouse it follows the window as before. */
+var KVH = (function () { var w = window.innerWidth, h = window.innerHeight, touch = false;
+  try { touch = window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
+  return function () { if (!touch || window.innerWidth !== w) { w = window.innerWidth; h = window.innerHeight; } return h; }; })();
 /* ===========================================================================
    KAHJUABI24 — progressive enhancement. The site is complete without this
    file: every effect below is additive, and every one of them is disabled
@@ -14,7 +20,7 @@ window.__kahHz=function(hero,h){var e=hero&&hero.querySelector('.hero__eyebrow')
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var v=(location.search.match(/[?&]dock=(\w+)/)||[])[1]||root.getAttribute('data-dock')||'menu';
   root.setAttribute('data-dock',v); root.classList.add('has-dock');
-  function size(){var vw=root.clientWidth, wide=vw>=1000||(innerWidth>innerHeight*1.2&&innerHeight>=560);
+  function size(){var vw=root.clientWidth, wide=vw>=1000||(innerWidth>KVH()*1.2&&KVH()>=560);
     var w=Math.round(wide?Math.min(vw*.36,620):Math.min(vw*.84,440)), h=Math.round(w*208/813), gap=wide?28:16;
     window.__dock={w:w,h:h,w0:w,gap:gap,wide:wide}; root.style.setProperty('--dockH',(h+2*gap)+'px');}
   size(); addEventListener('resize',size,{passive:true});
@@ -162,7 +168,7 @@ window.__kahHz=function(hero,h){var e=hero&&hero.querySelector('.hero__eyebrow')
     var busy = false;
     function run() {
       busy = false;
-      var vh = window.innerHeight, r = list.getBoundingClientRect();
+      var vh = KVH(), r = list.getBoundingClientRect();
       var line = vh * 0.62;
       var p = Math.min(1, Math.max(0, (line - r.top) / Math.max(1, r.height)));
       list.style.setProperty('--p', p.toFixed(4));
@@ -380,7 +386,7 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
   function place(){ if(placed&&kBusy()){ if(!plT)plT=setInterval(function(){if(!kBusy()){clearInterval(plT);plT=0;place0();}},100); return; } placed=1; place0(); }
   window.__kahFlushPlace=function(){ if(plT){clearInterval(plT);plT=0;} if(!placed){placed=1;} place0(); };   /* v48d: the plate asks for the final layout first, so it paints once */
   function place0(){
-    var w=hero.clientWidth, wide=w>=1000||(LAND.matches&&innerHeight>=560), tall=!wide;   /* v28: a phone on its side gets the stage too — doors stay big */
+    var w=hero.clientWidth, wide=w>=1000||(LAND.matches&&KVH()>=560), tall=!wide;   /* v28: a phone on its side gets the stage too — doors stay big */
     /* v28: the doors lie on the road on EVERY screen. A tall screen (phone, upright tablet) gets its own stage under the
        headline — the box itself, in the flow (CSS .is-road--tall) — with the road's vanishing point centred; the same
        perspective, the same uniform blocks. The hero scene reads the same stage, so its road and the doors coincide. */
@@ -393,7 +399,7 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
       if(tall){var S=box.clientHeight, ox=box.getBoundingClientRect().left-hero.getBoundingClientRect().left;
         /* v29: the vanishing point sits ABOVE the stage, hidden behind the headline: the road enters the stage already
            wide, so every door is wide and easy to tap, and no empty fog stands between the headline and the doors */
-        var lsc=innerWidth>innerHeight*1.2;   /* a landscape phone: too short for a horizon — the road enters from above, doors stay big */
+        var lsc=innerWidth>KVH()*1.2;   /* a landscape phone: too short for a horizon — the road enters from above, doors stay big */
         h=S; hy=lsc?-1.1*S:(C.tallHz||Math.round(14+(C.headFog||22)+((box.querySelector('.gates__h')||{}).offsetHeight||16)/2));   /* v37: lines stand just above the horizon */   /* room for «Kuidas saame aidata?» in the fog above the horizon */ vx=w/2-ox; F=.8*w; camH=Math.max(1.2,Math.min(60,3.5*(h-hy)/((lsc?.5:(C.tallHalf||.61))*w))); box.dataset.hy=hy.toFixed(1); return;}
       h=hero.clientHeight; hy=window.__kahHz(hero,h); vx=w*.66; camH=Math.max(1.2,Math.min(6,3.5*(h-hy)/(.3*w))); F=.8*w;}
     hero.classList.toggle('hero--roadtall',tall);
@@ -402,9 +408,9 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
       var cb0=document.querySelector('.callbar'), cbh0=0;
       if(cb0&&getComputedStyle(cb0).display!=='none'&&getComputedStyle(cb0).position==='fixed')cbh0=cb0.getBoundingClientRect().height;
       var top0=box.getBoundingClientRect().top+(window.scrollY||0);
-      var low=Math.max(220,Math.min(300,innerHeight-75-cbh0-(C.foldGap||18)));
+      var low=Math.max(220,Math.min(300,KVH()-75-cbh0-(C.foldGap||18)));
       if(fitS){box.style.height=fitS+'px';} else   /* a short screen: the whole stage fits between the bars when scrolled to */
-      box.style.height=Math.round(Math.max(low,Math.min(w*(C.tallK||1.0),innerHeight-top0-cbh0-(C.foldGap||18))))+'px';}
+      box.style.height=Math.round(Math.max(low,Math.min(w*(C.tallK||1.0),KVH()-top0-cbh0-(C.foldGap||18))))+'px';}
     else box.style.height='';
     /* v27: no hero text on the road. Each text block must end before the road's left side line at the height of its
        lowest line (outer edge X = -3.14 m plus a margin); a block that would reach it is narrowed and wraps.
@@ -432,9 +438,9 @@ window.RW_CFG={rows:[[9.85,0,-3.1,3.1,true,{mul:1.13}],[0,0,-3.1,3.1,false],[0,0
          until its painted stop line ends above the fold, so all three doors are seen on opening (call item 1) */
       var z0=ROWS[0][0], cb=document.querySelector('.callbar'), cbH=0;
       if(cb&&getComputedStyle(cb).display!=='none'&&getComputedStyle(cb).position==='fixed')cbH=cb.getBoundingClientRect().height;
-      var foldY=innerHeight-(hr.top+(window.scrollY||0))-cbH-(C.foldGap||18);   /* fold, in hero coordinates */
+      var foldY=KVH()-(hr.top+(window.scrollY||0))-cbH-(C.foldGap||18);   /* fold, in hero coordinates */
       var tailY=foldY-(C.tailGap||40);   /* v29: room under the nearest door — the centre line runs on after the doors */
-      if(!tall&&innerWidth>=1000&&innerHeight>=560&&tailY-hy>40)z0=Math.min(C.zMax||16,Math.max(z0,camH*F/(tailY-hy)));
+      if(!tall&&innerWidth>=1000&&KVH()>=560&&tailY-hy>40)z0=Math.min(C.zMax||16,Math.max(z0,camH*F/(tailY-hy)));
       if(tall)z0=camH*F/(h-hy-Math.max(44,h*.14)); box.dataset.z0=z0.toFixed(3);   /* v29: the nearest block ends above the stage's bottom: the centre line runs on below it */
       /* the two far blocks keep their action line readable when the road is framed further away */
       var kFar=tall?(C.tallFar||1.55):Math.min(1.3,z0/ROWS[0][0]);   /* v28: on a tall stage the far doors' lines stay readable */
@@ -569,11 +575,11 @@ window.__heroFog=function(){
     var hb=hero.getBoundingClientRect(), w=hero.clientWidth, h=hero.clientHeight;
     var q=function(s){var r=hero.querySelector(s).getBoundingClientRect();return {t:r.top-hb.top,b:r.bottom-hb.top};};
     var eb=q('.hero__eyebrow'), mk=hero.querySelector('.signature__mk')?q('.signature__mk'):{t:Math.max(75,eb.t-40),b:eb.t-8};  /* v21: no logo in the hero */
-    var narrow=w<1000&&!(LAND.matches&&innerHeight>=560), L={w:w,h:h,narrow:narrow};   /* v21: a landscape phone gets the wide scene (doors on the right) */
+    var narrow=w<1000&&!(LAND.matches&&KVH()>=560), L={w:w,h:h,narrow:narrow};   /* v21: a landscape phone gets the wide scene (doors on the right) */
     var bx=hero.querySelector('.hgates--onroad.is-road--tall'), RC=window.RW_CFG||{};
     if(narrow&&bx&&bx.clientHeight>100){      /* v28: the doors' stage under the headline (rw-core, tall screens) */
       var st=bx.getBoundingClientRect().top-hb.top, S=bx.clientHeight;
-      L.hy=st+(+bx.dataset.hy||-(RC.tallVp||1.1)*S); L.yb=st+S; L.vx=w/2; L.halfFrac=innerWidth>innerHeight*1.2?.5:(RC.tallHalf||.61); L.F=.8*w; L.z0=+bx.dataset.z0||0; L.zf=+bx.dataset.zf||0;
+      L.hy=st+(+bx.dataset.hy||-(RC.tallVp||1.1)*S); L.yb=st+S; L.vx=w/2; L.halfFrac=innerWidth>KVH()*1.2?.5:(RC.tallHalf||.61); L.F=.8*w; L.z0=+bx.dataset.z0||0; L.zf=+bx.dataset.zf||0;
       L.fadeA=L.yb-S*.04; L.fadeB=Math.min(h,L.yb+90); hero.style.setProperty('--stTop',st+'px');
     } else if(narrow){
       L.hy=75+(mk.t-75)*(B2?.5:.4);                // horizon in the band above the logo
@@ -1467,11 +1473,11 @@ void main(){
     var hb = hero.getBoundingClientRect(), w = hero.clientWidth, h = hero.clientHeight;
     var q = function (s) { var e = hero.querySelector(s); if (!e) return null; var r = e.getBoundingClientRect(); return { t: r.top - hb.top, b: r.bottom - hb.top }; };
     var eb = q('.hero__eyebrow') || { t: h * .3, b: h * .3 + 20 }, mk = q('.signature__mk') || { t: Math.max(75, eb.t - 40), b: eb.t - 8 };
-    var narrow = w < 1000 && !(LANDQ.matches && innerHeight >= 560), L = { w: w, h: h, narrow: narrow, z0: 0, zf: 0, top: hb.top, left: hb.left };
+    var narrow = w < 1000 && !(LANDQ.matches && KVH() >= 560), L = { w: w, h: h, narrow: narrow, z0: 0, zf: 0, top: hb.top, left: hb.left };
     var bx = hero.querySelector('.hgates--onroad.is-road--tall'), RC = W.RW_CFG || {};
     if (narrow && bx && bx.clientHeight > 100) {
       var st = bx.getBoundingClientRect().top - hb.top, Sg = bx.clientHeight;
-      L.hy = st + (+bx.dataset.hy || -(RC.tallVp || 1.1) * Sg); L.yb = st + Sg; L.vx = w / 2; L.halfFrac = innerWidth > innerHeight * 1.2 ? .5 : (RC.tallHalf || .61); L.F = .8 * w; L.z0 = +bx.dataset.z0 || 0; L.zf = +bx.dataset.zf || 0;
+      L.hy = st + (+bx.dataset.hy || -(RC.tallVp || 1.1) * Sg); L.yb = st + Sg; L.vx = w / 2; L.halfFrac = innerWidth > KVH() * 1.2 ? .5 : (RC.tallHalf || .61); L.F = .8 * w; L.z0 = +bx.dataset.z0 || 0; L.zf = +bx.dataset.zf || 0;
       L.fadeA = L.yb - Sg * .04; L.fadeB = Math.min(h, L.yb + 90); hero.style.setProperty('--stTop', st + 'px');
     } else if (narrow) {
       L.hy = 75 + (mk.t - 75) * .4; L.fadeA = mk.t + (mk.b - mk.t) * .15; L.fadeB = eb.t - 8; L.yb = L.fadeB; L.vx = w * .54; L.halfFrac = .52;
@@ -1503,7 +1509,7 @@ void main(){
       gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
       beginRefl(); drawProps(S.P.propR, true);
       if (!planOnly) { beginScene(); var p = S.P.ground; common(p); drawGround(p, true);
-      endScene(); composite(1, 13, innerHeight * dpr, 0, dpr);
+      endScene(); composite(1, 13, KVH() * dpr, 0, dpr);
       if (!out) { out = D.createElement('canvas'); out.className = 'base-r'; out.setAttribute('aria-hidden', 'true'); camEl.insertBefore(out, camEl.firstChild.nextSibling); }
       out.width = CW; out.height = CH; out.style.width = L.w + 'px'; out.style.height = L.H + 'px';
       out.getContext('2d').drawImage(c, 0, 0); }
@@ -1583,13 +1589,13 @@ void main(){
     if (key === lastKey && !force && !(OPT.plan && W.__heroReal.planWait && !W.__heroReal.plan && !W.__heroReal.planErr && !fontsLoading())) return; lastKey = key;   /* v46: a plan that waited for the fonts is drawn now */
     hero.style.setProperty('--fadeA', L.fadeA + 'px'); hero.style.setProperty('--fadeB', L.fadeB + 'px');
     hero.style.setProperty('--vxp', L.vx + 'px'); hero.style.setProperty('--hyp', L.hy + 'px');
-    try { draw(L); fog(L); hero.classList.add('hero--real'); W.__heroReal.ok = true; W.__heroReal.L = L; W.__heroReal.paints = (W.__heroReal.paints || 0) + 1; extras(); }
+    try { draw(L); fog(L); hero.classList.add('hero--real'); document.documentElement.classList.remove('kph-wait'); W.__heroReal.ok = true; W.__heroReal.L = L; W.__heroReal.paints = (W.__heroReal.paints || 0) + 1; extras(); }
     catch (e) { W.__heroReal.err = String(e && e.message || e); okGL = false; set('old'); }
   }
   function set(m) {
     mode = m === 'old' || !okGL ? 'old' : 'real'; W.__heroReal.mode = mode;
     
-    if (mode === 'old') { hero.classList.remove('hero--real'); if (!fogRan && W.__heroFog) { fogRan = true; try { W.__heroFog(); } catch (e) {} } extras(); }
+    if (mode === 'old') { hero.classList.remove('hero--real'); document.documentElement.classList.remove('kph-wait'); if (!fogRan && W.__heroFog) { fogRan = true; try { W.__heroFog(); } catch (e) {} } extras(); }
     else { lastKey = ''; paint(true); }
   }
   W.__heroReal = { set: set, mode: mode, ok: false, opt: function (o) { var ch = false; for (var k in OPT) if (o && k in o && OPT[k] !== !!o[k]) { OPT[k] = !!o[k]; ch = true; } return ch; } };
@@ -1637,7 +1643,7 @@ void main(){
     var hz=d.querySelector('.hero');
     if(g.wide&&hz&&!hz.classList.contains('hero--roadtall')){
       hz.classList.remove('hero--snug'); root.style.setProperty('--dockH',(g.h+2*g.gap)+'px');
-      var uk=g.gap+'/'+g.h+'/0', vh=Math.min(innerHeight,root.clientHeight||innerHeight), O=hz.offsetHeight-vh;
+      var uk=g.gap+'/'+g.h+'/0', vh=Math.min(KVH(),root.clientHeight||KVH()), O=hz.offsetHeight-vh;
       if(O>0){g.gap=Math.max(14,g.gap-Math.ceil(O/2)); root.style.setProperty('--dockH',(g.h+2*g.gap)+'px'); O=hz.offsetHeight-vh;}
       if(O>0){hz.classList.add('hero--snug'); O=hz.offsetHeight-vh;}
       if(O>0){g.h=Math.max(Math.round(g.h*.75),g.h-O); g.w=Math.round(g.h*813/208); root.style.setProperty('--dockH',(g.h+2*g.gap)+'px'); fly.style.width=g.w+'px';}
