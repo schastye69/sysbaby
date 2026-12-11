@@ -17,7 +17,7 @@ CSS=r"""<style>
 #spot.on{opacity:1}
 #spot .sd{position:absolute;inset:0;backdrop-filter:blur(3.5px) brightness(.42) saturate(.55);-webkit-backdrop-filter:blur(3.5px) brightness(.42) saturate(.55);
  mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--x) var(--y),transparent 55%,#000 100%);-webkit-mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--x) var(--y),transparent 55%,#000 100%)}
-.lite #spot .sd{backdrop-filter:brightness(.42) saturate(.55);-webkit-backdrop-filter:brightness(.42) saturate(.55)}
+
 #spot .sl{position:absolute;width:340px;color:var(--ink);text-shadow:0 1px 12px rgba(0,0,0,.6)}
 #spot .sl.rt{text-align:right}#spot .sl.rt .nums,#spot .sl.rt .rib{justify-content:flex-end}
 #spot .nm{font:100 64px/1 Inter,sans-serif;letter-spacing:-.02em}
@@ -43,7 +43,7 @@ body.spoton .hud{opacity:0!important;pointer-events:none!important}
  mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--x) var(--y),transparent 58%,#000 100%);-webkit-mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--x) var(--y),transparent 58%,#000 100%)}
 #ffoc{opacity:0;transition:opacity .22s;backdrop-filter:blur(2.2px) brightness(.66);-webkit-backdrop-filter:blur(2.2px) brightness(.66);
  mask-image:radial-gradient(circle at var(--x) var(--y),transparent 0,transparent 110px,#000 290px);-webkit-mask-image:radial-gradient(circle at var(--x) var(--y),transparent 0,transparent 110px,#000 290px)}
-#ffoc.on{opacity:1}.lite #ffoc{backdrop-filter:brightness(.62);-webkit-backdrop-filter:brightness(.62)}
+#ffoc.on{opacity:1}
 #fhp{top:calc(6.5vh + 20px);width:min(820px,calc(100% - 40px));gap:30px;align-items:start}
 .fs b{font:200 24px/1 Inter,sans-serif;letter-spacing:.005em;margin-bottom:12px;text-shadow:0 1px 12px rgba(0,0,0,.8)}
 .fs .bdg{display:block;margin:-4px 0 12px}

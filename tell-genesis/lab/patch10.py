@@ -40,7 +40,7 @@ CSS=r"""<style>/* approved menu everywhere */
 /* panels become the same overlay as the spotlight */
 .panel{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:var(--ink);text-shadow:0 1px 12px rgba(0,0,0,.6)}
 #pdim{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .35s ease;background:rgba(3,4,7,.58);backdrop-filter:blur(4px) saturate(.6);-webkit-backdrop-filter:blur(4px) saturate(.6)}
-body:has(.panel.on:not(#intro)) #pdim{opacity:1}.lite #pdim{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(3,4,7,.7)}
+body:has(.panel.on:not(#intro)) #pdim{opacity:1}
 #dos,#duel,#inj{left:auto;right:max(40px,7vw);top:50%;bottom:auto;transform:translateY(-50%);width:min(380px,calc(100% - 48px));max-height:calc(100% - 120px);overflow:auto;padding:0 4px 0 0;scrollbar-width:none}
 #terms{width:min(420px,calc(100% - 48px));padding:0}
 #dos h3,#duel h3,#terms h3,#inj h3{font:100 54px/1 Inter,sans-serif!important;letter-spacing:-.02em;margin:0 0 4px!important}
