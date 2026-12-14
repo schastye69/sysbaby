@@ -25,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F4F2EE" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141719" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="/kahjuabi24/assets/site.css?v=50">
+<link rel="stylesheet" href="/kahjuabi24/assets/site.css?v=52">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoRepair","areaServed":["Ida-Virumaa"],"name":"INTROX OÜ","alternateName":"Kahjuabi24.ee","url":"https://sys.baby/kahjuabi24/fi/","telephone":"+372 557 5707","email":"info@kahjuabi24.ee","address":{"@type":"PostalAddress","streetAddress":"P. Kerese 25","postalCode":"21008","addressLocality":"Narva","addressCountry":"EE"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"18:00"}],"vatID":"EE101457219","taxID":"12084232"}</script>
 </head>
 <body id="top" data-page="kontakt">
@@ -126,10 +126,10 @@
         <a class="btn btn--primary" href="tel:+3725575707"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Soita</span></a>
         <a class="btn btn--ghost" href="mailto:info@kahjuabi24.ee"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>Lähetä sähköpostia</span></a>
       </div>
-      <!-- Messengerid: WhatsApp ja Viber põhinumbril (mustand, kinnitada kliendiga). Telegram: lisa https://t.me/KASUTAJANIMI ja eemalda `hidden`. -->
-      <div class="msgr">
+      <!-- v51 ODOTTAB KLIENDI KINNITUST / ждёт клиента: WhatsApp/Viber number confirmation; Telegram username (then also remove hidden from the Telegram link and set its href). Tagasi lülitamiseks eemalda sellelt elemendilt `hidden` (data-pending="messengers"). -->
+      <div class="msgr" hidden data-pending="messengers">
         <p class="visit__k">Kirjoita meille pikaviestimellä</p>
-        <p class="draft-note mono">Luonnos – tarkistettava</p>
+        
         <div class="msgr__row">
           <a class="msgr__b msgr__b--wa" href="https://wa.me/3725575707" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 20.5 5 16.3A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8a5 5 0 0 1-2.8-2.8l.8-1-1-2z"/></svg><span>WhatsApp</span></a>
           <a class="msgr__b msgr__b--vb" href="viber://chat?number=%2B3725575707"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2.5c5 0 8.5 2 8.5 8s-3.5 8-8.5 8l-3 2.5v-3c-3-1-5.5-3-5.5-7.5 0-6 3.5-8 8.5-8z"/><path d="M9.5 8c0 3 2.5 5.5 5.5 5.5l.8-1.3-1.7-.9-.8.7a4 4 0 0 1-2.3-2.3l.7-.8-.9-1.7z"/></svg><span>Viber</span></a>
@@ -165,15 +165,16 @@
     <div>
       <h2 class="d2" id="fm-h">Jätä yhteydenottopyyntö</h2>
       <p class="lede measure" style="margin-top:var(--s-3)">Vastaamme työaikana. Jos tarvitset apua heti, soita.</p>
-      <!-- data-endpoint: Cloudflare Workeri aadress (vt worker/README.md). Tühi = päring avaneb e-kirjana (mailto). -->
-      <form class="form" id="claim" novalidate data-mailto="info@kahjuabi24.ee" data-endpoint=""
-            data-subject="Yhteydenottopyyntö Kahjuabi24-sivustolta" data-sending="Lähetetään…"
+      <!-- v52: päring läheb oma aadressile /api/zayavka (kahjuabi24.ee Cloudflare Worker) ja sealt e-kirjana info@kahjuabi24.ee. Teisel aadressil (sys.baby eelvaade) pakub vorm kohe telefoni ja valmis e-kirja. -->
+      <form class="form" id="claim" action="/kahjuabi24/api/zayavka" method="POST" enctype="multipart/form-data" accept-charset="UTF-8"
+            data-mailto="info@kahjuabi24.ee" data-subject="Yhteydenottopyyntö Kahjuabi24-sivustolta" data-sending="Lähetetään…"
             data-err-req="Täytä tämä kenttä" data-err-phone="Tarkista puhelinnumero" data-err-email="Tarkista sähköpostiosoite"
-            data-err-reason="Valitse yhteydenoton syy" data-copied="Kopioitu">
+            data-err-reason="Valitse yhteydenoton syy" data-err-photos-max="Voit lisätä enintään 7 kuvaa" data-err-photos-type="Tiedosto ei ole kuva" data-photos-busy="Valmistellaan kuvia…" data-photo-rm="Poista kuva" data-offline="Ei internetyhteyttä – pyyntöä ei voitu lähettää." data-back="Jos pyyntö ei mennyt perille, soita +372 557 5707."
+            data-copied="Kopioitu">
         <p class="form__req">Tähdellä * merkityt kentät ovat pakollisia.</p>
         <div class="hp" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-        <input type="hidden" name="ts" value="">
         <input type="hidden" name="lang" value="fi">
+        <input type="hidden" name="page" value="/kahjuabi24/fi/yhteystiedot/">
         <fieldset class="field" data-field="reason">
           <legend class="field__l">Yhteydenoton syy <span class="req" aria-hidden="true">*</span></legend>
           <div class="choices">
@@ -213,21 +214,35 @@
           <label class="field__l" for="f-message">Viesti</label>
           <textarea class="field__c" id="f-message" name="message" rows="5" placeholder="Kuvaile lyhyesti, mitä tapahtui"></textarea>
         </div>
+        <div class="field field--photos" data-field="photos">
+          <label class="field__l" for="f-photos">Kuvat vaurioista</label>
+          <p class="field__h" id="f-photos-h">Enintään 7 kuvaa, mieluiten 5–7: koko auto, vauriot läheltä ja rekisterikilpi. Kuvat pienennetään ennen lähettämistä.</p>
+          <input class="field__c field__file" id="f-photos" name="photos" type="file" accept="image/*" multiple aria-describedby="f-photos-h">
+          <ul class="photos" id="f-photos-list" hidden></ul>
+          <p class="field__err" hidden></p>
+        </div>
         <p class="form__status" id="claim-status" hidden role="alert"></p>
         <div class="form__submit">
           <button class="btn btn--primary btn--lg" type="submit">Lähetä pyyntö</button>
-          <p class="form__note">Pyyntö avautuu sähköpostisovelluksessasi valmiina viestinä osoitteeseen info@kahjuabi24.ee.</p>
+          <p class="form__note">Pyyntö lähetetään sähköpostilla osoitteeseen info@kahjuabi24.ee.</p>
         </div>
       </form>
       <div class="form__done" id="claim-done" hidden tabindex="-1" role="status">
-        <p class="form__done-t"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Kiitos! Pyyntösi on valmis.</span></p>
-        <p data-v="mail">Sähköpostisovelluksessasi avautui valmis viesti osoitteeseen <b>info@kahjuabi24.ee</b>. Jotta viesti tavoittaa meidät, paina siellä ”Lähetä”.</p>
-        <p data-v="sent" hidden>Pyyntösi on lähetetty. Otamme sinuun yhteyttä työaikana: ma–pe 9.00–18.00.</p>
-        <p class="form__done-h" data-v="mail">Jos sähköpostisovellus ei auennut, kopioi pyynnön teksti ja lähetä se osoitteeseen info@kahjuabi24.ee – tai soita suoraan +372 557 5707.</p>
+        <p class="form__done-t"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span data-v="sent">Kiitos! Pyyntö on lähetetty.</span><span data-v="fail" hidden>Pyyntöä ei voitu lähettää</span></p>
+        <p data-v="sent">Otamme yhteyttä virka-aikana: ma–pe 9.00–18.00. Kiireellisissä asioissa soita +372 557 5707.</p>
+        <p data-v="fail" hidden>Yhteys katkesi tai palvelu ei vastannut. Soita meille tai kirjoita sähköpostia – pyyntösi teksti on valmiina.</p>
         <div class="form__done-a">
-          <button class="btn btn--ghost" type="button" data-act="copy">Kopioi pyyntö</button>
-          <a class="btn btn--ghost" href="mailto:info@kahjuabi24.ee" data-act="mail">Avaa viesti uudelleen</a>
+          <a class="btn btn--primary" href="tel:+3725575707" data-v="fail" hidden>Soita +372 557 5707</a>
+          <a class="btn btn--ghost" href="mailto:info@kahjuabi24.ee" data-act="mail" data-v="fail" hidden>Kirjoita sähköpostia</a>
           <button class="btn btn--ghost" type="button" data-act="new">Uusi pyyntö</button>
+        </div>
+      </div>
+      <div class="form__done" id="claim-fail" hidden tabindex="-1" role="alert">
+        <p class="form__done-t"><span>Pyyntöä ei voitu lähettää</span></p>
+        <p>Soita meille tai kirjoita osoitteeseen info@kahjuabi24.ee.</p>
+        <div class="form__done-a">
+          <a class="btn btn--primary" href="tel:+3725575707">Soita +372 557 5707</a>
+          <a class="btn btn--ghost" href="mailto:info@kahjuabi24.ee">Kirjoita sähköpostia</a>
         </div>
       </div>
     </div>
@@ -295,6 +310,6 @@
   <a class="callbar__main btn--breathe" href="tel:+3725575707"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><b>Soita</b><small>+372 557 5707</small></span></a>
   <a class="callbar__tow" href="tel:+37258442244"><svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 16.5h11V10h4l3.5 3.6v2.9h-1.3"/><path d="M13.5 13.6H21"/><circle cx="6.5" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/><path d="M2.5 16.5 8.5 5"/><path d="M8.5 5v4.3"/><path d="M7.3 10.3a1.2 1.2 0 1 0 2.4 0"/></svg><span><b>Hinaus 24h</b><small>+372 5844 2244</small></span></a>
 </nav>
-<script src="/kahjuabi24/assets/app.js?v=50" defer integrity="sha256-U596RMXrCkSMwrHiJ3lcD8plXGeQoH1ljfG0Yar3W9c="></script>
+<script src="/kahjuabi24/assets/app.js?v=52" defer integrity="sha256-mXWqa/te4TjGbG/eoMDMRDqC51Zf32OyPrqWZ9/jHxQ="></script>
 </body>
 </html>

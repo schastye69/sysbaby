@@ -16,12 +16,15 @@ window.__kahHz=function(hero,h){var e=hero&&hero.querySelector('.hero__eyebrow')
   var y=e.getBoundingClientRect().bottom-hero.getBoundingClientRect().top+6; return y>60?y:Math.max(150,h*.3);};
 (function(){
   var d=document, root=d.documentElement;
-  if(!d.querySelector('.hero .hgates--onroad')||!d.querySelector('.masthead .brand img'))return;
+  /* v51 (founder 14.12): the dock runs on every page — the home page (logo stands on the road scene) and every inner
+     page (logo stands at the top of the page head). Reduced motion: no dock at all — the bar is in its final state. */
+  var home=!!d.querySelector('.hero .hgates--onroad'), pg=!home&&!!d.querySelector('main .pagehead');
+  if(!(home||pg)||!d.querySelector('.masthead .brand img'))return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var v=(location.search.match(/[?&]dock=(\w+)/)||[])[1]||root.getAttribute('data-dock')||'menu';
-  root.setAttribute('data-dock',v); root.classList.add('has-dock');
+  root.setAttribute('data-dock',v); root.classList.add('has-dock'); if(pg)root.classList.add('dock-page');
   function size(){var vw=root.clientWidth, wide=vw>=1000||(innerWidth>KVH()*1.2&&KVH()>=560);
-    var w=Math.round(wide?Math.min(vw*.36,620):Math.min(vw*.84,440)), h=Math.round(w*208/813), gap=wide?28:16;
+    var w=Math.round(pg?(wide?Math.min(vw*.25,340):Math.min(vw*.66,300)):(wide?Math.min(vw*.36,620):Math.min(vw*.84,440))), h=Math.round(w*208/813), gap=wide?28:16;
     window.__dock={w:w,h:h,w0:w,gap:gap,wide:wide}; root.style.setProperty('--dockH',(h+2*gap)+'px');}
   size(); addEventListener('resize',size,{passive:true});
 })();
@@ -183,20 +186,31 @@ window.__kahHz=function(hero,h){var e=hero&&hero.querySelector('.hero__eyebrow')
     run();
   })();
 
-  /* ── request form (v12) ─────────────────────────────────────────────────
-     No server ships with this site. If data-endpoint is filled in, the form
-     POSTs there; otherwise (and on any failure) it composes an e-mail to
-     data-mailto and opens the visitor's mail app. All strings come from the
-     markup, per language. */
+  /* ── request form (v52) ─────────────────────────────────────────────────
+     Our own code, no third-party relay: the form posts (multipart) to the site's own address /api/zayavka, where the
+     kahjuabi24.ee Worker turns it into an e-mail to info@kahjuabi24.ee. Without JS the browser validates and posts
+     it as it is; the Worker answers with a redirect back here (?sent=1 or ?sent=0).
+     With JS: validation in the page's language, photos (up to 7) shrunk in the browser to at most 1280×1024
+     (JPEG .8; re-encoding drops EXIF and location), sent with fetch; honest states: «sending» while it posts,
+     «sent» only when the Worker says the mail was accepted, «failed» (phone + prefilled mailto) otherwise.
+     On any other host (the preview copy on sys.baby has no Worker behind /api) it goes straight to «failed».
+     All strings come from the markup, per language. */
   var form = d.getElementById('claim');
   if (form) {
+    form.noValidate = true;   /* JS validates in the page's language; without JS the browser's own check runs */
     var done = d.getElementById('claim-done');
     var status = d.getElementById('claim-status');
     var btn = form.querySelector('button[type="submit"]');
+    var btnText = btn.textContent;
     var phone = d.getElementById('f-phone');
     var cc = d.getElementById('f-cc');
-    var lastText = '', lastHref = '';
-    if (form.elements.ts) form.elements.ts.value = String(Date.now());
+    var pin = d.getElementById('f-photos'), plist = d.getElementById('f-photos-list');
+    var MAXP = 7, LONG = 1280, SHORT = 1024, Q = 0.8, WAIT = 90000;
+    var photos = [], busy = 0, waiters = [];
+    var canFetch = !!(window.fetch && window.FormData);
+    var canAttach = !!(pin && canFetch && window.File && HTMLCanvasElement.prototype.toBlob);
+    var ownHost = /^(www\.)?kahjuabi24\.ee$/.test(location.hostname);
+    var A = function (k) { return form.getAttribute(k) || ''; };
 
     /* preselect reason from #teata / #hinnang / #muu */
     function fromHash() {
@@ -230,15 +244,12 @@ window.__kahHz=function(hero,h){var e=hero&&hero.querySelector('.hero__eyebrow')
       v = v.replace(/[^\d ]/g, '').replace(/ {2,}/g, ' ');
       if (v !== phone.value) phone.value = v;
     });
-
-    /* tidy grouping on blur: 5123 4567 / 512 3456 */
     if (phone) phone.addEventListener('blur', function () {
       var n = phone.value.replace(/\D/g, '');
       if (n.length >= 7 && n.length <= 8) phone.value = n.length === 8 ? n.slice(0, 4) + ' ' + n.slice(4) : n.slice(0, 3) + ' ' + n.slice(3);
     });
 
     function digits(v) { return (v || '').replace(/\D/g, ''); }
-
     function setErr(field, msg) {
       var box = field.closest('.field');
       if (!box) return;
@@ -247,29 +258,23 @@ window.__kahHz=function(hero,h){var e=hero&&hero.querySelector('.hero__eyebrow')
       if (e) { e.hidden = !msg; e.textContent = msg || ''; }
       if (field.setAttribute) field.setAttribute('aria-invalid', msg ? 'true' : 'false');
     }
-
     function check() {
       var firstBad = null;
       function bad(el, msg) { setErr(el, msg); if (msg && !firstBad) firstBad = el; }
       var reason = form.querySelector('input[name="reason"]:checked');
-      var rf = form.querySelector('input[name="reason"]');
-      bad(rf, reason ? '' : form.getAttribute('data-err-reason'));
+      bad(form.querySelector('input[name="reason"]'), reason ? '' : A('data-err-reason'));
       var name = form.elements.name;
-      bad(name, name.value.trim() ? '' : form.getAttribute('data-err-req'));
+      bad(name, name.value.trim() ? '' : A('data-err-req'));
       var n = digits(phone.value);
-      bad(phone, !n ? form.getAttribute('data-err-req')
-        : (n.length < 6 || n.length > 13 ? form.getAttribute('data-err-phone') : ''));
+      bad(phone, !n ? A('data-err-req') : (n.length < 6 || n.length > 13 ? A('data-err-phone') : ''));
       var em = form.elements.email;
-      bad(em, em.value && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em.value.trim()) ? form.getAttribute('data-err-email') : '');
+      bad(em, em.value && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em.value.trim()) ? A('data-err-email') : '');
       return firstBad;
     }
-
-    form.addEventListener('change', function (e) {
-      if (e.target.name === 'reason') setErr(e.target, '');
-    });
+    form.addEventListener('change', function (e) { if (e.target.name === 'reason') setErr(e.target, ''); });
     form.addEventListener('blur', function (e) {
       var f = e.target;
-      if (!f.closest || !f.closest('.field.is-bad')) return;
+      if (!f.closest || !f.closest('.field.is-bad') || f === pin) return;
       check();
     }, true);
 
@@ -277,12 +282,11 @@ window.__kahHz=function(hero,h){var e=hero&&hero.querySelector('.hero__eyebrow')
       var l = form.querySelector('label[for="' + el.id + '"]');
       return l ? l.textContent.replace('*', '').trim() : el.name;
     }
-
     function compose() {
       var lines = [];
       var reason = form.querySelector('input[name="reason"]:checked');
       var lg = form.querySelector('[data-field="reason"] legend');
-      lines.push(lg.textContent.replace('*', '').trim() + ': ' + reason.value);
+      if (reason) lines.push(lg.textContent.replace('*', '').trim() + ': ' + reason.value);
       ['name', 'phone', 'email', 'plate', 'message'].forEach(function (k) {
         var el = form.elements[k];
         var v = el.value.trim();
@@ -293,71 +297,146 @@ window.__kahHz=function(hero,h){var e=hero&&hero.querySelector('.hero__eyebrow')
       return lines.join('\n');
     }
 
+    /* ── photos: decode → fit in 1280×1024 (either orientation) → JPEG .8. A preview is a data: picture (the
+       guest CSP allows data:, not blob:). Files that are not pictures, or that this browser cannot decode,
+       are named in the field's error instead of being sent half-done. */
+    function decode(file) {
+      if (window.createImageBitmap) {
+        return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(file); }).catch(viaImg);
+      }
+      return viaImg();
+      function viaImg() {
+        return new Promise(function (ok, no) {
+          var fr = new FileReader();
+          fr.onload = function () { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = fr.result; };
+          fr.onerror = no; fr.readAsDataURL(file);
+        });
+      }
+    }
+    function shrink(file, i) {
+      return decode(file).then(function (bm) {
+        var w = bm.width || bm.naturalWidth, h = bm.height || bm.naturalHeight;
+        var k = Math.min(1, (w >= h ? LONG : SHORT) / w, (w >= h ? SHORT : LONG) / h);
+        var cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+        var cv = d.createElement('canvas'); cv.width = cw; cv.height = ch;
+        var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.drawImage(bm, 0, 0, cw, ch);
+        if (bm.close) bm.close();
+        var tk = 112 / Math.max(cw, ch), tv = d.createElement('canvas'); tv.width = Math.round(cw * tk); tv.height = Math.round(ch * tk);
+        tv.getContext('2d').drawImage(cv, 0, 0, tv.width, tv.height);
+        var thumb = tv.toDataURL('image/jpeg', .7);
+        return new Promise(function (ok, no) {
+          cv.toBlob(function (b) {
+            if (!b) return no(new Error('encode'));
+            ok({ file: new File([b], 'foto-' + i + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }), thumb: thumb, w: cw, h: ch });
+          }, 'image/jpeg', Q);
+        });
+      });
+    }
+    function drawList() {
+      plist.textContent = '';
+      plist.hidden = !photos.length;
+      photos.forEach(function (p, i) {
+        var li = d.createElement('li'); li.className = 'photos__i';
+        if (p.thumb) { var im = d.createElement('img'); im.src = p.thumb; im.alt = ''; li.appendChild(im); }
+        else li.classList.add('is-busy');
+        if (p.thumb) {
+          var b = d.createElement('button'); b.type = 'button'; b.className = 'photos__x';
+          b.setAttribute('aria-label', A('data-photo-rm') + ' ' + (i + 1)); b.textContent = '×';
+          b.addEventListener('click', function () { photos.splice(photos.indexOf(p), 1); drawList(); setErr(pin, ''); });
+          li.appendChild(b);
+        }
+        plist.appendChild(li);
+      });
+    }
+    function settle() { if (!busy) { var w = waiters; waiters = []; w.forEach(function (f) { f(); }); } }
+    if (canAttach) {
+      pin.removeAttribute('name');   /* the originals never leave the phone: only the shrunk copies are attached */
+      pin.addEventListener('change', function () {
+        var list = [].slice.call(pin.files || []), msg = '';
+        pin.value = '';
+        list.forEach(function (f) {
+          if (!/^image\//.test(f.type || '') && !/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name || '')) { msg = A('data-err-photos-type') + ': ' + f.name; return; }
+          if (photos.length >= MAXP) { msg = A('data-err-photos-max'); return; }
+          var p = { thumb: '' }; photos.push(p); busy++;
+          shrink(f, photos.length).then(function (r) { p.file = r.file; p.thumb = r.thumb; p.w = r.w; p.h = r.h; },
+            function () { photos.splice(photos.indexOf(p), 1); setErr(pin, A('data-err-photos-type') + ': ' + f.name); })
+            .then(function () { busy--; drawList(); settle(); });
+        });
+        setErr(pin, msg); drawList();
+      });
+    }
+
     function showDone(variant) {
       form.hidden = true;
       done.hidden = false;
-      done.querySelectorAll('[data-v]').forEach(function (p) {
-        p.hidden = p.getAttribute('data-v') !== variant;
-      });
-      done.querySelector('[data-act="copy"]').hidden = variant !== 'mail';
-      done.querySelector('[data-act="mail"]').hidden = variant !== 'mail';
+      done.querySelectorAll('[data-v]').forEach(function (p) { p.hidden = p.getAttribute('data-v') !== variant; });
+      if (variant === 'fail') {
+        var subj = A('data-subject');
+        var r = form.querySelector('input[name="reason"]:checked');
+        if (r) subj += ' — ' + r.value;
+        done.querySelector('[data-act="mail"]').setAttribute('href', 'mailto:' + A('data-mailto') +
+          '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(compose()));
+      }
       done.focus();
       done.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     }
+    function say(state, text) {
+      if (!status) return;
+      status.hidden = !text; status.setAttribute('data-state', state); status.textContent = text || '';
+    }
+    function idle() { btn.disabled = false; btn.textContent = btnText; form.removeAttribute('aria-busy'); }
 
-    function viaMail() {
-      var subj = form.getAttribute('data-subject') + ' — ' +
-        form.querySelector('input[name="reason"]:checked').value;
-      lastHref = 'mailto:' + form.getAttribute('data-mailto') +
-        '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(lastText);
-      done.querySelector('[data-act="mail"]').setAttribute('href', lastHref);
-      window.location.href = lastHref;
-      showDone('mail');
+    /* back from the no-JS redirect (or an old browser's plain post): ?sent=1 went through, ?sent=0 did not */
+    var back = (location.search.match(/[?&]sent=([01])(?:&|$)/) || [])[1];
+    if (back) {
+      showDone(back === '1' ? 'sent' : 'fail');
+      try { history.replaceState(null, '', location.pathname + '#claim-done'); } catch (x) {}
     }
 
+    function post() {
+      var fd = new FormData(form);
+      if (form.elements.page) fd.set('page', location.pathname);
+      if (canAttach) { fd.delete('photos'); photos.forEach(function (p, i) { if (p.file) fd.append('photos', p.file, 'foto-' + (i + 1) + '.jpg'); }); }
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { ctl.abort(); }, WAIT) : 0;
+      return fetch(form.action, { method: 'POST', body: fd, headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok && j && j.ok === true; }); },
+              function () { return false; })
+        .then(function (ok) { clearTimeout(timer); return ok; });
+    }
+
+    var sending = false;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (sending) return;
       var bad = check();
-      if (bad) {
-        if (status) { status.hidden = false; status.setAttribute('data-state', 'error');
-          status.textContent = form.querySelector('.form__req').textContent; }
-        bad.focus();
-        return;
-      }
-      if (status) status.hidden = true;
-      lastText = compose();
-      var endpoint = form.getAttribute('data-endpoint');
-      if (!endpoint) { viaMail(); return; }
-      var original = btn.textContent;
-      btn.disabled = true; btn.textContent = form.getAttribute('data-sending') || original;
-      var fd = new FormData(form);
-      fd.set('phone', cc.value + ' ' + phone.value);
-      fd.set('page', location.pathname);
-      fd.set('elapsed', String(Date.now() - Number(form.elements.ts.value || Date.now())));
-      fd.delete('ts');
-      fetch(endpoint, { method: 'POST', headers: { Accept: 'application/json' }, body: fd })
-        .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); showDone('sent'); })
-        .catch(viaMail)
-        .then(function () { btn.disabled = false; btn.textContent = original; });
+      if (bad) { say('error', form.querySelector('.form__req').textContent); bad.focus(); return; }
+      say('', '');
+      sending = true; btn.disabled = true; form.setAttribute('aria-busy', 'true');
+      btn.textContent = busy ? A('data-photos-busy') : (A('data-sending') || btnText);
+      (busy ? new Promise(function (ok) { waiters.push(ok); }) : Promise.resolve()).then(function () {
+        if (navigator.onLine === false) { sending = false; idle(); say('error', A('data-offline')); showDone('fail'); return; }
+        /* not on kahjuabi24.ee: nothing behind /api here — the honest way is the phone and a ready e-mail */
+        if (!ownHost) { sending = false; idle(); showDone('fail'); return; }
+        btn.textContent = A('data-sending') || btnText;
+        say('busy', A('data-sending'));
+        if (!canFetch) { HTMLFormElement.prototype.submit.call(form); return; }   /* very old browser: plain post, the Worker redirects back */
+        post().then(function (ok) {
+          sending = false; idle(); say('', '');
+          showDone(ok ? 'sent' : 'fail');
+        });
+      });
+    });
+    /* coming back to this page (browser «back» after a plain post) never leaves a frozen «sending» */
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted && sending) { sending = false; idle(); say('error', A('data-back')); }
     });
 
     done.addEventListener('click', function (e) {
       var a = e.target.closest('[data-act]');
-      if (!a) return;
-      var act = a.getAttribute('data-act');
-      if (act === 'copy') {
-        var ok = function () { a.textContent = form.getAttribute('data-copied'); };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(lastText).then(ok, function () {});
-        } else {
-          var ta = d.createElement('textarea'); ta.value = lastText; d.body.appendChild(ta);
-          ta.select(); try { d.execCommand('copy'); ok(); } catch (x) {} ta.remove();
-        }
-      } else if (act === 'new') {
-        form.reset(); form.hidden = false; done.hidden = true;
-        if (form.elements.ts) form.elements.ts.value = String(Date.now());
-        form.querySelector('input').focus();
-      }
+      if (!a || a.getAttribute('data-act') !== 'new') return;
+      form.reset(); photos = []; if (plist) drawList(); form.hidden = false; done.hidden = true; say('', '');
+      form.querySelector('input:not([type="hidden"]):not([tabindex="-1"])').focus();
     });
   }
 })();
@@ -1627,11 +1706,14 @@ void main(){
   var brand=d.querySelector('.masthead .brand'), img=brand.querySelector('img'), mh=d.querySelector('.masthead');
   var fly=d.createElement('div'); fly.className='dockfly'; fly.setAttribute('aria-hidden','true');
   var im=img.cloneNode(); im.removeAttribute('fetchpriority'); im.alt=''; im.removeAttribute('width'); im.removeAttribute('height');
-  fly.appendChild(im); var sh=brand.querySelector('.sheen'); if(sh)fly.appendChild(sh.cloneNode(true)); d.body.appendChild(fly);   /* the sheen plays on the big logo too */
+  fly.appendChild(im); var pg=root.classList.contains('dock-page'), iml=null;
+  if(pg){iml=im.cloneNode(); iml.className='dk-l'; iml.src=(img.currentSrc||img.src).replace('logo-2026-dark.svg','logo-2026-light.svg'); fly.appendChild(iml);}
+  var sh=brand.querySelector('.sheen'); if(sh)fly.appendChild(sh.cloneNode(true)); d.body.appendChild(fly);   /* the sheen plays on the big logo too */
   root.style.setProperty('--logoUrl','url("'+(img.currentSrc||img.src)+'")');
-  var S,E,D,tx,lastFit=null,txDoc=1e4,lastDp=-1;
+  var S,E,D,tx,lastFit=null,txDoc=1e4,lastDp=-1,barH=0;
   function measure(){var g=window.__dock, vw=root.clientWidth, er=img.getBoundingClientRect(), top=mh.offsetHeight; fly.style.width=g.w+'px';
-    var eb=g.wide&&d.querySelector('.hero__eyebrow'), sx=(vw-g.w)/2; if(eb&&getComputedStyle(eb).textAlign!=='center')sx=eb.getBoundingClientRect().left;   /* wide: stands right above the firm line */
+    var eb=g.wide&&d.querySelector('.hero__eyebrow'), sx=(vw-g.w)/2; if(eb&&getComputedStyle(eb).textAlign!=='center')sx=eb.getBoundingClientRect().left;
+    var phd=pg&&d.querySelector('main .pagehead'); if(phd){var h1=phd.querySelector('h1')||phd; sx=h1.getBoundingClientRect().left;}   /* v51: inner pages — above the page title, on its left edge */   /* wide: stands right above the firm line */
     if(eb&&getComputedStyle(eb).textAlign!=='center'){   /* never wider than the text block under it (founder 08.12) */
       var rr=0, rg=d.createRange();
       [d.querySelector('.hero .hero__t-rest'),d.querySelector('.hero .hero__sub')].forEach(function(el){if(!el)return; rg.selectNodeContents(el); [].forEach.call(rg.getClientRects(),function(q){rr=Math.max(rr,q.right);});});
@@ -1650,14 +1732,22 @@ void main(){
       var fk=g.gap+'/'+g.h+'/'+(hz.classList.contains('hero--snug')?1:0);
       if(lastFit===null?fk!==uk:fk!==lastFit)requestAnimationFrame(function(){dispatchEvent(new Event('resize'));});
       lastFit=fk;}
-    S={x:sx,y:top+g.gap,w:g.w,h:g.h};
+    S={x:sx,y:top+g.gap,w:g.w,h:g.h}; barH=top;
     var nv=mh.querySelector('.nav'), a0=nv&&nv.querySelector('a');
     root.style.setProperty('--menuW','0px');
     if(!(nv&&nv.offsetWidth)){nv=mh.querySelector('#menu-btn'); a0=nv; if(nv&&nv.offsetWidth)root.style.setProperty('--menuW',(nv.offsetWidth+(parseFloat(getComputedStyle(nv.parentNode).columnGap)||12))+'px');}   /* the status keeps close to the languages while the menu stands in the logo's place */   /* v37 (founder 09.12): languages always at the right edge; the menu takes the logo's place */   /* only phones move the languages; larger screens move the menu alone */   /* small screens: the languages stand at the left edge first */   /* «menu» (founder's idea): the menu first stands where the logo will park, then steps aside */
-    if(a0&&root.getAttribute('data-dock')==='menu'&&nv.offsetWidth){nv.classList.add('dockmove');nv.style.transform='none'; var sh=a0.getBoundingClientRect().left-er.left; nv.style.transform='';
+    /* v51 ROOT CAUSE (menu never slid on desktop or in Chrome on phones): from the second measure on, the scroll-driven
+       «docknav» animation is already on the menu, and an animation outranks the inline transform:none — so the menu was
+       measured where the animation had put it (on the logo's place), the shift came out 0 and the slide vanished.
+       Browsers without scroll-driven animations (Safari < 26, Firefox) took the inline style and slid fine. The animation
+       is switched off for the reading. */
+    if(a0&&root.getAttribute('data-dock')==='menu'&&nv.offsetWidth){nv.classList.add('dockmove');nv.style.animation='none';nv.style.transform='none'; var sh=a0.getBoundingClientRect().left-er.left; nv.style.transform='';nv.style.animation='';
       root.style.setProperty('--navShift',Math.max(0,sh).toFixed(1)+'px');} E={x:er.left,y:er.top,w:er.width,h:er.height};
-    tx=d.querySelector('.hero__eyebrow'); var t0=tx?tx.getBoundingClientRect().top+(window.scrollY||0):1e4; txDoc=t0;   /* v40: read once here, never per frame */
-    D=Math.max(80,Math.min((S.y+S.h)*.9,t0-top-8)); buildSD(); frame();}
+    tx=d.querySelector('.hero__eyebrow')||(pg&&d.querySelector('main .pagehead .index')); var t0=tx?tx.getBoundingClientRect().top+(window.scrollY||0):1e4; txDoc=t0;   /* v40: read once here, never per frame */
+    D=Math.max(80,Math.min((S.y+S.h)*.9,t0-top-8));
+    var maxS=(root.scrollHeight||0)-KVH(); if(pg&&maxS<D)D=Math.max(1,maxS);   /* v51: a short page still ends docked */
+    if(pg&&maxS<24){root.classList.remove('has-dock','dock-page'); return;}
+    buildSD(); frame();}
   function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
   var raf=0;
   var cur=-1, last=0;   /* the logo follows the scroll softly: even a jerky scroll gives a smooth glide (founder 08.12) */
@@ -1665,13 +1755,14 @@ void main(){
     if(cur<0||SD)cur=tgt; else cur+=(tgt-cur)*(1-Math.exp(-dt/.14));   /* SD: the compositor already follows the finger exactly */
     if(Math.abs(tgt-cur)<.0015)cur=tgt; else raf=requestAnimationFrame(frame);
     render();}
-  function geom(p,sy){
+  function geomN(p,sy){
     var ex=1-Math.pow(1-p,3), ey=p*p;   /* it shrinks and slides over first, then rises into its place — never across the menu */
     var x=S.x+(E.x-S.x)*ex, w=S.w+(E.w-S.w)*ex, y=S.y+(E.y-S.y)*ey, k=w/S.w;
     if(tx&&p<1){var tt=txDoc-sy-10;   /* never over the text: the text below pushes the logo up, then makes it smaller */
       if(y+S.h*k>tt)y=Math.max(E.y,tt-S.h*k);
       if(y+S.h*k>tt){var w2=Math.max(E.w,(tt-y)/S.h*S.w); if(w2<w){var f=(w2-S.w)/((E.w-S.w)||-1); w=w2; k=w/S.w; x=S.x+(E.x-S.x)*f;}}}
-    return 'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) scale('+k.toFixed(4)+')';}
+    return {x:x,y:y,k:k};}
+  function geom(p,sy){var q=geomN(p,sy); return 'translate3d('+q.x.toFixed(2)+'px,'+q.y.toFixed(2)+'px,0) scale('+q.k.toFixed(4)+')';}
   /* v40 (founder 09.12: the logo must glide however fast the scroll and however weak the device): where the browser can
      tie an animation to the scroll itself (scroll-driven animations), the flight and the menu's slide run on the compositor,
      frame-exact with the finger, untouched by anything the page is busy with. Elsewhere — the soft rAF follow below. */
@@ -1682,8 +1773,11 @@ void main(){
     sdSt.textContent='@keyframes dockfly{'+kf+'}@keyframes docknav{from{transform:translateX('+(-ns).toFixed(1)+'px)}to{transform:translateX(0)}}'+
       '.has-dock .dockfly{animation:dockfly linear both;animation-timeline:scroll(root block);animation-range:0px '+D.toFixed(0)+'px}'+
       '[data-dock="menu"] .masthead .dockmove{animation:docknav linear both;animation-timeline:scroll(root block);animation-range:0px '+D.toFixed(0)+'px}';}
+  var lastCut=-1;
   function render(){var p=Math.max(0,cur);
     if(!SD)fly.style.transform=geom(p,window.scrollY||0);
+    if(iml){var q=geomN(p,SD?p*D:(window.scrollY||0)), cut=Math.max(0,Math.min(S.h,(barH-q.y)/q.k));   /* px of the logo (unscaled) above the bar's edge */
+      if(Math.abs(cut-lastCut)>.25){lastCut=cut; fly.style.setProperty('--cut',cut.toFixed(1)+'px');}}
     /* --dp lives on the top bar only (a frame restyles the bar, not the page) and is written only when it changes */
     if(Math.abs(p-lastDp)>.0005||(p>=1)!==(lastDp>=1)){lastDp=p; mh.style.setProperty('--dp',p.toFixed(4)); root.classList.toggle('is-docked',p>=1);}}
   addEventListener('scroll',function(){if(!raf){last=performance.now(); raf=requestAnimationFrame(frame);}},{passive:true});   /* v40: frames only from rAF */
