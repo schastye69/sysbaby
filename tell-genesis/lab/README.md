@@ -23,7 +23,7 @@
 
 ## Сборка демо
 
-`python3 patch2.py && python3 patch3.py && python3 patch4.py && python3 patch5.py && python3 patch6.py && python3 patch7.py && python3 patch8.py && python3 patch9.py && python3 patch10.py && python3 patch11.py && python3 patch12.py && python3 patch13.py && python3 patch14.py && python3 patch15.py && python3 patch16.py && python3 patch17.py && python3 patch18.py && python3 patch19.py && python3 patch20.py && python3 patch21.py && python3 patch22.py && python3 patch23.py && python3 patch24.py && python3 patch25.py && python3 patch26.py && python3 patch27.py && python3 patch28.py` — patch2 собирает `index.html` из предыдущей версии демо с силуэтами,
+`python3 patch2.py && python3 patch3.py && python3 patch4.py && python3 patch5.py && python3 patch6.py && python3 patch7.py && python3 patch8.py && python3 patch9.py && python3 patch10.py && python3 patch11.py && python3 patch12.py && python3 patch13.py && python3 patch14.py && python3 patch15.py && python3 patch16.py && python3 patch17.py && python3 patch18.py && python3 patch19.py && python3 patch20.py && python3 patch21.py && python3 patch22.py && python3 patch23.py && python3 patch24.py && python3 patch25.py && python3 patch26.py && python3 patch27.py && python3 patch28.py && python3 patch29.py` — patch2 собирает `index.html` из предыдущей версии демо с силуэтами,
 patch3 добавляет травмы после поражения и три предмета восстановления.
 
 Травма: `T = 0,06·D² + W` минут (D — пропущенный урон, W — вскрытые раны), от 2 до 30 мин;
@@ -136,9 +136,19 @@ Patch9 «Ночь, которая помнит»:
 - **patch27 · Делить или забрать** — СОЮЗ в Прожекторе до пятничного рассвета; каждая победа — +20
   в общий банк; на рассвете тайный выбор, 60 секунд, молчание = «делить». Союзники не дерутся.
 - **patch28 · Память на плитке** — свечи топ-3 за последние 3 сезона в точке лучшего боя;
-  нажал на свечу — 5–8 секунд призрачного повтора из записи разменов.
+  нажал на свечу — подпись: сезон, место, имя, соперник, ночь и сводка того боя (удары, попадания,
+  последний удар). Призрачный повтор силуэтами убран по просьбе — выглядел некрасиво.
+- **patch29 · Турнир и командный турнир** — кнопка «Турнир» (клавиша T, бегущая строка под часами).
+  Объявить может игрок, раз за ночь объявляет кто-то из жителей. Запись открыта 60 секунд всем на
+  площади, до 10 бойцов; кто хочет — вступает. Обычный: каждый с каждым по кругу, победа 3, ничья 1,
+  без ставок и травм, призы города 300 / 150 / 75. Командный: команды по двое (сильный со слабым),
+  каждая с каждой; в твоём бою соперник меняется после каждого размена, напарники дерутся рядом,
+  побеждает команда, у которой больше здоровья (до 8 разменов); победителям по 200. Твой бой в туре —
+  вызов «В бой / Сняться с турнира»; не вышел за 90 секунд — техническое поражение. Пока ты не в бою,
+  на площади идёт главный бой тура между жителями, остальные досчитываются. Таблица: место,
+  в–н–п, разница, очки, последние результаты. Чемпион получает метку и строку в досье.
 
 Отладка времени: Shift+N (+1 ночь), Shift+W (+7 ночей), Shift+F (до пятницы), Shift+L (последняя ночь
 сезона), Shift+S (конец сезона), Shift+T (эта ночь — ты Тень). На телефоне — долгое нажатие на часы в углу.
 
-Скриншоты: `ui/31-sezon.jpg` … `ui/39-telefon.jpg`.
+Скриншоты: `ui/31-sezon.jpg` … `ui/39-telefon.jpg`, турнир — `ui/40-turnir-zapis.jpg` … `ui/44-turnir-itog.jpg`.
