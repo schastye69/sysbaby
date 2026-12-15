@@ -15,27 +15,27 @@ def R(a,b,n=1):
 J=json.load(open(H+'atlas.json'))
 B64=base64.b64encode(open(H+'atlas.webp','rb').read()).decode()
 R("/*TUNE-END*/","""/* patch30: герой из листа поз */
-var HERO={W:%d,H:%d,f:%s,img:new Image(),
- K:{rim:.09,amb:2.2,base:.62}};   /* контурный свет фонарей, окружение, собственная яркость кадров */
-HERO.img.src='data:image/webp;base64,%s';
+var HERO={};   /* герои из листов поз: атлас, кадры, свет */
+function heroAdd(k,o){o.img=new Image();o.img.src=o.src;delete o.src;o.K=o.K||{rim:.09,amb:2.2,base:.62};const N={};Object.keys(o.f).forEach(n=>{const q=n.replace(/\d+$/,'');N[q]=(N[q]||0)+1});o.N=N;HERO[k]=o}
+heroAdd('cloak',{W:%d,H:%d,f:%s,src:'data:image/webp;base64,%s'});
 /*TUNE-END*/""" % (J['W'],J['H'],json.dumps(J['f'],ensure_ascii=False,separators=(',',':')),B64))
 # облик в списке выбора (поля худи — только для запасной 2D-отрисовки без WebGL)
-R(" hood:{t:'Оверсайз-худи',"," cloak:{t:'Плащ с капюшоном',spr:1,street:1,skin:'#d8b294',hair:'slick',hc:'#120f0d',hth:.1,top:'hoodie',topc:'#141416',coat:'#141416',under:'#1a1a1c',pants:'#121215',matteSole:1,shoe:'#2a2826',sole:'#1c1b1a',acc:'#3a3836',umb:null,cl:-2},\n hood:{t:'Оверсайз-худи',")
+R(" hood:{t:'Оверсайз-худи',"," cloak:{t:'Плащ с капюшоном',spr:'cloak',street:1,skin:'#d8b294',hair:'slick',hc:'#120f0d',hth:.1,top:'hoodie',topc:'#141416',coat:'#141416',under:'#1a1a1c',pants:'#121215',matteSole:1,shoe:'#2a2826',sole:'#1c1b1a',acc:'#3a3836',umb:null,cl:-2},\n hood:{t:'Оверсайз-худи',")
 R(".looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}",".looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}")
 R("@media(max-width:600px){.looks{grid-template-columns:repeat(2,minmax(0,1fr))}","@media(max-width:600px){.looks{grid-template-columns:repeat(3,minmax(0,1fr))}")
 # ---------- C3D: персонаж-кадр ----------
-R("add(e){const c=mkChar(e.look);CS.set(e,c);return c}","add(e){const c=e.look&&e.look.spr&&window.HERO?mkSpr(e.look):mkChar(e.look);CS.set(e,c);return c}")
+R("add(e){const c=mkChar(e.look);CS.set(e,c);return c}","add(e){const c=e.look&&e.look.spr&&window.HERO&&window.HERO[e.look.spr]?mkSpr(e.look):mkChar(e.look);CS.set(e,c);return c}")
 R("c.ph=e.gph||0;pose(c,e,dt);if(O.post&&e.pz)","c.ph=e.gph||0;if(c.spr)sprPose(c,e,dt,X,Z);else pose(c,e,dt);if(O.post&&e.pz&&!c.spr)")
-R("portrait(look,cv2){const c=mkChar(look);","portrait(look,cv2){if(look.spr&&window.HERO)return window.HERO.portrait(cv2);const c=mkChar(look);")
+R("portrait(look,cv2){const c=mkChar(look);","portrait(look,cv2){if(look.spr&&window.HERO&&window.HERO[look.spr])return window.heroPortrait(look.spr,cv2);const c=mkChar(look);")
 C3D=r"""
 /* ---------- patch30: персонаж из листа поз ---------- */
-let SPRT=null;
-function sprTex(){if(SPRT)return SPRT;const Hh2=window.HERO,t=new THREE.Texture(Hh2.img);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
- const up=()=>{t.needsUpdate=true};if(Hh2.img.complete&&Hh2.img.naturalWidth)up();else Hh2.img.addEventListener('load',up);SPRT=t;return t}
+const SPRT={};
+function sprTex(k){if(SPRT[k])return SPRT[k];const Hh2=window.HERO[k],t=new THREE.Texture(Hh2.img);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
+ const up=()=>{t.needsUpdate=true};if(Hh2.img.complete&&Hh2.img.naturalWidth)up();else Hh2.img.addEventListener('load',up);SPRT[k]=t;return t}
 function mkSpr(L){const root=new THREE.Group(),rig=new THREE.Group();root.add(rig);
  const U={uRP:{value:3},uAmb:{value:new THREE.Color()},uL:{value:new THREE.Color()},uR:{value:new THREE.Color()},uT:{value:new THREE.Color()},uRim:{value:2.4},uDx:{value:new THREE.Vector2(.0025,.0025)},uK:{value:new THREE.Vector3(.2,2.2,.55)}};
  const g=new THREE.PlaneGeometry(1,1);g.translate(0,.5,0);
- const m=new THREE.MeshBasicMaterial({map:sprTex(),transparent:false,alphaTest:.5,side:THREE.DoubleSide,depthWrite:true});
+ const m=new THREE.MeshBasicMaterial({map:sprTex(L.spr),transparent:false,alphaTest:.5,side:THREE.DoubleSide,depthWrite:true});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
   sh.fragmentShader='uniform vec3 uAmb,uL,uR,uT,uK;uniform vec2 uDx;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
   {float a=diffuseColor.a;float aL=texture2D(map,vMapUv-vec2(uDx.x,0.)).a,aR=texture2D(map,vMapUv+vec2(uDx.x,0.)).a,aT=texture2D(map,vMapUv+vec2(0.,abs(uDx.y))).a;
@@ -45,7 +45,7 @@ function mkSpr(L){const root=new THREE.Group(),rig=new THREE.Group();root.add(ri
  const bones={RightHand:new THREE.Object3D(),LeftHand:new THREE.Object3D(),Head:new THREE.Object3D(),Hips:new THREE.Object3D()};bones.RightHand.position.set(.25,1.25,.1);bones.LeftHand.position.set(-.25,1.25,.1);bones.Head.position.set(0,1.62,0);bones.Hips.position.set(0,.95,0);Object.values(bones).forEach(b=>root.add(b));
  const shadow=new THREE.Mesh(shGeo,new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false,opacity:1}));shadow.layers.set(1);shadow.renderOrder=-1;world.add(shadow);
  world.add(root);
- const c={spr:1,root,rig,bones,U,shadow,mesh,meshes:[mesh],ph:0,it:Math.random()*3,fs:null,gest:null,fr:'idleF',ft:0,t:0};window.HERO.c=c;return c}
+ const c={spr:1,k:L.spr,root,rig,bones,U,shadow,mesh,meshes:[mesh],ph:0,it:Math.random()*3,fs:null,gest:null,fr:'idleF',ft:0,t:0};window.HERO_C=c;return c}
 function sprFrame(c,e,dt){const fp=e.fp,dir=e.dir||1;c.t+=dt;let n='idleF',fx=0,face=dir;
  if(e.pz==='sitU')n='sit';
  else if(fp&&fp.m&&fp.m!=='relax'){const k=fp.k||0,m=fp.m;
@@ -56,10 +56,10 @@ function sprFrame(c,e,dt){const fp=e.fp,dir=e.dir||1;c.t+=dt;let n='idleF',fx=0,
   else n=Math.sin(c.t*1.3)>.92?'guard2':'guard'}
  else if(typeof duel!=='undefined'&&duel&&(e.isMe||duel.opp===e||(duel.T&&e.busy)))n='guard';
  else{const sp=e.spd||0,v=e.view||'front',ph=(((e.p||0)/(2*Math.PI))%1+1)%1;
-  if(sp>.2){if(v==='side')n='r'+(Math.floor(ph*6)%6);else if(v==='back')n='wB'+(Math.floor(ph*2)%2);else n='wF'+(Math.floor(ph*5)%5)}
+  const N=window.HERO[c.k].N;if(sp>.2){if(v==='side')n='r'+(Math.floor(ph*N.r)%N.r);else if(v==='back')n='wB'+(Math.floor(ph*N.wB)%N.wB);else n='wF'+(Math.floor(ph*N.wF)%N.wF)}
   else n=v==='side'?'idleS':v==='back'?'idleB':'idleF'}
- const F=window.HERO.f;if(!F[n])n='idleF';return{n,fx,face}}
-function sprPose(c,e,dt,X,Z){const Hh2=window.HERO,K=Hh2.K,r=sprFrame(c,e,dt),f=Hh2.f[r.n],[x,y,w,h,px,HR,fc]=f;
+ const F=window.HERO[c.k].f;if(!F[n])n='idleF';return{n,fx,face}}
+function sprPose(c,e,dt,X,Z){const Hh2=window.HERO[c.k],K=Hh2.K,r=sprFrame(c,e,dt),f=Hh2.f[r.n],[x,y,w,h,px,HR,fc]=f;
  const flip=fc==='R'?r.face<0:fc==='L'?r.face>0:false;
  c.root.rotation.y=Math.atan2(-X,-Z);
  const u0=x/Hh2.W,u1=(x+w)/Hh2.W,v0=1-(y+h)/Hh2.H,v1=1-y/Hh2.H,a=c.mesh.geometry.attributes.uv,ua=flip?u1:u0,ub=flip?u0:u1;
@@ -73,9 +73,9 @@ s=s[:i]+C3D+s[i:]
 # портрет для выбора облика
 JS=r"""
 /* ---------- patch30: портрет героя-кадра ---------- */
-HERO.portrait=function(cv2){const w=cv2.width,h=cv2.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),I=HERO.img;
+window.heroPortrait=function(k,cv2){const H2=HERO[k],w=cv2.width,h=cv2.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),I=H2.img;
  if(!(I.complete&&I.naturalWidth)){I.addEventListener('load',()=>{PCs={};renderLooks()},{once:true});return x.getImageData(0,0,w,h)}
- const[fx,fy,fw,fh]=HERO.f.idleF,sc=Math.min((h*.92)/fh,(w*.9)/fw),dw=fw*sc,dh=fh*sc;x.drawImage(I,fx,fy,fw,fh,(w-dw)/2,h-dh-6,dw,dh);
+ const[fx,fy,fw,fh]=H2.f.idleF,sc=Math.min((h*.92)/fh,(w*.9)/fw),dw=fw*sc,dh=fh*sc;x.drawImage(I,fx,fy,fw,fh,(w-dw)/2,h-dh-6,dw,dh);
  x.globalCompositeOperation='source-atop';const r=x.createLinearGradient(w,0,w*.45,0);r.addColorStop(0,'rgba(255,190,120,.22)');r.addColorStop(1,'rgba(255,190,120,0)');x.fillStyle=r;x.fillRect(0,0,w,h);
  const l=x.createLinearGradient(0,0,w*.4,0);l.addColorStop(0,'rgba(140,160,220,.12)');l.addColorStop(1,'rgba(140,160,220,0)');x.fillStyle=l;x.fillRect(0,0,w,h);x.globalCompositeOperation='source-over';
  return x.getImageData(0,0,w,h)};
