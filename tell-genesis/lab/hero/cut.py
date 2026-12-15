@@ -3,7 +3,7 @@ import numpy as np,json
 from scipy import ndimage
 im=Image.open('sheet.png').convert('RGBA');A=np.array(im)
 B=json.load(open('boxes.json'))
-lab=np.load('lab.npy')
+lab=np.load('lab.npz')['lab']
 def split(i):
   x0,y0,x1,y1,_,l=B[i];a=A[y0:y1,x0:x1,3].astype(float)*(lab[y0:y1,x0:x1]==l)
   col=a.sum(0);w=x1-x0;c=int(np.argmin(col[w//3:2*w//3]))+w//3

@@ -2,7 +2,7 @@ from PIL import Image
 import numpy as np,json,io,base64
 from scipy import ndimage
 im=Image.open('sheet.png').convert('RGBA');A=np.array(im)
-lab=np.load('lab.npy');J=json.load(open('sel.json'));box=J['box'];SEL=J['sel']
+lab=np.load('lab.npz')['lab'];J=json.load(open('sel.json'));box=J['box'];SEL=J['sel']
 def rowH(i):
   i=int(i.rstrip('ab'))
   return 304 if i<=6 else 215 if i<=10 else 245 if i<=19 else 235 if i<=27 else 215 if i<=38 else 165
