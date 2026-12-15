@@ -23,7 +23,7 @@
 
 ## Сборка демо
 
-`python3 patch2.py && python3 patch3.py && python3 patch4.py && python3 patch5.py && python3 patch6.py && python3 patch7.py && python3 patch8.py && python3 patch9.py && python3 patch10.py && python3 patch11.py && python3 patch12.py && python3 patch13.py && python3 patch14.py && python3 patch15.py && python3 patch16.py && python3 patch17.py && python3 patch18.py && python3 patch19.py && python3 patch20.py && python3 patch21.py && python3 patch22.py && python3 patch23.py && python3 patch24.py && python3 patch25.py && python3 patch26.py && python3 patch27.py && python3 patch28.py && python3 patch29.py` — patch2 собирает `index.html` из предыдущей версии демо с силуэтами,
+`python3 patch2.py && python3 patch3.py && python3 patch4.py && python3 patch5.py && python3 patch6.py && python3 patch7.py && python3 patch8.py && python3 patch9.py && python3 patch10.py && python3 patch11.py && python3 patch12.py && python3 patch13.py && python3 patch14.py && python3 patch15.py && python3 patch16.py && python3 patch17.py && python3 patch18.py && python3 patch19.py && python3 patch20.py && python3 patch21.py && python3 patch22.py && python3 patch23.py && python3 patch24.py && python3 patch25.py && python3 patch26.py && python3 patch27.py && python3 patch28.py && python3 patch29.py && python3 patch30.py` — patch2 собирает `index.html` из предыдущей версии демо с силуэтами,
 patch3 добавляет травмы после поражения и три предмета восстановления.
 
 Травма: `T = 0,06·D² + W` минут (D — пропущенный урон, W — вскрытые раны), от 2 до 30 мин;
@@ -150,5 +150,10 @@ Patch9 «Ночь, которая помнит»:
 
 Отладка времени: Shift+N (+1 ночь), Shift+W (+7 ночей), Shift+F (до пятницы), Shift+L (последняя ночь
 сезона), Shift+S (конец сезона), Shift+T (эта ночь — ты Тень). На телефоне — долгое нажатие на часы в углу.
+
+- **patch30 · Плащ с капюшоном** — выбираемый облик из присланного листа поз (`hero/sheet.png`).
+  У листа уже была прозрачность; `hero/atlas.py` вырезает 29 кадров в атлас `hero/atlas.webp` (1024², ~250 КБ).
+  В 3D-сцене это плоская фигура, развёрнутая к камере: стоит, идёт к камере / от неё / вбок, стойка, удар
+  по каждой из четырёх зон, блок, замах, попадание, падение, сидит. Отражение в лужах, контурный свет фонарей.
 
 Скриншоты: `ui/31-sezon.jpg` … `ui/39-telefon.jpg`, турнир — `ui/40-turnir-zapis.jpg` … `ui/44-turnir-itog.jpg`.
