@@ -23,7 +23,7 @@
 
 ## Сборка демо
 
-`python3 patch2.py && python3 patch3.py && python3 patch4.py && python3 patch5.py && python3 patch6.py && python3 patch7.py && python3 patch8.py && python3 patch9.py && python3 patch10.py && python3 patch11.py && python3 patch12.py && python3 patch13.py && python3 patch14.py && python3 patch15.py && python3 patch16.py && python3 patch17.py && python3 patch18.py && python3 patch19.py && python3 patch20.py && python3 patch21.py && python3 patch22.py && python3 patch23.py && python3 patch24.py && python3 patch25.py && python3 patch26.py && python3 patch27.py && python3 patch28.py && python3 patch29.py && python3 patch30.py && python3 patch31.py` — patch2 собирает `index.html` из предыдущей версии демо с силуэтами,
+`python3 patch2.py && python3 patch3.py && python3 patch4.py && python3 patch5.py && python3 patch6.py && python3 patch7.py && python3 patch8.py && python3 patch9.py && python3 patch10.py && python3 patch11.py && python3 patch12.py && python3 patch13.py && python3 patch14.py && python3 patch15.py && python3 patch16.py && python3 patch17.py && python3 patch18.py && python3 patch19.py && python3 patch20.py && python3 patch21.py && python3 patch22.py && python3 patch23.py && python3 patch24.py && python3 patch25.py && python3 patch26.py && python3 patch27.py && python3 patch28.py && python3 patch29.py && python3 patch32.py` (patch30 и patch31 в сборку не входят) — patch2 собирает `index.html` из предыдущей версии демо с силуэтами,
 patch3 добавляет травмы после поражения и три предмета восстановления.
 
 Травма: `T = 0,06·D² + W` минут (D — пропущенный урон, W — вскрытые раны), от 2 до 30 мин;
@@ -163,6 +163,9 @@ Patch9 «Ночь, которая помнит»:
   Исправлено: в коде героя `duel` указывал на элемент `#duel`, а не на бой, и твой герой всегда стоял в стойке
   и скользил; теперь состояние боя берётся через `window.duelNow()`.
 - **patch31 · Лохматый плащ** — второй герой из второго листа (`hero2/`, `hero2/atlas2.py`), тот же механизм.
+- **patch32 · Герои из листов убраны, модели темнее.** patch30/31 исключены из сборки (файлы и атласы
+  остались в `lab/` для истории). Новая настройка `CHAR_K=.3`: общий множитель света на 3D-фигурах
+  (свет сцены, луна, свет фонарей, контур). 1 — как было; меньше — темнее. До/после: `ui/53-temnee-do-posle.jpg`.
 
 Скриншоты: `ui/31-sezon.jpg` … `ui/39-telefon.jpg`, турнир — `ui/40-turnir-zapis.jpg` … `ui/44-turnir-itog.jpg`,
 герои — `ui/45` … `ui/48`, шаг героя — `ui/49-geroj-shag-profil.jpg` … `ui/52-geroj-beg.jpg`.
