@@ -100,7 +100,7 @@
     var frame = document.createElement("iframe");
     frame.className = "build-frame";
     frame.id = "sbBuildFrame";
-    frame.setAttribute("title", "sys.baby — build");
+    frame.setAttribute("title", "sys.baby — Born");
     /* Витрина — наш собственный документ с того же адреса. Песочница не
        ставится: она отрезала бы формы заказа и переписку, то есть ровно то,
        ради чего окно и открывают. */
@@ -134,6 +134,29 @@
   /* С D-354 (03.10.2026) работы временно сняты с витрины: разделов «cases» и
      «product» нет. Старые дороги, что их называют, ведут на первый экран. */
   var WITHDRAWN = { cases: true, product: true };
+
+  /* ── BORN — СВОЕЙ СТРАНИЦЕЙ (D-1672-BORN-OWN-PAGE, основатель 13.12.2026) ──
+     Personal Home (система) и Born (студия) — два отдельных продукта. Человек,
+     который просит студию из системы («О системе», поиск, слова связей, терминал,
+     «назад» окна работы), уходит на её собственную страницу целиком — тот же
+     документ, что и в окне, но без ?in=build: со своим выбором языка и своей полосой.
+     Язык системы уходит с ним (?lang=). С D-1676-BORN-FULL-PAGE-EVERYWHERE так же
+     уходят терминал («open build/born/portfolio…») и «назад» окна project. Окно build
+     остаётся дверью для кода (sbOpenBuildAt, toggleApp) — его законы витрины в окне не сняты.
+     В Ковчеге (D-314) страницы нет — там окно говорит, где витрина. */
+  function pageUrl(section) {
+    var inOs = /\/os\/?$|\/os\/index\.html$/.test(location.pathname);
+    var lang = (window.sbLang ? window.sbLang() : "en");
+    var url = (inOs ? "../" : "build.html") + "?lang=" + encodeURIComponent(lang);
+    if (section && !WITHDRAWN[section]) url += "&open=" + encodeURIComponent(section);
+    return url;
+  }
+  window.sbBuildPageUrl = pageUrl;
+  window.sbGoBuild = function (section) {
+    if (window.SB_ARK || location.protocol === "file:") return window.sbOpenBuildAt(section || null);
+    try { location.assign(pageUrl(section)); return true; }
+    catch (err) { console.error("[build] page open failed", err); return false; }
+  };
   window.sbOpenBuildAt = function (section) {
     if (section && WITHDRAWN[section]) section = null;
     wantSection = section || null;
@@ -161,7 +184,7 @@
       /* ЧЕМ ЭТА КОМНАТА ОТКРЫВАЕТСЯ СНАРУЖИ (D-245). Дверь, о которой хозяин
          не сказал, — незваная: ровно из таких выросли шестнадцать частных
          ходов, каждый правый в свой день. Охраняется tools/hand-check.mjs. */
-      opens: ["sbOpenBuildAt"],
+      opens: ["sbOpenBuildAt", "sbGoBuild"],
       /* ЧТО НУЖНО, ЧТОБЫ ДЕЛАТЬ РАБОТУ (D-243). Комната НАЗЫВАЕТ нужду;
          есть ли она — измеряет прибор, а не она сама.
          Охраняется tools/alive-check.mjs. */
@@ -179,11 +202,13 @@
       hidden: true,
       offDesk: "отложено решением",
       why: "why.build",
-      title: "build",
-      label: "build",
+      /* D-1671-BORN-NAME (основатель 10.12.2026): студия теперь «Born». Настоящее имя — Born (заголовок окна, слова),
+         подпись — строчными, как у всех комнат (D-621); id комнаты, ключи хранилища и адрес sys.baby/build — прежние. */
+      title: "Born",
+      label: "born",
       i18n: {
-        ru: { title: "build", label: "build" },
-        ee: { title: "build", label: "build" }
+        ru: { title: "Born", label: "born" },
+        ee: { title: "Born", label: "born" }
       },
       color: "linear-gradient(160deg,#f0864f 0%,#e0663c 52%,#a63c1c 100%)",
       icon: ICON,

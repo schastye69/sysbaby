@@ -113,7 +113,7 @@
         "This copy is connected to nothing: what is written stays in it."
       ],
       nf: {
-        build: "The build showcase lives on the sys.baby site and is not in the ark: it needs a network. When there is one, open sys.baby.",
+        build: "The Born showcase lives on the sys.baby site and is not in the ark: it needs a network. When there is one, open sys.baby.",
         project: "This work lives on the sys.baby site: the ark carries its description, not the work itself. When there is a network, open it there.",
         experimental: "The bench's experiment is a separate file of the site; it is not in the ark."
       },
@@ -175,7 +175,7 @@
         "Эта копия ни с чем не связана: написанное остаётся в ней."
       ],
       nf: {
-        build: "Витрина build живёт на сайте sys.baby и в ковчег не входит: ей нужна сеть. Когда сеть будет — откройте sys.baby.",
+        build: "Витрина Born живёт на сайте sys.baby и в ковчег не входит: ей нужна сеть. Когда сеть будет — откройте sys.baby.",
         project: "Эта работа живёт на сайте sys.baby: в ковчеге есть её описание, но не она сама. Когда сеть будет — откройте её там.",
         experimental: "Опыт стенда — отдельный файл сайта, в ковчег он не входит."
       },
@@ -237,7 +237,7 @@
         "See koopia ei ole millegagi seotud: kirjutatu jääb sinna."
       ],
       nf: {
-        build: "Vitriin build elab saidil sys.baby ega ole laevas: see vajab võrku. Kui võrk on olemas, ava sys.baby.",
+        build: "Born'i vitriin elab saidil sys.baby ega ole laevas: see vajab võrku. Kui võrk on olemas, ava sys.baby.",
         project: "See töö elab saidil sys.baby: laevas on selle kirjeldus, mitte töö ise. Kui võrk on olemas, ava see seal.",
         experimental: "Katsepingi katse on saidi eraldi fail; laevas seda ei ole."
       },

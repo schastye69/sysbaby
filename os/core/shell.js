@@ -7152,6 +7152,16 @@
     setTimeout(function () {
       if (window.sbDB) window.sbDB.flushSync();
       try { localStorage.removeItem("sysbaby.authed"); } catch (e) { /* ignore */ }
+      /* Гость уходит из своего отсека (v182-H4g, видео основателя 13.12.2026: «не получается всё равно выйти»).
+         У гостя localStorage — фасад в памяти вкладки (store.js), и «вошёл» для него — флаг сеанса
+         sysbaby.space.guest, который фасад и первый скрипт страницы читают заново при каждой загрузке. Снятие
+         sysbaby.authed выше гостя не касалось: после прощания перезагрузка поднимала тот же стол гостя (на планшете —
+         секунды тёмного экрана между ними). Выход закрывает и отсек: флаги пространства снимаются — встаёт дверь. */
+      if (window.sbIncognitoActive) {
+        try {
+          ["sysbaby.space", "sysbaby.space.guest", "sysbaby.space.lang", "sysbaby.incognito.timerSec"].forEach(function (k) { sessionStorage.removeItem(k); });
+        } catch (e) { /* ignore */ }
+      }
       location.reload();
     }, 2400);
   }

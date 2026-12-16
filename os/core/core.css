@@ -510,11 +510,11 @@
   --ease-unfold: cubic-bezier(.2, .7, .2, 1);
   --ease-cool: linear;
   /* ОДИН ШРИФТ (D-829, основатель через координатора 12.11.2026): весь интерфейс говорит
-     голосом дома — Nunito «SB Voice» (грани ставит voice.js, вес 200–700); system-ui — только
+     голосом дома — Onest «SB Voice» (D-1670-OS-FONT-ONEST, было Nunito; грани ставит voice.js, вес 200–700); system-ui — только
      пока грань не пришла и для знаков вне подмножества. Inter снят (штамп, AESTHETIC.md). */
   /* «SB Smile» (D-941, D-1142): знак смайлика — наш перламутр в любом тексте и поле. В --font он
      сразу за «SB Voice»: грани голоса не объявляют и не содержат ни одного знака смайлика
-     (unicode-range voice.js FACES, cmap Nunito), поэтому смайлик берётся из «SB Smile» так же,
+     (unicode-range voice.js FACES, cmap Onest), поэтому смайлик берётся из «SB Smile» так же,
      как если бы тот стоял первым; в --mono и --serif — первым. Прочие буквы его не касаются. */
   --font: "SB Voice", "SB Smile", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "SB Smile", ui-monospace, SFMono-Regular, "SF Mono", "JetBrains Mono", Menlo, monospace;

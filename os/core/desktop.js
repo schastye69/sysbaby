@@ -1600,19 +1600,10 @@
      свободное место против уже уложенных заметок. Записанное место не переписывается —
      вернётся широкий экран, вернётся и место. Развёрнутую и ту, которую тянут, раскладка не
      двигает; ту, в которой пишут, только возвращает в кадр. */
-  function fitDeskNotes() {
-    var host = notesLayer(); if (!host) return;
-    /* кадр — сам слой заметок (под шапкой), а не окно: низ заметки не уходит за край экрана на высоту шапки */
-    var W = host.clientWidth || window.innerWidth, H = host.clientHeight || window.innerHeight, M = 16, placed = [];
-    /* порядок раскладки: сперва места руки (они стоят), затем крупные — им труднее найти место в
-       обход середины на низком экране (844×390), мелкие найдут щель и после */
-    var list = Array.prototype.slice.call(host.querySelectorAll(".sticky-note")).map(function (el, i) {
-      return { el: el, i: i, hand: el.getAttribute("data-hand") === "1", a: (el.offsetWidth || 196) * (el.offsetHeight || 96) };
-    }).sort(function (p, q) { return (q.hand - p.hand) || (q.a - p.a) || (p.i - q.i); }).map(function (o) { return o.el; });
-    /* раскладка считает от ЗАПИСАННОГО места, а не от показанного: иначе каждый поворот экрана
-       сдвигал заметку от прошлого сдвига, и «вернётся широкий экран — вернётся и место» не сбывалось */
-    var home = {};
-    if (window.sbNotesStore) window.sbNotesStore.load().forEach(function (n) { if (isFinite(n.x) && isFinite(n.y)) home[n.id] = n; });
+  /* Одна раскладка заметок шагом кольца step: места не ставит, а возвращает (out) и говорит, всем ли
+     нашлось место вне середины (miss) — решает fitDeskNotes (D-1682). */
+  function layDeskNotes(list, home, W, H, M, step) {
+    var placed = [], out = [], miss = false;
     list.forEach(function (el) {
       if (el.classList.contains("full") || el.classList.contains("dragging") || el.hidden) return;
       var w = el.offsetWidth || 196, h = el.offsetHeight || 96;
@@ -1635,19 +1626,43 @@
       if ((blocked || (sysPlaced && touchesCentre(nx, ny, w, h))) && !el.classList.contains("focused")) {
         var spot = null;
         var bad = function (px, py) { return hit(px, py) || touchesCentre(px, py, w, h); };
-        for (var ring = 1; ring <= 40 && !spot; ring++) {
+        for (var ring = 1; ring * step <= 720 && !spot; ring++) {
           for (var k = 0; k < 16 && !spot; k++) {
             var ang = (k / 16) * Math.PI * 2;
-            var px = clamp(Math.round(nx + Math.cos(ang) * ring * 18), M, Math.max(M, W - w - M));
-            var py = clamp(Math.round(ny + Math.sin(ang) * ring * 18), 52, Math.max(52, H - h - M));
+            var px = clamp(Math.round(nx + Math.cos(ang) * ring * step), M, Math.max(M, W - w - M));
+            var py = clamp(Math.round(ny + Math.sin(ang) * ring * step), 52, Math.max(52, H - h - M));
             if (!bad(px, py)) spot = { x: px, y: py };
           }
         }
-        if (spot) { nx = spot.x; ny = spot.y; }
+        if (spot) { nx = spot.x; ny = spot.y; } else miss = true;
       }
-      if (el.style.left !== nx + "px") el.style.left = nx + "px";
-      if (el.style.top !== ny + "px") el.style.top = ny + "px";
+      out.push({ el: el, x: nx, y: ny });
       placed.push({ x: nx, y: ny, w: w, h: h });
+    });
+    return { out: out, miss: miss };
+  }
+  function fitDeskNotes() {
+    var host = notesLayer(); if (!host) return;
+    /* кадр — сам слой заметок (под шапкой), а не окно: низ заметки не уходит за край экрана на высоту шапки */
+    var W = host.clientWidth || window.innerWidth, H = host.clientHeight || window.innerHeight, M = 16;
+    /* порядок раскладки: сперва места руки (они стоят), затем крупные — им труднее найти место в
+       обход середины на низком экране (844×390), мелкие найдут щель и после */
+    var list = Array.prototype.slice.call(host.querySelectorAll(".sticky-note")).map(function (el, i) {
+      return { el: el, i: i, hand: el.getAttribute("data-hand") === "1", a: (el.offsetWidth || 196) * (el.offsetHeight || 96) };
+    }).sort(function (p, q) { return (q.hand - p.hand) || (q.a - p.a) || (p.i - q.i); }).map(function (o) { return o.el; });
+    /* раскладка считает от ЗАПИСАННОГО места, а не от показанного: иначе каждый поворот экрана
+       сдвигал заметку от прошлого сдвига, и «вернётся широкий экран — вернётся и место» не сбывалось */
+    var home = {};
+    if (window.sbNotesStore) window.sbNotesStore.load().forEach(function (n) { if (isFinite(n.x) && isFinite(n.y)) home[n.id] = n; });
+    /* Раскладка — прежним шагом кольца 18 px (охват 720 px). Если хоть одной заметке не нашлось места
+       вне середины, вся раскладка идёт заново шагом 6 px: с Onest (D-1670) приветствие на узком экране
+       выше на строку, и при шаге 18 заметки ложились с лишним зазором — пятой не хватало ряда вне
+       середины (D-1682). Где прежний шаг справился, места заметок те же, что были до Onest. */
+    var lay = layDeskNotes(list, home, W, H, M, 18);
+    if (lay.miss) lay = layDeskNotes(list, home, W, H, M, 6);
+    lay.out.forEach(function (o) {
+      if (o.el.style.left !== o.x + "px") o.el.style.left = o.x + "px";
+      if (o.el.style.top !== o.y + "px") o.el.style.top = o.y + "px";
     });
   }
   window.sbFitDeskNotes = fitDeskNotes;

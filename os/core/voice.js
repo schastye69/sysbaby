@@ -123,7 +123,7 @@
   function dnd() { return !!(window.sbGetControlToggle && window.sbGetControlToggle("dnd")); }
 
   /* ── шрифт ────────────────────────────────────────────────────────── */
-  /* Вариативный Nunito (OFL-1.1, ось веса 200–700 — с H4b им говорит весь интерфейс, D-829; голос D-823): буквы собираются в лёгком
+  /* Вариативный Onest (OFL-1.1, fonts/ONEST-LICENSE.txt; D-1670-OS-FONT-ONEST вместо Nunito; ось веса 200–700 — им говорит весь интерфейс, D-829; голос D-823): буквы собираются в лёгком
      весе wA, после сборки вес «наливается» до wF — тем весом стоит прозрачный носитель
      (.sb-vl в voice.css), поэтому итоговый кадр холста совпадает с раскладкой носителя. */
   var FONT = "SB Voice", fontsReady = false;
@@ -139,8 +139,13 @@
      и файл без сети говорит тем же шрифтом. Грани: вес 200–700 (один шрифт интерфейса, D-829), кириллица / латиница. */
   /* D-1046: грани несут и то, что в файлах есть, а в адресе грани не было, — знак ударения U+0301, тонкую
      и нулевую пробелы U+2009/U+200B, штрихи U+2032-2033, ‹ › U+2039-203A, ™ U+2122: иначе эти знаки
-     писались system-ui рядом с Nunito. Стрелок ← → в файлах нет — в словах их заменили знаки ‹ › (D-1063). */
-  var FACES = { cyr: "U+0400-045F, U+0301, U+2116", lat: "U+0020-007E, U+00A0-00FF, U+0301, U+2009, U+200B, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+20AC, U+2122, U+2212" };
+     писались system-ui рядом с Nunito. Стрелок ← → в файлах нет — в словах их заменили знаки ‹ › (D-1063).
+     D-1670-OS-FONT-ONEST: грани — Onest. Кириллица дополнена Ґ ґ (U+0490-0491) и Ұ ұ (U+04B0-04B1) — они в файле есть.
+     В латинском файле Onest нет U+200B, U+2032-2033 (и ¤ ¦ ¬ µ, мягкого переноса): адрес грани их по-прежнему называет,
+     браузер для знака, которого в файле нет, берёт следующий шрифт стека — рисунок тот же, что был бы без них в адресе.
+     D-1677-ONEST-ESTONIAN-CARONS: третья грань ext — эстонские Š š Ž ž (U+0160-0161, U+017D-017E), подмножество latin-ext
+     Onest только из этих четырёх знаков (fonts/onest-v-ext.woff2, 2 120 байт); прежде их писал системный шрифт. */
+  var FACES = { cyr: "U+0400-045F, U+0490-0491, U+04B0-04B1, U+0301, U+2116", lat: "U+0020-007E, U+00A0-00FF, U+0301, U+2009, U+200B, U+2013-2014, U+2018-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+20AC, U+2122, U+2212", ext: "U+0160-0161, U+017D-017E" };
   if (window.FontFace && doc.fonts && doc.fonts.add) {
     Array.prototype.forEach.call(doc.querySelectorAll('link[rel="sb-precache"][data-face]'), function (l) {
       var k = l.getAttribute("data-face");
@@ -370,9 +375,13 @@
      медленнее. Повтор той же фразы за две минуты — тише. */
   var HIST = {};
   function greet(s) { return /(^|[.!] )(Рада|Рад|Рады),|(^|[.!] )(Glad|Rõõm)/.test(s) || /^(Доброе|Добрый|Доброй|Привет|Здравствуй|Рада|Рад |С возвращением|Good (morning|evening|afternoon)|Hello|Hi[ ,!]|Welcome|Tere|Head(a|t) )/i.test(s); }
-  function kindOf(p) {
+  /* срочное узнаётся по самому извещению (класс, будильник), до того как фраза сказана: у несказанной ещё нет p.plain (D-1678) */
+  function urgentOf(p) {
     var c = p.el.classList, k0 = keyOf(p.title0);
-    if (p.urgent || c.contains("toast-warn") || c.contains("toast-ask-danger") || (k0 && /^alarm\./.test(k0.k))) return "urgent";
+    return !!(p.urgent || c.contains("toast-warn") || c.contains("toast-ask-danger") || (k0 && /^alarm\./.test(k0.k)));
+  }
+  function kindOf(p) {
+    if (urgentOf(p)) return "urgent";
     if (p.ask || (p.acts.length && p.ttl === Infinity && !p.sticky)) return "ask";
     if (p.warm || greet(p.plain)) return "warm";
     if (p.kind === "event" && !p.user && p.plain.length > 20) return "important";
@@ -1096,7 +1105,12 @@
   function enqueue(p) {
     if (p.user) queue = queue.filter(function (q) { return !(q.kind === "confirm" && !q.ask); });   /* подтверждение сменяет подтверждение (D-252) */
     if (!cur) { if (curtain()) { queue.push(p); waitCurtain(); } else speak(p); return; }
-    if (cur.sticky && !p.user) { queue.push(p); return; }
+    /* Предупреждение не ждёт за важным для сведения (D-1678-WARN-PREEMPTS-STICKY, доска v183-H4h,
+       keys-presence п.10): «Someone knocked… 5 times» держалось до касания, и «буфер стереть не вышло»
+       стояло за ним в очереди дольше срока — правда, пока человек мог быть рядом, не звучала. Теперь
+       срочное (toast-warn, опасный вопрос, будильник) сменяет несрочное стоящее; то не теряется — встаёт
+       первым в очередь и вернётся, как только предупреждение прочитано. Срочное за срочным — ждёт, как прежде. */
+    if (cur.sticky && !p.user && !(urgentOf(p) && !urgentOf(cur))) { queue.push(p); return; }
     /* Вопрос, на который человек ещё не ответил, не сменяется тем, что пришло само (keys-presence-3, доска H4b):
        «Выйти?» после нажатия уступало «вы остановились здесь» Эстафеты и уходило в очередь — кнопки «да» не было.
        Само пришедшее ждёт ответа в очереди; ответ на собственное нажатие (p.user) говорит сразу, как прежде. */

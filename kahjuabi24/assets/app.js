@@ -24,7 +24,7 @@ window.__kahHz=function(hero,h){var e=hero&&hero.querySelector('.hero__eyebrow')
   var v=(location.search.match(/[?&]dock=(\w+)/)||[])[1]||root.getAttribute('data-dock')||'menu';
   root.setAttribute('data-dock',v); root.classList.add('has-dock'); if(pg)root.classList.add('dock-page');
   function size(){var vw=root.clientWidth, wide=vw>=1000||(innerWidth>KVH()*1.2&&KVH()>=560);
-    var w=Math.round(pg?(wide?Math.min(vw*.25,340):Math.min(vw*.66,300)):(wide?Math.min(vw*.36,620):Math.min(vw*.84,440))), h=Math.round(w*208/813), gap=wide?28:16;
+    var w=Math.round(wide?Math.min(vw*.36,620):Math.min(vw*.84,440)), h=Math.round(w*208/813), gap=wide?28:16;   /* v53: inner pages start with the home page's logo */
     window.__dock={w:w,h:h,w0:w,gap:gap,wide:wide}; root.style.setProperty('--dockH',(h+2*gap)+'px');}
   size(); addEventListener('resize',size,{passive:true});
 })();
@@ -1711,6 +1711,22 @@ void main(){
   var sh=brand.querySelector('.sheen'); if(sh)fly.appendChild(sh.cloneNode(true)); d.body.appendChild(fly);   /* the sheen plays on the big logo too */
   root.style.setProperty('--logoUrl','url("'+(img.currentSrc||img.src)+'")');
   var S,E,D,tx,lastFit=null,txDoc=1e4,lastDp=-1,barH=0;
+  /* v53 (founder 15.12: the logo before it docks is the same size on every page as on the home page): on a wide screen the home
+     page's logo is 80 % of its text block (firm line → headline and lead), so an inner page lays out that same block, unseen, and
+     reads it the same way. KH: the home pages' own words (tools/mk53.py copies them). */
+  var KH={"et": ["INTROX OÜ · Ida-Virumaa", "Aitame lahendada küsimused kindlustusseltsiga ja korraldada auto remondi.", "Professionaalne abi kindlustusjuhtumite lahendamisel, kahju hindamisel ja kvaliteetse autoremondi korraldamisel."], "ru": ["INTROX OÜ · Ида-Вирумаа", "Мы поможем решить вопросы со страховой и ремонтом автомобиля.", "Профессиональная помощь в урегулировании страховых случаев, оценке ущерба и организации качественного ремонта автомобиля."], "en": ["INTROX OÜ · Ida-Viru County", "We'll help you deal with the insurer and get your car repaired.", "Professional help with settling insurance claims, assessing damage and arranging quality car repairs."], "fi": ["INTROX OÜ · Ida-Virumaa", "Autamme hoitamaan asiat vakuutusyhtiön kanssa ja järjestämään auton korjauksen.", "Ammattitaitoista apua vakuutustapausten hoitamisessa, vahinkojen arvioinnissa ja laadukkaan autokorjauksen järjestämisessä."]}, khF=0;
+  function homeW(g){var t=KH[(root.getAttribute('lang')||'et').slice(0,2)]||KH.et, m=d.querySelector('main'); if(!m)return 0;
+    var box=d.createElement('div'); box.setAttribute('aria-hidden','true'); box.style.cssText='position:absolute;left:0;top:0;width:100%;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
+    var hz=d.createElement('div'); hz.className='hero'; var hi=d.createElement('div'); hi.className='shell hero__in hero__in--doors';
+    var eb=d.createElement('p'); eb.className='hero__eyebrow mono'; eb.textContent=t[0]; var h1=d.createElement('h1'); h1.className='hero__t';
+    var rs=d.createElement('span'); rs.className='hero__t-rest'; rs.textContent=t[1]; h1.appendChild(rs);
+    var gt=d.createElement('div'); gt.className='hgates hgates--onroad'; var sb=d.createElement('p'); sb.className='hero__sub'; sb.textContent=t[2];
+    hi.appendChild(eb); hi.appendChild(h1); hi.appendChild(gt); hi.appendChild(sb); hz.appendChild(hi); box.appendChild(hz); m.appendChild(box);
+    var sx=eb.getBoundingClientRect().left, rr=0, rg=d.createRange();
+    [rs,sb].forEach(function(el){rg.selectNodeContents(el); [].forEach.call(rg.getClientRects(),function(q){rr=Math.max(rr,q.right);});});
+    m.removeChild(box);
+    if(!khF&&d.fonts&&d.fonts.status!=='loaded'){khF=1; d.fonts.ready.then(function(){dispatchEvent(new Event('resize'));});}   /* a face the block needs may only start loading now */
+    return Math.round(((rr>sx+100)?Math.min(g.w0,rr-sx):g.w0)*.8);}
   function measure(){var g=window.__dock, vw=root.clientWidth, er=img.getBoundingClientRect(), top=mh.offsetHeight; fly.style.width=g.w+'px';
     var eb=g.wide&&d.querySelector('.hero__eyebrow'), sx=(vw-g.w)/2; if(eb&&getComputedStyle(eb).textAlign!=='center')sx=eb.getBoundingClientRect().left;
     var phd=pg&&d.querySelector('main .pagehead'); if(phd){var h1=phd.querySelector('h1')||phd; sx=h1.getBoundingClientRect().left;}   /* v51: inner pages — above the page title, on its left edge */   /* wide: stands right above the firm line */
@@ -1719,6 +1735,7 @@ void main(){
       [d.querySelector('.hero .hero__t-rest'),d.querySelector('.hero .hero__sub')].forEach(function(el){if(!el)return; rg.selectNodeContents(el); [].forEach.call(rg.getClientRects(),function(q){rr=Math.max(rr,q.right);});});
       var cw=(rr>sx+100)?Math.min(g.w0,rr-sx):g.w0; g.w=Math.round(cw*.8); g.h=Math.round(g.w*208/813);   /* and 20% smaller than that (founder 08.12) */
       root.style.setProperty('--dockH',(g.h+2*g.gap)+'px'); fly.style.width=g.w+'px';}
+    if(pg&&g.wide){var hw=homeW(g); if(hw>0){g.w=hw; g.h=Math.round(g.w*208/813); root.style.setProperty('--dockH',(g.h+2*g.gap)+'px'); fly.style.width=g.w+'px';}}   /* v53 */
     /* v38 (founder 09.12: the room under the buttons looked right only in English): on a short wide screen the first screen
        fits the screen height in every language, as English does — first the air around the logo gives way, then the hero's
        inner spacing, then the logo itself (at most a quarter smaller). The road and the doors follow (one resize). */
@@ -1743,7 +1760,7 @@ void main(){
        is switched off for the reading. */
     if(a0&&root.getAttribute('data-dock')==='menu'&&nv.offsetWidth){nv.classList.add('dockmove');nv.style.animation='none';nv.style.transform='none'; var sh=a0.getBoundingClientRect().left-er.left; nv.style.transform='';nv.style.animation='';
       root.style.setProperty('--navShift',Math.max(0,sh).toFixed(1)+'px');} E={x:er.left,y:er.top,w:er.width,h:er.height};
-    tx=d.querySelector('.hero__eyebrow')||(pg&&d.querySelector('main .pagehead .index')); var t0=tx?tx.getBoundingClientRect().top+(window.scrollY||0):1e4; txDoc=t0;   /* v40: read once here, never per frame */
+    tx=d.querySelector('.hero__eyebrow')||(pg&&d.querySelector('main .pagehead h1'));   /* v53: the small title above it is gone */ var t0=tx?tx.getBoundingClientRect().top+(window.scrollY||0):1e4; txDoc=t0;   /* v40: read once here, never per frame */
     D=Math.max(80,Math.min((S.y+S.h)*.9,t0-top-8));
     var maxS=(root.scrollHeight||0)-KVH(); if(pg&&maxS<D)D=Math.max(1,maxS);   /* v51: a short page still ends docked */
     if(pg&&maxS<24){root.classList.remove('has-dock','dock-page'); return;}
@@ -1786,3 +1803,7 @@ void main(){
   if(img.complete)measure(); else img.addEventListener('load',measure);
   addEventListener('load',measure);
 })();
+
+/* v53: the studio credit «Born vN» — N is the site's own version, read from this script's ?v= (one source, never behind) */
+(function(){var d=document, sc=d.querySelector('script[src*="assets/app.js"]'), m=sc&&/[?&]v=(\d+)/.exec(sc.getAttribute('src')||'');
+  if(m)[].forEach.call(d.querySelectorAll('[data-born]'),function(el){el.textContent='Born v'+m[1];});})();

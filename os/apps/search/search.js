@@ -128,9 +128,9 @@
     var needle = String(query || "").trim().toLowerCase();
     var rows = [];
 
-    /* build (D-615): на столе и в доке его нет — находится только по слову «build» */
+    /* build (D-615): на столе и в доке его нет — находится только по слову «build»; с D-1671-BORN-NAME и по имени студии «born» */
     { var bd = ((window.SysBaby || {}).apps || {}).build;
-      if (needle === "build" && bd) rows.push(appRow({ id: "build", title: window.sbAppTitle ? window.sbAppTitle("build") : "build", label: "", color: bd.color || TYPE_FALLBACK_COLOR.app, icon: bd.icon || ICON })); }
+      if ((needle === "build" || needle === "born") && bd) rows.push(appRow({ id: "build", title: window.sbAppTitle ? window.sbAppTitle("build") : "build", label: "", color: bd.color || TYPE_FALLBACK_COLOR.app, icon: bd.icon || ICON })); }
     registry().forEach(function (app) {
       /* D-613: приложение находится и по настоящему имени, и по своему имени значка */
       var haystack = (app.title + " " + (app.label || "") + " " + t("menu.open", { app: app.title })).toLowerCase();
@@ -283,6 +283,8 @@
   }
 
   function openRow(row) {
+    /* D-1672-BORN-OWN-PAGE: студия открывается своей страницей целиком */
+    if (row.type === "app" && row.id === "build" && typeof window.sbGoBuild === "function") { window.sbGoBuild(); return; }
     if (row.type === "app") { openApp(row.id); return; }
     var appId = TYPE_APP[row.type];
     openApp(appId);

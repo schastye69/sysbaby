@@ -91,7 +91,7 @@
       prev = c; out.push(c); });
   }
   function gen(mode, seed) {
-    var cars = [], i;
+    var cars = [], i; SPN.r = null;
     if (!MODES[mode]) { mode = 'cols';
       for (i = 0; i < COLS.length; i++) cars.push({ ri: COLS[i][0], s0: COLS[i][1], v: COLS[i][2], dir: COLS[i][3], k: 0, hl: 1, clamp: 1 });
       ST = { mode: mode, seed: 0, cars: cars, tries: 0 }; restart(); return info(); }
@@ -191,8 +191,27 @@
   function restart() { if (OS) { stop(); tick(); } }
   function paint(T) { var w = ov.width, h = ov.height; oc.setTransform(1, 0, 0, 1, 0, 0); oc.clearRect(0, 0, w, h);
     var L = OS.L; draw(oc, heroP(L, OS.k, OS.x, OS.y), { cam: [0, L.camH, ZF], F: L.F * OS.k, fog: function (d) { return heroFog(d, L.camH); }, beam: 1 - .45 * (1 - ss(10, 60, L.camH)), T: T }); }
+  /* v53 (founder 15.12): after the overture the cross road is never deserted for good — now and then a car (usually one, sometimes
+     2–3, very rarely 4) comes along it in either direction, at uneven gaps; only rarely close one after another. Drawn by draw() like
+     every other car. Planned lazily a minute ahead on the traffic's own clock, so the sleeping hero layer wakes only when one is in sight;
+     the cars that have gone are dropped. No new cars with reduced motion (the clock stands still there). */
+  var SPN = { t: null, r: null }, SP0 = 9;
+  function spawn(T) {
+    if (reduce || !ST || ST.mode === 'cols') return;
+    if (!SPN.r) { SPN.r = rnd((ST.seed ^ 0x2545f491) >>> 0); SPN.t = Math.max(SP0, T) + 3 + SPN.r() * 14; }
+    var r = SPN.r, A = STRETCH[0][0], B = STRETCH[0][1];
+    while (SPN.t < T + 60) {
+      var u = r(), n = u < .7 ? 1 : u < .97 ? 2 + (r() < .5 ? 1 : 0) : 4, dir = r() < .5 ? 1 : -1, te = SPN.t, v = 18 + r() * 5, j;
+      for (j = 0; j < n; j++) {
+        if (j) { te += r() < .12 ? 1.2 + r() * .8 : 2.5 + r() * r() * 14; v = Math.min(v, 17 + r() * 6); }   /* uneven; rarely close behind */
+        var k = r() < .1 ? 2 : r() < .55 ? 0 : 1, vv = k === 2 ? Math.min(v, 15.5 + r() * 3) : v;
+        ST.cars.push({ ri: 0, s0: (dir > 0 ? A : B) - dir * vv * te, v: vv, dir: dir, k: k, hl: k === 2 ? .9 + r() * .25 : .8 + r() * .4, sp: 1 });
+        v = vv; }
+      SPN.t = te + 6 + r() * r() * 40 + r() * 8; }                   /* the next group: seconds to most of a minute */
+    if (ST.cars.length > 40) ST.cars = ST.cars.filter(function (c) { var s = c.s0 + c.dir * c.v * T; return !c.sp || (c.dir > 0 ? s < B + 20 : s > A - 20); });
+  }
   function nextIn(T) {                                                 /* 0: a car is in sight now · s: the next one comes in s seconds · ∞: none will */
-    if (!ST) return Infinity; var best = Infinity;
+    if (!ST) return Infinity; spawn(T); var best = Infinity;
     for (var oi = 0; oi < OPP.length; oi++) { var oo = OPP[oi]; if (T < oo.t0) { best = Math.min(best, oo.t0 - T); break; } if (oppS(oo, T) >= 0) return 0; }
     for (var i = 0; i < ST.cars.length; i++) { var c = ST.cars[i], iv = OS.iv[c.ri], s = c.s0 + c.dir * c.v * T;
       for (var k = 0; k < iv.length; k++) { var a = iv[k][0], b = iv[k][1];
@@ -202,7 +221,7 @@
   }
   function tick() {
     rq = 0; tmr = 0; if (!ov || !OS) return; var T = now(); paint(T); W.__kahTraffic.painted = (W.__kahTraffic.painted || 0) + 1;
-    if (reduce || !vis) return; var nx = nextIn(T);
+    if (reduce || !vis || D.hidden) return; var nx = nextIn(T);
     if (nx === 0) rq = requestAnimationFrame(tick); else if (nx < 3600) tmr = setTimeout(tick, Math.max(40, nx * 1000 - 60));
   }
   function hero(o) {
@@ -223,12 +242,13 @@
     if (ov.parentNode !== o.cam || ov.previousSibling !== after) o.cam.insertBefore(ov, after.nextSibling);
     OS = { L: L, k: k, x: 0, y: y0, iv: iv }; stop(); tick();
     if (!io && 'IntersectionObserver' in W && o.cam.closest) { var hr = o.cam.closest('.hero') || o.cam;
+      D.addEventListener('visibilitychange', function () { if (D.hidden) stop(); else if (vis && OS && !tmr && !rq) tick(); });
       io = new IntersectionObserver(function (en) { vis = en[0].isIntersecting; if (vis && OS && !tmr && !rq) tick(); else if (!vis) stop(); }); io.observe(hr); }
   }
 
   W.__kahTraffic = { gen: gen, epoch: epoch, now: now, draw: draw, hero: hero, info: info, junction: SJ, airFog: airFog, opp: function () { return OPP; },
     pos: function (T) { if (!ST) return []; return ST.cars.map(function (c) { var w = where(c, T == null ? now() : T); return w ? [+w[0].toFixed(1), +w[1].toFixed(1)] : null; }); },
-    awake: function () { return !!(rq || tmr); }, inSight: function () { return OS ? nextIn(now()) === 0 : false; } };
+    awake: function () { return !!(rq || tmr); }, inSight: function () { return OS ? nextIn(now()) === 0 : false; }, spawned: function () { return ST ? ST.cars.filter(function (c) { return c.sp; }).length : 0; } };
 })();
 
 /* kahjuabi24 · page overtures, round 2 (founder 09.12.2026: «вид с высоты птичьего полёта, темно, дороги, камера опускается

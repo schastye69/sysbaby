@@ -10,7 +10,7 @@
 #sbDeskTools {
   --dt-c: 255, 236, 212; --dt-g: 255, 166, 90; --dt-k: 60px; --dt-hd: 84px; --dt-top: 30vh; --dt-line-h: 44px; --dt-cap: 56px;
   position: fixed; inset: 0; z-index: var(--z-guide, 40); pointer-events: none;
-  font-family: var(--font); text-transform: lowercase;   /* один шрифт — Nunito «SB Voice» (D-829); Inter снят */
+  font-family: var(--font); text-transform: lowercase;   /* один шрифт — «SB Voice» (Onest, D-1670; D-829); Inter снят */
 }
 /* H4e6 (основатель 27.11.2026: «меню инструментов просвечивается сквозь окна»): слой стоит на --z-guide (40) — выше слоя окон
    (#windowLayer, --z-desk 20), и ряд с клавишами рисовался поверх стекла окна. Пока открыто окно (html.has-windows, shell.js),

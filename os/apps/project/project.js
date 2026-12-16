@@ -51,6 +51,11 @@
     var back = host.querySelector("#pjBack");
     if (!back) return;
     back.addEventListener("click", function () {
+      /* Born — своей страницей целиком, в той же вкладке и на языке системы (D-1676-BORN-FULL-PAGE-EVERYWHERE,
+         как «О системе», поиск и связи — D-1672). В Ковчеге и с диска sbGoBuild сам открывает прежнее окно. */
+      if (typeof window.sbGoBuild === "function") {
+        try { window.sbGoBuild(null); return; } catch (err) { console.error("[project] open Born failed", err); }
+      }
       if (typeof window.sbOpenBuildAt === "function") {
         try { window.sbOpenBuildAt(null); return; } catch (err) { console.error("[project] open build failed", err); }
       }

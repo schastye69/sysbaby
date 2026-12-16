@@ -62,8 +62,9 @@
       sub: sub || (def.brand || t("link.app.sub")),
       live: function () { return isOpen(id); },
       open: function () {
-        if (section && id === "build" && typeof window.sbOpenBuildAt === "function") {
-          window.sbOpenBuildAt(section);
+        /* D-1672-BORN-OWN-PAGE: студия — своей страницей целиком */
+        if (id === "build" && typeof window.sbGoBuild === "function") {
+          window.sbGoBuild(section || null);
           return;
         }
         if (window.toggleApp) window.toggleApp(id);

@@ -1461,6 +1461,11 @@ html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter#sbControlCe
    «светлица» уходила под ряд обоев; столбик стал шире под крупный кегль (D-1562), клавиши — по половине его высоты. ── */
 html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) #sbCcThemeBlock { flex: 0 0 84px; }
 html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) .sv-stops { flex: 0 0 calc(100% - 90px); }
+/* Гость (v182-H4g, видео основателя 13.12.2026, планшет 1152 px): столбика «свет» у гостя нет (topbar.js прячет
+   #sbCcThemeBlock — комната гостя всегда тёмная), а ряд тем держал под него 90 px. В этот остаток вставала нижняя строка
+   «другое · язык · выйти» (flex-basis 0) — три слова в 90 px поверх «затмения», и список языков, раскрываясь от
+   сжатого «русский» у правого края, уходил за экран. Без столбика ряд тем — во всю ширину, нижняя строка — своей строкой. */
+html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) #sbCcThemeBlock[hidden] ~ .sv-stops { flex: 0 0 100%; }
 html[data-theme]:not(.sb-incognito) #sbControlCenter#sbControlCenter.krupno#sbControlCenter:is(.sv-open, :not(.sv-open)) #sbCcThemes .chip { min-height: 0; height: 21px; padding: 0 4px; white-space: nowrap; }
 /* Build r11 (D-1562): шкала текста крупнее — пульт шире в той же пропорции (364 × 15/13 ≈ 420; светлая 372 → 430), иначе
    «во весь экран» и «затмение» обрезаются */

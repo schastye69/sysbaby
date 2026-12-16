@@ -644,13 +644,14 @@
       return '<svg class="st-ver-seal" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
     };
     var todayIso = function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
-    var dayN = function (iso) { var t = Date.parse(iso + "T12:00:00"); return isFinite(t) && isFinite(start) ? Math.max(1, Math.floor((t - start) / 86400000) + 1) : 0; };
+    /* день — из одного источника с Born (core/versions.js, D-1679-BORN-VERSIONS-ONE-SOURCE); без него — прежний счёт */
+    var dayN = window.sbVersionsDay || function (iso) { var t = Date.parse(iso + "T12:00:00"); return isFinite(t) && isFinite(start) ? Math.max(1, Math.floor((t - start) / 86400000) + 1) : 0; };
     /* Build r11 (D-1563, основатель): список версий по умолчанию СВЁРНУТ — раскрывается касанием по заголовку (кнопка с
        aria-expanded, aria-controls); раньше открытый список уводил «открыть build» в самый низ. Счёт и возраст видны всегда. */
     return '<section class="st-versions" aria-labelledby="stVerTitle"><h3 id="stVerTitle" class="st-ver-h">' +
       '<button type="button" class="st-ver-toggle" id="stVerToggle" aria-expanded="false" aria-controls="stVerList">' + esc(t("set.about.versions")) + "</button></h3>" +
       /* возраст системы (основатель 30.11.2026): «sys.baby — день N» от начала дома по местной дате устройства */
-      '<p class="st-ver-n">' + esc(t("set.about.versionsCount", { n: list.length })) + '<span class="st-ver-age">' + esc("sys.baby \u2014 " + t("set.about.versionDay", { n: dayN(todayIso()) })) + "</span></p>" +
+      '<p class="st-ver-n">' + esc(t("set.about.versionsCount", { n: window.sbVersionsLatest ? window.sbVersionsLatest(l).count : list.length })) + '<span class="st-ver-age">' + esc("sys.baby \u2014 " + t("set.about.versionDay", { n: dayN(todayIso()) })) + "</span></p>" +
       (function () { var b = homeBornIso(); if (!b) return ""; var n = Math.max(1, Math.floor((Date.parse(todayIso() + "T12:00:00") - Date.parse(b + "T12:00:00")) / 86400000) + 1);
         return '<p class="st-ver-home">' + esc(t("set.about.homeAge", { count: n })) + "</p>"; })() +
       '<div class="st-ver-all" id="stVerList" hidden>' + list.map(function (v, i) {
@@ -973,7 +974,8 @@
       verList.hidden = !open;
     });
     var openBuild = host.querySelector("#stOpenBuild");
-    if (openBuild) openBuild.addEventListener("click", function () { if (window.toggleApp) window.toggleApp("build"); });
+    /* D-1672-BORN-OWN-PAGE: студия — отдельный продукт, открывается своей страницей целиком (окно — только дверь для кода) */
+    if (openBuild) openBuild.addEventListener("click", function () { if (window.sbGoBuild) window.sbGoBuild(); else if (window.toggleApp) window.toggleApp("build"); });
     /* панели ядра из Настроек: клавиши и раскладки окон (D-1500-PULT-B) */
     host.querySelectorAll("[data-st-panel]").forEach(function (btn) {
       btn.addEventListener("click", function () {

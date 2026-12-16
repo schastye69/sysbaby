@@ -8,7 +8,7 @@
  *          After a verified v2 write the v1 key is removed.
  *
  * v21 — Letters grew a real door. A letter addressed to the studio
- * (build@sys.baby) is DELIVERED: posted through the same relay the landing
+ * (build@sys.baby; born@sys.baby since D-1671) is DELIVERED: posted through the same relay the landing
  * page's order form uses, into the same inbox a human actually reads.
  * The honesty contract, in both directions:
  *   - "Delivered" is claimed ONLY after the relay accepts the request.
@@ -26,10 +26,12 @@
   var KEY_V2 = "sysbaby.mail.v2";
   var KEY_V1 = "sysbaby.mail.v1";
   var DOMAIN = "@sys.baby";
-  var STUDIO_ADDR = "build@sys.baby";
+  /* D-1671-BORN-NAME: студия теперь Born — её ящик born@sys.baby (тот же, что показан на витрине; формы заказа — туда же).
+     formsubmit.co принимает новый адрес после одного подтверждения письмом; до него письмо честно остаётся в Черновиках. */
+  var STUDIO_ADDR = "born@sys.baby";
   /* Same relay, same inbox, same acceptance rule as the landing page's order
      form — the channel that was proven end-to-end on 10 aug 2026. */
-  var RELAY = "https://formsubmit.co/ajax/build@sys.baby";
+  var RELAY = "https://formsubmit.co/ajax/born@sys.baby";
   /* ИМЯ ЧУЖОЙ МАШИНЫ БЕРЁТСЯ ИЗ ТОГО САМОГО АДРЕСА, ПО КОТОРОМУ СТУЧИТСЯ
      fetch, а не пишется буквой рядом (D-200/D-201, D-229). Сменится RELAY —
      сменится надпись в окне сама. Здесь стояло «через тот же канал, что и

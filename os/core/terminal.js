@@ -87,7 +87,7 @@
        временно сняты и с витрины (D-354). Слова остались, потому что человек
        их знает и будет набирать: они ведут в build на первый экран, а
        терминал говорит правду о снятии и не отвечает «не знаю такого». */
-    portfolio: "build", work: "build", cases: "build", build: "build",
+    portfolio: "build", work: "build", cases: "build", build: "build", born: "build",
     project: "project"
   };
 
@@ -618,9 +618,14 @@
              сняты (D-354); терминал говорит это вслух и открывает build на
              первом экране, иначе выглядело бы, будто он не понял. */
           var asked = (want === "portfolio" || want === "work" || want === "cases");
-          if (window.toggleApp) window.toggleApp(id);
+          /* Born — отдельный продукт: терминал уводит на его страницу целиком, в той же вкладке и на языке системы
+             (D-1676-BORN-FULL-PAGE-EVERYWHERE, как D-1672). Слова говорятся до ухода; в Ковчеге и с диска sbGoBuild
+             сам открывает прежнее окно. */
+          var toPage = (id === "build" && typeof window.sbGoBuild === "function");
+          if (!toPage && window.toggleApp) window.toggleApp(id);
           write("opening " + (window.sbAppTitle ? window.sbAppTitle(id) : (apps[id].title || id)) + "…");
-          if (asked) write("the portfolio and the works left build in oct 2026 — for now. build says what the studio makes.", "term-dim");
+          if (asked) write("the portfolio and the works left Born in oct 2026 — for now. Born says what the studio makes.", "term-dim");
+          if (toPage) window.sbGoBuild(null);
           return;
         }
         case "theme": {
