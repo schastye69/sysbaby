@@ -31,19 +31,19 @@
   if (typeof window.sbAddStrings !== "function") return;
   window.sbAddStrings({
     en: {
-      "fsp.go": "Full screen", "fsp.goAria": "Open the system in full screen", "fsp.install": "Install as an app", "fsp.later": "Not now",
+      "fsp.go": "Full screen", "fsp.goAria": "Open the system in full screen", "fsp.install": "Install sys.baby", "fsp.later": "Not now",
       "fsp.exit": "Exit full screen", "fsp.hint": "To return to the normal view, tap the sys.baby sign at the top. If windows are open, the first tap minimises them."
     },
     ru: {
-      "fsp.go": "Во весь экран", "fsp.goAria": "Открыть систему во весь экран", "fsp.install": "Установить как приложение", "fsp.later": "Не сейчас",
+      "fsp.go": "Во весь экран", "fsp.goAria": "Открыть систему во весь экран", "fsp.install": "Установить sys.baby", "fsp.later": "Не сейчас",
       "fsp.exit": "Выйти из полноэкранного режима", "fsp.hint": "Чтобы вернуться в обычный режим, коснитесь знака sys.baby вверху. Если открыты окна, первое касание свернёт их."
     },
     ee: {
-      "fsp.go": "Täisekraan", "fsp.goAria": "Avage süsteem täisekraanil", "fsp.install": "Paigaldage rakendusena", "fsp.later": "Mitte praegu",
+      "fsp.go": "Täisekraan", "fsp.goAria": "Avage süsteem täisekraanil", "fsp.install": "Paigaldage sys.baby", "fsp.later": "Mitte praegu",
       "fsp.exit": "Väljuge täisekraanist", "fsp.hint": "Tavavaatesse naasmiseks puudutage üleval sys.baby märki. Kui aknad on avatud, minimeerib esimene puudutus need."
     },
     fi: {
-      "fsp.go": "Koko näyttö", "fsp.goAria": "Avatkaa järjestelmä koko näytössä", "fsp.install": "Asentakaa sovelluksena", "fsp.later": "Ei nyt",
+      "fsp.go": "Koko näyttö", "fsp.goAria": "Avatkaa järjestelmä koko näytössä", "fsp.install": "Asentakaa sys.baby", "fsp.later": "Ei nyt",
       "fsp.exit": "Poistukaa koko näytöstä", "fsp.hint": "Palataksenne tavalliseen näkymään napauttakaa ylhäällä olevaa sys.baby-merkkiä. Jos ikkunoita on auki, ensimmäinen napautus pienentää ne."
     }
   });

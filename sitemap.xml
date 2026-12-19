@@ -10,7 +10,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -57,7 +56,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -104,7 +102,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -151,54 +148,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
-    <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://sys.baby/ar/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://sys.baby/fr/"/>
-    <xhtml:link rel="alternate" hreflang="bn" href="https://sys.baby/bn/"/>
-    <xhtml:link rel="alternate" hreflang="pt" href="https://sys.baby/pt/"/>
-    <xhtml:link rel="alternate" hreflang="id" href="https://sys.baby/id/"/>
-    <xhtml:link rel="alternate" hreflang="ur" href="https://sys.baby/ur/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://sys.baby/de/"/>
-    <xhtml:link rel="alternate" hreflang="uk" href="https://sys.baby/uk/"/>
-    <xhtml:link rel="alternate" hreflang="lv" href="https://sys.baby/lv/"/>
-    <xhtml:link rel="alternate" hreflang="lt" href="https://sys.baby/lt/"/>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://sys.baby/sv/"/>
-    <xhtml:link rel="alternate" hreflang="nb" href="https://sys.baby/nb/"/>
-    <xhtml:link rel="alternate" hreflang="da" href="https://sys.baby/da/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://sys.baby/pl/"/>
-    <xhtml:link rel="alternate" hreflang="it" href="https://sys.baby/it/"/>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://sys.baby/ja/"/>
-    <xhtml:link rel="alternate" hreflang="mr" href="https://sys.baby/mr/"/>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://sys.baby/vi/"/>
-    <xhtml:link rel="alternate" hreflang="te" href="https://sys.baby/te/"/>
-    <xhtml:link rel="alternate" hreflang="ha" href="https://sys.baby/ha/"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://sys.baby/tr/"/>
-    <xhtml:link rel="alternate" hreflang="pa" href="https://sys.baby/pa/"/>
-    <xhtml:link rel="alternate" hreflang="sw" href="https://sys.baby/sw/"/>
-    <xhtml:link rel="alternate" hreflang="fil" href="https://sys.baby/fil/"/>
-    <xhtml:link rel="alternate" hreflang="ta" href="https://sys.baby/ta/"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://sys.baby/zh-hant/"/>
-    <xhtml:link rel="alternate" hreflang="fa" href="https://sys.baby/fa/"/>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://sys.baby/ko/"/>
-    <xhtml:link rel="alternate" hreflang="th" href="https://sys.baby/th/"/>
-    <xhtml:link rel="alternate" hreflang="jv" href="https://sys.baby/jv/"/>
-    <xhtml:link rel="alternate" hreflang="gu" href="https://sys.baby/gu/"/>
-    <xhtml:link rel="alternate" hreflang="am" href="https://sys.baby/am/"/>
-    <xhtml:link rel="alternate" hreflang="kn" href="https://sys.baby/kn/"/>
-    <xhtml:link rel="alternate" hreflang="yo" href="https://sys.baby/yo/"/>
-    <xhtml:link rel="alternate" hreflang="ml" href="https://sys.baby/ml/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://sys.baby/build.html"/>
-  </url>
-  <url>
-    <loc>https://sys.baby/build.html?lang=ka</loc>
-    <xhtml:link rel="alternate" hreflang="et" href="https://sys.baby/build.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
-    <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -245,7 +194,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -292,7 +240,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -339,7 +286,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -386,7 +332,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -433,7 +378,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -480,7 +424,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -527,7 +470,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -574,7 +516,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -621,7 +562,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -668,7 +608,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -715,7 +654,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -762,7 +700,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -809,7 +746,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -856,7 +792,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -903,7 +838,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -950,7 +884,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -997,7 +930,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1044,7 +976,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1091,7 +1022,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1138,7 +1068,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1185,7 +1114,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1232,7 +1160,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1279,7 +1206,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1326,7 +1252,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1373,7 +1298,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1420,7 +1344,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1467,7 +1390,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1514,7 +1436,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1561,7 +1482,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1608,7 +1528,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1655,7 +1574,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1702,7 +1620,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1749,7 +1666,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1796,7 +1712,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1843,7 +1758,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1890,7 +1804,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1937,7 +1850,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>
@@ -1984,7 +1896,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://sys.baby/build.html?lang=en"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://sys.baby/build.html?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="fi" href="https://sys.baby/build.html?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://sys.baby/build.html?lang=ka"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://sys.baby/zh-hans/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://sys.baby/hi/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://sys.baby/es/"/>

@@ -11,8 +11,11 @@
  *     ChromeOS и Android — дают странице событие beforeinstallprompt: одно
  *     нажатие на своей кнопке, и браузер ставит систему как приложение
  *     (значок на столе и в меню, своё окно). Манифест для этого есть с v150.
- *   • Chrome и Edge с версии 148 пробуют navigator.install() — тот же путь
- *     без ожидания события; если он есть, берётся он.
+ *   • Chrome и Edge с версии 148 имеют navigator.install(), но сам его вид
+ *     ещё ничего не обещает: в Chromium 158 вызов без настоящего предложения
+ *     может не ответить вовсе, и подсказка не вставала никогда (v186,
+ *     D-1741). Поэтому «одно нажатие» — только когда браузер его реально
+ *     предложил (beforeinstallprompt); иначе — свой путь, два шага и почему.
  *   • Safari на iPhone и iPad странице такой кнопки не даёт: ставит только
  *     человек — «Поделиться» → «На экран Домой». Здесь система не делает
  *     вид, что умеет больше: показывает эти два шага. И говорит правду,
@@ -124,7 +127,7 @@
   }
   function state() {
     if (installed || standalone()) return "installed";
-    if (deferred || typeof navigator.install === "function") return "prompt";
+    if (deferred) return "prompt";   /* D-1741: «prompt» — только настоящее предложение браузера */
     return "guide";
   }
 
@@ -193,9 +196,7 @@
         announce(); return "dismissed";
       }, function () { return "dismissed"; });
     }
-    if (typeof navigator.install === "function") {
-      return Promise.resolve().then(function () { return navigator.install(); }).then(function () { done(); return "accepted"; }, function () { return Promise.resolve(showGuide()); });
-    }
+    /* D-1741: без предложения браузера — сразу свой путь (два шага и почему), а не вызов, который может не ответить. */
     return Promise.resolve(showGuide());
   }
 

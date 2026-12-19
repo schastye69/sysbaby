@@ -108,7 +108,8 @@
     { d: "aug 2026", t: "calibrated the seam glow on desktop screenshots; a real OLED phone crushed it to black. lesson written into the changelog: calibrate on glass, not on instruments." },
     { d: "aug 2026", t: "removed the word 'applications' from the bottom of the landing. the light under the door says it better with no letters at all." },
     { d: "aug 2026", t: "the experimental bench left the showcase. the shop window then showed delivered systems; the workbench stayed in the shop." },
-    { d: "aug 2026", t: "settings learned to tell the truth in real time: change anything anywhere, watch it change everywhere. one source per setting, everyone listens." }
+    { d: "aug 2026", t: "settings learned to tell the truth in real time: change anything anywhere, watch it change everywhere. one source per setting, everyone listens." },
+    { d: "dec 2026", t: "the name line changed its words, not its letters: Business Always Beside You — B·A·B·Y still spells the name. one width with the headline on every screen, phones included; type 'baby' to read it here." }
   ];
   window.sbJournal = JOURNAL;
 
@@ -567,7 +568,7 @@
           return;
         }
         case "lang":
-          write("desktop language: " + lang() + " (en · ru · ee — change it in the Control Center or Pulse)");
+          write("desktop language: " + lang() + " (en · ru · ee — change it in the Control Center or Settings)");
           return;
         case "history":
           if (!history.length) { write("no commands yet this session."); return; }
@@ -679,7 +680,9 @@
           write("nothing here is deleted this casually. anything you remove waits in Echoes until you say otherwise — that was a decision, not an accident.");
           return;
         case "baby":
-          write("building automated business for you. the name was never random.");
+          /* D-1706: слоган «Business Always Beside You» и его расшифровка — инициалы B·A·B·Y дают имя. */
+          write("business always beside you.");
+          write("B·A·B·Y — Business · Always · Beside · You. the name was never random.");
           return;
         case "hello":
         case "hi":

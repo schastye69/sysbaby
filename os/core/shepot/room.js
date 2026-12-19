@@ -30,12 +30,25 @@
   function convoOf(rec) { var all = api ? api.convos() : [], i; for (i = 0; i < all.length; i++) if (all[i].shepot === rec) return all[i]; return null; }
   function is(c) { return !!(c && c.shepot && c.shepot.v === 1); }
 
-  /* Приглашение, пришедшее ссылкой: хвост адреса читается один раз и сразу стирается из строки. */
+  /* Приглашение, пришедшее ссылкой: хвост адреса читается один раз и сразу стирается из строки.
+     ПАМЯТЬ ВКЛАДКИ (D-1688): до приёма или отказа приглашение ждёт в sessionStorage (HANDED_KEY) —
+     перезагрузка вкладки с уже чистым адресом его не теряет. Принятое и отклонённое оттуда стирается
+     (forgetHanded); другая вкладка и другой запуск браузера его не видят. Хвост из адреса по-прежнему
+     стирается сразу — ссылка не остаётся ни в строке, ни в истории. */
+  var HANDED_KEY = "sysbaby.shepot.handed", CODE = /^[A-Za-z0-9_-]{60,200}$/;
+  function keepHanded(code) { try { window.sessionStorage.setItem(HANDED_KEY, code); } catch (e) { /* память вкладки закрыта — приглашение живёт до перезагрузки */ } }
+  function forgetHanded() { try { window.sessionStorage.removeItem(HANDED_KEY); } catch (e) { /* нечего стирать */ } }
   (function () {
-    var m = HASH.exec(String(window.location.hash || ""));
-    if (!m) return;
-    handed = m[1];
-    try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) { /* адрес останется — приглашение всё равно разовое */ }
+    var m = HASH.exec(String(window.location.hash || "")), kept = null;
+    if (m) {
+      handed = m[1]; keepHanded(handed);
+      try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) { /* адрес останется — приглашение всё равно разовое */ }
+    } else {
+      try { kept = window.sessionStorage.getItem(HANDED_KEY); } catch (e) { kept = null; }
+      if (!kept) return;
+      if (!CODE.test(kept)) { forgetHanded(); return; }
+      handed = kept;
+    }
     document.addEventListener("sysbaby:desktop-ready", function () {
       /* Приглашение можно открыть или отклонить (решение основателя 18.11, п.4). Отказ — местный: приглашение
          забыто здесь, наружу не уходит ничего; у позвавшего оно просто истечёт. */
@@ -77,7 +90,7 @@
   }
   try { if (window.sbBus && window.sbBus.on) window.sbBus.on("setting:changed", function (p) { if (p && p.key === "shepotName") { showName(); soon(); } }); } catch (e) { /* шины нет — имя обновится при следующей перерисовке */ }
   function decline() {
-    handed = null;
+    handed = null; forgetHanded();
     if (spoke) { try { spoke.dismiss(); } catch (e) { /* фраза уже растаяла */ } spoke = null; }
     var w = winNow(); if (w && api) { w._shJoinOpen = false; api.render(w); }
   }
@@ -308,7 +321,7 @@
       var m = /#shepot=([A-Za-z0-9_-]+)\s*$/.exec(raw), code = m ? m[1] : raw, rec = null;
       try { rec = post() ? office.join(code) : null; } catch (e) { rec = null; }
       if (!rec) { if (sayEl) sayEl.textContent = t(P ? "sh.join.bad" : "sh.voice.none"); return; }
-      handed = null; start(win, rec, t("sh.name.guest"));
+      handed = null; forgetHanded(); start(win, rec, t("sh.name.guest"));
     };
     if ((b = q("#shJoin"))) b.addEventListener("click", join);
     if ((b = q("#shDecline"))) b.addEventListener("click", decline);

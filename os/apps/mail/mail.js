@@ -8,8 +8,9 @@
  *          After a verified v2 write the v1 key is removed.
  *
  * v21 — Letters grew a real door. A letter addressed to the studio
- * (build@sys.baby; born@sys.baby since D-1671) is DELIVERED: posted through the same relay the landing
- * page's order form uses, into the same inbox a human actually reads.
+ * (build@sys.baby; born@sys.baby since D-1671) is DELIVERED: posted to our own address /api/send
+ * (deploy/mail-worker, D-1705) — the same path and the same code the landing page's forms use —
+ * into the same inbox a human actually reads. No outside form service in between.
  * The honesty contract, in both directions:
  *   - "Delivered" is claimed ONLY after the relay accepts the request.
  *     Refused or offline → the letter stays in Drafts and says so.
@@ -27,18 +28,22 @@
   var KEY_V1 = "sysbaby.mail.v1";
   var DOMAIN = "@sys.baby";
   /* D-1671-BORN-NAME: студия теперь Born — её ящик born@sys.baby (тот же, что показан на витрине; формы заказа — туда же).
-     formsubmit.co принимает новый адрес после одного подтверждения письмом; до него письмо честно остаётся в Черновиках. */
+     Ящик назначает наш почтальон (deploy/mail-worker, MAIL_TO), а не адрес отправки. */
   var STUDIO_ADDR = "born@sys.baby";
-  /* Same relay, same inbox, same acceptance rule as the landing page's order
-     form — the channel that was proven end-to-end on 10 aug 2026. */
-  var RELAY = "https://formsubmit.co/ajax/born@sys.baby";
+  /* D-1705 (основатель: «У нас в Born был собственный код чата. Этот же код должен и остаться, просто отправляться на
+     другой почтовый ящик. И то же самое с операционной системой»): письма системы идут на НАШ адрес /api/send — тот же
+     путь, тот же договор, что у форм витрины (index.php relaySend). Тело — JSON {name, contact, message, lang, page};
+     имя мира НЕ отправляется (name — пустая строка). Доставлено — только HTTP 200 и {"ok":true}. Почтальон
+     (deploy/mail-worker) принимает Origin только своих адресов — sys.baby и www.sys.baby по https.
+     Охраняется tools/os-mail-own-relay-check.mjs и tools/letters-door.mjs. */
+  var RELAY = "/api/send";
   /* ИМЯ ЧУЖОЙ МАШИНЫ БЕРЁТСЯ ИЗ ТОГО САМОГО АДРЕСА, ПО КОТОРОМУ СТУЧИТСЯ
      fetch, а не пишется буквой рядом (D-200/D-201, D-229). Сменится RELAY —
      сменится надпись в окне сама. Здесь стояло «через тот же канал, что и
      форма заказа на сайте»: круговая правда, отсылка к месту, которое молчит
      ровно так же. Охраняется tools/relay-named-check.mjs. */
   function relayHost() {
-    try { return new URL(RELAY).hostname; } catch (e) { return RELAY; }
+    try { return new URL(RELAY, window.location.href).hostname || "sys.baby"; } catch (e) { return "sys.baby"; }
   }
   /* Значение канала (Email, Phone…) уезжает в письмо студии и обязано
      остаться английским — переводится только надпись в выпадающем списке,
@@ -847,16 +852,13 @@
     };
   }
 
-  /* Same acceptance rule as the landing page's two formsubmit calls:
-     delivered only if the response is OK and the body does not say
-     success:false. Copied, not reinvented — one truth about one relay. */
+  /* Договор доставки /api/send (D-1705; тот же, что у витрины, A2-09): «доставлено» — только HTTP 200 и JSON {"ok":true}.
+     Пустой 2xx, нечитаемое тело, ok не равно true — отказ, и письмо остаётся в Черновиках. */
   function acceptResponse(response, bodyText) {
-    if (!response.ok) return false;
-    if (!bodyText) return true;
+    if (!response || response.status !== 200 || !bodyText) return false;
     var data;
-    try { data = JSON.parse(bodyText); } catch (err) { return true; }
-    if (data && (data.success === false || data.success === "false")) return false;
-    return true;
+    try { data = JSON.parse(bodyText); } catch (err) { return false; }
+    return !!data && data.ok === true;
   }
 
   function saveDraftRecord(win, fields, draftId) {
@@ -923,23 +925,24 @@
 
     if (navigator.onLine === false) { fail(t("ml.fail.offline")); return; }
 
-    var fd = new FormData();
-    fd.append("_subject", "sys.baby personal world letter — " + (fields.subject.trim() || "(no subject)"));
-    fd.append("_template", "table");
-    fd.append("_captcha", "false");
-    /* Ниже — не интерфейс, а полезная нагрузка письма к нам в почту.
-       Имена полей английские намеренно: их читает наш разбор писем, а не
-       посетитель. */
-    fd.append("Letter", fields.body);
-    fd.append("Preferred reply channel", fields.channel || "(not specified)");
-    fd.append("Reply contact", fields.contact.trim() || "(not provided)");
-    fd.append("Sender profile", myAddress());
-    fd.append("Origin", "Letters · sys.baby personal world");
+    /* Ниже — не интерфейс, а полезная нагрузка письма к нам в почту: ровно поля договора /api/send.
+       Имя мира (адрес профиля) не уходит: name — пустая строка. Канал ответа и тема — строками в самом письме,
+       английскими намеренно: их читает наш разбор писем, а не посетитель. */
+    var reach = fields.contact.trim();
+    var contact = reach ? (fields.channel && fields.channel !== "Email" ? fields.channel + ": " + reach : reach) : "(not provided)";
+    /* Подпись письма — строки «поле: значение» под текстом; метку, названную в описи «Наружу», закон
+       outward-check находит здесь дословно (letter.append). */
+    var letter = { lines: [], append: function (k, v) { this.lines.push(k + ": " + v); } };
+    letter.append("Preferred reply channel", fields.channel || "(not specified)");
+    letter.append("Origin", "Letters · sys.baby personal world");
+    var message = ["Subject: " + (fields.subject.trim() || "(no subject)"), "", fields.body, "", "—"].concat(letter.lines).join("\n");
+    var lang = window.sbLang ? String(window.sbLang()) : "en";
+    var body = JSON.stringify({ name: "", contact: contact, message: message, lang: lang, page: window.location.pathname + "#mail" });
 
     /* Срок 20 с: зависшее соединение отменяется и уходит в ту же ветку отказа (false). */
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var sendTimer = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
-    fetch(RELAY, { method: "POST", body: fd, signal: ctl ? ctl.signal : undefined, headers: { Accept: "application/json" } })
+    fetch(RELAY, { method: "POST", body: body, signal: ctl ? ctl.signal : undefined, headers: { "Content-Type": "application/json", Accept: "application/json" } })
       .then(function (response) {
         return response.text().then(function (text) { return acceptResponse(response, text); });
       })

@@ -1,4 +1,4 @@
-/* sys.baby OS — Settings (brand "Pulse").
+/* sys.baby OS — Settings («Настройки» / «Seaded»; своего бренда у окна нет, D-1686).
  *
  * Spec: os-apps.md section 7.
  * Settings never keeps its own flags: every control reads and writes the same
@@ -325,8 +325,8 @@
            узлы строит sbSlider при разводке — родного поля в системе больше нет. */
         '<span class="st-range-host" id="stBrightness" data-range="brightness" data-value="' + brightness + '"></span>') +
       /* Сторона кнопок окон (D-153): основатель просил переключатель в панели
-         управления, а паритет требует, чтобы всё, что умеет панель, умел и
-         Pulse. Один и тот же выбор, две двери — но знание одно, на документе. */
+         управления, а паритет требует, чтобы всё, что умеет панель, умели и
+         Настройки. Один и тот же выбор, две двери — но знание одно, на документе. */
       rowMarkup(esc(t("set.appearance.controls")), esc(t("set.appearance.controlsSub")),
         '<span class="st-segment">' +
           '<button type="button" class="st-seg' + (controlSide() === "left" ? " active" : "") + '" data-side="left">' + esc(t("cc.controls.left")) + "</button>" +
@@ -1000,8 +1000,8 @@
 
   /* ------------------------------------------------------------ live sync
    * The other half of "one source of truth per setting": when ANY surface —
-   * the Control Center, the terminal, another Pulse control — changes a
-   * setting, an open Pulse window repaints its current section in the same
+   * the Control Center, the terminal, another Settings control — changes a
+   * setting, an open Settings window repaints its current section in the same
    * frame. Before this the values only agreed after a manual re-open, which
    * the founder correctly read as "syncs, but not in real time".
    * Sliders are skipped while the visitor is dragging them (they are the
@@ -1151,7 +1151,7 @@
       });
     });
 
-    /* Ползунки Pulse — те же наши узлы (D-162). Строятся при каждой разводке,
+    /* Ползунки Настроек — те же наши узлы (D-162). Строятся при каждой разводке,
        потому что раздел перерисовывается целиком. */
     var fsBtn = host.querySelector("#stFullscreen");
     if (fsBtn) {
@@ -1729,12 +1729,12 @@
          обхода всего диска этого не сделать. Право названо вслух и
          печатается в каждом прогоне: tools/room-rights-check.mjs. */
       sweeps: true,
-      title: "Pulse",
+      title: "Settings",
       i18n: {
         ru: { title: "Настройки", label: "Настройки" },
         ee: { title: "Seaded", label: "Seaded" },
       },
-      label: "Pulse",
+      label: "Settings",
       color: "linear-gradient(160deg,#a6aab3 0%,#70737d 48%,#3a3c44 100%)",
       icon: ICON,
       size: { w: 786, h: 572 },

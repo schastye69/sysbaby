@@ -7,7 +7,7 @@
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: geolocation=(self), microphone=(self), camera=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), idle-detection=(), browsing-topics=()
-  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-E0O1m2Nq0OYW6siEle1J70lvpGLimiK3DFdUdDxkwJM=' 'sha256-QhzAmIfQpO68v2MPDNL/gQtwSGHKaUfW7v4D+O6nzTw=' 'sha256-mEM5Horhqj9m89Vu4ABZBCzV711XYKLs3tGs1xBZVcg=' 'sha256-mLqgIN0QmevPOe7XT7txhvVI38PF1QATG65BxTPo2NA=' 'sha256-JN5CYgLuGqHb05Uann5QaI5Sd9ceeVwHlghdhwMo8/4=' 'sha256-nIaQRFm+jWwFx4ipsD2ABZnGrs1p44Xxs3thFI70XXU=' 'sha256-L5X6Mp3pakSKT5rp47dbS9BKSf5ok4qfnP/mqx8LIv0=' 'sha256-+Fi/d0kvkN1EucepbC+Po45pvnWuVPwWgeNPfT+jgYI=' 'sha256-3UbGlf+rim423DBwlqEyqkMEge2jVF+lKYX9/0mcv2E=' 'sha256-Pf0J/E3CGkRt7ihNDPpC2KQYpJ55m9GfBuFvwrZ37P0=' 'sha256-e88yHvmf2udz00Z4vz5rg/NT69XABglt1+pjfjkB6fo=' 'sha256-6b12PNXjS4o84cn+awIQBDRXQdt4VEseDXzWPzIv8wU=' 'sha256-KLgka53EhYPF+HaG9e5tC3nE/SnHlIUSNh7ion9cs9s=' 'sha256-7ETzg1LBFg7uXxgrqSh1+iCKGCOsQSad58/nojNGuOU=' 'sha256-spcgYpXH/dbq00BGiurIdA92aCA8Me69Ammjc63gQrM=' 'sha256-5xCpYk2BPj6DzC8ATYoWJe6ZDeFXSGWCLZgDLnAk4wM=' 'sha256-khbi5sChE2I7oMdNvzXQfMMM+HgRSkxkorNXlFQiLd4=' 'sha256-CjeLb/Xykx7j4USltfoI/Q62dnGAKyBFzKD2i5qRVao='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; worker-src 'self'; connect-src 'self' https://duckduckgo.com https://formsubmit.co wss://relay.dwadziesciajeden.pl wss://nos.lol wss://relay.primal.net wss://relay.snort.social wss://relay.nostr.wirednet.jp; form-action 'self' https://duckduckgo.com https://formsubmit.co; frame-src 'self' https:; frame-ancestors 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'sha256-5zmKL9SzndhW05dhQsQxpSo9Bn3oEoXYbK/UXqgGtEE=' 'sha256-E0O1m2Nq0OYW6siEle1J70lvpGLimiK3DFdUdDxkwJM=' 'sha256-QhzAmIfQpO68v2MPDNL/gQtwSGHKaUfW7v4D+O6nzTw=' 'sha256-mEM5Horhqj9m89Vu4ABZBCzV711XYKLs3tGs1xBZVcg=' 'sha256-VguQignOVQFvzR4R5+WmXzEGmBBnupj29L09nvC+YhI=' 'sha256-JN5CYgLuGqHb05Uann5QaI5Sd9ceeVwHlghdhwMo8/4=' 'sha256-nIaQRFm+jWwFx4ipsD2ABZnGrs1p44Xxs3thFI70XXU=' 'sha256-L5X6Mp3pakSKT5rp47dbS9BKSf5ok4qfnP/mqx8LIv0=' 'sha256-+Fi/d0kvkN1EucepbC+Po45pvnWuVPwWgeNPfT+jgYI=' 'sha256-3UbGlf+rim423DBwlqEyqkMEge2jVF+lKYX9/0mcv2E=' 'sha256-Pf0J/E3CGkRt7ihNDPpC2KQYpJ55m9GfBuFvwrZ37P0=' 'sha256-e88yHvmf2udz00Z4vz5rg/NT69XABglt1+pjfjkB6fo=' 'sha256-6b12PNXjS4o84cn+awIQBDRXQdt4VEseDXzWPzIv8wU=' 'sha256-KLgka53EhYPF+HaG9e5tC3nE/SnHlIUSNh7ion9cs9s=' 'sha256-7ETzg1LBFg7uXxgrqSh1+iCKGCOsQSad58/nojNGuOU=' 'sha256-spcgYpXH/dbq00BGiurIdA92aCA8Me69Ammjc63gQrM=' 'sha256-5xCpYk2BPj6DzC8ATYoWJe6ZDeFXSGWCLZgDLnAk4wM=' 'sha256-yiX/j67dk5yGBcx/k6a0eRyq0SQ9tkSWqCJA7QiqQTU=' 'sha256-CjeLb/Xykx7j4USltfoI/Q62dnGAKyBFzKD2i5qRVao='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; worker-src 'self'; connect-src 'self' https://duckduckgo.com wss://relay.dwadziesciajeden.pl wss://nos.lol wss://relay.primal.net wss://relay.snort.social wss://relay.nostr.wirednet.jp; form-action 'self' https://duckduckgo.com; frame-src 'self' https:; frame-ancestors 'self'; upgrade-insecure-requests
 
 # Документ всегда свежий: в нём метка сборки, и он маленький.
 /
@@ -90,6 +90,9 @@
   Cache-Control: no-store
 /ml/
   Cache-Control: no-store
+# /born — адрес студии (D-1713): тот же документ витрины по правилу _redirects, тоже без кэша.
+/born
+  Cache-Control: no-store
 
 # ── РАБОТНИК — ЕДИНСТВЕННАЯ ЧАСТЬ БЕЗ НОМЕРА СБОРКИ (D-145) ──────────
 # Его адрес всегда один и тот же: sw.js. Попади он под правило /*.js
@@ -121,13 +124,13 @@
 # без рамок, объектов и <base>. Стили встроенные можно: это не код.
 /kahjuabi24/*
   Cache-Control: no-cache
-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' https://duckduckgo.com https://formsubmit.co; form-action 'self' https://duckduckgo.com https://formsubmit.co; frame-src 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' https://duckduckgo.com; form-action 'self' https://duckduckgo.com; frame-src 'self'; frame-ancestors 'self'
 /vlana/*
   Cache-Control: no-cache
-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' https://duckduckgo.com https://formsubmit.co; form-action 'self' https://duckduckgo.com https://formsubmit.co; frame-src 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' https://duckduckgo.com; form-action 'self' https://duckduckgo.com; frame-src 'self'; frame-ancestors 'self'
 /livingisrael/*
   Cache-Control: no-cache
-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' https://duckduckgo.com https://formsubmit.co; form-action 'self' https://duckduckgo.com https://formsubmit.co; frame-src 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' https://duckduckgo.com; form-action 'self' https://duckduckgo.com; frame-src 'self'; frame-ancestors 'self'
 
 # Части несут номер сборки в адресе — их можно держать вечно.
 /*.js

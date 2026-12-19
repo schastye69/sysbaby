@@ -180,20 +180,20 @@ window.SB_OUTWARD = {
         "ee": "Kirjad — saatmine"
       },
       "where": [
-        "os/apps/mail/mail.js:930"
+        "os/apps/mail/mail.js:945"
       ],
-      "side": "third",
+      "side": "self",
       "byHand": true,
-      "host": "formsubmit.co",
+      "host": "",
       "what": {
-        "ru": "Весь текст письма, имя и обратный адрес, которые вы вписали, и метка «Letters · sys.baby personal world».",
-        "en": "The full text of the letter, the name and reply address you entered, and the tag “Letters · sys.baby personal world”.",
-        "ee": "Kirja kogu tekst, sinu sisestatud nimi ja vastusaadress ning silt „Letters · sys.baby personal world“."
+        "ru": "Весь текст письма и его тема, канал и обратный адрес, которые вы вписали, язык системы и метка «Letters · sys.baby personal world». Имя вашего мира не уходит.",
+        "en": "The full text of the letter and its subject, the channel and reply address you entered, the system language and the tag “Letters · sys.baby personal world”. The name of your world is not sent.",
+        "ee": "Kirja kogu tekst ja teema, sinu sisestatud kanal ja vastusaadress, süsteemi keel ning silt „Letters · sys.baby personal world“. Sinu maailma nime ei saadeta."
       },
       "who": {
-        "ru": "Служба formsubmit.co и её владельцы — письмо проходит через их машину открытым, это не наш сервер. И почтовый ящик sys.baby, куда оно придёт.",
-        "en": "The formsubmit.co service and its owners — the letter passes through their machine in the clear; it is not our server. And the sys.baby mailbox where it lands.",
-        "ee": "Teenus formsubmit.co ja selle omanikud — kiri läbib nende masina avatult; see ei ole meie server. Ja sys.baby postkast, kuhu see jõuab."
+        "ru": "Тот, кто держит sys.baby: письмо принимает наш собственный адрес sys.baby/api/send — тот же, что у форм витрины, — и кладёт его в почтовый ящик sys.baby. Чужой службы форм посередине нет.",
+        "en": "Whoever hosts sys.baby: the letter is received at our own address, sys.baby/api/send — the same one the showcase forms use — and placed in the sys.baby mailbox. No outside form service in between.",
+        "ee": "See, kes sys.baby-d hoiab: kirja võtab vastu meie oma aadress sys.baby/api/send — sama, mida kasutavad vitriini vormid — ja paneb selle sys.baby postkasti. Võõrast vormiteenust vahel pole."
       }
     },
     {

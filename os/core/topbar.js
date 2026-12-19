@@ -1264,6 +1264,25 @@
     if (!cc || !now) return;
     cc.classList.toggle("kn-lang-open", !!open);
     now.setAttribute("aria-expanded", open ? "true" : "false");
+    fitLangPop(cc, !!open);
+  }
+  /* СПИСОК ЯЗЫКОВ ПОМЕЩАЕТСЯ НА ЭКРАН (D-1690). На узком телефоне (360×640, 390×664) «русский ⌃» стоит низко,
+     и список ET · EN · RU, раскрытый вниз, уходил за нижний край; у края экрана он вылезал вбок. Теперь: открыт —
+     измеряем; вниз не помещается, а вверх помещается — раскрываем вверх (kn-lang-up); вылез вбок — сдвигаем внутрь
+     на --kn-lang-dx. Ширина списка ограничена экраном (themes.css). Охраняет tools/pult-krupno-check.mjs. */
+  function fitLangPop(cc, open) {
+    var pop = cc.querySelector("#sbCcLang");
+    cc.classList.remove("kn-lang-up");
+    cc.style.removeProperty("--kn-lang-dx");
+    if (!open || !pop) return;
+    var M = 8, W = window.innerWidth, H = window.innerHeight;
+    var r = pop.getBoundingClientRect(), anchor = cc.querySelector(".kn-lang-now"), a = anchor ? anchor.getBoundingClientRect() : r;
+    if (r.bottom > H - M && a.top - (r.height + 10) >= M) cc.classList.add("kn-lang-up");
+    r = pop.getBoundingClientRect();
+    var dx = 0;
+    if (r.left < M) dx = M - r.left;
+    else if (r.right > W - M) dx = (W - M) - r.right;
+    if (dx) cc.style.setProperty("--kn-lang-dx", Math.round(dx) + "px");
   }
   function placeControlCenter() {
     var cc = $("#sbControlCenter"), btn = $("#sbCcTrigger"), bar = $("#topbar");
@@ -1277,7 +1296,7 @@
     else { cc.style.left = "auto"; cc.style.width = ""; }
     cc.style.maxHeight = Math.max(200, Math.min(640, window.innerHeight - top - 12)) + "px";
   }
-  window.addEventListener("resize", function () { if (ccOpen) placeControlCenter(); });
+  window.addEventListener("resize", function () { if (ccOpen) { placeControlCenter(); var c = $("#sbControlCenter"); if (c) fitLangPop(c, c.classList.contains("kn-lang-open")); } });
   function openControlCenter() {
     var cc = $("#sbControlCenter");
     if (!cc) return;
@@ -1603,7 +1622,8 @@
         window.sbSetLang(b.getAttribute("data-lang"));
         paintCc();
       });
-      /* 2a.1 (раунд 17): «русский ›» — слово-раскрыватель; список ET · EN · RU раскрывается вниз (как поправлено в раунде 15) */
+      /* 2a.1 (раунд 17): «русский ›» — слово-раскрыватель; список ET · EN · RU раскрывается вниз (как поправлено в раунде 15),
+         а если внизу не помещается — вверх (D-1690, fitLangPop) */
       var langBlock = langRow.parentNode, langNow = doc.createElement("button");
       langNow.type = "button"; langNow.className = "kn-lang-now"; langNow.setAttribute("aria-haspopup", "true"); langNow.setAttribute("aria-expanded", "false");
       langNow.setAttribute("data-sb-nolang", "");
@@ -1942,8 +1962,9 @@
 /* ══ D-1591 — утверждено основателем 07.12 ═════════════════════════════════════════════════════════════════════════════
  * «Во весь экран», как на витрине (журнал основателя B-06). Ничего внизу экрана — только под шапкой и в самой шапке.
  *   · Первый вход на этом устройстве (стол открылся, занавес ушёл): под шапкой по центру малое приглашение «Во весь экран» —
- *     одно касание включает полный экран; рядом «Установить как приложение» — ТОЛЬКО если браузер сам это умеет
- *     (beforeinstallprompt / navigator.install — core/install.js, sbInstall.state() === "prompt"), без подделки; «×» — не сейчас.
+ *     одно касание включает полный экран; рядом «Установить sys.baby» — ТОЛЬКО если браузер сам это умеет
+ *     (beforeinstallprompt — core/install.js, sbInstall.state() === "prompt", D-1741), без подделки; «×» — не сейчас.
+ *     D-1687: кнопка установки стоит первой, «во весь экран» — второй.
  *     Приглашение показывается один раз (sysbaby.fsp.seen) и само уходит через 20 с.
  *   · Нет приглашения: в установленном приложении (display-mode standalone / fullscreen / minimal-ui, navigator.standalone),
  *     там, где полного экрана нет (Safari на iPhone — fsSupported() false), внутри чужой страницы (рамка витрины) и в
@@ -2039,8 +2060,9 @@
     if (inv || get("sysbaby.fsp.seen") === "1" || standalone() || framed() || !canFs() || fsEl()) return;
     put("sysbaby.fsp.seen", "1");
     inv = doc.createElement("div"); inv.className = "sb-fsp"; inv.setAttribute("role", "group"); inv.setAttribute("aria-label", T("fsp.goAria"));
-    inv.innerHTML = '<button type="button" class="sb-fsp-go" aria-label="' + esc(T("fsp.goAria")) + '">' + MAX + "<span>" + esc(T("fsp.go")) + "</span></button>" +
-      '<button type="button" class="sb-fsp-inst" hidden><span>' + esc(T("fsp.install")) + "</span></button>" +
+    /* порядок (D-1687): установка — первой, «во весь экран» — второй, «не сейчас» — последней */
+    inv.innerHTML = '<button type="button" class="sb-fsp-inst" hidden><span>' + esc(T("fsp.install")) + "</span></button>" +
+      '<button type="button" class="sb-fsp-go" aria-label="' + esc(T("fsp.goAria")) + '">' + MAX + "<span>" + esc(T("fsp.go")) + "</span></button>" +
       '<button type="button" class="sb-fsp-x" aria-label="' + esc(T("fsp.later")) + '" title="' + esc(T("fsp.later")) + '">' + ((window.sbZnak && window.sbZnak("close")) || "×") + "</button>";
     /* приглашение — часть шапки: живёт внутри #topbar и прячется вместе с ней (скрытая шапка, полноэкранное окно, кадр фона);
        место прежнее — под шапкой по центру. ОТКАТ: doc.body.appendChild(inv). */
