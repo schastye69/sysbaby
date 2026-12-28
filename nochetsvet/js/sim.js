@@ -256,7 +256,8 @@ function stepMonster(S, dt) {
   }
   const sp = (m.chasing ? (K.chase + m.heat) * (1 + (K.rush - 1) * m.rush) : K.roam) * (m.bot ? S.diff.speed : 1) * (1 + RULES.fed * (m.fed || 0)) * slow;
   if (m.wind > 0) {
-    m.wind -= dt; m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); drive(m, 0, 0, 30, dt);
+    m.wind -= dt; if (!m.bot && m.wind > 0.03) { m.lx = Math.sin(I.yaw); m.lz = Math.cos(I.yaw); }   // игрок доводит бросок взглядом
+    m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); drive(m, 0, 0, m.bot ? 30 : 12, dt);
     if (m.wind <= 0) { m.wind = 0; m.lunge = K.lungeTime; m.cd = K.lungeCd * (m.bot ? S.diff.cd : 1); if (m.ground) m.vy = 3.6; emit(S, { t: 'lunge', x: m.x, y: m.y + 2, z: m.z }); }
   } else if (m.lunge > 0) {
     m.lunge -= dt; const v = K.lungeSpeed * Math.max(0.55, slow); m.vx = m.lx * v; m.vz = m.lz * v;

@@ -48,9 +48,10 @@ export function podKit(tex) {
 export class PodView {
   constructor(scene, kit) {
     this.life = { value: 1 }; this.g = new THREE.Group(); this.k = 0;
-    const mat = kit.mk({ uniforms: { uLife: this.life }, fhead: 'uniform float uLife; float ph(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float pn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+vec3(1,1,1)),f.x),f.y),f.z); }\n', emit: 'float vn1=1.-abs(2.*pn(vWP*3.4)-1.); float bt=.55+.45*sin(uTime*(3.+(1.-uLife)*9.)); totalEmissiveRadiance+=vec3(1.,.08,.05)*(pow(vn1,14.)*1.6+.05)*bt*(.5+uLife);' });
-    const s = new THREE.Mesh(kit.shell, mat); s.castShadow = true; this.g.add(s); const rm = kit.mk({ rim: 0.3 }); for (const r of kit.roots) { const m = new THREE.Mesh(r, rm); m.castShadow = true; this.g.add(m); } this.g.visible = false; scene.add(this.g);
+    const mat = kit.mk({ uniforms: { uLife: this.life, uTint: (this.tint = { value: new THREE.Color() }) }, fhead: 'uniform float uLife; uniform vec3 uTint; float ph(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float pn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+vec3(1,1,1)),f.x),f.y),f.z); }\n', emit: 'float vn1=1.-abs(2.*pn(vWP*3.4)-1.); float bt=.55+.45*sin(uTime*(3.+(1.-uLife)*9.)); totalEmissiveRadiance+=uTint*(pow(vn1,14.)*1.6+.05)*bt*(.5+uLife);' });
+    const s = new THREE.Mesh(kit.shell, mat); s.castShadow = true; this.g.add(s); const rm = kit.mk({ rim: 0.3 }); this.mats = [mat, rm]; for (const r of kit.roots) { const m = new THREE.Mesh(r, rm); m.castShadow = true; this.g.add(m); } this.g.visible = false; scene.add(this.g);
   }
+  paint(s) { for (const m of this.mats) { m.color.set(s.color); m.roughness = s.rough; } this.tint.value.setRGB(...s.glow); }
   update(g, dt, t) { const on = g.state === 'pod'; this.k += ((on ? 1 : 0) - this.k) * (1 - Math.exp(-dt * (on ? 9 : 14))); this.g.visible = this.k > 0.02; if (!this.g.visible) return; if (on) { this.g.position.set(g.x, g.y, g.z); this.life.value = g.podT / g.podMax; } const w = Math.sin(t * 9 + g.id) * 0.025 * (on ? 1 : 0); this.g.scale.set(this.k + w, this.k * (1 - w), this.k + w); this.g.rotation.z = Math.sin(t * 13) * 0.02; }
 }
 

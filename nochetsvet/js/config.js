@@ -3,7 +3,7 @@ export const DT = 1 / 60;
 
 export const RULES = {
   gardeners: 8,
-  dawn: 350,          // секунд до рассвета без единой лампы
+  dawn: 390,          // секунд до рассвета без единой лампы
   lampBoost: 0.15,    // насколько каждая горящая лампа ускоряет рассвет
   grace: 7,           // столько цветок просыпается в начале
   podTime: [26, 15],  // сколько держится кокон в первый и второй раз; третий раз - сразу выбыл
@@ -18,7 +18,7 @@ export const RULES = {
   valveTurn: 0.45,
   steamTime: 9,
   valveCool: 28,
-  jarRespawn: 55,
+  jarRespawn: 75,
   saltTime: 7,
   saltRadius: 2.5,
 };
@@ -44,8 +44,8 @@ export const MONSTER = {
 
 export const DIFF = {
   easy:   { name: 'Спокойная', react: 0.75, hear: 0.65, speed: 0.96, cd: 1.25, aim: 0.45, search: 3 },
-  normal: { name: 'Обычная',   react: 0.38, hear: 1.0,  speed: 1.0,  cd: 1.0,  aim: 0.7,  search: 5 },
-  hard:   { name: 'Морозная',  react: 0.16, hear: 1.25, speed: 1.04, cd: 0.85, aim: 1.0,  search: 8 },
+  normal: { name: 'Обычная',   react: 0.38, hear: 1.0,  speed: 1.03, cd: 1.0,  aim: 0.7,  search: 5 },
+  hard:   { name: 'Морозная',  react: 0.16, hear: 1.25, speed: 1.1, cd: 0.8, aim: 1.0,  search: 8 },
 };
 
 // Садовники названы по травам. Цвет - плащ, второй - лента на шляпе.

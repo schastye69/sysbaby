@@ -1,6 +1,6 @@
 // Весь звук синтезируется: ветер, скрипы, шаги, сердце, дыхание тени.
 export class Sound {
-  constructor() { this.on = false; this.vol = 0.9; this.ear = { x: 0, z: 0, yaw: 0 }; }
+  constructor() { this.on = false; this.vol = 0.9; this.voice = 'wood'; this.ear = { x: 0, z: 0, yaw: 0 }; }
   start() {
     if (this.on) { this.c.resume?.(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
@@ -50,9 +50,9 @@ export class Sound {
       case 'jump': this.hit({ v: 0.13 * v, p, f: 700, f2: 1500, len: 0.14, type: 'bandpass' }); break;
       case 'land': this.tone({ v: 0.24 * v, p, f: 95, f2: 45, len: 0.14 }); this.hit({ v: 0.14 * v, p, f: e.water ? 1800 : 600, len: 0.12 }); break;
       case 'roll': this.hit({ v: 0.2 * v, p, f: 420, f2: 1100, len: 0.34, type: 'bandpass', at: 0.05 }); this.tone({ v: 0.14 * v, p, f: 80, f2: 50, len: 0.18, delay: 0.16 }); break;
-      case 'mstep': this.hit({ v: 0.24 * v, p, f: 230, f2: 85, len: 0.42, at: 0.1, wet: 0.6 }); if (Math.random() < 0.4) this.creakAt(v * 0.55, p, 95); break;
-      case 'wake': this.creakAt(0.5, 0, 60); this.tone({ v: 0.3, f: 46, f2: 31, len: 2.6, at: 0.4, wet: 0.8 }); break;
-      case 'hunt': for (const f of [311, 329, 466, 494]) this.tone({ v: 0.09 * Math.max(0.25, v), p, f, f2: f * 1.05, len: 1.5, type: 'sawtooth', at: 0.015, wet: 0.7 }); this.tone({ v: 0.42 * Math.max(0.3, v), f: 62, f2: 30, len: 1.3 }); this.creakAt(v * 0.6, p, 160); break;
+      case 'mstep': this.hit({ v: 0.24 * v, p, f: 230, f2: 85, len: 0.42, at: 0.1, wet: 0.6 }); if (Math.random() < (this.voice === 'wood' ? 0.4 : 0.85)) this.speak(v * 0.55, p, 95); break;
+      case 'wake': this.speak(0.5, 0, 60); this.tone({ v: 0.3, f: 46, f2: 31, len: 2.6, at: 0.4, wet: 0.8 }); break;
+      case 'hunt': for (const f of [311, 329, 466, 494]) this.tone({ v: 0.09 * Math.max(0.25, v), p, f, f2: f * 1.05, len: 1.5, type: 'sawtooth', at: 0.015, wet: 0.7 }); this.tone({ v: 0.42 * Math.max(0.3, v), f: 62, f2: 30, len: 1.3 }); this.speak(v * 0.6, p, 160); break;
       case 'wind': this.hit({ v: 0.4 * v, p, f: 260, f2: 2100, len: 0.26, type: 'bandpass', q: 2, at: 0.16 }); break;
       case 'lunge': this.hit({ v: 0.6 * v, p, f: 1900, f2: 170, len: 0.46, type: 'bandpass', q: 0.8 }); this.tone({ v: 0.34 * v, p, f: 190, f2: 48, len: 0.46, type: 'sawtooth' }); break;
       case 'caught': this.tone({ v: 0.55 * v, p, f: 120, f2: 28, len: 0.95, type: 'sawtooth', wet: 0.7 }); for (let i = 0; i < 7; i++) this.hit({ v: 0.3 * v, p, f: 700 + Math.random() * 900, f2: 160, len: 0.14, delay: 0.1 + i * 0.09, type: 'bandpass', q: 3 }); break;
@@ -66,9 +66,15 @@ export class Sound {
       case 'jar': this.hit({ v: 0.46 * v, p, f: 6400, f2: 1300, len: 0.34, type: 'bandpass', wet: 0.6 }); for (let i = 0; i < 4; i++) this.tone({ v: 0.08 * v, p, f: 2300 + Math.random() * 2600, len: 0.2, delay: Math.random() * 0.1, type: 'triangle' }); break;
       case 'stun': for (const f of [870, 921, 1240]) this.tone({ v: 0.12 * Math.max(0.2, v), p, f: f * 1.3, f2: f * 0.32, len: 1.2, type: 'sawtooth', wet: 0.8 }); break;
       case 'valve': this.hit({ v: 0.4 * v, p, f: 3100, len: 2.2, type: 'highpass', at: 0.05, wet: 0.4 }); break;
-      case 'sense': this.tone({ v: 0.42 * (me === 100 ? 1 : Math.max(0.2, v)), f: 58, f2: 118, len: 1.7, at: 0.3, wet: 0.9 }); this.creakAt(0.3, 0, 130); break;
+      case 'sense': this.tone({ v: 0.42 * (me === 100 ? 1 : Math.max(0.2, v)), f: 58, f2: 118, len: 1.7, at: 0.3, wet: 0.9 }); this.speak(0.3, 0, 130); break;
       case 'end': if (e.good) [196, 247, 294, 392, 494, 587].forEach((f, i) => this.tone({ v: 0.13, f, len: 4.5, delay: i * 0.18, type: 'triangle', at: 0.3, wet: 0.9 })); else [98, 104, 139, 147].forEach((f) => this.tone({ v: 0.17, f, f2: f * 0.7, len: 4.5, type: 'sawtooth', at: 0.2, wet: 0.9 })); break;
     }
+  }
+  // голос чудовища: скрип корней, звон осколков или хлопки крыльев
+  speak(v, p, f) {
+    if (this.voice === 'glass') for (let i = 0; i < 7; i++) this.tone({ v: v * (0.1 + Math.random() * 0.16), p, f: (1500 + Math.random() * 4600) * (0.75 + f / 400), len: 0.1 + Math.random() * 0.45, delay: Math.random() ** 2 * 0.5, type: 'triangle', wet: 0.7 });
+    else if (this.voice === 'wings') for (let i = 0; i < 9; i++) this.hit({ v: v * (0.55 - i * 0.04), p, f: 240 + f * 2 + Math.random() * 160, f2: 130, len: 0.085, at: 0.02, delay: i * (0.05 + Math.random() * 0.012), type: 'bandpass', q: 1.4, wet: 0.5 });
+    else this.creakAt(v, p, f);
   }
   creakAt(v, p, f) { if (!this.on || v < 0.01) return; const t = this.c.currentTime, s = this.c.createOscillator(), g = this.gain(0), b = this.filt('bandpass', f * 7, 6), e = this.out(v, p, 0.8); s.type = 'sawtooth'; let q = t; s.frequency.setValueAtTime(f, t); for (let i = 0; i < 9; i++) { q += 0.03 + Math.random() * 0.08; s.frequency.linearRampToValueAtTime(f * (0.7 + Math.random() * 0.8), q); g.gain.linearRampToValueAtTime(Math.random() * 0.8, q); } g.gain.linearRampToValueAtTime(0, q + 0.12); this.chain(s, b, g, e); s.start(t); s.stop(q + 0.2); }
   // каждый кадр: близость тени 0..1, погоня, гудение ламп

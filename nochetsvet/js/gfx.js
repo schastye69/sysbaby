@@ -159,7 +159,7 @@ export class Gfx {
     this.hero = new THREE.PointLight(0xffc896, 0, 8, 1.7); this.maw = new THREE.PointLight(0xff2438, 0, 13, 1.6); this.near = new THREE.PointLight(0xffb45e, 0, 12, 1.6);
     this.scene.add(this.moon, this.moon.target, this.hemi, this.torch, this.torch.target, this.hero, this.maw, this.near);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
-    this.fx = { fear: 0, hurt: 0, flash: new THREE.Color(0, 0, 0), sat: 1, fade: 1, sense: 0 };
+    this.fx = { fear: 0, hurt: 0, flash: new THREE.Color(0, 0, 0), sat: 1, fade: 1, sense: 0, exp: 1.25 };
     this.size = [0, 0]; this.setup();
   }
   setQuality(k) { this.q = QUALITY[k]; this.scale = 1; this.dispose(); this.setup(); this.size = [0, 0]; if (this.moon.shadow.map) { this.moon.shadow.map.dispose(); this.moon.shadow.map = null; } this.moon.shadow.mapSize.set(this.q.shadow, this.q.shadow); }
@@ -195,7 +195,7 @@ export class Gfx {
     this.mUp = pass(`uniform sampler2D t,b; uniform vec2 px; uniform float k;
       void main(){ vec3 c=texture2D(t,vUv+vec2(-2.,0.)*px).rgb+texture2D(t,vUv+vec2(2.,0.)*px).rgb+texture2D(t,vUv+vec2(0.,2.)*px).rgb+texture2D(t,vUv+vec2(0.,-2.)*px).rgb+2.*(texture2D(t,vUv+vec2(-1.,1.)*px).rgb+texture2D(t,vUv+px).rgb+texture2D(t,vUv+vec2(1.,-1.)*px).rgb+texture2D(t,vUv-px).rgb);
         gl_FragColor=vec4(texture2D(b,vUv).rgb+c/12.*k,1.); }`, { t: v(null), b: v(null), px: v(new THREE.Vector2()), k: v(0.86) });
-    this.mOut = pass(`uniform sampler2D tC,tV,tB,tA,tD; uniform vec2 vpx,apx; float ld(vec2 u){ float d=texture2D(tD,u).r; return .08*260./(260.-d*(260.-.08)); } uniform float uTime,uFear,uHurt,uSat,uFade,uSense,uDawn; uniform vec3 uFlash;
+    this.mOut = pass(`uniform sampler2D tC,tV,tB,tA,tD; uniform vec2 vpx,apx; float ld(vec2 u){ float d=texture2D(tD,u).r; return .08*260./(260.-d*(260.-.08)); } uniform float uTime,uFear,uHurt,uSat,uFade,uSense,uDawn,uExp; uniform vec3 uFlash;
       vec3 aces(vec3 x){ x=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*x; vec3 a=x*(x+.0245786)-.000090537,b=x*(.983729*x+.4329510)+.238081; x=a/b; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.); }
       float hs(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       void main(){ vec2 c=vUv-.5; float r2=dot(c,c); vec2 u=vUv;
@@ -207,11 +207,11 @@ export class Gfx {
         float d0=ld(u), ws=0.; vec4 v=vec4(0.); for(int y=0;y<2;y++)for(int x=0;x<2;x++){ vec2 q=(floor(u/vpx-.5)+vec2(x,y)+.5)*vpx; vec2 fr=1.-abs(u/vpx-.5-floor(u/vpx-.5)-vec2(x,y)); float w=(fr.x*fr.y+.01)/(.05+abs(min(ld(q),34.)-min(d0,34.))/min(d0,34.)); v+=texture2D(tV,q)*w; ws+=w; } v/=ws;
         col=col*v.a+v.rgb; col+=texture2D(tB,u).rgb*.1; col+=uFlash;
         float g=dot(col,vec3(.3,.59,.11)); col=mix(vec3(g),col,uSat*(1.-.45*uFear)); col=mix(col,vec3(g*.9,g*1.0,g*1.25)+vec3(col.r,0.,col.b*.3)*.7,uSense*.8);
-        col*=1.25; col=aces(col); col=pow(col,vec3(1./2.2));
+        col*=uExp; col=aces(col); col=pow(col,vec3(1./2.2));
         col=mix(col,col*col*(3.-2.*col),.42); col+=vec3(-.006,.0,.012)*(1.-smoothstep(0.,.35,g));
         float vg=1.-smoothstep(.12,.78,r2*(1.35+uFear*.9)); col*=mix(.16,1.,vg); col=mix(col,vec3(.32,0.,.035),uHurt*smoothstep(.06,.5,r2)*.75);
         col+=(hs(vUv*vec2(913.,717.)+fract(uTime)*7.)-.5)*(.028+.03*uFear); gl_FragColor=vec4(col*uFade,1.); }`,
-      { tC: v(null), tV: v(null), tB: v(null), tA: v(null), tD: v(null), vpx: v(new THREE.Vector2()), apx: v(new THREE.Vector2()), uTime: U.uTime, uFear: v(0), uHurt: v(0), uSat: v(1), uFade: v(1), uSense: v(0), uDawn: U.uDawn, uFlash: v(new THREE.Color(0, 0, 0)) }, this.q.ao ? { AO: 1 } : {});
+      { tC: v(null), tV: v(null), tB: v(null), tA: v(null), tD: v(null), vpx: v(new THREE.Vector2()), apx: v(new THREE.Vector2()), uTime: U.uTime, uFear: v(0), uHurt: v(0), uSat: v(1), uFade: v(1), uSense: v(0), uExp: v(1.25), uDawn: U.uDawn, uFlash: v(new THREE.Color(0, 0, 0)) }, this.q.ao ? { AO: 1 } : {});
   }
   resize(w, h, dpr) {
     const s = Math.min(dpr, this.q.dpr) * this.scale, W2 = Math.max(2, Math.round(w * s)), H2 = Math.max(2, Math.round(h * s));
@@ -242,7 +242,7 @@ export class Gfx {
     for (let i = this.up.length - 1; i >= 0; i--) { const u = this.mUp.uniforms; u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.b.value = this.dn[i].texture; this.blit(this.mUp, this.up[i]); src = this.up[i]; }
     const o = this.mOut.uniforms, f = this.fx; o.tC.value = this.tMain.texture; o.tV.value = this.tVol2.texture; o.tB.value = src.texture; o.tD.value = this.tMain.depthTexture; if (q.ao) o.tA.value = this.tAO.texture;
     o.vpx.value.set(1 / this.tVol.width, 1 / this.tVol.height); if (q.ao) o.apx.value.set(1 / this.tAO.width, 1 / this.tAO.height);
-    o.uFear.value = f.fear; o.uHurt.value = f.hurt; o.uSat.value = f.sat; o.uFade.value = f.fade; o.uSense.value = f.sense; o.uFlash.value.copy(f.flash);
+    o.uFear.value = f.fear; o.uHurt.value = f.hurt; o.uSat.value = f.sat; o.uFade.value = f.fade; o.uSense.value = f.sense; o.uExp.value = f.exp; o.uFlash.value.copy(f.flash);
     this.blit(this.mOut, null); void inv;
   }
 }
