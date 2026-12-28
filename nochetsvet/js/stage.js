@@ -18,7 +18,7 @@ export class Stage {
     gfx.near.position.set(C.x - 4, 2.9, C.z + 3.6); gfx.near.intensity = 9 + b * 34; gfx.near.distance = 16; gfx.near.color.setRGB(1, 0.66, 0.36);
     gfx.moon.color.setRGB(0.62, 0.76, 1); gfx.focus.set(C.x, 0, C.z); gfx.own = null; gfx.moon.position.copy(MOON_DIR); gfx.moon.intensity = 1.5 + b * 2; gfx.hemi.color.setRGB(0.3, 0.42, 0.62); gfx.hemi.intensity = 0.16 + b;
     gfx.torch.position.set(C.x + 3.4, 4.2, C.z - 4.8); gfx.torch.target.position.set(C.x + 0.4, 1.7, C.z); gfx.torch.target.updateMatrixWorld(); gfx.torch.color.setRGB(0.55, 0.75, 1); gfx.torch.intensity = 62 + b * 60; gfx.torch.angle = 0.6;
-    gfx.hero.position.set(man.x + 0.3, 0.9, man.z + 0.45); gfx.hero.intensity = 0.55; gfx.maw.position.copy(m.maw); gfx.maw.color.set(set.glow); gfx.maw.intensity = m.glow() * set.maw;
+    gfx.hero.position.set(man.x + 0.3, 0.9, man.z + 0.45); gfx.hero.intensity = 0.55; gfx.hero.distance = 8; gfx.hero.color.set(0xffe2c4); gfx.maw.position.copy(m.maw); gfx.maw.color.set(set.glow); gfx.maw.intensity = m.glow() * set.maw;
     const u = gfx.mFog.uniforms; u.uDens.value = 0.055; u.uFog.value.setRGB(0.006, 0.009, 0.014).multiplyScalar(1 + b * 0.6); u.uSun.value.setRGB(0.035, 0.055, 0.09); U.uSky.value.setRGB(0.06, 0.085, 0.125); u.uMawC.value.set(set.glow); gfx.scene.environmentIntensity = 0.9 + b * 1.5;
     for (const p of [this.wv.snow, this.wv.dust]) { p.material.uniforms.uC.value.copy(c.position); p.material.uniforms.uPx.value = gfx.size[1]; } for (const q of U.uPush.value) q.set(0, -99, 0, 1);
   }
