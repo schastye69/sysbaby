@@ -110,11 +110,12 @@ const GO = 'Крутить рулетку', NAMES = CREW.map((c) => c.name);
 async function draft(kind, diff) {
   if (mode === 'wheel') return; const f = url.get('role'), seat = f === 'monster' ? 0 : f === 'gardener' ? 1 + luck(SEATS - 1) : luck(SEATS); night = { kind, diff, seat, scale: gfx.scale, bye: 0, go: false };
   mode = 'wheel'; playing = false; own?.show(false); own?.attach(null); eyeOf = null; $('menu').classList.add('off'); $('panel').hidden = $('hud').hidden = $('touch').hidden = true; $('toast').classList.remove('on'); $('hint').textContent = ''; const w = $('wheel'); w.hidden = false; w.className = ''; $('wTop').textContent = MODES[kind].name; $('wName').textContent = '\u00a0'; $('wSub').textContent = 'Золотые ячейки ваши: 4 из 36';
-  snd.start(); snd.volume(opt.vol); snd.still(); Object.assign(gfx.fx, { fear: 0, hurt: 0, sense: 0, sat: 1, fade: 0, exp: 1.5 * opt.lum }); gfx.fx.flash.setRGB(0, 0, 0); gfx.scale = 1; await sleep(); if (kind === 'plague') await grow(RULES.gardeners - 1); fit(); roul.start(seat); night.go = true; last = performance.now();
+  snd.start(); snd.volume(opt.vol); snd.still(); Object.assign(gfx.fx, { fear: 0, hurt: 0, sense: 0, sat: 1, fade: 0, exp: 1.5 * opt.lum }); gfx.fx.flash.setRGB(0, 0, 0); gfx.scale = cl(Math.min(2, devicePixelRatio || 1) / gfx.q.dpr, 1, 1.5); await sleep();   // сцена лёгкая, поэтому рисуется резче, чем сама игра
+  if (kind === 'plague') await grow(RULES.gardeners - 1); fit(); roul.start(seat); night.go = true; last = performance.now();
 }
 const called = (s, done) => {
   const w = $('wheel'); w.classList.toggle('mine', !s); $('wName').textContent = s ? NAMES[s - 1] : 'Вы'; if (!done) return; w.classList.add('done'); const P = night.kind === 'plague';
-  $('wTop').textContent = 'Семя выбрало'; $('wSub').textContent = s ? (P ? 'становится чудовищем. Вы человек. Один укус, и вы на его стороне.' : 'становится чудовищем. Вы человек. Доживите до утра.') : P ? 'становитесь чудовищем. Перекусайте всех до утра.' : 'становитесь чудовищем. Убейте всех до утра.';
+  $('wTop').textContent = 'Чудовище'; $('wSub').textContent = s ? (P ? 'Вы человек. Один укус, и вы на его стороне.' : 'Вы человек. Доживите до утра.') : P ? 'Перекусайте всех до утра.' : 'Убейте всех до утра.';
   snd.whirl(0, 0); if (s) snd.play('bellv', { v: 0.5, wet: 0.8 }); else { snd.say(1, { v: 0.9, wet: 0.8 }); snd.play('slab', { v: 0.7, wet: 0.8 }); snd.play('heart', { v: 1, delay: 0.5 }); }
 };
 function spin(dt) {
