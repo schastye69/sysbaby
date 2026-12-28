@@ -154,7 +154,7 @@ function stepGardener(S, g, dt) {
     if (g.roll <= 0) { g.roll = 0; g.rollCd = G.rollCd; }
   } else {
     drive(g, mx * sp, mz * sp, g.ground ? (ml > 0.05 ? G.accel : G.friction) : G.airAccel, dt);
-    if (ml > 0.1) g.yaw = turn(g.yaw, Math.atan2(mx, mz), 13 * dt);
+    if (!g.bot) g.yaw = I.yaw; else if (ml > 0.1) g.yaw = turn(g.yaw, Math.atan2(mx, mz), 13 * dt);   // игрок видит из глаз: корпус смотрит туда же, ноги идут куда угодно
   }
   if (g.sprinting) { g.stamina -= G.drain * dt; g.regen = G.regenDelay; if (g.stamina <= 0) { g.stamina = 0; g.tired = true; } }
   else if ((g.regen -= dt) <= 0) { g.stamina = Math.min(G.stamina, g.stamina + G.regen * dt * (ml < 0.1 ? 1.5 : 1) * (S.finale ? S.kill.tire : 1)); if (g.stamina > 28) g.tired = false; }
@@ -292,7 +292,7 @@ function stepMonster(S, dt) {
   } else {
     const k = m.eat > 0 ? 0 : m.rec > 0 ? 0.4 : 1;
     drive(m, mx * sp * k, mz * sp * k, K.accel, dt);
-    if (ml > 0.1 && m.eat <= 0) m.yaw = turn(m.yaw, Math.atan2(mx, mz), 7.5 * dt);
+    if (m.eat <= 0) { if (!m.bot && !S.pilot) m.yaw = turn(m.yaw, I.yaw, 12 * dt); else if (ml > 0.1) m.yaw = turn(m.yaw, Math.atan2(mx, mz), 7.5 * dt); }
   }
 
   if (I.sense && m.senseCd <= 0 && m.stun <= 0) { m.senseCd = S.kill ? S.kill.senseCd : K.senseCd; m.sense = K.senseTime; emit(S, { t: 'sense', x: m.x, y: m.y, z: m.z }); }

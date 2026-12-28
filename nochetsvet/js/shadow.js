@@ -39,7 +39,7 @@ export class Shadows {
   resize(q) { this.dyn?.dispose(); this.lamp?.dispose(); this.dyn = target(q.dyn, q.dyn); this.lamp = q.torch ? target(q.torch, q.torch) : null; this.dynSize = q.dyn; this.n = 0; }
   draw(t, scene, cam, clear) { const r = this.r, a = r.autoClear; r.setRenderTarget(t); r.autoClear = false; if (clear) r.clear(true, true, false); r.render(scene, cam); r.autoClear = a; }
   people(t, scene, cam, clear) {
-    const f = this.at; for (const m of this.movers) { m.was = m.o.material; m.o.material = m.d; if (m.o.isSkinnedMesh) { const e = m.o.matrixWorld.elements; m.o.layers.mask = Math.hypot(e[12] - f.x, e[14] - f.z) < 19 ? 5 : 1; } } this.draw(t, scene, cam, clear); for (const m of this.movers) m.o.material = m.was; }
+    const f = this.at; for (const m of this.movers) { m.was = m.o.material; m.o.material = m.d; if (m.o.isSkinnedMesh) { const e = m.o.matrixWorld.elements; m.o.layers.mask = m.o.userData.only ? 4 : Math.hypot(e[12] - f.x, e[14] - f.z) < 19 ? 5 : 1; } } this.draw(t, scene, cam, clear); for (const m of this.movers) m.o.material = m.was; }
   // focus - вокруг кого тени, torch - прожектор, own - чей фонарик: сам себе он свет не загораживает
   update(scene, focus, torch, own, all) {
     this.at = focus;

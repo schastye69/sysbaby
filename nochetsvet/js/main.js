@@ -8,6 +8,8 @@ import { loadScans } from './scans.js';
 import { makeTextures, makeLeafAtlas } from './textures.js';
 import { buildWorld } from './world.js';
 import { GardenerView } from './gardener.js';
+import { Own } from './hands.js';
+import { ss } from './motion.js';
 import { SETS, setBy } from './sets.js';
 import { C as SC, bare, Stage } from './stage.js';
 import { Particles, FX, podKit, PodView, lampViews } from './fx.js';
@@ -20,8 +22,8 @@ const sleep = () => new Promise((r) => setTimeout(r, 0));
 const ICON = { jump: '<path d="M12 20V6M6 11l6-6 6 6"/>', roll: '<path d="M19 12a7 7 0 1 1-3-5.7M19 3v5h-5"/>', jar: '<path d="M8 3h8M9 3v4l-2 3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9l-2-3V3M7 14h10"/>', sneak: '<path d="M4 18c3-1 4-4 7-4s4 3 9 4M12 14V9M9 6a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/>', lunge: '<path d="M4 19 19 4M10 4h9v9"/>', ear: '<path d="M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a7 7 0 0 1 0-10M17 7a7 7 0 0 1 0 10M4 20A11 11 0 0 1 4 4M20 4a11 11 0 0 1 0 16"/>', hand: '<path d="M7 12V6a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4-2-6-6-.8-1.600 1-2.500 2-1.500z"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/>' };
 const ico = (k, t) => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>${t}`;
 
-let gfx, gov, snd = new Sound(), S, views = [], shade, set, stage, kits = {}, pods = [], lamps = [], P, wv, lf, M, mode = 'menu', acc = 0, last = 0, playing = false, me = null, demoT = 0;
-const cam = { yaw: PI, pitch: -0.12, dist: 4.4, x: 52, y: 3, z: 62, shake: 0, fov: 70, kick: 0, spec: 0, land: 0 };
+let gfx, gov, snd = new Sound(), S, views = [], shade, set, stage, kits = {}, pods = [], lamps = [], P, wv, lf, M, own = null, mode = 'menu', acc = 0, last = 0, playing = false, me = null, demoT = 0;
+const cam = { yaw: PI, pitch: -0.05, x: 52, y: 2, z: 62, shake: 0, fov: 74, spec: 0, who: null, eat: false };
 const inp = { sx: 0, sy: 0, run: false, act: false, sneak: false, jump: false, roll: false, thr: false, lunge: false, sense: false, keys: new Set() };
 
 // ---------------------------------------------------------------- запуск
@@ -51,7 +53,7 @@ async function boot() {
   build = async (s) => {
     if (kits[s.key]) return kits[s.key]; const v = [];
     for (const c of CREW) { const mix = new THREE.Color(s.coat).lerp(new THREE.Color(c.coat), 0.4).getHex(); v.push(new GardenerView(gfx.scene, { ...c, coat: mix }, tex, gfx.key === 'high', s.outfit)); v[v.length - 1].root.visible = false; await sleep(); }
-    const m = new s.Monster(gfx.scene, tex, atlas); m.show(false); return (kits[s.key] = { views: v, m });
+    const m = new s.Monster(gfx.scene, tex, atlas); m.show(false); await sleep(); return (kits[s.key] = { views: v, m, own: new Own(gfx.scene, s.outfit, tex) });
   };
   P = new Particles(gfx.scene); const pk = podKit(tex); pods = CREW.map(() => new PodView(gfx.scene, pk)); lamps = lampViews(gfx.scene, M, tex); props(tex); bar(86, 'Что-то шевелится под куполом'); await sleep();
   await dress(setBy(store.get('set', url.get('set')))); bar(96); await sleep();
@@ -62,11 +64,11 @@ async function boot() {
 // смена концепции: собираем её при первом выборе, дальше переключается сразу
 let build, tune; async function dress(s) {
   const k = await build(s); for (const o of Object.values(kits)) if (o !== k) { o.m.show(false); for (const v of o.views) v.root.visible = false; }
-  set = s; shade = k.m; views = k.views; shade.y = S ? S.mon.y : 0; for (const p of pods) p.paint(s.pod); snd.voice = s.voice; gfx.maw.color.set(s.glow); gfx.mFog.uniforms.uMawC.value.set(s.glow); if (S) snaps(); if (S && !k.warm) { gfx.adopt(); gfx.warm(); } k.warm = true;
+  own?.show(false); own?.attach(null); own = k.own; eyeOf = null; set = s; shade = k.m; views = k.views; shade.y = S ? S.mon.y : 0; for (const p of pods) p.paint(s.pod); snd.voice = s.voice; gfx.maw.color.set(s.glow); gfx.mFog.uniforms.uMawC.value.set(s.glow); if (S) snaps(); if (S && !k.warm) { gfx.adopt(); gfx.warm(); } k.warm = true;
 }
 let frozen = false, jarsM, shotsM, saltM, wheels = [];
 function props(tex) {
-  const g = new THREE.LatheGeometry([[0, 0], [0.1, 0], [0.125, 0.03], [0.125, 0.2], [0.08, 0.26], [0.07, 0.3], [0.09, 0.31], [0.09, 0.35], [0, 0.35]].map((p) => new THREE.Vector2(...p)), 16), m = new THREE.MeshStandardMaterial({ color: 0xcfdbe6, roughness: 0.14, emissive: 0x8fb4d8, emissiveIntensity: 0.42 });
+  const g = new THREE.LatheGeometry([[0, 0], [0.1, 0], [0.125, 0.03], [0.125, 0.2], [0.08, 0.26], [0.07, 0.3], [0.09, 0.31], [0.09, 0.35], [0, 0.35]].map((p) => new THREE.Vector2(...p)), 16), m = new THREE.MeshStandardMaterial({ color: 0xcfdbe6, roughness: 0.14, emissive: 0x8fb4d8, emissiveIntensity: 0.16 });
   jarsM = new THREE.InstancedMesh(g, m, 16); shotsM = new THREE.InstancedMesh(g, m, 8); saltM = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0xe6eef6, transparent: true, opacity: 0.62, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, emissive: 0x9db8d2, emissiveIntensity: 0.2 }), 10);
   for (const x of [jarsM, shotsM, saltM]) { x.count = 0; x.frustumCulled = false; gfx.scene.add(x); } jarsM.castShadow = true;
   const im = new THREE.MeshStandardMaterial({ map: tex.iron.map, color: 0xb03a28, metalness: 0.5, roughness: 0.6 });
@@ -74,11 +76,11 @@ function props(tex) {
 }
 const demo = () => { S = createMatch({ seed: 7, bots: true }); me = null; reset(); shade.y = 0; stage.lt = 0; };
 function reset() { snaps(); mode === 'play' && crew(); shade.y = S.mon.y; for (const p of pods) p.k = 0; if (P) P.p.length = 0; }
-const snaps = () => { views.forEach((v, i) => { const g = S.g[i]; v.y = g.y; v.yaw = v.prevYaw = g.yaw; v.mat && (v.gone = 0); }); };
+const snaps = () => { views.forEach((v, i) => { const g = S.g[i]; v.y = g.y; v.yaw = v.hy = g.yaw; v.fresh = true; }); };
 
 function begin(role, difficulty, rules = 'dawn') {
   mode = 'play'; S = createMatch({ seed: (Math.random() * 1e9) | 0, role, difficulty, mode: rules }); me = role === 'monster' ? S.mon : S.g[0]; gfx.cam.clearViewOffset(); gfx.near.distance = 12; gfx.near.color.set(0xffb45e); gfx.torch.color.set(0xffd9a2); gfx.torch.angle = 0.5; reset();
-  cam.yaw = role === 'monster' ? 0 : PI; cam.pitch = -0.1; cam.spec = 0; cam.fov = 70; Object.assign(inp, { sx: 0, sy: 0, act: false, sneak: false }); snd.start(); snd.volume(opt.vol);
+  cam.yaw = role === 'monster' ? 0 : PI; cam.pitch = -0.04; cam.spec = 0; cam.fov = 74; eyeOf = null; Object.assign(inp, { sx: 0, sy: 0, act: false, sneak: false }); snd.start(); snd.volume(opt.vol);
   $('menu').classList.add('off'); $('hud').hidden = $('touch').hidden = false; document.body.classList.toggle('evil', role === 'monster'); $('panel').hidden = true; playing = true; acc = 0; gfx.fx.fade = 0; buttons(); ticks();
   document.body.classList.remove('last'); toast(role === 'monster' ? set.rest : S.kill ? 'Доживите до утра' : 'Зажгите лампы. Не шумите.', '', 3.6); const sk = S.kill ? 'seenK' : 'seen'; tutorial = store.get(sk, 0) < 2 ? 0 : 99; store.set(sk, store.get(sk, 0) + 1);
 }
@@ -114,16 +116,16 @@ function ui() {
   for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
   addEventListener('resize', () => fit()); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); snd.c?.suspend?.(); } else snd.c?.resume?.(); });
 }
-const look = (dx, dy) => { const k = 0.0042 * opt.sens * Math.min(1.5, 900 / Math.max(innerWidth, 600)); cam.yaw -= dx * k * 1.25; cam.pitch = cl(cam.pitch - dy * k, -0.95, 0.72); };
+const look = (dx, dy) => { const k = 0.0042 * opt.sens * Math.min(1.5, 900 / Math.max(innerWidth, 600)); cam.yaw -= dx * k * 1.55; cam.pitch = cl(cam.pitch - dy * k * 1.15, -1.32, 1.15); };
 function buttons() { const m = me === S.mon; $('bA').innerHTML = `<span>${m ? ico('lunge', 'Бросок') : ico('jump', 'Прыжок')}</span>`; $('bB').lastElementChild.innerHTML = m ? ico('ear', 'Слух') : ico('roll', 'Кувырок'); $('bC').innerHTML = `<span>${ico('jar', 'Соль')}</span>`; $('bD').innerHTML = `<span>${ico('sneak', 'Тише')}</span>`; $('bC').hidden = $('bD').hidden = m; $('bD').classList.remove('on'); $('stam').hidden = m; }
 function pause() { if (mode !== 'play' || S.over || !playing) return; playing = false; inp.act = false; $('pTitle').textContent = 'Пауза'; $('pText').textContent = `${MODES[S.mode].name}. Ночь подождёт.`; $('pStat').innerHTML = ''; $('opts').hidden = false; $('pGo').textContent = 'Продолжить'; $('pNew').hidden = false; $('panel').hidden = false; }
-function toMenu() { mode = 'menu'; $('panel').hidden = $('hud').hidden = $('touch').hidden = true; $('hud').hidden = true; $('menu').classList.remove('off'); playing = false; Object.assign(gfx.fx, { fear: 0, hurt: 0, sense: 0, sat: 1 }); demo(); }
+function toMenu() { mode = 'menu'; own?.show(false); own?.attach(null); eyeOf = null; shade.fp?.(false); $('panel').hidden = $('hud').hidden = $('touch').hidden = true; $('hud').hidden = true; $('menu').classList.remove('off'); playing = false; Object.assign(gfx.fx, { fear: 0, hurt: 0, sense: 0, sat: 1 }); demo(); }
 function fit() { gfx?.resize(innerWidth, innerHeight, devicePixelRatio || 1); }
 
 function feed() {
   const I = me.in, k = inp.keys; let x = inp.sx, y = inp.sy, run = inp.run; if (k.size) { const kx = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0), ky = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0); if (kx || ky) { x = kx; y = ky; run = k.has('ShiftLeft') || k.has('ShiftRight'); } }
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); I.mx = s * y - c * x; I.mz = c * y + s * x; const l = hyp(I.mx, I.mz); if (l > 0.12 && l < 0.55 && me !== S.mon) { I.mx *= 0.9; I.mz *= 0.9; }
-  I.sprint = run; I.sneak = inp.sneak; I.act = inp.act; I.yaw = cam.yaw; I.pitch = cam.pitch + 0.12;
+  I.sprint = run; I.sneak = inp.sneak; I.act = inp.act; I.yaw = cam.yaw; I.pitch = cam.pitch + 0.03;
   // помощь прицеливания: пальцем попасть труднее, чем мышью
   if (me === S.mon) I.yaw = aimAssist(S, cam.yaw);
   else { const m = S.mon, dx = m.x - me.x, dz = m.z - me.z, d = hyp(dx, dz); if (d < 16 && (dx * s + dz * c) / (d || 1) > 0.88) { const e = d / 18; I.yaw = Math.atan2(dx + m.vx * e * 0.8, dz + m.vz * e * 0.8); I.pitch = 0.012 * d - 0.04; } }
@@ -139,7 +141,7 @@ function events() {
     if (d < 34) switch (e.t) {
       case 'step': if (e.water) { FX.splash(P, e.x, e.z, 5, 0.6); ripple(e.x, e.z, 0.5); } else if (e.grass && Math.random() < 0.5) FX.leaves(P, e.x, e.y, e.z, 1); else if (e.loud > 12 && d < 16) FX.dust(P, e.x, e.y, e.z, 1, 0.5); break;
       case 'jump': FX.dust(P, e.x, e.y, e.z, 3, 0.6); break;
-      case 'land': if (e.water) { FX.splash(P, e.x, e.z, 16, 1.2); ripple(e.x, e.z, 1.4); } else FX.dust(P, e.x, e.y, e.z, 5, e.v * 0.14); if (mine) cam.land = Math.min(0.3, e.v * 0.026); break;
+      case 'land': if (e.water) { FX.splash(P, e.x, e.z, 16, 1.2); ripple(e.x, e.z, 1.4); } else FX.dust(P, e.x, e.y, e.z, 5, e.v * 0.14); break;
       case 'roll': FX.dust(P, e.x, e.y, e.z, 7, 0.9); break;
       case 'mstep': if (M.water(e.x, e.z)) ripple(e.x, e.z, 1.5); if (d < 9) cam.shake = Math.max(cam.shake, 0.012 * (9 - d)); break;
       case 'lunge': FX.shadow(P, e.x, e.y - 1.5, e.z, 9); break;
@@ -187,19 +189,41 @@ const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), m4 = new THREE.Matrix4
 const camHit = (x, y, z) => { const tx = x | 0, tz = z | 0; if (tx < 0 || tz < 0 || tx >= W || tz >= H) return true; const i = tz * W + tx; if (M.type[i] === T.VOID || M.top[i] > y - 0.12) return true; const dd = hyp(x - DOME.x, z - DOME.z); if (M.region[i] === 9 && dd > DOME.r - 0.25 && M.arc[(DOME.z + (z - DOME.z) / dd * (DOME.r + 0.6) | 0) * W + (DOME.x + (x - DOME.x) / dd * (DOME.r + 0.6) | 0)]) return true; for (const d of M.buckets[i] || []) if (d.top > y - 0.12 && hyp(x - d.x, z - d.z) < d.r + 0.22) return true; return false; };
 let fear = 0, near = 0, chaseV = 0, hudT = 0, tutorial = 0, toastT = 0, moonS = 0;
 
+// Глаза. Камера сидит в голове настоящего тела: качку, наклон и приземление она получает от походки, а не от отдельной тряски.
+const eyeP = new THREE.Vector3(), eyeV = new THREE.Vector3(), soft = new THREE.Vector3(), quick = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), TURN = new THREE.Quaternion(0, 1, 0, 0);
+let eyeOf = null, eyeOk = false, turnK = 0;
+const watch = () => { if (me === S.mon) return S.mon; if (me.state === 'out' && !(me.dead && S.t - me.dead < 3.4)) { const f = S.g.filter((g) => g.state !== 'out'); if (f.length) return f[cam.spec % f.length]; } return me; };
+const tall = (v) => (innerWidth >= innerHeight ? v : Math.min(92, 2 * Math.atan(Math.tan(v * PI / 360) * 1.3) * 180 / PI));
+function lens(F, dt) { const c = gfx.cam; cam.fov += (tall(F) - cam.fov) * (1 - Math.exp(-dt * 8)); c.fov = cam.fov; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z; }
+function wallAt(x, y, z, yaw) { const s = Math.sin(yaw), c = Math.cos(yaw); for (let d = 0.35; d < 1; d += 0.13) if (camHit(x + s * d, y, z + c * d)) return cl((1 - d) / 0.55, 0, 1); return 0; }
 function camera(dt, a) {
-  const c = gfx.cam, m = S.mon, L = (p, q) => p + (q - p) * a, k = (s) => 1 - Math.exp(-dt * s);
-  cam.look = null; cam.eat = false; let t = me; const mon = me === S.mon;
-  if (!mon && me.state === 'out' && !(me.dead && S.t - me.dead < 3.4)) { const f = S.g.filter((g) => g.state !== 'out'); if (f.length) t = f[cam.spec % f.length]; }
-  const isM = t === m, x = L(t.px, t.x), z = L(t.pz, t.z), y = isM ? shade.y : views[t.id].y, sp = hyp(t.vx, t.vz), pod = t.state !== 'free';
+  const c = gfx.cam, m = S.mon, L = (p, q) => p + (q - p) * a, k = (s) => 1 - Math.exp(-dt * s), t = watch(), n = performance.now() / 1000, isM = t === m; cam.eat = false; cam.who = t; cam.shake *= Math.exp(-dt * 6);
+  if (t !== eyeOf) { eyeOf = t; eyeOk = false; if (own) { own.show(false); own.attach(null); } } const q = cam.shake + (isM ? 0 : fear * 0.01);
   // поймали: лицом к раскрытому бутону
-  if (!mon && (me.pods || me.dead) && m.eat > 0 && hyp(m.x - me.x, m.z - me.z) < 3 && me.state !== 'free') { cam.eat = true; const e = 1 - m.eat / K.eat; v3.copy(shade.maw); const dx = me.x - m.x, dz = me.z - m.z, d = hyp(dx, dz) || 1; const w = (1.55 - e * 0.95) * (set.close || 1); c.position.set(v3.x + dx / d * w + (Math.random() - 0.5) * 0.05, v3.y - 0.18 + (Math.random() - 0.5) * 0.05, v3.z + dz / d * w); c.lookAt(v3); c.rotateZ(Math.sin(e * 9) * 0.07); c.fov = 74 + e * 22; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z; gfx.fx.hurt = Math.max(gfx.fx.hurt, 0.55); return; }
-  const cp = Math.cos(cam.pitch), dx = Math.sin(cam.yaw) * cp, dy = Math.sin(cam.pitch), dz = Math.cos(cam.yaw) * cp, rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), sh = isM ? 0.75 : 0.52, hy = isM ? 2.75 : t.sneak ? 1.12 : t.roll > 0 ? 1.12 : 1.58;
-  cam.hy = (cam.hy ?? hy) + (hy - (cam.hy ?? hy)) * k(9); cam.land *= Math.exp(-dt * 9); let bx = x, bz = z; const by = y + cam.hy - cam.land; for (let s = sh; s > 0; s -= 0.13) if (!camHit(x + rx * (s + 0.2), by, z + rz * (s + 0.2))) { bx = x + rx * s; bz = z + rz * s; break; }
-  const want = isM ? 5.4 : pod ? 4.6 : t.sneak ? 2.9 : 3.7 + sp * 0.05; let D = want; for (let s = 0.3; s <= want + 0.25; s += 0.15) if (camHit(bx - dx * s, by - dy * s, bz - dz * s)) { D = Math.max(0.35, s - 0.4); break; }
-  cam.dist = D < cam.dist ? D : cam.dist + (D - cam.dist) * k(5); cam.shake *= Math.exp(-dt * 6); const q = cam.shake + fear * 0.012, n = performance.now() / 1000, bob = !isM && t.ground && sp > 1 ? Math.sin(views[t.id].ph * 2) * 0.012 * Math.min(1, sp / 7) : 0;
-  c.position.set(bx - dx * cam.dist + Math.sin(n * 47) * q * 0.3, Math.max(0.35, by - dy * cam.dist + 0.12 + bob + Math.sin(n * 53) * q * 0.3), bz - dz * cam.dist + Math.sin(n * 41) * q * 0.3); v3.set(bx + dx * 9, by + dy * 9, bz + dz * 9); c.lookAt(v3); c.rotateZ(Math.sin(n * 37) * q * 0.05 + (!isM ? -views[t.id].p.side * 0.1 : 0));
-  const F = 70 + (t.sprinting ? 7 : 0) + (t.roll > 0 ? 5 : 0) + (isM && t.lunge > 0 ? 15 : 0) + (isM && t.chasing ? 4 : 0) - fear * 3; cam.fov += (F - cam.fov) * k(8); c.fov = cam.fov; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z;
+  if (!isM && t === me && (me.pods || me.dead) && m.eat > 0 && hyp(m.x - me.x, m.z - me.z) < 3 && me.state !== 'free') { cam.eat = true; own?.show(false); if (me.dead) { views[me.id].mine(true, own?.kit); views[me.id].update(me, a, dt, c, true, { m }); } const e = 1 - m.eat / K.eat; v3.copy(shade.maw); const dx = me.x - m.x, dz = me.z - m.z, d = hyp(dx, dz) || 1; const w = (1.55 - e * 0.95) * (set.close || 1); c.position.set(v3.x + dx / d * w + (Math.random() - 0.5) * 0.05, v3.y - 0.18 + (Math.random() - 0.5) * 0.05, v3.z + dz / d * w); c.lookAt(v3); c.rotateZ(Math.sin(e * 9) * 0.07); c.fov = 74 + e * 22; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z; cam.fov = c.fov; eyeOk = false; gfx.fx.hurt = Math.max(gfx.fx.hurt, 0.55); return; }
+  const x = L(t.px, t.x), z = L(t.pz, t.z);
+  if (isM) {   // глазами чудовища
+    shade.sight(eyeP, m, a, dt, U.uTime.value, cam); c.position.set(eyeP.x + Math.sin(n * 47) * q * 0.15, eyeP.y + Math.sin(n * 53) * q * 0.15, eyeP.z); { const dx = c.position.x - x, dz = c.position.z - z; let q = 1; while (q > 0 && camHit(x + dx * q * 1.4, c.position.y, z + dz * q * 1.4)) q -= 0.25; cam.pull = (cam.pull ?? 1) + (Math.max(0, q) - (cam.pull ?? 1)) * k(q < (cam.pull ?? 1) ? 30 : 6); c.position.x = x + dx * cam.pull; c.position.z = z + dz * cam.pull; shade.eye.p.copy(c.position); } c.quaternion.setFromEuler(new THREE.Euler(cam.pitch, cam.yaw + PI, cam.tilt || 0, 'YXZ'));
+    return lens(78 + (m.lunge > 0 ? 16 : 0) + (m.chasing ? 5 : 0) - (m.eat > 0 ? 8 : 0), dt);
+  }
+  const v = views[t.id];
+  if (t.state === 'pod') {   // внутри кокона: тесно, видно только то, что в щелях
+    own?.show(false); if (t !== me) turnK = v.yaw; const y = L(t.py, t.y), r = Math.sin(n * 0.9) * 0.012; if (!eyeOk) { eyeOk = true; cam.podYaw = cam.yaw; } c.position.set(x + Math.sin(cam.yaw) * 0.09, y + 1.38 + r + Math.sin(n * 47) * q * 0.1, z + Math.cos(cam.yaw) * 0.09); c.quaternion.setFromEuler(new THREE.Euler(cl(cam.pitch, -1, 0.9), cam.yaw + PI, Math.sin(n * 0.6) * 0.03, 'YXZ')); return lens(70, dt);
+  }
+  const mine = t === me && t.state === 'free', lie = t.lie > 0; if (own && own.view !== v) own.attach(v); if (own && !own.on) own.show(true);
+  v.update(t, a, dt, c, true, mine ? { face: cam.yaw, pitch: cam.pitch } : { m }); v.root.updateMatrixWorld(true);
+  // голова даёт положение глаз; мелкую дрожь гасим наполовину, большие движения оставляем
+  const R = v.root.position; v.eye(eyeP, 0.135, 0.1 + (mine ? 0.12 * ss(-0.4, -1.1, cam.pitch) : 0)).sub(R); if (!eyeOk) { soft.copy(eyeP); quick.copy(eyeP); eyeV.set(0, 0, 0); } soft.lerp(eyeP, k(lie ? 60 : 4)); quick.lerp(eyeP, k(lie ? 60 : 26)); const rl = t.roll > 0 ? 1 - t.roll / G.rollTime : 0;
+  let yaw = cam.yaw, pitch = cam.pitch, tilt = 0; cam.rk = (cam.rk || 0) + ((rl > 0 ? 1 : 0) - (cam.rk || 0)) * k(rl > 0 ? 26 : 11); const e = rl * rl * (3 - 2 * rl), nod = Math.sin(rl * PI) * cam.rk;
+  if (!mine || lie) { v3.set(0, 0, 1).applyQuaternion(v.b.head.getWorldQuaternion(qa)); if (!lie) { const ty = Math.atan2(v3.x, v3.z), tp = Math.asin(cl(v3.y, -0.9, 0.9)); if (!eyeOk) { cam.yaw = ty; cam.pitch = tp; } let d = ty - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * k(5); cam.pitch += (tp - cam.pitch) * k(5); yaw = cam.yaw; pitch = cam.pitch; } }
+  eyeOk = true; const f = lie ? 1 : 0.55; c.position.set(R.x + soft.x + (quick.x - soft.x) * f + Math.sin(n * 47) * q * 0.12, R.y + soft.y + (quick.y - soft.y) * f + Math.sin(n * 53) * q * 0.12, R.z + soft.z + (quick.z - soft.z) * f);
+  if (cam.rk > 0.01) { const s = Math.sin(e * PI); c.position.y = c.position.y * (1 - cam.rk) + cam.rk * (R.y + 1.45 - 0.98 * s); c.position.x = c.position.x * (1 - cam.rk) + R.x * cam.rk; c.position.z = c.position.z * (1 - cam.rk) + R.z * cam.rk; pitch -= nod * 0.55 * Math.cos(e * PI * 0.8); tilt += nod * 0.6 * (cam.rs || 1); } else cam.rs = Math.sin(cam.yaw) * t.vz - Math.cos(cam.yaw) * t.vx > 0 ? -1 : 1;
+  // не заглядывать в стену, когда прижался к ней
+  { const dx = c.position.x - x, dz = c.position.z - z, d = hyp(dx, dz); if (d > 0.34) { c.position.x = x + dx / d * 0.34; c.position.z = z + dz / d * 0.34; } } c.position.y = Math.max(c.position.y, R.y + 0.13);
+  tilt += v.b.chest.rotation.z * 0.22 + v.b.hips.rotation.z * 0.2 - v.s.ls.x * 0.05 + Math.sin(n * 37) * q * 0.04;
+  if (lie) { qa.multiply(TURN); const w = ss(0, 0.45, t.lie); qb.setFromEuler(new THREE.Euler(cam.pitch, cam.yaw + PI, 0, 'YXZ')); c.quaternion.copy(qb.slerp(qa, w)); } else c.quaternion.setFromEuler(new THREE.Euler(pitch, yaw + PI, tilt, 'YXZ'));
+  lens(74 + (t.sprinting ? 5 : 0) - (t.sneak ? 2 : 0) - fear * 2, dt); c.updateMatrixWorld();
+  if (own) { v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = !(t.roll > 0 || (cam.rk > 0.35)); const wall = lie ? 0 : wallAt(x, c.position.y - 0.25, z, yaw); own.update(t, dt, c, yaw, pitch, wall, U.uTime.value, cam.torch ?? 1); }
 }
 
 // меню: выбранное чудовище стоит на сцене и время от времени чует добычу
@@ -214,10 +238,11 @@ function draw(dt, a) {
   if (mode === 'menu') return drawMenu(dt);
   const t = (U.uTime.value += dt), m = S.mon, f = gfx.fx, k = (s) => 1 - Math.exp(-dt * s), c = gfx.cam;
   U.uDawn.value = S.dawn; const play = mode === 'play', isM = me === m;
-  camera(dt, a); c.updateMatrixWorld();
   const vis = (x, z, d = 46) => hyp(x - cam.x, z - cam.z) < d;
   // кого тень видит, слышит или чует
-  views.forEach((v, i) => { const g = S.g[i], md = hyp(g.x - m.x, g.z - m.z); g.fear = g.state === 'free' && md < 11 && m.sleep <= 0 ? 1 - md / 11 : 0; g.lie = S.kill && g.dead ? S.t - g.dead + 0.001 : 0; let show = (g.state === 'free' || g.lie > 0) && vis(g.x, g.z); if (g === me && cam.dist < 0.9 && !g.lie) show = false; v.update(g, a, dt, c, show); pods[i].update(g, dt, t); if (cam.eat && g === me) pods[i].g.visible = false; });
+  S.g.forEach((g) => { g.lie = S.kill && g.dead ? S.t - g.dead + 0.001 : 0; const md = hyp(g.x - m.x, g.z - m.z); g.fear = g.state === 'free' && md < 11 && m.sleep <= 0 ? 1 - md / 11 : 0; });
+  camera(dt, a); c.updateMatrixWorld();
+  views.forEach((v, i) => { const g = S.g[i]; let show = (g.state === 'free' || g.lie > 0) && vis(g.x, g.z); if (g !== cam.who || cam.eat && !g.dead) v.update(g, a, dt, c, show && g !== cam.who, { m }); else if (g.state === 'pod') v.root.visible = false; pods[i].update(g, dt, t); pods[i].inside(g === cam.who); if (cam.eat && g === me) pods[i].g.visible = false; });
   let prey = null, pd = 12; for (const g of S.g) if (g.state !== 'out') { const d = hyp(g.x - m.x, g.z - m.z); if (d < pd && (g.state === 'free' ? m.chasing || d < 4 : m.eat > 0)) { pd = d; prey = g; } } shade.update(m, a, dt, t, prey);
   const sv = vis(m.x, m.z, 60); shade.show(sv);
   lf.levels[stage.slot] = 0; lamps.forEach((l, i) => { l.update(S.lamps[i], dt, t); let v = l.level(); const d = hyp(l.l.x - m.x, l.l.z - m.z); if (d < 10 && m.sleep <= 0) v *= 1 - (1 - d / 10) * 0.55 * (0.5 + 0.5 * Math.sin(t * 31) * Math.sin(t * 17.3)); lf.levels[i] = v; }); if ((gfx.frame & 1) === 0) lf.update();
@@ -228,17 +253,18 @@ function draw(dt, a) {
   n = 0; for (const s of S.salt) if (n < 10) { const r = s.r * Math.min(1, s.t * 1.2); m4.makeScale(r, 1, r).setPosition(s.x, s.y + 0.03, s.z); saltM.setMatrixAt(n++, m4); } saltM.count = n; saltM.instanceMatrix.needsUpdate = true;
   S.valves.forEach((v, i) => { wheels[i].rotateZ(v.prog > 0 || v.steam > 8.4 ? dt * 7 : 0); if (v.steam > 0 && vis(v.x, v.z, 40) && playing) { v.puff = (v.puff || 0) + dt * 26; while (v.puff > 1) { v.puff--; FX.steam(P, v.box); } } }); P.update(playing ? dt : 0);
   // пар изо рта: холод видно
-  if (playing) S.g.forEach((g, i) => { if (g.state !== 'free' || g.roll > 0 || (g === me && cam.dist < 1.2) || !vis(g.x, g.z, 15)) return; const v = views[i], sp = hyp(g.vx, g.vz); v.br = (v.br ?? i * 0.4) + dt * (0.36 + sp * 0.05 + (g.fear || 0) * 0.4 + (g.hurt ? 0.4 : 0)); if (v.br > 1) { v.br -= 1; const h = v.root.position, y = v.yaw; FX.breath(P, h.x + Math.sin(y) * 0.2, h.y + (g.sneak ? 1.12 : 1.6), h.z + Math.cos(y) * 0.2, 3, Math.sin(y), Math.cos(y)); } });
+  if (playing) S.g.forEach((g, i) => { if (g.state !== 'free' || g.roll > 0 || !vis(g.x, g.z, 15)) return; const v = views[i], sp = hyp(g.vx, g.vz); v.br = (v.br ?? i * 0.4) + dt * (0.36 + sp * 0.05 + (g.fear || 0) * 0.4 + (g.hurt ? 0.4 : 0)); if (v.br > 1) { v.br -= 1; const h = v.root.position, y = v.yaw; const mine = g === cam.who, d = mine ? 0.42 : 0.2, y2 = mine ? cam.yaw : y; FX.breath(P, h.x + Math.sin(y2) * d, mine ? cam.y - 0.13 : h.y + (g.sneak ? 1.12 : 1.6), h.z + Math.cos(y2) * d, mine ? 2 : 3, Math.sin(y2), Math.cos(y2)); } });
   for (const g of S.g) if (g.state === 'free' && g.water && Math.random() < dt * 5 && hyp(g.vx, g.vz) > 1) ripple(g.x, g.z, 0.35);
 
   // --- свет ---
   const focus = play ? (me.state === 'out' ? { x: cam.x, z: cam.z, y: 0 } : me) : { x: m.x, z: m.z, y: 0 }, sx = focus.x + Math.sin(cam.yaw) * 8 * play, sz = focus.z + Math.cos(cam.yaw) * 8 * play; gfx.focus.set(sx, focus.y || 0, sz); gfx.moon.position.copy(MOON_DIR);
   const dn = cl((S.dawn - 0.45) / 0.55, 0, 1), dk = dn * dn; gfx.moon.color.setRGB(0.62 + dk * 0.6, 0.76 - dk * 0.1, 1 - dk * 0.52); gfx.moon.intensity = 1.35 + dk * 3.2; gfx.hemi.intensity = 0.62 + dk * 1.4; gfx.hemi.color.setRGB(0.3 + dk * 0.5, 0.42 + dk * 0.1, 0.62 - dk * 0.1); U.uSky.value.setRGB(0.05 + dk * 0.2, 0.075 + dk * 0.1, 0.115);
   const vu = gfx.mFog.uniforms; vu.uFog.value.setRGB(0.0075 + dk * 0.11, 0.011 + dk * 0.06, 0.0165 + dk * 0.045); vu.uSun.value.setRGB(0.075 + dk * 0.75, 0.112 + dk * 0.36, 0.175 + dk * 0.03); vu.uDens.value = 0.085 - dk * 0.02; gfx.scene.environmentIntensity = 0.9 + dk * 1.5;
-  const lead = play && !isM && me.state === 'free' ? me : null; const fl = 0.86 + 0.14 * Math.sin(t * 13) * Math.sin(t * 7.3) - fear * 0.28 * (Math.sin(t * 41) > 0.55 ? 1 : 0);
-  gfx.own = lead ? views[lead.id].root : null; if (lead) { const v = views[lead.id].root.position, y = v.y, s = Math.sin(cam.yaw), q = Math.cos(cam.yaw), cp = Math.cos(cam.pitch); gfx.hero.position.set(v.x + s * 0.3, y + 0.85, v.z + q * 0.3); gfx.hero.intensity = 2.3 * fl; gfx.torch.position.set(v.x - q * 0.24 + s * 0.38, y + (lead.sneak ? 1.05 : 1.5), v.z + s * 0.24 + q * 0.38); gfx.torch.target.position.set(v.x + s * cp * 9, y + 0.95 + Math.sin(cam.pitch) * 9, v.z + q * cp * 9); gfx.torch.target.updateMatrixWorld(); gfx.torch.intensity = (lead.sneak ? 26 : 105) * fl; }
+  // фонарик в левой руке: луч выходит из него и чуть отстаёт от взгляда
+  const w = cam.who, lead = play && w !== m && w.state === 'free' && own?.on ? w : null; const fl = 0.9 + 0.1 * Math.sin(t * 13) * Math.sin(t * 7.3) - fear * 0.3 * (Math.sin(t * 41) > 0.55 ? 1 : 0); cam.torch = fl;
+  gfx.own = lead ? views[lead.id].root : null; if (lead) { const v = views[lead.id].root.position, s = Math.sin(cam.yaw), q = Math.cos(cam.yaw), B = own.beam; gfx.hero.position.set(v.x - s * 0.1 + q * 0.75, v.y + 1.95 - (lead.sneak ? 0.35 : 0), v.z - q * 0.1 - s * 0.75); gfx.hero.intensity = 1.9; gfx.torch.position.copy(B.p); gfx.torch.target.position.copy(B.p).addScaledVector(B.d, 9); gfx.torch.target.updateMatrixWorld(); gfx.torch.intensity = (lead.sneak ? 34 : 105) * fl * (lead.roll > 0 ? 0.4 : 1); }
   else { gfx.torch.intensity = 0; gfx.hero.intensity = 0; }
-  gfx.maw.position.copy(shade.maw); gfx.maw.intensity = sv ? shade.glow() * set.maw * 6 : 0;
+  gfx.maw.position.copy(shade.maw); gfx.maw.intensity = sv ? shade.glow() * set.maw * (shade.own ? 2.2 : 6) : 0;
   let nl = null, nd = 1e9; lamps.forEach((l, i) => { const d = hyp(l.l.x - cam.x, l.l.z - cam.z); if (lf.levels[i] > 0.05 && d < nd) { nd = d; nl = i; } }); if (nl !== null) { gfx.near.position.set(lamps[nl].l.x, lamps[nl].l.y + 2.33, lamps[nl].l.z); gfx.near.intensity = lf.levels[nl] * 13 * cl((26 - nd) / 6, 0, 1); } else gfx.near.intensity = 0;
   // трава расступается
   const all = [{ x: m.x, y: m.y, z: m.z, r: 2.1 }, ...S.g.filter((g) => g.state === 'free' || g.lie).map((g) => ({ x: g.x, y: g.y, z: g.z, r: 0.95 }))].sort((p, q) => hyp(p.x - cam.x, p.z - cam.z) - hyp(q.x - cam.x, q.z - cam.z)); for (let i = 0; i < 5; i++) { const o = all[i]; if (o) U.uPush.value[i].set(o.x, o.y, o.z, o.r); else U.uPush.value[i].set(0, -99, 0, 1); }

@@ -293,7 +293,7 @@ export class Gfx {
     this.moon = new THREE.DirectionalLight(0xa9c4ff, 1.5); this.focus = new THREE.Vector3(); this.own = null;
     this.hemi = new THREE.HemisphereLight(0x5a7396, 0x14100c, 0.5);
     this.torch = new THREE.SpotLight(0xffd9a2, 0, 24, 0.5, 0.75, 1.5);
-    this.hero = new THREE.PointLight(0xffc896, 0, 8, 1.7); this.maw = new THREE.PointLight(0xff2438, 0, 13, 1.6); this.near = new THREE.PointLight(0xffb45e, 0, 12, 1.6);
+    this.hero = new THREE.PointLight(0xffe2c4, 0, 8, 1.7); this.maw = new THREE.PointLight(0xff2438, 0, 13, 1.6); this.near = new THREE.PointLight(0xffb45e, 0, 12, 1.6);
     this.scene.add(this.moon, this.moon.target, this.hemi, this.torch, this.torch.target, this.hero, this.maw, this.near);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
     this.fx = { fear: 0, hurt: 0, flash: new THREE.Color(0, 0, 0), sat: 1, fade: 1, sense: 0, exp: 1.25 };

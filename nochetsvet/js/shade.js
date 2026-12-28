@@ -4,6 +4,8 @@ import * as THREE from '../vendor/three.min.js';
 import { surf, U } from './gfx.js';
 import { LEAF, leafUV } from './textures.js';
 import { smin, cap, ell, n3, sculpt } from './sculpt.js';
+import { life, floor } from './beasts.js';
+import { Crawl, cl, mix, ss } from './motion.js';
 
 const V = THREE.Vector3, PI = Math.PI, hyp = Math.hypot;
 const SKIRT = 13, ARMS = 2, FING = 8, HAIR = 9, NT = SKIRT + ARMS + FING + HAIR, NP = 5;
@@ -86,44 +88,53 @@ export class ShadeView {
     this.smoke = new THREE.Mesh(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uHeat: this.heat }, vertexShader: 'attribute vec4 aS; attribute vec2 aA; varying vec2 u; varying vec2 k; void main(){ u=position.xy; k=aA; float s=sin(aA.y),c=cos(aA.y); vec4 v=viewMatrix*vec4(aS.xyz,1.); v.xy+=mat2(c,s,-s,c)*position.xy*aS.w; gl_Position=projectionMatrix*v; }', fragmentShader: smoke.replace('uniform float uHeat,uGone,uPulse;', 'uniform float uHeat,uTime; varying vec2 u; varying vec2 k;') + 'void main(){ float r=length(u); float n=sn(vec3(u*1.7+k.y*9.,uTime*.4+k.y))*.65+sn(vec3(u*4.3-k.y*5.,uTime*.7))*.35; float a=smoothstep(1.,.15,r+(.5-n)*.9)*k.x; gl_FragColor=vec4(vec3(.012,.012,.016),a*.62); }' }));
     this.smoke.frustumCulled = false; this.smoke.renderOrder = 6; scene.add(this.smoke); this.puff = Array.from({ length: NS }, (_, i) => ({ t: i / NS, x: 0, y: -50, z: 0, vx: 0, vz: 0, s: 1, r: Math.random() * 6 }));
 
-    this.trail = Array.from({ length: 5 }, () => new V()); this.yaw = 0; this.y = 0; this.lean = 0; this.sidev = 0; this.reach = 0; this.wake = 0; this.vel = new V(); this.phase = 0; this.headY = 0; this.stun = 0; this.feet = Array.from({ length: SKIRT }, () => new V());
-    this.maw = new V();
+    this.trail = Array.from({ length: 5 }, () => new V()); this.yaw = 0; this.y = 0; this.lean = 0; this.sidev = 0; this.reach = 0; this.wake = 0; this.vel = new V(); this.phase = 0; this.headY = 0; this.stun = 0; 
+    this.maw = new V(); this.born(); this.face = [this.head]; this.foot = new Crawl(SKIRT, (i) => i % 3, (i) => Math.sin(i / SKIRT * PI * 2 + 0.2)); this.hand = new Crawl(2, (i) => i, (i) => (i ? -1 : 1));
   }
-  show(v) { for (const o of [this.root, this.limbs, this.pool, this.smoke]) o.visible = v; }
+  show(v) { for (const o of [this.root, this.limbs, this.pool]) o.visible = v; this.smoke.visible = v && !this.own; }
   glow() { return this.open.value * (0.3 + this.heat.value * 0.7) * (0.7 + 0.3 * this.pulse.value); }
   pt(r, i, x, y, z, w) { const o = (r * NP + i) * 4, d = this.data; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = w; }
   update(m, a, dt, t, prey) {
     const L = (p, q) => p + (q - p) * a, k = (s) => 1 - Math.exp(-dt * s), x = L(m.px, m.x), z = L(m.pz, m.z), y = L(m.py, m.y); this.y += (y - this.y) * k(16);
     let dy = m.yaw - m.pyaw; if (dy > PI) dy -= 2 * PI; if (dy < -PI) dy += 2 * PI; const yaw = m.pyaw + dy * a; this.yaw = yaw;
-    this.vel.lerp(new V(m.vx, 0, m.vz), k(7)); const sp = hyp(this.vel.x, this.vel.z), sy = Math.sin(yaw), cy = Math.cos(yaw), fw = (this.vel.x * sy + this.vel.z * cy) / 9;
+    this.vel.x += (m.vx - this.vel.x) * k(7); this.vel.z += (m.vz - this.vel.z) * k(7); const sp = hyp(this.vel.x, this.vel.z), sy = Math.sin(yaw), cy = Math.cos(yaw), fw = (this.vel.x * sy + this.vel.z * cy) / 9;
     const awake = m.sleep > 0 ? Math.max(0, 1 - m.sleep / 2.4) : 1; this.wake += (awake - this.wake) * k(3); this.stun += ((m.stun > 0 ? 1 : 0) - this.stun) * k(10); const rise = this.wake * (1 - this.stun * 0.42);
     const hunt = m.wind > 0 || m.lunge > 0 ? 1 : m.eat > 0 ? 0.9 : m.chasing ? 0.72 : m.sense > 0 ? 0.85 : 0.1; this.open.value += (hunt * this.wake - this.open.value) * k(m.wind > 0 ? 20 : 6); this.heat.value += ((m.chasing || m.lunge > 0 ? 1 : 0.16) * this.wake - this.heat.value) * k(4); this.pulse.value = 0.5 + 0.5 * Math.sin(t * (4 + this.heat.value * 7)); this.gone.value = Math.max(0, 0.9 * (1 - this.wake)) + this.stun * 0.22;
-    const lunge = m.lunge > 0 ? 1 : m.wind > 0 ? -0.75 : 0; this.reach += (lunge - this.reach) * k(lunge > 0 ? 24 : 12); this.lean += (fw * 0.42 + this.reach * 0.5 + (m.eat > 0 ? 0.75 : 0) + (m.act > 0 ? 0.3 : 0) - this.lean) * k(8);
-    const bob = Math.sin(t * 1.7) * 0.05 + Math.sin(t * 5.3) * 0.012 * sp * 0.2, H = 0.12 + rise * 0.88; this.phase += dt * (0.8 + sp * 0.85);
-    this.root.position.set(x, this.y + bob - (1 - rise) * 1.5, z); this.root.rotation.set(0, yaw, 0); this.body.rotation.set(this.lean, Math.sin(t * 0.9) * 0.08, Math.sin(t * 1.3) * 0.05); const tw = this.stun * Math.sin(t * 42) * 0.12; this.body.rotation.z += tw;
+    const lunge = m.lunge > 0 ? 1 : m.wind > 0 ? -0.75 : 0; this.reach += (lunge - this.reach) * k(lunge > 0 ? 24 : 12); const calm = 1 - ss(0.3, 0.75, this.heat.value); this.weigh(m, dt, yaw, fw, (m.eat > 0 ? 0.7 : 0) + (m.act > 0 ? 0.3 : 0) + 0.2 * calm * Math.min(1, sp / 2));
+    const bob = Math.sin(t * 1.7) * 0.03 + this.foot.drop.x * 2.2 + this.hand.drop.x * 0.8, H = 0.12 + rise * 0.88; this.phase += dt * (0.8 + sp * 0.85);
+    this.root.position.set(x, this.y + bob - (1 - rise) * 1.5, z); this.root.rotation.set(0, yaw, 0); this.body.rotation.set(this.own ? this.lean * 0.4 : this.lean, this.twist + Math.sin(t * 0.9) * 0.05, this.bank + this.foot.roll.x * 1.6 + this.hand.roll.x * 0.5 + Math.sin(t * 1.3) * 0.03); const tw = this.stun * Math.sin(t * 42) * 0.12; this.body.rotation.z += tw;
     // осевые линии лепестков: закрытый бутон сходится остриём, раскрытый выгибается наружу
     { const o = Math.max(0, Math.min(1.08, (this.open.value - 0.12) * 1.24)), N = this.NL; this.SP.forEach((c, l) => { const a0 = l ? 0.72 - o * 0.07 : 0.66 + o * 0.27, a1 = l ? -1.5 + o * 1.65 : -1.5 + o * 2.0, a4 = l ? -o * 0.35 : o * 1.15; let r = l ? 0.05 : 0.085, zz = l ? 0.03 : -0.03; for (let i = 0; i < N; i++) { const v = i / (N - 1), th = a0 + a1 * v + a4 * v ** 4; this.line.value[l * N + i].set(r, zz, th); const h = a0 + a1 * (v + 0.04) + a4 * (v + 0.04) ** 4; r = Math.max(0.004, r + Math.sin(h) * c.L / (N - 1)); zz += Math.cos(h) * c.L / (N - 1); } }); }
     // голова смотрит на жертву и подёргивается
-    const top = new V(0, 2.56, 0.24).applyEuler(this.body.rotation); this.head.position.copy(top); let hy = 0; if (prey) { hy = Math.atan2(prey.x - x, prey.z - z) - yaw; while (hy > PI) hy -= 2 * PI; while (hy < -PI) hy += 2 * PI; hy = Math.max(-1, Math.min(1, hy)); } const jerk = n3(t * 6, 3, 1) * 0.14 * (0.4 + this.heat.value); this.headY += (hy - this.headY) * k(9); this.head.rotation.set(0.12 + jerk + (m.eat > 0 ? 0.7 : 0), this.headY + n3(t * 2, 9, 4) * 0.2, n3(t * 4, 1, 7) * 0.25 * this.heat.value + this.stun * 0.5); const hs = 0.9 + this.open.value * 0.35; this.head.scale.setScalar(hs * (0.3 + 0.7 * rise));
-    this.core.material.color.setRGB(0.35, 0.004, 0.006).multiplyScalar(this.open.value * (0.35 + 0.65 * this.pulse.value)); this.root.updateMatrixWorld(true); this.maw.set(0, -0.02, 0.3).applyMatrix4(this.head.matrixWorld);
+    const top = new V(0, 2.56, 0.24).applyEuler(this.body.rotation); this.head.position.copy(top); let hy = 0; if (prey) { hy = Math.atan2(prey.x - x, prey.z - z) - yaw; while (hy > PI) hy -= 2 * PI; while (hy < -PI) hy += 2 * PI; hy = Math.max(-1, Math.min(1, hy)); } const jerk = n3(t * 6, 3, 1) * 0.14 * (0.4 + this.heat.value); this.headY = this.sp1.head.to(hy, dt); this.head.rotation.set(0.12 + jerk - this.lean * 0.3 + (m.eat > 0 ? 0.7 : 0), this.headY + n3(t * 2, 9, 4) * 0.2, n3(t * 4, 1, 7) * 0.25 * this.heat.value + this.stun * 0.5); const hs = 0.9 + this.open.value * 0.35; this.head.scale.setScalar(hs * (0.3 + 0.7 * rise));
+    this.core.material.color.setRGB(0.35, 0.004, 0.006).multiplyScalar(this.open.value * (0.35 + 0.65 * this.pulse.value)); this.root.updateMatrixWorld(true); this.maw.set(0, -0.02, 0.3).applyMatrix4(this.head.matrixWorld); const e0 = new V(0, 2.42, 0.4).applyMatrix4(this.body.matrixWorld); this.seen(e0, x, z);
+    if (this.own) { this.root.position.x += this.eye.p.x - e0.x; this.root.position.z += this.eye.p.z - e0.z; this.root.updateMatrixWorld(true); this.lamp(); }
 
     const W = (lx, ly, lz) => { const v = new V(lx, ly, lz).applyMatrix4(this.body.matrixWorld); return v; }, fl = this.y;
     // юбка из корней: кончики волочатся по полу и отстают
+    // корни-ноги: каждый врастает в пол, тянет тело и выдёргивается, когда оно ушло вперёд
+    const O = this.wo || (this.wo = {}); O.x = x; O.y = fl; O.z = z; O.vx = m.vx; O.vz = m.vz; O.reach = 1.25; O.lift = 0.2 + Math.min(0.24, sp * 0.03); O.slow = 0.42; const ring = (r) => 0.98 + (r % 3) * 0.3;
+    this.foot.update(dt, O, (r, v) => { const an = r / SKIRT * PI * 2 + 0.2, q = ring(r) * (1.25 - 0.25 * this.wake); return v.set(x + Math.cos(an) * q, fl, z + Math.sin(an) * q); }, floor);
     for (let r = 0; r < SKIRT; r++) {
-      const an = r / SKIRT * PI * 2 + 0.2, wob = Math.sin(this.phase * 1.6 + r * 2.4), rad = 1.0 + (r % 3) * 0.34 + wob * 0.17, ca = Math.cos(an + yaw * 0), sa = Math.sin(an);
-      const tx = x + ca * rad - this.vel.x * 0.09, tz = z + sa * rad - this.vel.z * 0.09, ft = this.feet[r]; if (ft.distanceToSquared(new V(tx, 0, tz)) > 14) ft.set(tx, 0, tz); ft.x += (tx - ft.x) * k(6 + (r % 4) * 2.5); ft.z += (tz - ft.z) * k(6 + (r % 4) * 2.5);
-      const p0 = W(Math.cos(an - yaw) * 0.1, 1.28, Math.sin(an - yaw) * 0.08), mx = L2(p0.x, ft.x, 0.34), mz = L2(p0.z, ft.z, 0.34), lift = Math.max(0, wob) * 0.16;
-      this.pt(r, 0, p0.x, p0.y, p0.z, 0.085); this.pt(r, 1, mx + ca * 0.07, fl + 0.72 * H, mz + sa * 0.07, 0.078); this.pt(r, 2, L2(p0.x, ft.x, 0.62), fl + 0.2 + lift * 0.6, L2(p0.z, ft.z, 0.62), 0.062); this.pt(r, 3, ft.x, fl + 0.045 + lift, ft.z, 0.036); const cu = an + Math.sin(t * 1.3 + r) * 0.9; this.pt(r, 4, ft.x + Math.cos(cu) * 0.55, fl + 0.02 + lift * 0.4, ft.z + Math.sin(cu) * 0.55, 0.004);
+      const an = r / SKIRT * PI * 2 + 0.2, F0 = this.foot.f[r], ft = F0.p, sw = F0.t < 1 ? Math.sin(PI * F0.t) : 0, ox = Math.cos(F0.out), oz = Math.sin(F0.out);
+      const p0 = W(Math.cos(an - yaw) * 0.1, 1.28, Math.sin(an - yaw) * 0.08), dx = ft.x - p0.x, dz = ft.z - p0.z, far = Math.min(1, hyp(dx, dz) / 1.9), qx = -oz * Math.sin(r * 2.4) * 0.12, qz = ox * Math.sin(r * 2.4) * 0.12, wr = Math.sin(t * 1.5 + r * 1.9) * 0.02;
+      this.pt(r, 0, p0.x, p0.y, p0.z, 0.085); this.pt(r, 1, p0.x + dx * 0.36 + ox * 0.05 + qx, L2(p0.y, ft.y, 0.4) - 0.02 + (0.16 - far * 0.12) * H + sw * 0.16, p0.z + dz * 0.36 + oz * 0.05 + qz, 0.08); this.pt(r, 2, p0.x + dx * 0.7 + qx * 1.4 + wr, L2(p0.y, ft.y, 0.84) + sw * 0.1, p0.z + dz * 0.7 + qz * 1.4 + wr, 0.064); this.pt(r, 3, ft.x, ft.y + 0.045, ft.z, 0.04);
+      const cu = F0.out + Math.sin(r * 5.1) * 0.8 + sw * Math.sin(r) * 0.5, tl = 0.52 * (1 - sw * 0.35); this.pt(r, 4, ft.x + Math.cos(cu) * tl - m.vx * 0.035 * sw, Math.max(fl + 0.012, ft.y + 0.02 - sw * 0.2), ft.z + Math.sin(cu) * tl - m.vz * 0.035 * sw, 0.004);
     }
-    // руки до пола, в броске выстреливают вперёд
-    const rc = Math.max(0, this.reach), wd = Math.max(0, -this.reach), hunting = this.heat.value;
+    // руки: в покое идёт на костяшках, на охоте поднимает их, в броске выстреливает вперёд
+    const rc = Math.max(0, this.reach), wd = Math.max(0, -this.reach), hunting = this.heat.value, f = new V(sy, 0, cy), si = new V(cy, 0, -sy), up = Math.max(rc, wd, 1 - calm, m.eat > 0 || m.act > 0 ? 1 : 0, this.stun);
+    O.reach = 1.55; O.lift = 0.34; O.slow = 0.5; this.hand.update(dt, O, (i, v) => v.set(x, fl, z).addScaledVector(si, (i ? -1 : 1) * 0.6).addScaledVector(f, 0.72), floor);
     for (let i = 0; i < 2; i++) {
-      const s = i ? -1 : 1, sw = Math.sin(this.phase * 1.1 + i * PI), sh = W(0.44 * s, 2.18, 0), f = new V(sy, 0, cy), si = new V(cy, 0, -sy);
-      const el = sh.clone().addScaledVector(si, s * (0.42 + wd * 0.35)).addScaledVector(f, -0.12 + sw * 0.16 * Math.min(1, sp / 5) + rc * 0.75 - wd * 0.45 + hunting * 0.25); el.y += -0.62 * H + rc * 0.35 + wd * 0.75 + hunting * 0.24;
-      const hd = sh.clone().addScaledVector(si, s * (0.5 - rc * 0.28 + wd * 0.3)).addScaledVector(f, 0.35 + sw * 0.3 * Math.min(1, sp / 5) + rc * 1.55 - wd * 0.1 + hunting * 0.62); hd.y = L2(fl + 0.55, sh.y - 0.2 - rc * 0.42 + wd * 0.9, Math.max(rc, wd, hunting * 0.52, m.eat > 0 ? 0 : 0)); if (m.act > 0) hd.y = sh.y + Math.sin(t * 18 + i * 2) * 0.3;
-      const mid = el.clone().lerp(hd, 0.5).addScaledVector(si, s * 0.07), A = SKIRT + i; this.pt(A, 0, sh.x, sh.y, sh.z, 0.095); const q = sh.clone().lerp(el, 0.55); this.pt(A, 1, q.x, q.y + 0.04, q.z, 0.062); this.pt(A, 2, el.x, el.y, el.z, 0.064); this.pt(A, 3, mid.x, mid.y, mid.z, 0.046); this.pt(A, 4, hd.x, hd.y, hd.z, 0.05);
-      const dir = hd.clone().sub(el).normalize();
-      for (let j = 0; j < 4; j++) { const F = SKIRT + ARMS + i * 4 + j, sp2 = (j - 1.5) * (0.2 + rc * 0.14 + hunting * 0.05), cl = 0.3 + Math.sin(t * 3 + j * 1.3 + i) * 0.12 - rc * 0.25, fd = dir.clone().addScaledVector(si, sp2 * 1.3).normalize(), len = 0.62 - Math.abs(j - 1.5) * 0.09; for (let n = 0; n < 5; n++) { const e = n / 4; this.pt(F, n, hd.x + fd.x * len * e, hd.y + fd.y * len * e + Math.sin(e * PI) * 0.09 - cl * e * e * 0.55, hd.z + fd.z * len * e, [0.03, 0.027, 0.024, 0.015, 0.002][n]); } }
+      const s = i ? -1 : 1, sw = Math.sin(this.phase * 1.35 + i * PI) * Math.min(1, sp / 5), sh = W(0.44 * s, 2.18, 0), hd = this.hq || (this.hq = new V()), G = this.hand.f[i]; let el, bend = 0;
+      if (this.own) { this.paw(i, dt, m, t, OWN, hd); el = sh.clone().lerp(hd, 0.52).addScaledVector(this.eye.R, -s * 0.2).addScaledVector(this.eye.U, -0.16); }
+      else {
+        hd.copy(sh).addScaledVector(si, s * (0.5 - rc * 0.28 + wd * 0.3)).addScaledVector(f, 0.42 + sw * 0.32 + rc * 1.5 - wd * 0.1 + hunting * 0.5); hd.y = sh.y - 0.62 + hunting * 0.42 - rc * 0.42 + wd * 1.1 + sw * 0.1; if (m.act > 0) hd.y = sh.y + Math.sin(t * 13 + i * PI) * 0.42; if (m.eat > 0) { hd.y = this.maw.y - 0.35 + Math.sin(t * 9 + i * 2) * 0.12; hd.addScaledVector(si, -s * 0.2); } if (this.stun > 0.3) { hd.copy(this.maw).addScaledVector(si, s * 0.16); hd.y += 0.05 + Math.sin(t * 31 + i) * 0.03; }
+        const kn = 1 - ss(0, 1, up); if (kn > 0) { hd.x = L2(hd.x, G.p.x, kn); hd.z = L2(hd.z, G.p.z, kn); hd.y = L2(hd.y, G.p.y + 0.34, kn); bend = kn; } this.heavy(i, dt, x, fl, z, kn > 0.7 ? 11 : rc > 0.2 ? 8 : 3.4, hd);
+        el = sh.clone().lerp(hd, 0.5).addScaledVector(si, s * (0.3 + wd * 0.2)).addScaledVector(f, -0.16 - wd * 0.2 + rc * 0.1); el.y += 0.06 + wd * 0.1;
+      }
+      const mid = el.clone().lerp(hd, 0.5).addScaledVector(si, s * 0.05), A = SKIRT + i; this.pt(A, 0, sh.x, sh.y, sh.z, 0.095); const q = sh.clone().lerp(el, 0.55); this.pt(A, 1, q.x, q.y + 0.04, q.z, 0.062); this.pt(A, 2, el.x, el.y, el.z, 0.064); this.pt(A, 3, mid.x, mid.y, mid.z, 0.046); this.pt(A, 4, hd.x, hd.y, hd.z, 0.05);
+      const dir = hd.clone().sub(el).normalize(), Sd = this.own ? this.eye.R : si, Ud = this.own ? this.eye.U : UP, sg = this.own ? -1 : 1; if (this.own) dir.addScaledVector(this.eye.F, 0.55).normalize();
+      for (let j = 0; j < 4; j++) { const F = SKIRT + ARMS + i * 4 + j, sp2 = (j - 1.5) * (0.2 + rc * 0.14 + hunting * 0.08 + this.stun * 0.1), grab = m.eat > 0 ? 0.5 + 0.3 * Math.sin(t * 9 + j) : 0, c0 = 0.3 + Math.sin(t * 3 + j * 1.3 + i) * 0.1 + Math.sin(t * 1.1 + j * 0.9) * 0.08 - rc * 0.3 + wd * 0.15 + grab, fd = dir.clone().addScaledVector(Sd, sp2 * 1.3 * sg).normalize(), len = 0.62 - Math.abs(j - 1.5) * 0.09; for (let n = 0; n < 5; n++) { const e = n / 4, dn = Math.sin(e * PI) * 0.09 - c0 * e * e * 0.55 * (1 - bend); let px = hd.x + fd.x * len * e + Ud.x * dn, py = hd.y + fd.y * len * e + Ud.y * dn, pz = hd.z + fd.z * len * e + Ud.z * dn; if (bend > 0) { const gy = G.p.y + 0.03, over = Math.max(0, gy - py) * bend; py = Math.max(py, gy); px += sy * over * 0.9; pz += cy * over * 0.9; } this.pt(F, n, px, py, pz, [0.03, 0.027, 0.024, 0.015, 0.002][n]); } }
     }
     // космы за головой развеваются против движения
     for (let j = 0; j < HAIR; j++) { const r = SKIRT + ARMS + FING + j, an = (j / (HAIR - 1) - 0.5) * 2.5, p = new V(Math.sin(an) * 0.13, 0.05 + Math.cos(an) * 0.1, -0.02).applyMatrix4(this.head.matrixWorld), len = 0.95 + (j % 3) * 0.3; for (let n = 0; n < 5; n++) { const e = n / 4, w = Math.sin(t * 2.3 + j * 1.7 - e * 3) * 0.17 * e; this.pt(r, n, p.x + (-sy * 0.55 + cy * Math.sin(an) * 0.45) * len * e - this.vel.x * 0.055 * e * e + cy * w, p.y + (0.12 * Math.sin(e * PI) - 0.72 * e * e) * len * H + w * 0.4, p.z + (-cy * 0.55 - sy * Math.sin(an) * 0.45) * len * e - this.vel.z * 0.055 * e * e - sy * w, [0.034, 0.028, 0.02, 0.012, 0.001][n]); } }
@@ -132,4 +143,5 @@ export class ShadeView {
     this.puff.forEach((p, i) => { p.t += dt * (0.62 + (i % 5) * 0.1); if (p.t >= 1) { p.t -= 1; const h = Math.random(), an = Math.random() * 6.28, r = 0.18 + Math.random() * 0.36; p.x = x + Math.cos(an) * r; p.z = z + Math.sin(an) * r; p.y = this.y + 0.25 + h * 2.35 * rise; p.vx = m.vx * 0.22 + (Math.random() - 0.5) * 0.7; p.vz = m.vz * 0.22 + (Math.random() - 0.5) * 0.7; p.s = 0.42 + Math.random() * 0.5; } p.x += p.vx * dt; p.z += p.vz * dt; p.y += dt * 0.42; this.sp.setXYZW(i, p.x, p.y, p.z, p.s * (0.7 + p.t * 1.3)); this.sa.setXY(i, Math.sin(Math.min(1, p.t * 1.05) * PI) * (0.25 + 0.75 * this.wake), p.r + p.t * 0.9); }); this.sp.needsUpdate = this.sa.needsUpdate = true;
   }
 }
-const L2 = (a, b, t) => a + (b - a) * t;
+const L2 = (a, b, t) => a + (b - a) * t, UP = new V(0, 1, 0), OWN = { x: 0.36, y: -0.5, z: 0.92, r: 0.75 };
+Object.assign(ShadeView.prototype, life, { show: ShadeView.prototype.show });
