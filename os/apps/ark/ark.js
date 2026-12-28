@@ -345,6 +345,25 @@
     return n;
   }
 
+  /* Ссылки <link> страницы (D-1843: вынесено из assemble, поведение то же): шрифты описи едут в файл data:-адресом;
+     код по открытию (D-1836-ROOMS-ON-OPEN): у файла сети нет, грузить по требованию неоткуда — код комнаты едет
+     в ковчеге сразу, скриптом в конце тела (после ядра и реестра: комната встаёт на место своего паспорта). */
+  function linkFiles(html, urls) {
+    var fonts = [], lazyJs = [];
+    html.replace(/<link\b[^>]*>/gi, function (m) {
+      var h = hrefOf(m);
+      if (PRECACHE_RE.test(m) && /\.woff2$/i.test(h) && fonts.indexOf(h) === -1) fonts.push(h);
+      if (PRECACHE_RE.test(m) && /\.js(\?|$)/i.test(h) && urls.indexOf(h) === -1) { urls.push(h); lazyJs.push(h); }
+      return m;
+    });
+    return { fonts: fonts, lazyJs: lazyJs };
+  }
+  /* Вставка перед последним </body> (нет его — в конец). */
+  function beforeBody(out, chunk) {
+    var at = out.toLowerCase().lastIndexOf("</body>");
+    return at === -1 ? out + chunk : out.slice(0, at) + chunk + out.slice(at);
+  }
+
   function assemble(cargoText, progress) {
     var docUrl = location.href.split("#")[0].split("?")[0];
     var stamp = stampNow();
@@ -356,12 +375,7 @@
         if (u && urls.indexOf(u) === -1) urls.push(u);
         return m;
       });
-      var fonts = [], fontData = {};
-      html.replace(/<link\b[^>]*>/gi, function (m) {
-        var h = hrefOf(m);
-        if (PRECACHE_RE.test(m) && /\.woff2$/i.test(h) && fonts.indexOf(h) === -1) fonts.push(h);
-        return m;
-      });
+      var links = linkFiles(html, urls), fonts = links.fonts, fontData = {}, lazyJs = links.lazyJs;
       var got = {}, done = 0;
       if (progress) progress(0, urls.length);
       return Promise.all(urls.map(function (u) {
@@ -396,11 +410,10 @@
           "window.SB_ARK.self=function(el){try{return URL.createObjectURL(new Blob([el.textContent],{type:\"text/javascript\"}));}catch(e){return \"\";}};<\/script>";
         var cm = /<meta\s+charset=[^>]*>/i.exec(out);
         out = cm ? out.slice(0, cm.index + cm[0].length) + "\n" + head + out.slice(cm.index + cm[0].length) : head + out;
-        if (cargoText) {
-          var tail = '<script type="application/json" id="sysbaby-cargo">' + String(cargoText).replace(/</g, "\\u003c") + "<\/script>\n";
-          var at = out.toLowerCase().lastIndexOf("</body>");
-          out = at === -1 ? out + tail : out.slice(0, at) + tail + out.slice(at);
+        if (lazyJs.length) {
+          out = beforeBody(out, lazyJs.map(function (u) { files++; return '<script data-ark-file="' + esc(u) + '">' + jsSafe(got[u]) + "\n<\/script>\n"; }).join(""));
         }
+        if (cargoText) out = beforeBody(out, '<script type="application/json" id="sysbaby-cargo">' + String(cargoText).replace(/</g, "\\u003c") + "<\/script>\n");
         return { html: out, files: files, stamp: stamp, outside: outsideRefs(out) };
       });
     });

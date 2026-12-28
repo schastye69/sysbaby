@@ -144,16 +144,20 @@
      уходят терминал («open build/born/portfolio…») и «назад» окна project. Окно build
      остаётся дверью для кода (sbOpenBuildAt, toggleApp) — его законы витрины в окне не сняты.
      В Ковчеге (D-314) страницы нет — там окно говорит, где витрина. */
+  /* Издание со своим адресом (business home, основатель 17.12.2026: «студия Born не должна быть внутри системы…
+     в Business Home… в настройках») знает адрес студии из своих данных (SB_EDITION.born) и уходит туда ВСЕГДА —
+     и с диска тоже: окна Born внутри business нет. Без издания — как было. */
+  var EDITION_BORN = (window.SB_EDITION && window.SB_EDITION.born) || "";
   function pageUrl(section) {
     var inOs = /\/os\/?$|\/os\/index\.html$/.test(location.pathname);
     var lang = (window.sbLang ? window.sbLang() : "en");
-    var url = (inOs ? "../" : "build.html") + "?lang=" + encodeURIComponent(lang);
+    var url = (EDITION_BORN || (inOs ? "../" : "build.html")) + "?lang=" + encodeURIComponent(lang);
     if (section && !WITHDRAWN[section]) url += "&open=" + encodeURIComponent(section);
     return url;
   }
   window.sbBuildPageUrl = pageUrl;
   window.sbGoBuild = function (section) {
-    if (window.SB_ARK || location.protocol === "file:") return window.sbOpenBuildAt(section || null);
+    if (!EDITION_BORN && (window.SB_ARK || location.protocol === "file:")) return window.sbOpenBuildAt(section || null);
     try { location.assign(pageUrl(section)); return true; }
     catch (err) { console.error("[build] page open failed", err); return false; }
   };

@@ -1,22 +1,52 @@
-/* sys.baby OS — core/versions.js
- * ВЕРСИИ ДОМА (основатель 30.11.2026: в «о системе» — все выпущенные версии с самой первой и что изменилось в каждой).
- * Только данные, новые сверху. Подпись — как её показывает система: «0.0.<сборка> · <имя выпуска>» (у ранних — только номер).
- * История на русском собрана из журналов сборок (scratchpad/versions/versions.json); en и ee — короткие переводы.
- * approx: дата известна приблизительно (показывается со знаком «≈»).
- * Рисует Настройки → «о системе» (apps/settings/settings.js, versionsMarkup). Новый выпуск — одна запись сверху.
- * ОТКАТ: снять этот файл, тег в os/index.html и раздел в settings.js. */
+/* sys.baby OS — core/versions.js: выпуски дома, новые сверху; рисуют «о системе» и Born (D-1679). Пояснения — NOTES-os-shell.md, «Версии дома». */
 (function () {
   "use strict";
-  /* «печать + день жизни» (основатель 30.11.2026): у каждой версии — своя печать 4×4 и «день N» от начала дома.
-     Начало дома — 06.06.2026, это «день 1» (основатель 30.11.2026): N = дней между датами + 1 (13.08.2026 — день 69).
-     Имена выпусков (H4e…, 0.0.x) остаются только в данных ниже, на экран не выводятся.
-     RELEASE_DATE — день выпуска, RELEASE_STAMP — его метка; ставит tools/stamp-build.mjs (D-1679). */
+  /* Начало дома 06.06.2026 — «день 1»; RELEASE_DATE и RELEASE_STAMP ставит tools/stamp-build.mjs. */
   var START_DATE = "2026-06-06";
-  var RELEASE_DATE = "2026-12-17";
-  var RELEASE_STAMP = "v186-H4k";
+  var RELEASE_DATE = "2026-12-26";
+  var RELEASE_STAMP = "v188-H4m";
   window.sbVersionsStart = START_DATE;
   window.sbVersions = [
-{ "build": "0.0.186", "name": "H4k", "date": "@RELEASE@", "approx": false,
+{ "build": "0.0.188", "name": "H4m", "date": "@RELEASE@", "approx": false,
+"ru": [
+ "Первый экран студии ожил: глаз смотрит на вас, а касание уводит внутрь — сквозь космос к деревне и детской.",
+ "Окно «Законы» стало звёздным небом: каждая звезда — один закон, коснитесь любой.",
+ "Первая кнопка студии теперь «Создать свою систему».",
+ "Включено «меньше движения» — глаз остаётся неподвижным, страница работает как прежде."],
+"en": [
+ "The studio’s first screen has come alive: an eye looks at you, and a touch takes you inside, through space to a village and a nursery.",
+ "The Laws window is now a starry sky: every star is one law, touch any of them.",
+ "The studio’s first button is now “Create your own system”.",
+ "With reduced motion on, the eye stays still and the page works as before."],
+"ee": [
+ "Stuudio esimene ekraan on ellu ärganud: silm vaatab teile otsa ja puudutus viib sisse, läbi kosmose külla ja lastetuppa.",
+ "Seaduste aken on nüüd tähistaevas: iga täht on üks seadus, puudutage ükskõik millist.",
+ "Stuudio esimene nupp on nüüd „Loo oma süsteem“.",
+ "Kui vähendatud liikumine on sees, jääb silm liikumatuks ja leht töötab nagu enne."],
+"fi": [
+ "Studion ensimmäinen näkymä on herännyt eloon: silmä katsoo teitä, ja kosketus vie sisään, avaruuden halki kylään ja lastenhuoneeseen.",
+ "Lait-ikkuna on nyt tähtitaivas: jokainen tähti on yksi laki, koskettakaa mitä tahansa.",
+ "Studion ensimmäinen painike on nyt ”Luo oma järjestelmä”.",
+ "Kun liikettä on vähennetty, silmä pysyy paikallaan ja sivu toimii kuten ennenkin."],
+"ka": [
+ "სტუდიის პირველი ეკრანი გაცოცხლდა: თვალი გიყურებთ, შეხება კი შიგნით მიგიყვანთ — კოსმოსის გავლით სოფლამდე და საბავშვო ოთახამდე.",
+ "ფანჯარა „კანონები“ ვარსკვლავიან ცად იქცა: თითოეული ვარსკვლავი ერთი კანონია, შეეხეთ ნებისმიერს.",
+ "სტუდიის პირველი ღილაკი ახლა არის „შექმენით თქვენი სისტემა“.",
+ "თუ შემცირებული მოძრაობა ჩართულია, თვალი უძრავი რჩება, გვერდი კი ჩვეულებრივ მუშაობს."]},
+{ "build": "0.0.187", "name": "H4l", "date": "2026-12-18", "approx": false,
+"ru": [
+ "Новый облик «Шёпота».",
+ "Приложение «Помощь» убрано.",
+ "Повреждённая запись замка не открывает данные: система предлагает восстановить её по бумажной копии."],
+"en": [
+ "Whisper has a new look.",
+ "The Help app is gone.",
+ "A damaged lock record no longer opens your data: the system offers to restore it from the paper copy."],
+"ee": [
+ "Sosinal on uus ilme.",
+ "Rakendus Abi on eemaldatud.",
+ "Kahjustatud luku kirje ei ava andmeid: süsteem pakub taastamist paberkoopiast."]},
+{ "build": "0.0.186", "name": "H4k", "date": "2026-12-17", "approx": false,
 "ru": [
  "Слоган «Business Always Beside You» — новый шрифт и ровные строки на всех языках и экранах.",
  "Окно настроек называется просто «Настройки»; установка системы — первая кнопка приглашения.",
@@ -641,7 +671,7 @@
   function dayOf(iso) { var s = Date.parse(START_DATE + "T12:00:00"), t = Date.parse(iso + "T12:00:00"); return isFinite(t) && isFinite(s) ? Math.max(1, Math.floor((t - s) / 864e5) + 1) : 0; }
   window.sbVersionsDay = dayOf;
   window.sbVersionsLatest = function (lang) {
-    var top = window.sbVersions[0], key = lang === "ru" || lang === "ee" ? lang : "en";
+    var top = window.sbVersions[0], key = top && top[lang] ? lang : "en";
     /* ОТКАТ: нет строк на языке страницы — английские той же записи (летопись пишется по-английски первой); lang это называет. */
     return top ? { count: window.sbVersions.length, build: top.build, name: top.name, date: top.date, day: dayOf(top.date), lang: top[key] ? key : "en", lines: (top[key] || top.en || []).slice() } : null;
   };

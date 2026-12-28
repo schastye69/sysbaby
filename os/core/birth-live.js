@@ -397,7 +397,10 @@
     var spill = document.createElement("div"); spill.className = "sbb-spill";
     var cv = document.createElement("canvas"); cv.className = "sbb-cv";
     layer.appendChild(spill); layer.appendChild(cv);
+    var TONE = ""; try { TONE = getComputedStyle(layer).getPropertyValue("--bl-tone").trim(); } catch (e) { TONE = ""; }
     var g = cv.getContext("2d"), A = null, W = 0, H = 0, DPR = 1, RES = 0.5, C = { x: 0, y: 0, r: 100 }, fastFor = 0, lowCap = false, last0 = false;
+    /* холст без своего фильтра (старый браузер) — тот же переворот слоем, как прежде */
+    if (TONE && !("filter" in g)) { layer.style.filter = TONE; TONE = ""; }
     var raf = 0, run = false, t0 = 0, last = 0, finAt = 0, pSm = 0, slowEma = 16, slowFor = 0, lastLight = -1;
     function center() { W = window.innerWidth; H = window.innerHeight; return { x: W / 2, y: H * (W < 700 ? 0.42 : 0.45), r: Math.min(W * 0.3, H * 0.22) }; }
     function size(rebuild) {
@@ -425,6 +428,9 @@
       g.setTransform(DPR, 0, 0, DPR, 0, 0);
       g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
       A.frame(g, t, dt, pSm, fin);
+      /* D-1735: тон слоя — слово --bl-tone (os/core/gate.css; у personal его нет — кадр прежний): холст переворачивает себя
+         сам, в своём малом буфере, одним проходом — вместо фильтра во весь экран на слое */
+      if (TONE) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "copy"; g.filter = TONE; g.drawImage(cv, 0, 0); g.restore(); }
       var lv = Math.round(Math.max(0, Math.min(1, A.light())) * 40) / 40; if (lv !== lastLight) { lastLight = lv; spill.style.opacity = String(lv); }
     }
     /* H4e7 (слой с нажатия, основатель 30.11.2026): рисунок теперь идёт всё время, пока ворота думают, и делит главный

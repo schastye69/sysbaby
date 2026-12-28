@@ -41,8 +41,28 @@
        03–04.11, восстановлено 10.11): что и куда выходит из дома. Разметку
        строит сама комната (sbOutwardRender), раздел — только место. */
     { id: "outward", labelKey: "set.tab.outward", icon: sbZnak("outward") },
+    /* «Проверка системы» (D-1738-SELF-CHECK, основатель 18.12.2026): модуль ядра core/selfcheck.js — один для обоих домов;
+       os/index.html его не знает: раздел поднимает его сам (sbSelfCheckLoad) при первом открытии. */
+    { id: "check", labelKey: "set.tab.check", icon: sbZnak("check") },
     { id: "about", labelKey: "set.tab.about", icon: sbZnak("info") }
   ];
+  /* Адрес поддержки ОС (D-356) — одно объявление: его берут и «О системе», и письмо со сводкой проверки. */
+  var SUPPORT_DOOR = "door@sys.baby";
+  /* Загрузчик модуля проверки — общий загрузчик ядра sbLazy (core/lazy.js, D-1824): тот же путь и та же метка, что у
+     core/shell.js этой страницы. Уже есть (встроен) — просто отдаётся. Ошибка загрузки — честно, без тишины. */
+  window.sbSelfCheckLoad = function (done) {
+    if (window.sbSelfCheck) { done(window.sbSelfCheck); return; }
+    if (typeof window.sbLazy !== "function") { done(null); return; }
+    window.sbLazy("selfcheck", function () { done(window.sbSelfCheck || null); });
+  };
+  function mountCheck(host) {
+    if (!host) return;
+    window.sbSelfCheckLoad(function (S) {
+      if (!S) { host.textContent = t("set.check.fail"); return; }
+      /* Куда уйдёт сводка — по тому, что есть в доме: нить студии («Рядом», sbNearSend) или письмо в дверь. */
+      S.mount(host, { studio: typeof window.sbNearSend === "function" ? window.sbNearSend : null, mail: typeof window.sbNearSend === "function" ? "" : SUPPORT_DOOR });
+    });
+  }
 
   /* -------------------------------------------------------------- helpers */
 
@@ -632,34 +652,17 @@
   }
   function versionsMarkup() {
     var list = window.sbVersions || [];
-    if (!list.length) return "";
-    var start = Date.parse((window.sbVersionsStart || "2026-06-06") + "T12:00:00");
-    var l = window.sbLang ? window.sbLang() : "en", key = l === "ru" ? "ru" : (l === "ee" ? "ee" : "en");
-    /* печать версии — 4×4 квадратных клеток с горящей серединой (0x0660), как печати ворот; биты — из имени выпуска */
-    var seal = function (v) {
-      var src = (v.build || "") + "|" + (v.name || "") + "|" + (v.date || ""), h = 2166136261, k, d = "";
-      for (k = 0; k < src.length; k++) { h ^= src.charCodeAt(k); h = (h * 16777619) >>> 0; }
-      var bits = ((h ^ (h >>> 16)) & 0xffff) | 0x0660;
-      for (k = 0; k < 16; k++) if ((bits >>> k) & 1) d += "M" + ((k % 4) * 6 + 1) + " " + (Math.floor(k / 4) * 6 + 1) + "h4v4h-4z";
-      return '<svg class="st-ver-seal" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
-    };
+    /* ОДИН РЕНДЕРЕР (core/versions-view.js, D-1731): печать, «день N» и разметка блока — там, общие с «Ростом».
+       Здесь — только данные «о системе»: счёт ядра и строка возраста вашего дома. ОТКАТ: без рендерера блока нет. */
+    if (!list.length || !window.sbVersionsView) return "";
+    var l = window.sbLang ? window.sbLang() : "en";
     var todayIso = function () { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
-    /* день — из одного источника с Born (core/versions.js, D-1679-BORN-VERSIONS-ONE-SOURCE); без него — прежний счёт */
-    var dayN = window.sbVersionsDay || function (iso) { var t = Date.parse(iso + "T12:00:00"); return isFinite(t) && isFinite(start) ? Math.max(1, Math.floor((t - start) / 86400000) + 1) : 0; };
-    /* Build r11 (D-1563, основатель): список версий по умолчанию СВЁРНУТ — раскрывается касанием по заголовку (кнопка с
-       aria-expanded, aria-controls); раньше открытый список уводил «открыть build» в самый низ. Счёт и возраст видны всегда. */
-    return '<section class="st-versions" aria-labelledby="stVerTitle"><h3 id="stVerTitle" class="st-ver-h">' +
-      '<button type="button" class="st-ver-toggle" id="stVerToggle" aria-expanded="false" aria-controls="stVerList">' + esc(t("set.about.versions")) + "</button></h3>" +
-      /* возраст системы (основатель 30.11.2026): «sys.baby — день N» от начала дома по местной дате устройства */
-      '<p class="st-ver-n">' + esc(t("set.about.versionsCount", { n: window.sbVersionsLatest ? window.sbVersionsLatest(l).count : list.length })) + '<span class="st-ver-age">' + esc("sys.baby \u2014 " + t("set.about.versionDay", { n: dayN(todayIso()) })) + "</span></p>" +
-      (function () { var b = homeBornIso(); if (!b) return ""; var n = Math.max(1, Math.floor((Date.parse(todayIso() + "T12:00:00") - Date.parse(b + "T12:00:00")) / 86400000) + 1);
-        return '<p class="st-ver-home">' + esc(t("set.about.homeAge", { count: n })) + "</p>"; })() +
-      '<div class="st-ver-all" id="stVerList" hidden>' + list.map(function (v, i) {
-        /* ОТКАТ: запись версии без строк на языке системы — английские строки той же версии (летопись пишется по-английски первой). */
-        var lines = v[key] || v.en || [];
-        return '<details class="st-ver"' + (i === 0 ? " open" : "") + "><summary>" + seal(v) + '<span class="st-ver-name">' + esc((v.approx ? "\u2248 " : "") + t("set.about.versionDay", { n: dayN(v.date) })) + "</span></summary>" +
-          '<ul class="st-ver-list">' + lines.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></details>";
-      }).join("") + "</div></section>";
+    return window.sbVersionsView.block(list, {
+      lang: l,
+      count: window.sbVersionsLatest ? window.sbVersionsLatest(l).count : list.length,
+      home: (function () { var b = homeBornIso(); if (!b) return ""; var n = Math.max(1, Math.floor((Date.parse(todayIso() + "T12:00:00") - Date.parse(b + "T12:00:00")) / 86400000) + 1);
+        return t("set.about.homeAge", { count: n }); })()
+    });
   }
   function aboutMarkup() {
     /* ОТКАТ: печати сборки ещё нет — имя системы у ядра, иначе само слово. */
@@ -685,7 +688,7 @@
        можно стереть. Ничего с диска человека в письмо не попадает. Дверь
        названа в описи «Наружу» (door-mail). Охраняется
        tools/door-address-check.mjs. */
-    var DOOR = "door@sys.baby";
+    var DOOR = SUPPORT_DOOR;
     var doorHref = "mailto:" + DOOR +
       "?subject=" + encodeURIComponent(t("set.about.doorMailSubject")) +
       "&body=" + encodeURIComponent(t("set.about.doorMailBody", {
@@ -722,7 +725,9 @@
     var ABOUT_LOGO = "home";
     var HOME_LOCK = "<svg class=\"st-home-lock\" aria-hidden=\"true\" focusable=\"false\" viewBox=\"-10 -10 674.409 155.373\"><g class=\"sb-mk\" transform=\"translate(-16.009 -16.009) scale(1.59132)\"><path class=\"sb-hs\" d=\"M26.04 10.06H70.57V30.03H36.96A6.93 6.93 0 0 0 30.03 36.96V70.57H10.06V26.04A15.98 15.98 0 0 1 26.04 10.06Z\"/><path class=\"sb-hb\" d=\"M73.96 89.94H30.03V70.57H63.64A6.93 6.93 0 0 0 70.57 63.64V30.03H89.94V73.96A15.98 15.98 0 0 1 73.96 89.94Z\"/><path class=\"sb-le\" d=\"M26.04 10.06H70.57V30.03H36.96A6.93 6.93 0 0 0 30.03 36.96V70.57H10.06V26.04A15.98 15.98 0 0 1 26.04 10.06Z\"/><path class=\"sb-l1\" d=\"M26.04 10.06H70.57V30.03H36.96A6.93 6.93 0 0 0 30.03 36.96V70.57H10.06V26.04A15.98 15.98 0 0 1 26.04 10.06Z\"/><path class=\"sb-l2\" d=\"M73.96 89.94H30.03V70.57H63.64A6.93 6.93 0 0 0 70.57 63.64V30.03H89.94V73.96A15.98 15.98 0 0 1 73.96 89.94Z\"/></g><g transform=\"translate(165.249 0)\"><path class=\"sb-ls\" fill-rule=\"evenodd\" d=\"M0 32.393A13.248 13.248 0 0 1 13.248 19.145L60.8 19.145L60.8 30.855L21.172 30.855A4.612 4.612 0 0 0 16.56 35.467L16.56 38.29L47.552 38.29A13.248 13.248 0 0 1 60.8 51.538L60.8 55.897A13.248 13.248 0 0 1 47.552 69.145L0 69.145L0 57.435L39.628 57.435A4.612 4.612 0 0 0 44.24 52.823L44.24 50L13.248 50A13.248 13.248 0 0 1 0 36.752ZM67.954 19.145L84.514 19.145L84.514 57.435L106.482 57.435A4.612 4.612 0 0 0 111.094 52.823L111.094 19.145L127.654 19.145L127.654 75.042A13.248 13.248 0 0 1 114.406 88.29L67.954 88.29L67.954 76.58L106.482 76.58A4.612 4.612 0 0 0 111.094 71.968L111.094 69.145L81.202 69.145A13.248 13.248 0 0 1 67.954 55.897ZM135.346 32.393A13.248 13.248 0 0 1 148.594 19.145L196.146 19.145L196.146 30.855L156.518 30.855A4.612 4.612 0 0 0 151.906 35.467L151.906 38.29L182.898 38.29A13.248 13.248 0 0 1 196.146 51.538L196.146 55.897A13.248 13.248 0 0 1 182.898 69.145L135.346 69.145L135.346 57.435L174.974 57.435A4.612 4.612 0 0 0 179.586 52.823L179.586 50L148.594 50A13.248 13.248 0 0 1 135.346 36.752Z\"/><path class=\"sb-ld\" fill-rule=\"evenodd\" d=\"M202.506 55.458A2.873 2.873 0 0 1 205.379 52.585L219.066 52.585L219.066 66.272A2.873 2.873 0 0 1 216.192 69.145L202.506 69.145Z\"/><path class=\"sb-lb\" fill-rule=\"evenodd\" d=\"M227.706 0L244.266 0L244.266 19.145L274.158 19.145A13.248 13.248 0 0 1 287.406 32.393L287.406 55.897A13.248 13.248 0 0 1 274.158 69.145L227.706 69.145ZM244.266 35.467A4.612 4.612 0 0 1 248.878 30.855L270.846 30.855L270.846 52.823A4.612 4.612 0 0 1 266.234 57.435L244.266 57.435ZM294.023 19.145L340.475 19.145A13.248 13.248 0 0 1 353.723 32.393L353.723 55.897A13.248 13.248 0 0 1 340.475 69.145L307.271 69.145A13.248 13.248 0 0 1 294.023 55.897L294.023 51.538A13.248 13.248 0 0 1 307.271 38.29L332.551 38.29A4.612 4.612 0 0 0 337.163 33.678L337.163 30.855L294.023 30.855ZM310.583 54.612A4.612 4.612 0 0 1 315.195 50L337.163 50L337.163 52.823A4.612 4.612 0 0 1 332.551 57.435L310.583 57.435ZM362.01 0L378.57 0L378.57 19.145L408.462 19.145A13.248 13.248 0 0 1 421.71 32.393L421.71 55.897A13.248 13.248 0 0 1 408.462 69.145L362.01 69.145ZM378.57 35.467A4.612 4.612 0 0 1 383.182 30.855L405.15 30.855L405.15 52.823A4.612 4.612 0 0 1 400.538 57.435L378.57 57.435ZM429.46 19.145L446.02 19.145L446.02 57.435L467.988 57.435A4.612 4.612 0 0 0 472.6 52.823L472.6 19.145L489.16 19.145L489.16 75.042A13.248 13.248 0 0 1 475.912 88.29L429.46 88.29L429.46 76.58L467.988 76.58A4.612 4.612 0 0 0 472.6 71.968L472.6 69.145L442.708 69.145A13.248 13.248 0 0 1 429.46 55.897Z\"/></g><g transform=\"translate(165.249 105.548) scale(0.43134)\"><path class=\"sb-lp2\" fill-rule=\"evenodd\" d=\"M0 13.248A13.248 13.248 0 0 1 13.248 0L46.452 0A13.248 13.248 0 0 1 59.7 13.248L59.7 36.752A13.248 13.248 0 0 1 46.452 50L21.172 50A4.612 4.612 0 0 0 16.56 54.612L16.56 69.145L0 69.145ZM16.56 16.322A4.612 4.612 0 0 1 21.172 11.71L43.14 11.71L43.14 33.678A4.612 4.612 0 0 1 38.528 38.29L16.56 38.29ZM67.438 13.248A13.248 13.248 0 0 1 80.686 0L113.89 0A13.248 13.248 0 0 1 127.138 13.248L127.138 17.607A13.248 13.248 0 0 1 113.89 30.855L88.61 30.855A4.612 4.612 0 0 0 83.998 35.467L83.998 38.29L127.138 38.29L127.138 50L80.686 50A13.248 13.248 0 0 1 67.438 36.752ZM83.998 16.322A4.612 4.612 0 0 1 88.61 11.71L110.578 11.71L110.578 14.533A4.612 4.612 0 0 1 105.966 19.145L83.998 19.145ZM134.821 13.248A13.248 13.248 0 0 1 148.069 0L176.631 0L176.631 11.71L155.993 11.71A4.612 4.612 0 0 0 151.381 16.322L151.381 50L134.821 50ZM181.792 13.248A13.248 13.248 0 0 1 195.04 0L242.592 0L242.592 11.71L202.964 11.71A4.612 4.612 0 0 0 198.352 16.322L198.352 19.145L229.344 19.145A13.248 13.248 0 0 1 242.592 32.393L242.592 36.752A13.248 13.248 0 0 1 229.344 50L181.792 50L181.792 38.29L221.42 38.29A4.612 4.612 0 0 0 226.032 33.678L226.032 30.855L195.04 30.855A13.248 13.248 0 0 1 181.792 17.607ZM249.739 13.248A13.248 13.248 0 0 1 262.987 0L296.191 0A13.248 13.248 0 0 1 309.439 13.248L309.439 36.752A13.248 13.248 0 0 1 296.191 50L262.987 50A13.248 13.248 0 0 1 249.739 36.752ZM266.299 16.322A4.612 4.612 0 0 1 270.911 11.71L292.879 11.71L292.879 33.678A4.612 4.612 0 0 1 288.267 38.29L266.299 38.29ZM317.714 13.248A13.248 13.248 0 0 1 330.962 0L364.166 0A13.248 13.248 0 0 1 377.414 13.248L377.414 50L360.854 50L360.854 11.71L338.886 11.71A4.612 4.612 0 0 0 334.274 16.322L334.274 50L317.714 50ZM385.097 0L431.549 0A13.248 13.248 0 0 1 444.797 13.248L444.797 36.752A13.248 13.248 0 0 1 431.549 50L398.345 50A13.248 13.248 0 0 1 385.097 36.752L385.097 32.393A13.248 13.248 0 0 1 398.345 19.145L423.626 19.145A4.612 4.612 0 0 0 428.237 14.533L428.237 11.71L385.097 11.71ZM401.657 35.467A4.612 4.612 0 0 1 406.269 30.855L428.237 30.855L428.237 33.678A4.612 4.612 0 0 1 423.626 38.29L401.657 38.29ZM453.61 -19.145L470.17 -19.145L470.17 50L453.61 50Z\"/><g transform=\"translate(507.184 0)\"><path class=\"sb-lp3\" fill-rule=\"evenodd\" d=\"M0 -19.145L16.56 -19.145L16.56 0L46.452 0A13.248 13.248 0 0 1 59.7 13.248L59.7 50L43.14 50L43.14 11.71L21.172 11.71A4.612 4.612 0 0 0 16.56 16.322L16.56 50L0 50ZM67.2 13.248A13.248 13.248 0 0 1 80.448 0L113.652 0A13.248 13.248 0 0 1 126.9 13.248L126.9 36.752A13.248 13.248 0 0 1 113.652 50L80.448 50A13.248 13.248 0 0 1 67.2 36.752ZM83.76 16.322A4.612 4.612 0 0 1 88.372 11.71L110.34 11.71L110.34 33.678A4.612 4.612 0 0 1 105.728 38.29L83.76 38.29ZM134.4 13.248A13.248 13.248 0 0 1 147.648 0L215.482 0A13.248 13.248 0 0 1 228.73 13.248L228.73 50L212.17 50L212.17 11.71L194.457 11.71A4.612 4.612 0 0 0 189.845 16.322L189.845 50L173.285 50L173.285 11.71L155.572 11.71A4.612 4.612 0 0 0 150.96 16.322L150.96 50L134.4 50ZM236.23 13.248A13.248 13.248 0 0 1 249.478 0L282.682 0A13.248 13.248 0 0 1 295.93 13.248L295.93 17.607A13.248 13.248 0 0 1 282.682 30.855L257.402 30.855A4.612 4.612 0 0 0 252.79 35.467L252.79 38.29L295.93 38.29L295.93 50L249.478 50A13.248 13.248 0 0 1 236.23 36.752ZM252.79 16.322A4.612 4.612 0 0 1 257.402 11.71L279.37 11.71L279.37 14.533A4.612 4.612 0 0 1 274.758 19.145L252.79 19.145Z\"/></g></g></svg>";
     var wordmark = "";
-    var homeHero = ABOUT_LOGO === "home" ? '<div class="st-hero has-home"><div class="st-hero-home" role="img" aria-label="sys.baby personal home">' + HOME_LOCK + "</div></div>" : "";
+    /* Издание (core/edition.js, только business home): свой локап и своё имя; без издания — как было. */
+    var ED = window.SB_EDITION;
+    var homeHero = ABOUT_LOGO === "home" ? '<div class="st-hero has-home"><div class="st-hero-home" role="img" aria-label="' + esc((ED && ED.name) || "sys.baby personal home") + '">' + ((ED && ED.lockup) || HOME_LOCK) + "</div></div>" : "";
     try {
       var tpl = document.getElementById("sbWordmarkFull");
       if (tpl && tpl.content && tpl.content.firstElementChild) {
@@ -867,6 +872,7 @@
     privacy: privacyMarkup,
     advanced: advancedMarkup,
     outward: function () { return '<div class="st-outward" id="stOutwardHost"></div>'; },
+    check: function () { return '<h2 class="st-title">' + esc(t("set.tab.check")) + '</h2><div class="st-check" id="stCheckHost"></div>'; },
     about: aboutMarkup
   };
 
@@ -925,6 +931,7 @@
       }
     }
     if (section === "outward" && typeof window.sbOutwardRender === "function") window.sbOutwardRender(host.querySelector("#stOutwardHost"));
+    if (section === "check") mountCheck(host.querySelector("#stCheckHost"));
     if (_sbKeep) _sbKeep();
 
     nameRowControls(host);
@@ -967,12 +974,7 @@
       });
     });
 
-    var verToggle = host.querySelector("#stVerToggle"), verList = host.querySelector("#stVerList");
-    if (verToggle && verList) verToggle.addEventListener("click", function () {
-      var open = verToggle.getAttribute("aria-expanded") !== "true";
-      verToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      verList.hidden = !open;
-    });
+    if (window.sbVersionsView) window.sbVersionsView.wire(host, "stVer");
     var openBuild = host.querySelector("#stOpenBuild");
     /* D-1672-BORN-OWN-PAGE: студия — отдельный продукт, открывается своей страницей целиком (окно — только дверь для кода) */
     if (openBuild) openBuild.addEventListener("click", function () { if (window.sbGoBuild) window.sbGoBuild(); else if (window.toggleApp) window.toggleApp("build"); });

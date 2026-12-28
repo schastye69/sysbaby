@@ -39,7 +39,38 @@ const rf = () => rb() / 256;
 const P = { name: 'Круг · своя шкала у каждого колеса', base: [9, 10], polar: true, mono: true, cmode: 'rings', a0: 0.2, frames: false, big: 0.6, rosettes: 0, emblem: 'limb', logo: 6, wheels: [[32, 0.95], [24, 0.76], [16, 0.57]], band: 0, rims: true, sk: 0.8, notch: true, ticks: 'all' };
 const LOOK = { shade: 1, shadeFloor: 0.24, rimLight: 1, rimK: 1.32, rimK2: 1.5 };
 
-const PEARL = [236, 232, 248], EMBER = [255, 150, 92], COLD = [138, 164, 206], GOLD = [255, 226, 170];
+let PEARL = [236, 232, 248], EMBER = [255, 150, 92], COLD = [138, 164, 206], GOLD = [255, 226, 170];
+/* ЧЕРНИЛА СЦЕНЫ — слова, а не числа (D-1735-GATE-INK-WORDS, основатель 18.12.2026: «наш логотип должен зажигать всё
+   пространство… доведи ворота до идеала»). Сцена одна; каждый её цвет можно назвать словом CSS на её корне (--sc-<имя>), и
+   кто ставит сцену, тот и даёт слова (os/core/gate.css). Слова нет — число прежнее, то же самое до знака: сцена без слов
+   рисует ровно то, что рисовала. Чей это дом и какой у него тон, сцена не знает и не спрашивает. Логика, тайминги и
+   волна открытия от слов не зависят — меняются только краска и способ смешения. Читаются при каждой раскладке.
+   D-1750-GATE-MILK-SAME-SCENE (основатель 18.12.2026: «точно по такому же принципу, как Personal Home. Без каких-либо
+   переделываний»): слова — только краска. Слой «теплоты» (wash) и тень под знаком (shade), которые сцена ставила по словам
+   сверх тёмной сцены, сняты: у молока те же слои, те же кадры, что у тёмных ворот.
+   Стережёт закон издания о воротах (tools/edition-gate-*-check.mjs, п. 6 «чернила») и закон «та же сцена» (tools/gate-*-same-scene-check.mjs). */
+const INK0 = { pearl: '236,232,248', ember: '255,150,92', cold: '138,164,206', gold: '255,226,170', bg: '#0b0c12|#040507', glow: '255,150,92,0.075',
+  seal: '0 1 1', lit: '30 40 72 92 66 84', a0: '0.2', floor: '3,4,7|2,3,6|2,2,4', sheen: '150,160,190', amb: '255,170,120|255,160,110|255,150,100',
+  grid: '190,200,240', cells: '50 68', bloom: 'rgb(255,176,124)', light: '255 170 120 -18 52 84 210', rim: '255,228,196|255,196,140|255,200,150|255,170,110|rgba(255,214,170,0)',
+  hole: '#1c1410', flash: 'lighter 0.3', grain: '7',
+  /* D-1782: краска знака-лампы — слова (свет колен, тёмный след, кайма); без слов — прежние литералы лампы витрины (B-01) */
+  mkw: '#fdf7f0|#f5ebdf|#ecdfd0', mko: '#fbaa7a|#f38d58|#e57a45', mkt: '#3b2c23|#47291a',
+  mkfw: '255,250,243,.6|255,238,218,.42|255,232,210,.18', mkfo: '255,194,154,.40|246,118,58,.26|232,98,44,.10' };
+let INK = null;
+const nums = (s) => String(s).split(/[\s,]+/).filter(Boolean).map(Number);
+function inkRead() {
+  let cs = null; try { cs = getComputedStyle(root); } catch (e) { cs = null; }
+  const w = {}; for (const k in INK0) { const v = cs ? cs.getPropertyValue('--sc-' + k).trim() : ''; w[k] = v || INK0[k]; }
+  PEARL = nums(w.pearl); EMBER = nums(w.ember); COLD = nums(w.cold); GOLD = nums(w.gold);
+  const sl = nums(w.seal), fl = w.flash.split(' ');
+  INK = { bg: w.bg.split('|'), glow: nums(w.glow), la: sl[0], lk: sl[1], sk: sl[2], lit: nums(w.lit), a0: +w.a0, floor: w.floor.split('|'), sheen: w.sheen, amb: w.amb.split('|'),
+    grid: w.grid, cells: nums(w.cells), bloom: w.bloom, light: nums(w.light), rim: w.rim.split('|'), hole: w.hole,
+    flash: fl[0], flashA: +fl[1], grain: +w.grain,
+    mkw: w.mkw.split('|'), mko: w.mko.split('|'), mkt: w.mkt.split('|'), mkfw: w.mkfw.split('|'), mkfo: w.mkfo.split('|'),
+    mkKey: [w.mkw, w.mko, w.mkt, w.mkfw, w.mkfo].join('/') };
+  P.a0 = INK.a0;
+}
+const LL = (l) => INK.la + INK.lk * l;   /* светлота печати по словам: без слов — та же самая (0 + 1·l) */
 
 let vw = 1, vh = 1, dpr = 1, baseH = 0, lastW = 0;
 let NEED = kit.need || null;
@@ -85,6 +116,7 @@ function layout() {
   const iw = innerWidth, ih = innerHeight;
   if (!((wordEl.focused || true) && iw === lastW && ih < baseH)) baseH = ih; // the keyboard does not move the door
   lastW = iw; vw = iw; vh = baseH;
+  inkRead();
   dpr = Math.min(2, window.devicePixelRatio || 1);
   for (const c of [lat, blk]) { c.width = Math.round(vw * dpr); c.height = Math.round(vh * dpr); c.style.width = vw + 'px'; c.style.height = vh + 'px'; }
   lx.setTransform(dpr, 0, 0, dpr, 0, 0); bx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -167,7 +199,7 @@ const POL = (function () {
     const sil = document.createElement('canvas'); sil.width = sil.height = Math.round(D2); const sg = sil.getContext('2d');
     sg.fillStyle = '#fff'; sg.fill(w); sg.fill(o);
     for (const [bpx, a] of [[side * 0.12, 0.5], [side * 0.35, 0.32], [side * 0.8, 0.16]]) { g.save(); g.filter = 'blur(' + bpx.toFixed(1) + 'px)'; g.globalAlpha = a; g.drawImage(sil, 0, 0); g.restore(); yield; }
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(255,176,124)'; g.fillRect(0, 0, D2, D2);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = INK.bloom; g.fillRect(0, 0, D2, D2);
     g.globalCompositeOperation = 'destination-out'; g.fill(w); g.fill(o); g.globalCompositeOperation = 'source-over';
     for (const c of LA) { c.width = c.height = NL; c.style.width = c.style.height = D2 + 'px'; }
     LA[1].style.opacity = '0'; LA[0].style.opacity = '0';
@@ -222,8 +254,8 @@ const POL = (function () {
     for (let y = 0; y < NL; y++) for (let x = 0; x < NL; x++) {
       const i = y * NL + x, d = Math.hypot(x + 0.5 - cxy, y + 0.5 - cxy), dd = Math.min(1, d / cxy), p = i * 4;
       const v = 1 / (1 + (d / r0) * (d / r0)) * HAZE[i];
-      px[p] = 255 - 18 * dd; px[p + 1] = 170 + 52 * dd; px[p + 2] = 120 + 84 * dd;   // warm near the source → neutral far
-      px[p + 3] = Math.min(255, v * 210);
+      const L = INK.light; px[p] = L[0] + L[3] * dd; px[p + 1] = L[1] + L[4] * dd; px[p + 2] = L[2] + L[5] * dd;   // warm near the source → neutral far
+      px[p + 3] = Math.min(255, v * L[6]);
     }
     g.putImageData(img, 0, 0);
     masks = []; bkeys = []; rebuild = []; ready = false; LA[0].style.transition = 'none'; LA[0].style.opacity = '0';
@@ -273,7 +305,7 @@ const POL = (function () {
        .sb-hole, токен витрины nb-hole = #1c1410): тёмная середина, скругления ri у двух внутренних углов; света сквозь середину нет.
        ОТКАТ: вернуть радиальный свет в середине (scratchpad before/shifr.js.pre-darkhole). */
     { const r = ri * q; bx.beginPath(); bx.moveTo(hx0 + r, hy0); bx.lineTo(hx1, hy0); bx.lineTo(hx1, hy0 + hr - r); bx.arcTo(hx1, hy0 + hr, hx1 - r, hy0 + hr, r);
-      bx.lineTo(hx0, hy0 + hr); bx.lineTo(hx0, hy0 + r); bx.arcTo(hx0, hy0, hx0 + r, hy0, r); bx.closePath(); bx.fillStyle = '#1c1410'; bx.fill(); }
+      bx.lineTo(hx0, hy0 + hr); bx.lineTo(hx0, hy0 + r); bx.arcTo(hx0, hy0, hx0 + r, hy0, r); bx.closePath(); bx.fillStyle = INK.hole; bx.fill(); }
     /* Следующий архив (B-01, основатель: «во всей OS (особенно ворота) знак точно такой же, как эталонный в Build (форма и
        цвета), РАЗМЕРЫ ПРЕЖНИЕ; печати внутри знака как сейчас»): пластины — лампа витрины (index.php .hero-lamp: тёмный след,
        молочный и янтарный свет по центру крюка, свет --lamp-f1 / --lamp-f2), тот же контур (signPath = HS/HB витрины) и тот же
@@ -285,7 +317,7 @@ const POL = (function () {
        контуре и с тем же ореолом. Печати лежат каждая на своём прежнем тёмном ложе (тот же тон .94, что был у пластин, ячейка
        z + 2 px, мягкий угол): их цвета подобраны к тёмному — на молоке и янтаре лампы они бы пропали (контраст 1,0–2,0 вместо
        6,6–14,9), а при зажжённом знаке печати снова горят, а не гаснут. ОТКАТ: снять ложе и вспышку лампы. */
-    if (B > 0) { bx.save(); bx.globalCompositeOperation = 'lighter'; bx.globalAlpha = 0.3 * B; bx.drawImage(LP.c, LP.ox, LP.oy, LP.c.width / dpr, LP.c.height / dpr); bx.restore(); }
+    if (B > 0) { bx.save(); bx.globalCompositeOperation = INK.flash; bx.globalAlpha = INK.flashA * B; bx.drawImage(LP.c, LP.ox, LP.oy, LP.c.width / dpr, LP.c.height / dpr); bx.restore(); }
     /* Основатель 08.12: «Убери, пожалуйста, печати из знака нашего логотипа в воротах, а то выглядит некрасиво» — в знаке
        только лампа витрины, без печатей и их тёмных лож (D-1604-GATE-SIGN-NO-SEALS). Печати колец и решётки вокруг — прежние.
        ОТКАТ: вернуть цикл cells (тёмное ложе + seal()) — см. scratchpad before/shifr.js.pre-noseals. */
@@ -295,15 +327,17 @@ const POL = (function () {
      размер и место знака (меняются только при раскладке). */
   let LPC = null;
   function lampPlates(side, x0, y0) {
-    const key = side.toFixed(3) + ',' + x0.toFixed(3) + ',' + y0.toFixed(3) + ',' + dpr;
+    const key = side.toFixed(3) + ',' + x0.toFixed(3) + ',' + y0.toFixed(3) + ',' + dpr + ',' + INK.mkKey;   /* D-1782: и краска */
     if (LPC && LPC.key === key) return LPC;
     const pad = 30, ox = Math.floor((x0 - pad) * dpr) / dpr, oy = Math.floor((y0 - pad) * dpr) / dpr, n = Math.ceil((side + 2 * pad) * dpr) + 2;
     const c = (LPC && LPC.c) || document.createElement('canvas'); c.width = c.height = n;
     const g = c.getContext('2d'), q = side / 100, U = signPath(x0, y0, side);
     g.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr);
-    g.fillStyle = '#3b2c23'; g.fill(U.halves[0]); g.fillStyle = '#47291a'; g.fill(U.halves[1]);   // тёмный след под светом (--lamp-o-hs / --lamp-o-hb)
-    const H = [[U.halves[0], 37.875, 54.54, ['#fdf7f0', '#f5ebdf', '#ecdfd0'], [[1, 'rgba(255,250,243,.6)'], [4, 'rgba(255,238,218,.42)'], [9, 'rgba(255,232,210,.18)']]],
-      [U.halves[1], 62.5, 54, ['#fbaa7a', '#f38d58', '#e57a45'], [[1, 'rgba(255,194,154,.40)'], [3.4, 'rgba(246,118,58,.26)'], [7, 'rgba(232,98,44,.10)']]]];
+    g.fillStyle = INK.mkt[0]; g.fill(U.halves[0]); g.fillStyle = INK.mkt[1] || INK.mkt[0]; g.fill(U.halves[1]);   // тёмный след под светом (--lamp-o-hs / --lamp-o-hb)
+    /* ОТКАТ: слов каймы меньше трёх — последний свет держит и остальные радиусы (кайма не пропадает). */
+    const fz = (list, blur) => blur.map((b, i) => [b, 'rgba(' + (list[i] || list[list.length - 1]) + ')']);   /* D-1782: кайма — слова, радиусы прежние */
+    const H = [[U.halves[0], 37.875, 54.54, INK.mkw, fz(INK.mkfw, [1, 4, 9])],
+      [U.halves[1], 62.5, 54, INK.mko, fz(INK.mkfo, [1, 3.4, 7])]];
     for (const [p, cc, r, st, fl] of H) {
       const gr = g.createRadialGradient(x0 + cc * q, y0 + cc * q, 0, x0 + cc * q, y0 + cc * q, r * q);
       gr.addColorStop(0, st[0]); gr.addColorStop(0.6, st[1]); gr.addColorStop(1, st[2]);
@@ -326,7 +360,7 @@ const POL = (function () {
         if (r() > 0.2) continue;
         const xm = cx + (j + 0.5) * cwy, z = Math.min(16, Math.min(cwy, y1 - y0) * 0.34); if (z < 2.2) continue;
         const bits = ((r() * 65536) | 0) | 0x0660, hue = (r() * 360) | 0, a = (0.035 + 0.07 * Math.min(1, ym / fh)) * hz;
-        g.fillStyle = 'hsla(' + hue + ',50%,68%,' + a.toFixed(3) + ')';
+        g.fillStyle = 'hsla(' + hue + ',' + INK.cells[0] + '%,' + INK.cells[1] + '%,' + a.toFixed(3) + ')';
         const c = z / 4, x0 = xm - z / 2, yy0 = ym - z / 2;
         for (let b = 0; b < 16; b++) if ((bits >>> b) & 1) g.fillRect(x0 + (b & 3) * c, yy0 + (b >> 2) * c, c * 0.82, c * 0.82);
       }
@@ -343,17 +377,18 @@ const POL = (function () {
     const o = size(obs, vw, T, d);
     // the slab: it rises out of the dark through the band — no line, only density
     let gr = o.createLinearGradient(0, 0, 0, T), at = (y) => Math.max(0, Math.min(1, y / T));
-    gr.addColorStop(0, 'rgba(3,4,7,0)'); gr.addColorStop(at(BAND * 0.25), 'rgba(3,4,7,.008)'); gr.addColorStop(at(BAND * 0.5), 'rgba(3,4,7,.05)'); gr.addColorStop(at(BAND * 0.75), 'rgba(3,4,7,.17)'); gr.addColorStop(at(BAND), 'rgba(3,4,7,.42)');   // a smooth start: no first-row step
-    gr.addColorStop(at(BAND + fh * 0.1), 'rgba(3,4,7,.68)'); gr.addColorStop(at(BAND + fh * 0.45), 'rgba(2,3,6,.84)'); gr.addColorStop(1, 'rgba(2,2,4,.92)');
+    const [F0, F1, F2] = INK.floor;
+    gr.addColorStop(0, 'rgba(' + F0 + ',0)'); gr.addColorStop(at(BAND * 0.25), 'rgba(' + F0 + ',.008)'); gr.addColorStop(at(BAND * 0.5), 'rgba(' + F0 + ',.05)'); gr.addColorStop(at(BAND * 0.75), 'rgba(' + F0 + ',.17)'); gr.addColorStop(at(BAND), 'rgba(' + F0 + ',.42)');   // a smooth start: no first-row step
+    gr.addColorStop(at(BAND + fh * 0.1), 'rgba(' + F0 + ',.68)'); gr.addColorStop(at(BAND + fh * 0.45), 'rgba(' + F1 + ',.84)'); gr.addColorStop(1, 'rgba(' + F2 + ',.92)');
     o.fillStyle = gr; o.fillRect(0, 0, vw, T);
     // the sheen of the slab at grazing angles: the lattice above melts into it (cool, very faint, peaking at the horizon)
     gr = o.createLinearGradient(0, BAND * 0.2, 0, BAND + fh * 0.22);
-    gr.addColorStop(0, 'rgba(150,160,190,0)'); gr.addColorStop(0.32, 'rgba(150,160,190,.045)'); gr.addColorStop(0.5, 'rgba(150,160,190,.03)'); gr.addColorStop(1, 'rgba(150,160,190,0)');
+    const SH0 = INK.sheen; gr.addColorStop(0, 'rgba(' + SH0 + ',0)'); gr.addColorStop(0.32, 'rgba(' + SH0 + ',.045)'); gr.addColorStop(0.5, 'rgba(' + SH0 + ',.03)'); gr.addColorStop(1, 'rgba(' + SH0 + ',0)');
     o.fillStyle = gr; o.fillRect(0, 0, vw, T);
     // a faint ambient light on the stone near the horizon, in the cipher's warm glow, under the wheel
     o.save(); o.translate(BX, BAND + 6); o.scale(1, 0.16);
     gr = o.createRadialGradient(0, 0, 0, 0, 0, vw * 0.5);
-    gr.addColorStop(0, 'rgba(255,170,120,.07)'); gr.addColorStop(0.35, 'rgba(255,160,110,.035)'); gr.addColorStop(0.7, 'rgba(255,150,100,.01)'); gr.addColorStop(1, 'rgba(255,150,100,0)');
+    const AM = INK.amb; gr.addColorStop(0, 'rgba(' + AM[0] + ',.07)'); gr.addColorStop(0.35, 'rgba(' + AM[1] + ',.035)'); gr.addColorStop(0.7, 'rgba(' + AM[2] + ',.01)'); gr.addColorStop(1, 'rgba(' + AM[2] + ',0)');
     o.fillStyle = gr; o.fillRect(-vw * 0.5, -vw * 0.5, vw, vw); o.restore();
     yield;
     // the nearest seals of the lattice, mirrored in the slab: they fade in from the horizon and fade with depth (Fresnel)
@@ -371,7 +406,7 @@ const POL = (function () {
     o.save(); o.translate(0, BAND); o.lineWidth = 1;
     // (no horizontal grid lines: a line across the whole floor reads as a seam; the receding rays and the cells give the depth)
     const nr = Math.ceil((vw * 2.6) / cw0);
-    gr = o.createLinearGradient(0, 0, 0, fh); gr.addColorStop(0, 'rgba(190,200,240,0)'); gr.addColorStop(0.1, 'rgba(190,200,240,0)'); gr.addColorStop(0.35, 'rgba(190,200,240,.03)'); gr.addColorStop(1, 'rgba(190,200,240,.055)');
+    gr = o.createLinearGradient(0, 0, 0, fh); const GR0 = INK.grid; gr.addColorStop(0, 'rgba(' + GR0 + ',0)'); gr.addColorStop(0.1, 'rgba(' + GR0 + ',0)'); gr.addColorStop(0.35, 'rgba(' + GR0 + ',.03)'); gr.addColorStop(1, 'rgba(' + GR0 + ',.055)');
     o.strokeStyle = gr;
     for (let j = -nr; j <= nr; j++) { const xb = cx + j * cw0 * (fh / Y0); o.beginPath(); o.moveTo(cx, 0); o.lineTo(xb, fh); o.stroke(); }
     o.restore();
@@ -588,17 +623,17 @@ function wordMask() {
 function paintBg() {
   bg = document.createElement('canvas'); bg.width = lat.width; bg.height = lat.height;
   const g = bg.getContext('2d', { alpha: false }); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const lin = g.createLinearGradient(0, 0, 0, vh); lin.addColorStop(0, '#0b0c12'); lin.addColorStop(1, '#040507');
+  const lin = g.createLinearGradient(0, 0, 0, vh); lin.addColorStop(0, INK.bg[0]); lin.addColorStop(1, INK.bg[1]);
   g.fillStyle = lin; g.fillRect(0, 0, vw, vh);
   if (S) {
     const rad = g.createRadialGradient(BX, BY, R * 0.2, BX, BY, R * 2.6);
-    rad.addColorStop(0, 'rgba(255,150,92,0.075)'); rad.addColorStop(1, 'rgba(255,150,92,0)');
+    rad.addColorStop(0, 'rgba(' + INK.glow.slice(0, 3).join(',') + ',' + INK.glow[3] + ')'); rad.addColorStop(1, 'rgba(' + INK.glow.slice(0, 3).join(',') + ',0)');
     g.fillStyle = rad; g.fillRect(0, 0, vw, vh);
   }
   if (S) for (let q = 0; q < P.rosettes; q++) guilloche(g, q);
   // grain, fixed: the night has texture, but it does not crawl
   const t = document.createElement('canvas'); t.width = t.height = 96; const tg = t.getContext('2d'), im = tg.createImageData(96, 96);
-  for (let i = 0; i < im.data.length; i += 4) { const v = rb(); im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 7; }
+  for (let i = 0; i < im.data.length; i += 4) { const v = rb(); im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = INK.grain; }
   tg.putImageData(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(t, 'repeat'); g.fillRect(0, 0, bg.width, bg.height);
 }
 
@@ -673,9 +708,9 @@ function sealColor(h, l, a, tint, mono) {
   if (mono === undefined) mono = P.mono;
   const c = cold, rv = mono ? Math.min(1, l * 1.6) : 1, sat = mix(mix(24, 60, rv), 26, c), hue = mix(mono ? mix(28, h, rv) : h, 214, c);
   /* исправлено (демо входа, 30.11.2026): закраска входа — сразу в тёплом ряду, без собственного оттенка печати (было: зелёно-бирюзовое кольцо на фронте волны) */
-  if (tint === 2) { const q = Math.min(1, l); return 'hsla(' + mix(30, 40, q).toFixed(0) + ',' + mix(72, 92, q).toFixed(0) + '%,' + mix(66, 84, q).toFixed(0) + '%,' + a.toFixed(3) + ')'; }
-  if (tint === 1) return 'hsla(214,' + mix(sat, 34, Math.min(1, l)).toFixed(0) + '%,' + mix(62, 76, Math.min(1, l)).toFixed(0) + '%,' + a.toFixed(3) + ')';
-  return 'hsla(' + hue.toFixed(0) + ',' + sat.toFixed(0) + '%,' + mix(mono ? 74 : 62, 80, Math.min(1, l)).toFixed(0) + '%,' + a.toFixed(3) + ')';
+  if (tint === 2) { const q = Math.min(1, l), L = INK.lit; return 'hsla(' + mix(L[0], L[1], q).toFixed(0) + ',' + mix(L[2], L[3], q).toFixed(0) + '%,' + mix(L[4], L[5], q).toFixed(0) + '%,' + a.toFixed(3) + ')'; }
+  if (tint === 1) return 'hsla(214,' + (mix(sat, 34, Math.min(1, l)) * INK.sk).toFixed(0) + '%,' + LL(mix(62, 76, Math.min(1, l))).toFixed(0) + '%,' + a.toFixed(3) + ')';
+  return 'hsla(' + hue.toFixed(0) + ',' + (sat * INK.sk).toFixed(0) + '%,' + LL(mix(mono ? 74 : 62, 80, Math.min(1, l))).toFixed(0) + '%,' + a.toFixed(3) + ')';
 }
 function cellAlpha(i) {
   const l = LUM[i], m = MASK[i];
@@ -852,11 +887,11 @@ const EMB = {
     if (LOOK.rimLight) {
       const w0 = WH[0], r = R * w0.f * (1 + ease(apart) * (2.4 - w0.f)), z = Math.min((6.283 * r) / w0.n * 0.5, S * 0.1) * (P.sk || 1), rr1 = r + z * 0.95;
       const K = (LOOK.rimK || 1) * (1 + 0.55 * rimBoost + 1.2 * rimFlare), K2 = (LOOK.rimK2 || 1) * (1 + 0.8 * rimBoost + 1.6 * rimFlare), fade = 1 - ease(apart);
-      const cA = mixc(mixc([255, 228, 196], [255, 196, 140], rimBoost), COLD, cold), cB = mixc(mixc([255, 200, 150], [255, 170, 110], rimBoost), COLD, cold);
+      const RI = INK.rim, cA = mixc(mixc(nums(RI[0]), nums(RI[1]), rimBoost), COLD, cold), cB = mixc(mixc(nums(RI[2]), nums(RI[3]), rimBoost), COLD, cold);
       for (let k = 0; k < 48; k++) { const a0 = -Math.PI + (k / 48) * Math.PI, a1 = a0 + Math.PI / 48, m = Math.pow(Math.sin(((k + 0.5) / 48) * Math.PI), 2.2);
         bx.strokeStyle = rgba(cA, Math.min(0.95, 0.5 * K * m * fade)); bx.lineWidth = 1.3; bx.beginPath(); bx.arc(BX, BY, rr1, a0, a1); bx.stroke();
         bx.strokeStyle = rgba(cB, Math.min(0.4, 0.06 * K2 * m * fade)); bx.lineWidth = 7; bx.beginPath(); bx.arc(BX, BY, rr1 + 1, a0, a1); bx.stroke(); }
-      const gl = bx.createRadialGradient(BX, BY - R * 1.15, 0, BX, BY - R * 1.15, R * 0.9); gl.addColorStop(0, rgba(cB, Math.min(0.2, 0.045 * K2 * fade))); gl.addColorStop(1, 'rgba(255,214,170,0)'); bx.fillStyle = gl; bx.fillRect(BX - R, BY - R * 2.1, R * 2, R * 1.9);
+      const gl = bx.createRadialGradient(BX, BY - R * 1.15, 0, BX, BY - R * 1.15, R * 0.9); gl.addColorStop(0, rgba(cB, Math.min(0.2, 0.045 * K2 * fade))); gl.addColorStop(1, RI[4]); bx.fillStyle = gl; bx.fillRect(BX - R, BY - R * 2.1, R * 2, R * 1.9);
     }
     if (P.ticks === 'all') for (const w of WH) { // every wheel carries its own scale, one mark per seal, and turns with it
       const r = R * w.f * (1 + ease(apart) * (2.4 - w.f)), z = Math.min((6.283 * r) / w.n * 0.5, S * 0.1) * (P.sk || 1), rr0 = r + z * 1.05;

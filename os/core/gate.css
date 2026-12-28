@@ -291,3 +291,58 @@ html[data-sb-door] #sbVaultGate .vg-win-body #sbVaultCode::placeholder{text-tran
 html[data-sb-door="sobor"] #sbVaultGate.vg-one-kb .vg-scene::after,html[data-sb-door="porog"] #sbVaultGate.vg-one-kb .vg-scene::after{opacity:.4}
 /* D-705: меню, поднятое клавиатурой на светлую дверь Собора или пол Света, читается — тихая тень под буквами */
 html[data-sb-door="sobor"] #sbVaultGate.vg-kb .vg-menu button,html[data-sb-door="porog"] #sbVaultGate.vg-kb .vg-menu button,html[data-sb-door="sobor"] #sbVaultGate.vg-kb .vg-menu-br,html[data-sb-door="porog"] #sbVaultGate.vg-kb .vg-menu-br{/* своя краска: тень под буквами на светлой сцене, сцена тёмная в обеих темах */ text-shadow:0 0 6px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.9)}
+
+/* ── ВОРОТА В МОЛОКЕ — издание business home (основатель 18.12.2026: «сделай в Demo Business Home ворота, шифр в молочных
+   тонах»; D-1733-BUSINESS-GATE-MILK). Тон ворот — данные издания: spec/data/os-editions.json editions.business.gate = "milk";
+   атрибут html[data-sb-gate] ставит до первого кадра только документ business (tools/edition-build.mjs). У personal атрибута
+   нет — ни одно правило ниже его не касается.
+   D-1750-GATE-MILK-SAME-SCENE (основатель 18.12.2026: «Анимация должна работать по такому же принципу, как Personal Home. То
+   есть белый экран, иконка появляется, затем иконка освещает все шифры вокруг, без какого-либо мерцания… А тут и мерцание
+   есть… Зажигается одним цветом, потом возвращается обратно… Без каких-либо переделываний»). Сцена Шифра и вход «Затмение
+   и рассвет» — ТЕ ЖЕ самые, код один: порядок, тайминги, кривые, механика зажигания и состав слоёв те же, что у тёмных
+   ворот personal. Молоко отличается ТОЛЬКО палитрой — словами CSS ниже: --sc-* (краска сцены, doors/shifr.js) и --vh-* (краска
+   входа, core/gate.js). Ночь, из которой встаёт зал, — бумага, а не чернота; свет знака на бумаге — тёплая краска
+   умножением, а не сложением (на чёрном свет прибавляется, на бумаге — ложится). Прежний вход под фильтром переворота
+   (чёрный знак, тёмный «свет», рывок цвета на передаче залу) снят; снято и всё, что прежние правки ставили сверх тёмной
+   сцены: слой теплоты, тень знака, «тихое» отражение, варианты чернил демо. Своих анимаций, ключевых кадров, переходов,
+   размеров и видимости в области молока нет — стережёт tools/gate-milk-same-scene-check.mjs (и edition-gate-milk-check). */
+html[data-sb-gate="milk"] #sbVaultGate { /* своя краска: молоко ворот business */ background: #f6efe5; }
+html[data-sb-gate="milk"] #sbVaultGate .ds-shifr { /* своя краска: молоко ворот business — бумага сцены Шифра */ background: #f6efe5;
+  /* своя краска: чернила Шифра на молоке — графит в покое, глубокое золото в свете */ --sc-bg: #fbf7f1|#f1e8dc; --sc-glow: 236,186,128,0.12; --sc-grain: 5;
+  --sc-pearl: 70,56,44; --sc-ember: 206,104,48; --sc-cold: 78,98,134; --sc-gold: 190,136,46;
+  --sc-seal: 104 -1 0.35; --sc-lit: 34 38 62 74 48 40; --sc-a0: 0.19;
+  --sc-floor: 243,237,228|242,235,225|240,232,221; --sc-sheen: 255,255,255; --sc-amb: 232,176,112|232,176,112|232,176,112;
+  --sc-grid: 120,100,82; --sc-cells: 32 40; /* своя краска: чернила Шифра на молоке */ --sc-bloom: rgb(242,204,150); --sc-light: 240 190 128 6 30 62 150;
+  /* своя краска: чернила Шифра на молоке */ --sc-rim: 186,132,66|178,112,48|214,168,108|200,140,78|rgba(214,168,108,0);
+  /* своя краска: знак на молоке — «рельеф» (D-1782, D-1818; основатель 18.12.2026: «внутри иконки логотипа однозначно не должна быть
+     темнота… фон белый, а одно колено иконки молочного цвета»; выбор из шести вариантов демо: «лучше рельеф… по контуру сверху рельеф
+     более аккуратный и мягкий»): середина — тёплая бумага, молочное колено — цвет молока с мягкой тенью тиснения (--sc-mkfw), янтарь прежний. */
+  --sc-hole: #efe5d8; /* своя краска: знак на молоке */ --sc-mkw: #fffdf9|#fbf4ea|#f1e5d5; /* своя краска: знак на молоке */ --sc-mko: #fbaa7a|#f38d58|#e57a45; /* своя краска: знак на молоке */ --sc-mkt: #cdb79f|#c8642f;
+  --sc-mkfw: 120,86,56,.40|120,86,56,.22|120,86,56,.10; --sc-mkfo: 240,140,80,.34|236,118,58,.20|232,98,44,.08;
+  --sc-flash: lighter 0.3; }
+/* свет из-под знака и его отсвет в полу: на бумаге — тёплая краска обычным смешением («экран» на светлом не виден) */
+html[data-sb-gate="milk"] #sbVaultGate .pol-bl,
+html[data-sb-gate="milk"] #sbVaultGate .pol-shifr .pol-blref { mix-blend-mode: normal; }
+html[data-sb-gate="milk"] #sbVaultGate .pol-shifr .pol-blref { /* своя краска: тёплый отсвет знака в полу молочных ворот */ background: radial-gradient(closest-side, rgba(226,170,104,.20), rgba(226,170,104,.07) 55%, transparent); }
+/* детали ворот — те же, что в тёмных, перевёрнутые фильтром; каждая стоит и перерисовывается только при изменении */
+html[data-sb-gate="milk"] #sbVaultGate > :not(.vg-scene) { filter: invert(1) hue-rotate(180deg); }
+/* вход «Затмение и рассвет» в молоке — тот же вход, своя краска (core/gate.js, VH0 — прежние числа, когда слов нет) */
+html[data-sb-gate="milk"] #vhOv:not(.vh-live) { /* своя краска: бумага входа — ночь молочных ворот (как #000 у тёмных; живой вход прозрачен) */ background: #f6efe5; }
+html[data-sb-gate="milk"] #vhOv {
+  /* своя краска: краска входа на молоке */ --vh-night: 246,239,229; --vh-op: multiply; --vh-seal: -1;
+  /* своя краска: краска входа на молоке */ --vh-ray: 226 150 26 96 92; --vh-dot: 226,150,84|234,170,108|240,196,150; --vh-flash: 222,128,58;
+  /* своя краска: краска входа на молоке */ --vh-spr: 238,178,112|232,150,84|226,138,72|222,132,70; --vh-bead: 236,160,92|230,148,80|234,164,100;
+  /* своя краска: знак на молоке — «рельеф» (D-1782, D-1818), тот же, что в сцене: середина — тёплая бумага, колено молочное, тень тиснения (--vh-lampw) */
+  --vh-hollow: #efe5d8; /* своя краска: знак на молоке */ --vh-mkw: #fffdf9|#fbf4ea|#f1e5d5; /* своя краска: знак на молоке */ --vh-mko: #fbaa7a|#f38d58|#e57a45; /* своя краска: знак на молоке */ --vh-mkt: #cdb79f|#c8642f;
+  --vh-lampw: 120,86,56,.40|120,86,56,.22|120,86,56,.10; --vh-lampo: 240,140,80,.34|236,118,58,.20|232,98,44,.08; }
+html[data-sb-gate="milk"] #sbBirth { /* своя краска: «Рождение» в молоке — холст переворачивает себя сам (birth-live.js) */ --bl-tone: invert(1) hue-rotate(180deg); }
+html[data-sb-gate="milk"] #sbBirth.sbb-live .sbb-dim { /* своя краска: молочная подложка «Рождения» (тьма Г5, перевёрнутая) */ background: radial-gradient(120% 90% at 50% 45%, rgba(247,250,247,.58), rgba(252,253,251,.8)); }
+/* до первого кадра входа и до ворот — то же молоко, что под сценой, без вспышки чёрного (у personal здесь чернота) */
+html[data-sb-gate="milk"].vh-pre, html[data-sb-gate="milk"].vh-pre body { /* своя краска: молочные ворота business */ background: #f7efe4 !important; }
+html[data-sb-gate="milk"] #sbCurtain:not(.cur-placed) { /* своя краска: пустой занавес до ворот — молоко, не чернота */ background: #f6efe5; }
+/* «Не могу войти» на воротах business (core/gate-exit.js, D-1737-HELP-ROOM-REMOVED): только у листа, который рисует этот файл;
+   у personal таких узлов нет — его ворота эти правила не задевают. */
+#sbVaultGate .hp-g p { margin: 6px 0 0; line-height: var(--lh-read); }
+#sbVaultGate .hp-g-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+#sbVaultGate .hp-g-form input, #sbVaultGate .hp-g-form textarea { font: inherit; font-size: var(--f-ui); padding: 9px 12px; color: var(--ink); background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-ctrl); resize: vertical; }
+#sbVaultGate .hp-g-how { padding: 10px 12px; border-radius: var(--r-ctrl); border: 1px solid var(--line); }

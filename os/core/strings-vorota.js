@@ -59,3 +59,30 @@
     ee: { "auth.namePh": "teie nimi", "pw.glyph": "Toide" }
   });
 })();
+
+/* Слова повреждённой записи замка (v187, D-1801-LOCK-CORRUPT-FAILS-CLOSED): дверь не открывает данные и
+ * предлагает восстановить запись по бумажной копии. Новые слова — свой словарь, strings.js не правится (D-800). */
+(function () {
+  "use strict";
+  if (typeof window.sbAddStrings !== "function") return;
+  window.sbAddStrings({
+    en: {
+      "lock.damagedSay": "The lock record on this device is damaged. Nothing has been erased: what you wrote is still here, sealed. Restore the record from the paper copy.",
+      "lock.damagedRestore": "Restore from the paper copy",
+      "lock.damaged": "Enter the recovery code from your printed sheet and a new word. The lock record is rebuilt, the code is used up; the damaged record stays on the device, untouched.",
+      "lock.damagedNone": "This device has nothing to rebuild the lock record from. Nothing has been erased."
+    },
+    ru: {
+      "lock.damagedSay": "Запись замка на этом устройстве повреждена. Ничего не стёрто: написанное на месте и запечатано. Восстановите запись по бумажной копии.",
+      "lock.damagedRestore": "Восстановить по бумажной копии",
+      "lock.damaged": "Введите код восстановления с напечатанного листа и новое слово. Запись замка соберётся заново, код будет израсходован; повреждённая запись останется на устройстве нетронутой.",
+      "lock.damagedNone": "На этом устройстве не из чего собрать запись замка. Ничего не стёрто."
+    },
+    ee: {
+      "lock.damagedSay": "Selle seadme luku kirje on kahjustatud. Midagi pole kustutatud: kirjutatu on alles ja pitseeritud. Taasta kirje paberkoopia järgi.",
+      "lock.damagedRestore": "Taasta paberkoopia järgi",
+      "lock.damaged": "Sisesta prinditud lehelt taastekood ja uus sõna. Luku kirje pannakse uuesti kokku, kood kulub ära; kahjustatud kirje jääb seadmesse puutumata.",
+      "lock.damagedNone": "Sellel seadmel pole millestki luku kirjet uuesti kokku panna. Midagi pole kustutatud."
+    }
+  });
+})();

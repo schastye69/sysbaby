@@ -258,6 +258,9 @@
       if (v == null) ok = lsDel(nsKeyFor(profile, k));
       else ok = lsSet(nsKeyFor(profile, k), v);
       if (!ok) {
+        /* Не легла — ждёт повтора (D-1809): ключ возвращается в очередь и ляжет при следующем сбросе;
+           шторма повторов нет — сброс зовёт только следующая запись. */
+        dirty.add(k);
         if (window.console) console.error("[sbDB] write failed for", k);
         surfaceStorageFailure();
       }
@@ -1045,7 +1048,7 @@
      своих не стирает. Минуты покоя до запирания — выбор человека, он едет. */
   var DENY_EXACT = ["sysbaby.activeProfile", "sysbaby.profiles.v1", "sysbaby.authed",
     "sysbaby.sync.url", "sysbaby.incognito.pwhash", "sysbaby.incognito.timerPref",
-    "sysbaby.lock.v1", "sysbaby.lock.spareAt", "sysbaby.lock.wantNow", "sysbaby.auth.salt",
+    "sysbaby.lock.v1", "sysbaby.lock.v1.damaged", "sysbaby.lock.spareAt", "sysbaby.lock.wantNow", "sysbaby.auth.salt",
     /* Отметка «след стука уже видел» — о двери ЭТОГО устройства (D-341). */
     "sysbaby.knock.seen"];
   /* Поздние щели — о двери ЭТОГО устройства и его последнем миге (D-353):
@@ -1162,6 +1165,17 @@
   }
   window.sbValidateImport = validateEnvelope;
 
+  /* Страница после импорта (v187: вынесено из sbImportProfile, храповик длины функций). Под замком принятое лежит в
+     памяти и уходит на диск печатью ячейки: страница поднимается заново, только когда печать легла (D-353, разбор №3) —
+     иначе уход оборвал бы её, а в позднюю щель (64 КиБ) большое не помещается. Печать не легла (отказ — вкладка
+     замёрзла; сбой — сказано вслух, правки в очереди) — страница не уходит: уход унёс бы принятое молча (разбор №4). */
+  function reloadAfterImport() {
+    var go = function () { location.reload(); };
+    var gone = function (sealedOk) { if (sealedOk === true && !carrierStale) go(); };
+    if (vaultLocked() && vaultOpen && typeof window.sbVaultSettled === "function") window.sbVaultSettled().then(gone, function () { /* сбой сказан вслух */ });
+    else setTimeout(go, 60);
+  }
+
   /* sbImportProfile(fileTextOrObject, {mode:"replace"|"merge", profileId, reload:true})
      → {ok:true, count, mode} | {ok:false, error} — never partially imports. */
   window.sbImportProfile = function (input, opts) {
@@ -1178,6 +1192,16 @@
     var pid = opts.profileId || activeProfile();
     var mode = opts.mode === "merge" ? "merge" : "replace";
     var incoming = env.keys, k;
+    /* ВСЁ ИЛИ НИЧЕГО (D-1808-PROFILE-IMPORT-ATOMIC). Прежние значения запоминаются до первой записи; отказ на
+       середине (квота, сбой) — положенное снимается, прежнее возвращается, и ответ «ничего не изменилось» правдив
+       в обоих режимах. Ключи устройства (denied) не трогаются ни импортом, ни откатом. */
+    var undo = enumerateProfileKeys(pid);
+    var own = function (o, j) { return Object.prototype.hasOwnProperty.call(o, j) && !denied(j); };
+    var rollback = function () {
+      var j;
+      for (j in incoming) if (own(incoming, j)) lsDel(nsKeyFor(pid, j));
+      for (j in undo) if (own(undo, j)) lsSet(nsKeyFor(pid, j), undo[j]);
+    };
 
     try {
       if (mode === "replace") {
@@ -1192,25 +1216,14 @@
       for (k in incoming) {
         if (!Object.prototype.hasOwnProperty.call(incoming, k)) continue;
         if (denied(k)) continue;
-        if (!lsSet(nsKeyFor(pid, k), incoming[k])) return { ok: false, error: "Storage is full — nothing was changed after key " + k + "." };
+        if (!lsSet(nsKeyFor(pid, k), incoming[k])) { rollback(); return { ok: false, error: "Storage is full — nothing was changed (stopped at key " + k + ")." }; }
         count++;
       }
       cache.clear(); dirty.clear();
-      if (opts.reload !== false) {
-        /* Под замком принятое лежит в памяти и уходит на диск печатью ячейки:
-           страница поднимается заново, только когда печать легла (D-353,
-           разбор №3) — иначе уход оборвал бы её, а в позднюю щель (64 КиБ)
-           большое не помещается. */
-        var go = function () { location.reload(); };
-        /* Печать не легла (отказ — вкладка замёрзла; сбой — сказано вслух,
-           правки в очереди) — страница не уходит: уход унёс бы принятое
-           молча (разбор №4). */
-        var gone = function (sealedOk) { if (sealedOk === true && !carrierStale) go(); };
-        if (vaultLocked() && vaultOpen && typeof window.sbVaultSettled === "function") window.sbVaultSettled().then(gone, function () { /* сбой сказан вслух */ });
-        else setTimeout(go, 60);
-      }
+      if (opts.reload !== false) reloadAfterImport();
       return { ok: true, count: count, mode: mode, profileId: pid };
     } catch (e) {
+      try { rollback(); } catch (e2) { /* откат сделал, что смог; ответ — честный отказ */ }
       return { ok: false, error: "Import failed: " + (e && e.message ? e.message : "unknown error") };
     }
   };
@@ -1446,7 +1459,11 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
      слова по построению, поэтому названа здесь и в окне замка.
      sysbaby.entry.day — день последнего полного входа (D-606): вход идёт до
      слова, запись одинакова у всех и мира не выдаёт. */
-  var VAULT_NEVER = ["sysbaby.lock.v1", "sysbaby.lock.late.0", "sysbaby.lock.late.1", "sysbaby.activeProfile", "sysbaby.authed", "sysbaby.door", "sysbaby.entry.day"];
+  /* sysbaby.lock.v1.damaged — повреждённая строка записи замка, сохранённая при восстановлении по бумажной копии (D-1801):
+     это та же запись замка (открытые параметры), а не вещь мира. Под запертым замком защищённая запись на диск не
+     ложится вовсе (D-164) — без этого слова обещание «повреждённая запись остаётся рядом» молча не исполнялось
+     (найдено законом lock-damaged-door-check, v187 шаг 2, D-1823). */
+  var VAULT_NEVER = ["sysbaby.lock.v1", "sysbaby.lock.v1.damaged", "sysbaby.lock.late.0", "sysbaby.lock.late.1", "sysbaby.activeProfile", "sysbaby.authed", "sysbaby.door", "sysbaby.entry.day"];
   function isProtectedKey(k) {
     var key = String(k || "");
     if (key.indexOf("sysbaby.") !== 0) return false;
@@ -1524,8 +1541,20 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
     if (!raw) return false;
     if (raw === lockRawSeen) return lockRawOk;
     lockRawSeen = raw;
-    try { lockRawOk = !!JSON.parse(raw); } catch (e) { lockRawOk = false; }
+    /* Испорченная запись — «заперто», а не «замка нет» (D-1801): иначе всё новое ложилось бы открытым. */
+    try { lockRawOk = !!JSON.parse(raw); } catch (e) { lockRawOk = true; }
     return lockRawOk;
+  }
+  /* Запись замка есть, а не читается (обрыв, сбой диска, чужое расширение) — D-1801-LOCK-CORRUPT-FAILS-CLOSED.
+     Основатель 18.12.2026: такую запись не стирать, а дверь предлагает «Восстановить по бумажной копии» — кодом
+     восстановления с листа; сама запись остаётся на месте до удачного восстановления и после него лежит рядом
+     (LOCK_DAMAGED_KEY). */
+  var LOCK_DAMAGED_KEY = "sysbaby.lock.v1.damaged";
+  function lockDamaged() {
+    var raw = lsGet(LOCK_KEY), v;
+    if (!raw) return false;
+    try { v = JSON.parse(raw); } catch (e) { return true; }
+    return v !== null && typeof v !== "object";
   }
 
   function holdMaster(bytes) {
@@ -2167,7 +2196,7 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
     /* Память вкладки старше лежащего (замок исчез, сменился, появился) —
        стирать ей нечего беречь и не за кого решать: отказ. */
     if (lockLost()) return false;
-    if (!lockRecord()) return !carrierStale;
+    if (!lockRecord()) return !carrierStale && !lockDamaged();
     return !!vaultOpen && !carrierStale && writeRight === "lock" && !!heldLock && !!heldLock.world;
   }
   lockDecoy();
@@ -2557,7 +2586,7 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
     /* Ячейки существующего мира пишет только писатель (разбор №2 шага 4);
        журнал стука (CARRIER_ANY) и заведение замка (записи замка ещё нет) —
        без права: они ячеек мира не переписывают. */
-    if (base !== CARRIER_ANY && LOCKS && lockRecord() && !(heldLock && heldLock.world)) return Promise.reject(new Error("writer"));
+    if (base !== CARRIER_ANY && LOCKS && (lockRecord() || lockDamaged()) && !(heldLock && heldLock.world)) return Promise.reject(new Error("writer"));
     /* Поздняя щель своей ячейки сменилась не этой вкладкой (щель прежнего
        писателя дошла позже права): мир старше лежащего — отказ, как при
        чужой ячейке (разбор №3: сверка перед каждой записью, не таймер). */
@@ -3760,7 +3789,7 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
   function eraseAllStores() {
     /* При замке стирание — дело писателя открытого мира; без Web Locks
        писатель не доказан — отказ, ничего не стёрто (A1). */
-    if (!LOCKS && lockRecord()) return Promise.reject(new Error("nolocks"));
+    if (!LOCKS && (lockRecord() || lockDamaged())) return Promise.reject(new Error("nolocks"));
     if (!mayErase()) return Promise.reject(new Error("writer"));
     /* Без замка — все склады базы разом, без сверки ячейки (ячеек нет): и
        запасная копия последнего снятия («removal»), и снимки, и вещи —
@@ -4776,7 +4805,8 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
   function crashKind(r) {
     if (!r || !r.c || !r.mark || r.rm || r.c.removing || !r.c.params || !r.c.params.salt) return null;
     var rec = lockRecord();
-    if (!rec) return "orphan";
+    /* Испорченную запись лечение не переписывает (D-1801): её восстанавливает человек кодом с листа. */
+    if (!rec) return lockDamaged() ? null : "orphan";
     if (rec.v === 1 || rec.doors || rec.wrap || !carrierSize(rec)) return null;
     if (!lsGet(lateKey(0)) && !lsGet(lateKey(1)) && protectedKeysNow().length) return "leftover";
     return null;
@@ -6456,9 +6486,157 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
     else leaving = false;
   });
 
+  /* Вход кодом с листа: общая часть для целой записи замка и для собранной по бумажной копии (D-1801). Вынесена из
+     sbVault.recover отдельной функцией (D-1843: функция не длиннее, чем была в v186; поведение то же — code и
+     newPassword приходят аргументами, всё прочее — общие переменные замка, как и прежде). */
+  function vaultRecoverFrom(code, newPassword, rec, damaged) {
+    if (String(newPassword || "").length < 4) return Promise.reject(new Error("short"));
+    var sp = rec.spare || null, c = null, eff = rec;
+    /* Ключи кода пробуются ВСЕ, всегда: щель кода в каждой ячейке, прежняя
+       запасная дверь в записи замка и её копия в резерве (если первым
+       переехал второй мир — по ней код находит ячейку, куда вернуть
+       главный). */
+    /* Восстановление пишет ячейку мира — только с правом писателя (D-353,
+       шаг 4): пока мир пишет другая вкладка, код у двери отказывает. Право
+       берётся ДО чтения носителя; не дошло до входа — право отпускается. */
+    if (carrierStale) return Promise.reject(new Error("frozen"));
+    var hadIt = !!(heldLock && heldLock.world);
+    /* Носитель читается и при записи замка прежнего вида (Г10, см.
+       openWorlds); прежняя запасная дверь с меткой расхода не открывает
+       ничего (см. spareSpent). */
+    var known = carrierSize(rec), legacyRec = !known && !!(rec.doors || rec.wrap || rec.spare), spFp = null, spDead = false;
+    return writerTake().then(function (right) {
+      if (right === false) throw new Error("writer");
+      return known || legacyRec ? carrierRead() : null;
+    }).then(function (car) {
+      c = car;
+      eff = known || ownCarrierOf(rec, c) ? withParams(rec, c && c.params) : rec;
+      return spareFp(sp).then(function (fp) { spFp = fp; return spareSpent(c, fp); });
+    }).then(function (dead) {
+      spDead = dead;
+      return codeKeys(code, saltOf(eff), sp && !spDead ? sp.kdf : null);
+    }).then(function (ck) {
+      ck.bits.fill(0);
+      var fromCarrier = c ? slotCandidates(c, ck.slot, "code").then(function (cands) { return carrierMatch(c, cands); }) : Promise.resolve(null);
+      var fromRecord = sp && !spDead ? (function () {
+        var wrapped, iv;
+        try { wrapped = unb64(sp.wrap); iv = unb64(sp.wrapIv); } catch (e) { return Promise.resolve(null); }
+        return window.crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, ck.gcm, wrapped)
+          .then(function (buf) { return new Uint8Array(buf); }, function () { return null; });
+      })() : Promise.resolve(null);
+      var fromReserve = [], r;
+      if (c) for (r = 0; r < CARRIER_REGIONS; r++) fromReserve.push(gcmAt(ck.gcm, regionOf(c, r), RES_SPARE));
+      return Promise.all([fromCarrier, fromRecord, Promise.all(fromReserve)]);
+    }).then(function (got) {
+      var hitC = got[0], mL = got[1], resv = got[2], hit = null, resCell = -1, r;
+      for (r = 0; r < resv.length; r++) if (resv[r]) { if (resCell < 0) resCell = r; resv[r].fill(0); }
+      if (hitC) { hit = { i: hitC.i, role: hitC.role, m: hitC.m, src: "carrier" }; if (mL) mL.fill(0); }
+      else if (mL) {
+        /* Главный мир по прежней запасной двери: носителя нет — первый
+           переезд; есть резерв с копией двери — мир ждёт там; иначе он уже
+           в носителе, и его ячейку назовёт печать. */
+        if (!c) hit = { i: -1, role: 0, m: mL, src: "legacy" };
+        else if (resCell >= 0) hit = { i: resCell, role: 0, m: mL, src: "reserved" };
+        else hit = { i: -1, role: 0, m: mL, src: "find" };
+      }
+      if (!hit) return false;
+      /* Расход прежней запасной двери ложится той же записью носителя. */
+      if (mL && hit.m === mL) hit.spend = spendAlso(spFp);
+      var located = hit.src !== "find" ? Promise.resolve(hit) :
+        carrierMatch(c, [new Uint8Array(hit.m), new Uint8Array(hit.m)]).then(function (h) {
+          if (h) h.m.fill(0);
+          if (h && h.role === 0) { hit.i = h.i; hit.src = "carrier"; return hit; }
+          /* Мира в носителе нет, а запись замка носителя не знает —
+             носитель чужой (Г10: читается и при прежней записи), первый
+             переезд пишет свой, как прежде. */
+          if (!h && !known) { hit.src = "legacy"; return hit; }
+          return null;
+        });
+      return located.then(function (h) {
+        if (!h) { hit.m.fill(0); return false; }
+        var hadFactor = !!factorOf(eff) || !!hwOf(eff);
+        /* Мир встаёт под НОВЫМ словом, без второго ключа и ключа устройства:
+           человек, потерявший файл, иначе остался бы за дверью и с кодом. */
+        var params = paramsOf(eff);
+        delete params.factor; delete params.hw;
+        var cost = costOf({ kdf: params.kdf });
+        return deriveWordKeys(newPassword, params.salt, cost[0], cost[1], null, cost[2]).then(function (wk) {
+          hit.slot = wk.slot; hit.params = params;
+          /* Прежняя запасная дверь при записи, не знающей носителя, — без
+             него: переезд прочтёт носитель сам (Г10, как в openWorlds). */
+          hit.c = hit.src === "legacy" && !known ? null : c;
+          /* Восстановление — смена полномочий: поколение мира растёт (D-353),
+             и его сеансы в других вкладках узнают, что слово сменилось. */
+          var world = hit.src === "carrier"
+            ? readOwn(hit.i, hit.m, hit.role).then(function (w) {
+                /* Изменённое в последний миг прошлого писателя (поздняя щель)
+                   ложится в мир и при восстановлении — иначе новая печать
+                   молча сделала бы его мёртвым. */
+                return regionKeys(hit.m, hit.role).then(function (rk) { return lateApply(hit.i, rk, w.kv, w.c.seal[hit.i]); })
+                  .then(function () { return { kv: w.kv, own: null, c: w.c, g: w.g }; });
+              })
+            : subkeys(hit.m).then(legacyWorld);
+          return world.then(function (w) {
+            /* Код расходуется: щель кода новой ячейки — шум, ключа кода в теле нет.
+               Со вторым ключом был сделан и второй мир — открыть его больше нечем. */
+            return carrierJob(function () {
+              if (hit.src === "carrier") {
+                return sealRegion(hit.m, wk.slot, null, w.kv, hit.role, (w.g || 0) + 1).then(function (sealed) {
+                  var puts = {}; puts[hit.i] = sealed;
+                  return carrierPut(w.c, puts, hadFactor ? [1 - hit.i] : null, params, hit.spend || null).then(function () { return { cell: hit.i, rec: null }; });
+                });
+              }
+              /* Код расходуется: щель кода ячейки, найденной переездом, не переносится. */
+              hit.dropCode = true;
+              return moveWorld(hit, w.kv).then(function (mv) {
+                if (mv.code) mv.code.fill(0);
+                return (hadFactor ? carrierPut(mv.c, {}, [1 - mv.cell], params) : Promise.resolve()).then(function () { return mv; });
+              });
+            }).then(function (mv) {
+              /* Запись замка прежнего вида при мире в носителе (Г10): двери
+                 уходят из неё и здесь — иначе прежнее слово давало бы мастер
+                 по прежней двери. */
+              if (!w.own && !mv.rec && !legacyRec) return mv;
+              return subkeys(hit.m).then(function (ks) { return finishMove(ks, w.own, mv.rec, mv.cell, hit.role); }).then(function () { return mv; });
+            });
+          });
+        }).then(function (mv) {
+          hit.m.fill(0);
+          if (hadFactor) hwSecret = null;
+          var next = withParams(lockRecord() || rec, params);
+          if (!next.carrier5) next.carrier5 = CARRIER_REGIONS * CARRIER_REGION;
+          delete next.carrier;
+          delete next.spare;
+          /* Испорченная строка не стирается: она ложится рядом (право писателя держит эта вкладка). */
+          if (damaged) lsSet(LOCK_DAMAGED_KEY, damaged);
+          if (hadFactor) {
+            if (Array.isArray(next.doors)) next.doors = [randomDoor(), randomDoor()];
+            if (next.knock && Array.isArray(next.knock.wrap) && next.knock.wrap[mv.cell]) next.knock.wrap[1 - mv.cell] = knockNoise(next.knock.wrap[mv.cell]);
+          }
+          lsSet(LOCK_KEY, JSON.stringify(next));
+          /* Запись после испорченной — своя: вкладка её знает (иначе вход замер бы как «замок сменился»). */
+          if (damaged) noteOwnLock();
+          /* Второй мир со вторым ключом потерян — и его склад вещей в шум (D-352). */
+          return (hadFactor ? thWipe(1 - mv.cell) : Promise.resolve()).then(function () { return window.sbVault.unlock(newPassword); });
+        }, function (e) { hit.m.fill(0); throw e; }).then(function (okp) {
+          if (okp) markSpare(false);
+          return okp;
+        });
+      });
+    }).then(function (okp) {
+      if (!okp && !hadIt && !vaultOpen) writerDrop();
+      return okp;
+    }, function (e) {
+      if (!hadIt && !vaultOpen) writerDrop();
+      throw e;
+    });
+  }
+
   window.sbVault = {
     available: vaultAvailable,
     isLocked: vaultLocked,
+    /* Запись замка испорчена (D-1801): дверь говорит это и ведёт к коду с листа. */
+    damaged: lockDamaged,
     isOpen: function () { return vaultOpen; },
     /* Заморожена ли вкладка (D-353): null — нет; "records" — мир сохранили в
        другой вкладке; "auth" — там сменили то, чем он открывается. */
@@ -6804,7 +6982,8 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
          говорит это). */
       if (carrierStale) return Promise.resolve(false);
       var rec = lockRecord();
-      if (!rec) return Promise.resolve(true);
+      /* Записи нет — открыто; запись испорчена — не открывает ни одно слово (D-1801): путь один — код с листа. */
+      if (!rec) return Promise.resolve(!lockDamaged());
       /* Ключ устройства спрашивается дверью ДО слова (hwAsk) — здесь его ответ
          уже лежит в памяти сеанса; без ответа ключ просто не выведется. */
       if (!vaultAvailable()) return Promise.resolve(false);
@@ -7532,144 +7711,20 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
        больше нечем; это сказано у двери до нажатия. */
     recover: function (code, newPassword) {
       var nl = noLocksRefusal(); if (nl) return nl;   /* без Web Locks — отказ, записи нет (A1) */
-      var rec = lockRecord();
-      if (!rec) return Promise.reject(new Error("no-lock"));
-      if (String(newPassword || "").length < 4) return Promise.reject(new Error("short"));
-      var sp = rec.spare || null, c = null, eff = rec;
-      /* Ключи кода пробуются ВСЕ, всегда: щель кода в каждой ячейке, прежняя
-         запасная дверь в записи замка и её копия в резерве (если первым
-         переехал второй мир — по ней код находит ячейку, куда вернуть
-         главный). */
-      /* Восстановление пишет ячейку мира — только с правом писателя (D-353,
-         шаг 4): пока мир пишет другая вкладка, код у двери отказывает. Право
-         берётся ДО чтения носителя; не дошло до входа — право отпускается. */
-      if (carrierStale) return Promise.reject(new Error("frozen"));
-      var hadIt = !!(heldLock && heldLock.world);
-      /* Носитель читается и при записи замка прежнего вида (Г10, см.
-         openWorlds); прежняя запасная дверь с меткой расхода не открывает
-         ничего (см. spareSpent). */
-      var known = carrierSize(rec), legacyRec = !known && !!(rec.doors || rec.wrap || rec.spare), spFp = null, spDead = false;
-      return writerTake().then(function (right) {
-        if (right === false) throw new Error("writer");
-        return known || legacyRec ? carrierRead() : null;
-      }).then(function (car) {
-        c = car;
-        eff = known || ownCarrierOf(rec, c) ? withParams(rec, c && c.params) : rec;
-        return spareFp(sp).then(function (fp) { spFp = fp; return spareSpent(c, fp); });
-      }).then(function (dead) {
-        spDead = dead;
-        return codeKeys(code, saltOf(eff), sp && !spDead ? sp.kdf : null);
-      }).then(function (ck) {
-        ck.bits.fill(0);
-        var fromCarrier = c ? slotCandidates(c, ck.slot, "code").then(function (cands) { return carrierMatch(c, cands); }) : Promise.resolve(null);
-        var fromRecord = sp && !spDead ? (function () {
-          var wrapped, iv;
-          try { wrapped = unb64(sp.wrap); iv = unb64(sp.wrapIv); } catch (e) { return Promise.resolve(null); }
-          return window.crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, ck.gcm, wrapped)
-            .then(function (buf) { return new Uint8Array(buf); }, function () { return null; });
-        })() : Promise.resolve(null);
-        var fromReserve = [], r;
-        if (c) for (r = 0; r < CARRIER_REGIONS; r++) fromReserve.push(gcmAt(ck.gcm, regionOf(c, r), RES_SPARE));
-        return Promise.all([fromCarrier, fromRecord, Promise.all(fromReserve)]);
-      }).then(function (got) {
-        var hitC = got[0], mL = got[1], resv = got[2], hit = null, resCell = -1, r;
-        for (r = 0; r < resv.length; r++) if (resv[r]) { if (resCell < 0) resCell = r; resv[r].fill(0); }
-        if (hitC) { hit = { i: hitC.i, role: hitC.role, m: hitC.m, src: "carrier" }; if (mL) mL.fill(0); }
-        else if (mL) {
-          /* Главный мир по прежней запасной двери: носителя нет — первый
-             переезд; есть резерв с копией двери — мир ждёт там; иначе он уже
-             в носителе, и его ячейку назовёт печать. */
-          if (!c) hit = { i: -1, role: 0, m: mL, src: "legacy" };
-          else if (resCell >= 0) hit = { i: resCell, role: 0, m: mL, src: "reserved" };
-          else hit = { i: -1, role: 0, m: mL, src: "find" };
-        }
-        if (!hit) return false;
-        /* Расход прежней запасной двери ложится той же записью носителя. */
-        if (mL && hit.m === mL) hit.spend = spendAlso(spFp);
-        var located = hit.src !== "find" ? Promise.resolve(hit) :
-          carrierMatch(c, [new Uint8Array(hit.m), new Uint8Array(hit.m)]).then(function (h) {
-            if (h) h.m.fill(0);
-            if (h && h.role === 0) { hit.i = h.i; hit.src = "carrier"; return hit; }
-            /* Мира в носителе нет, а запись замка носителя не знает —
-               носитель чужой (Г10: читается и при прежней записи), первый
-               переезд пишет свой, как прежде. */
-            if (!h && !known) { hit.src = "legacy"; return hit; }
-            return null;
-          });
-        return located.then(function (h) {
-          if (!h) { hit.m.fill(0); return false; }
-          var hadFactor = !!factorOf(eff) || !!hwOf(eff);
-          /* Мир встаёт под НОВЫМ словом, без второго ключа и ключа устройства:
-             человек, потерявший файл, иначе остался бы за дверью и с кодом. */
-          var params = paramsOf(eff);
-          delete params.factor; delete params.hw;
-          var cost = costOf({ kdf: params.kdf });
-          return deriveWordKeys(newPassword, params.salt, cost[0], cost[1], null, cost[2]).then(function (wk) {
-            hit.slot = wk.slot; hit.params = params;
-            /* Прежняя запасная дверь при записи, не знающей носителя, — без
-               него: переезд прочтёт носитель сам (Г10, как в openWorlds). */
-            hit.c = hit.src === "legacy" && !known ? null : c;
-            /* Восстановление — смена полномочий: поколение мира растёт (D-353),
-               и его сеансы в других вкладках узнают, что слово сменилось. */
-            var world = hit.src === "carrier"
-              ? readOwn(hit.i, hit.m, hit.role).then(function (w) {
-                  /* Изменённое в последний миг прошлого писателя (поздняя щель)
-                     ложится в мир и при восстановлении — иначе новая печать
-                     молча сделала бы его мёртвым. */
-                  return regionKeys(hit.m, hit.role).then(function (rk) { return lateApply(hit.i, rk, w.kv, w.c.seal[hit.i]); })
-                    .then(function () { return { kv: w.kv, own: null, c: w.c, g: w.g }; });
-                })
-              : subkeys(hit.m).then(legacyWorld);
-            return world.then(function (w) {
-              /* Код расходуется: щель кода новой ячейки — шум, ключа кода в теле нет.
-                 Со вторым ключом был сделан и второй мир — открыть его больше нечем. */
-              return carrierJob(function () {
-                if (hit.src === "carrier") {
-                  return sealRegion(hit.m, wk.slot, null, w.kv, hit.role, (w.g || 0) + 1).then(function (sealed) {
-                    var puts = {}; puts[hit.i] = sealed;
-                    return carrierPut(w.c, puts, hadFactor ? [1 - hit.i] : null, params, hit.spend || null).then(function () { return { cell: hit.i, rec: null }; });
-                  });
-                }
-                /* Код расходуется: щель кода ячейки, найденной переездом, не переносится. */
-                hit.dropCode = true;
-                return moveWorld(hit, w.kv).then(function (mv) {
-                  if (mv.code) mv.code.fill(0);
-                  return (hadFactor ? carrierPut(mv.c, {}, [1 - mv.cell], params) : Promise.resolve()).then(function () { return mv; });
-                });
-              }).then(function (mv) {
-                /* Запись замка прежнего вида при мире в носителе (Г10): двери
-                   уходят из неё и здесь — иначе прежнее слово давало бы мастер
-                   по прежней двери. */
-                if (!w.own && !mv.rec && !legacyRec) return mv;
-                return subkeys(hit.m).then(function (ks) { return finishMove(ks, w.own, mv.rec, mv.cell, hit.role); }).then(function () { return mv; });
-              });
-            });
-          }).then(function (mv) {
-            hit.m.fill(0);
-            if (hadFactor) hwSecret = null;
-            var next = withParams(lockRecord() || rec, params);
-            if (!next.carrier5) next.carrier5 = CARRIER_REGIONS * CARRIER_REGION;
-            delete next.carrier;
-            delete next.spare;
-            if (hadFactor) {
-              if (Array.isArray(next.doors)) next.doors = [randomDoor(), randomDoor()];
-              if (next.knock && Array.isArray(next.knock.wrap) && next.knock.wrap[mv.cell]) next.knock.wrap[1 - mv.cell] = knockNoise(next.knock.wrap[mv.cell]);
-            }
-            lsSet(LOCK_KEY, JSON.stringify(next));
-            /* Второй мир со вторым ключом потерян — и его склад вещей в шум (D-352). */
-            return (hadFactor ? thWipe(1 - mv.cell) : Promise.resolve()).then(function () { return window.sbVault.unlock(newPassword); });
-          }, function (e) { hit.m.fill(0); throw e; }).then(function (okp) {
-            if (okp) markSpare(false);
-            return okp;
-          });
+      var rec = lockRecord(), damaged = !rec && lockDamaged() ? lsGet(LOCK_KEY) : null;
+      /* ВОССТАНОВЛЕНИЕ ПО БУМАЖНОЙ КОПИИ (D-1801). Запись замка испорчена: её открытые параметры (цена, соль)
+         есть в носителе (D-351) — по ним собирается запись в памяти, как при лечении обрыва (carriedRecord).
+         Код с листа обязан открыть ячейку носителя — только тогда запись ложится заново, а испорченная
+         строка остаётся рядом (LOCK_DAMAGED_KEY), не стёрта. Носителя нет — отказ, не пишется ничего. */
+      if (damaged) {
+        return crashRead().then(function (r) {
+          if (!r || !r.c || r.rm || r.c.removing || !r.c.params || !r.c.params.salt) throw new Error("damaged");
+          var mk = r.mark && r.mark.knock ? { knock: r.mark.knock } : {};
+          return vaultRecoverFrom(code, newPassword, carriedRecord(mk, paramsOf(withParams({}, r.c.params))), damaged);
         });
-      }).then(function (okp) {
-        if (!okp && !hadIt && !vaultOpen) writerDrop();
-        return okp;
-      }, function (e) {
-        if (!hadIt && !vaultOpen) writerDrop();
-        throw e;
-      });
+      }
+      if (!rec) return Promise.reject(new Error("no-lock"));
+      return vaultRecoverFrom(code, newPassword, rec, null);
     },
 
     /* ── СМЕНА ПАРОЛЯ БЕЗ СМЕНЫ МАСТЕРА ────────────────────────────────────

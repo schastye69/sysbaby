@@ -125,6 +125,30 @@ window.SB_OUTWARD = {
       }
     },
     {
+      "id": "selfcheck-mail",
+      "title": {
+        "ru": "Проверка системы — сводка письмом",
+        "en": "System check — the summary by e-mail",
+        "ee": "Süsteemi kontroll — kokkuvõte e-postiga"
+      },
+      "where": [
+        "os/core/selfcheck.js:450"
+      ],
+      "side": "hand",
+      "byHand": true,
+      "host": "",
+      "what": {
+        "ru": "Если под сводкой «Проверки системы» вы нажмёте «отправить письмом», ваша почтовая программа откроет письмо на door@sys.baby. В нём ровно тот текст сводки, который вы видите: результаты проверок, версия, браузер и устройство в общих чертах. Содержимого заметок, файлов и клиентов там нет. Отправляете вы сами, письмо можно поправить или не отправлять.",
+        "en": "If you press “send by e-mail” under the System check summary, your mail app opens a letter to door@sys.baby. It holds exactly the summary text you see: check results, the version, the browser and the device in general terms. No content of notes, files or clients. You send it yourself; you can edit it or not send it.",
+        "ee": "Kui vajutate süsteemi kontrolli kokkuvõtte all „saada e-postiga“, avab teie postiprogramm kirja aadressile door@sys.baby. Selles on täpselt see kokkuvõtte tekst, mida näete: kontrollide tulemused, versioon, brauser ja seade üldjoontes. Märkmete, failide ja klientide sisu seal ei ole. Saadate ise; kirja võib muuta või jätta saatmata."
+      },
+      "who": {
+        "ru": "Ваша почтовая служба; Cloudflare, через который идёт почта домена sys.baby; и почтовый ящик основателя студии, куда письмо пересылается.",
+        "en": "Your mail service; Cloudflare, through which mail for the sys.baby domain passes; and the mailbox of the studio's founder, where the letter is forwarded.",
+        "ee": "Teie postiteenus; Cloudflare, mille kaudu käib sys.baby domeeni post; ja stuudio asutaja postkast, kuhu kiri edasi saadetakse."
+      }
+    },
+    {
       "id": "messenger-sealed",
       "title": {
         "ru": "Разговор — запечатанное сообщение",
@@ -180,7 +204,7 @@ window.SB_OUTWARD = {
         "ee": "Kirjad — saatmine"
       },
       "where": [
-        "os/apps/mail/mail.js:945"
+        "os/apps/mail/mail.js:947"
       ],
       "side": "self",
       "byHand": true,
@@ -305,31 +329,6 @@ window.SB_OUTWARD = {
       }
     },
     {
-      "id": "lantern-where",
-      "title": {
-        "ru": "Фонарь — «Где я»",
-        "en": "Lantern — “Where am I”",
-        "ee": "Latern — «Kus ma olen»"
-      },
-      "where": [
-        "os/apps/lantern/lantern.js:1340"
-      ],
-      "side": "third",
-      "byHand": true,
-      "browser": true,
-      "host": "Google / Apple",
-      "what": {
-        "ru": "Сама система не отправляет ничего: она просит место у устройства, и координаты видны только на экране — на диск они не пишутся. Телефон с GPS находит место и без сети. Компьютер и телефон без GPS спрашивают службу местоположения своего браузера: браузер отдаёт ей видимые сети Wi-Fi и адрес подключения, чтобы узнать место.",
-        "en": "The system itself sends nothing: it asks the device for its location, and the coordinates are shown only on screen — they are not written to disk. A phone with GPS finds the place without a network. A computer, or a phone without GPS, asks its browser's location service: the browser gives it the visible Wi-Fi networks and the connection address to learn the place.",
-        "ee": "Süsteem ise ei saada midagi: see küsib asukohta seadmelt ja koordinaadid on näha ainult ekraanil — kettale neid ei kirjutata. GPS-iga telefon leiab koha ka võrguta. Arvuti või GPS-ita telefon küsib oma brauseri asukohateenuselt: brauser annab sellele nähtavad Wi-Fi võrgud ja ühenduse aadressi, et koht teada saada."
-      },
-      "who": {
-        "ru": "Служба местоположения вашего браузера (у Chrome — Google, у Safari — Apple) — и только когда вы нажали «Где я» и разрешили доступ к месту.",
-        "en": "Your browser's location service (Google for Chrome, Apple for Safari) — and only when you pressed “Where am I” and allowed access to your location.",
-        "ee": "Sinu brauseri asukohateenus (Chrome'il Google, Safaril Apple) — ja ainult siis, kui vajutasid «Kus ma olen» ja lubasid asukohale juurdepääsu."
-      }
-    },
-    {
       "id": "smiles-sets",
       "title": {
         "ru": "Смайлики — свои наборы и окно наборов",
@@ -352,6 +351,41 @@ window.SB_OUTWARD = {
         "ru": "Запрос за стилями набора смайликов и за страницей наборов — с того же адреса, что и вся система.",
         "en": "A request for a smiley set's styles and for the sets page — from the same address as the whole system.",
         "ee": "Päring emotikonikomplekti stiilide ja komplektide lehe järele — samalt aadressilt kui kogu süsteem."
+      },
+      "who": {
+        "ru": "Тот, кто держит sys.baby, и посредник сети. Ни одного чужого хозяина.",
+        "en": "Whoever hosts sys.baby, and the network intermediary. Not a single outside owner.",
+        "ee": "See, kes sys.baby-d hoiab, ja võrgu vahendaja. Mitte ühtegi võõrast omanikku."
+      },
+      "default": "on",
+      "defaultWhy": {
+        "ru": "Свой адрес, чужих хозяев нет; выключателя нет — см. причину рядом.",
+        "en": "On by default: our own address, no outside owners; there is no switch — see the reason beside it.",
+        "ee": "Vaikimisi sees: oma aadress, võõraid omanikke pole; lülitit pole — vaata põhjust kõrval."
+      }
+    },
+    {
+      "id": "lazy-code",
+      "title": {
+        "ru": "Код по требованию — свои файлы системы",
+        "en": "Code on demand — the system's own files",
+        "ee": "Kood nõudmisel — süsteemi enda failid"
+      },
+      "where": [
+        "os/core/lazy.js:18"
+      ],
+      "side": "self",
+      "byHand": false,
+      "host": "",
+      "noToggleWhy": {
+        "ru": "Выключателя нет: загрузчик берёт только файлы самой системы из своей таблицы (сейчас — проверку системы в Настройках), с того же адреса и с той же меткой выпуска.",
+        "en": "There is no switch: the loader takes only the system's own files from its table (now the System check in Settings), from the same address and with the same release label.",
+        "ee": "Lülitit pole: laadija võtab oma tabelist ainult süsteemi enda faile (praegu süsteemi kontroll seadetes), samalt aadressilt ja sama väljalaske märgisega."
+      },
+      "what": {
+        "ru": "Запрос за файлом кода системы в момент, когда он нужен (например, «Проверка системы» открыта в Настройках), — с того же адреса, что и вся система.",
+        "en": "A request for a system code file at the moment it is needed (for example, when the System check is opened in Settings) — from the same address as the whole system.",
+        "ee": "Päring süsteemi koodifaili järele hetkel, mil seda vaja on (näiteks kui süsteemi kontroll avatakse seadetes) — samalt aadressilt kui kogu süsteem."
       },
       "who": {
         "ru": "Тот, кто держит sys.baby, и посредник сети. Ни одного чужого хозяина.",

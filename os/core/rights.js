@@ -174,6 +174,16 @@
         flush: function () {
           try { if (window.sbDB && window.sbDB.flushSync) window.sbDB.flushSync(); }
           catch (e) { /* сброс на диск — не условие работы комнаты */ }
+        },
+        /* Эпоха и замок хранилища — без единого байта содержимого (D-1843-V187-BOARD-FIXES): копия памяти комнаты
+           знает, когда перечитать свой ключ (D-353), и комнате для этого не нужно хранилище целиком. */
+        epoch: function () {
+          try { return window.sbDB && window.sbDB.epoch ? window.sbDB.epoch() : 0; }
+          catch (e) { return 0; /* ОТКАТ: ядро без эпох — одна эпоха на весь сеанс */ }
+        },
+        closed: function () {
+          try { return !!(window.sbDB && window.sbDB.closed && window.sbDB.closed()); }
+          catch (e) { return false; }
         }
       };
     },

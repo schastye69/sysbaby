@@ -981,18 +981,28 @@
   }
 
   /* ================================================== 8. incognito gate §6.5 */
-  function sha256Hex(text) {
-    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
-      try {
-        return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
-          return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
-        });
-      } catch (e) { /* fall through */ }
-    }
-    /* non-cryptographic fallback — gates casual access only, and says so */
-    var h = 0, i;
-    for (i = 0; i < text.length; i++) { h = ((h << 5) - h + text.charCodeAt(i)) | 0; }
-    return Promise.resolve("fallback:" + (h >>> 0).toString(16));
+  /* СЛОВО ПРОСТРАНСТВА БЕЗ СЛЕДА — ЧЕРЕЗ ТОТ ЖЕ ARGON2, ЧТО У ЗАМКА (D-1802-INCOG-WORD-ARGON2). Прежде здесь лежал SHA-256 без
+     соли (слово из четырёх знаков перебиралось за доли секунды, а совпавшее со словом замка выдавало и его) и самодельный
+     «запасной» хеш. Теперь: Argon2id (m 64 МиБ, t 3, p 1 — цена замка, store.js A2_M/A2_T/A2_P), соль 16 случайных байт
+     этого устройства, запись «a2id$1$соль$тег». Без Argon2 — честный отказ, запасного пути нет.
+     МИГРАЦИЯ: запись прежнего вида (hex или «fallback:») стирается при первом открытии окна, пространство запечатывается
+     заново. Терять нечего: само пространство стирается при каждом закрытии вкладки, слово только запирает вход. */
+  var INCOG_KEY = "sysbaby.incognito.pwhash", INCOG_A2 = { m: 65536, t: 3, p: 1, tagLength: 32 };
+  function b64Of(u8) { var s = "", i; for (i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+  function bytesOf(s) { var b = atob(s), u = new Uint8Array(b.length), i; for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function incogKdf(pw, saltB64) {
+    if (!window.sbArgon2 || typeof window.sbArgon2.hash !== "function" || !window.TextEncoder) return Promise.reject(new Error("no-argon2"));
+    return window.sbArgon2.hash(new TextEncoder().encode(pw), bytesOf(saltB64), INCOG_A2).then(function (tag) {
+      return "a2id$1$" + saltB64 + "$" + b64Of(new Uint8Array(tag));
+    });
+  }
+  function incogSaltNew() { var s = new Uint8Array(16); window.crypto.getRandomValues(s); return b64Of(s); }
+  /* Сравнение без раннего выхода: время ответа не говорит, сколько знаков совпало. */
+  function sameText(a, b) { var n = a.length ^ b.length, i; for (i = 0; i < a.length && i < b.length; i++) n |= a.charCodeAt(i) ^ b.charCodeAt(i); return n === 0; }
+  function incogRecord() {
+    var r = rawGet(INCOG_KEY);
+    if (r && !/^a2id\$1\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/.test(r)) { try { localStorage.removeItem(INCOG_KEY); } catch (e) { /* ignore */ } r = null; }
+    return r;
   }
 
   function rawGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -1003,7 +1013,7 @@
     if (!body) return;
     var inside = !!window.sbIncognitoActive;
     var title = $("#sbIncogTitle");
-    var hasHash = !!rawGet("sysbaby.incognito.pwhash");
+    var hasHash = !!incogRecord();
 
     if (inside) {
       if (title) title.textContent = "The hidden desktop";
@@ -1044,11 +1054,16 @@
         var pw2 = ($("#sbIncogPw2", body) || {}).value || "";
         if (pw !== pw2) { if (err) err.textContent = "Those two don't match."; return; }
       }
-      sha256Hex("sysbaby::" + pw).then(function (hex) {
-        if (hasHash) {
-          if (rawGet("sysbaby.incognito.pwhash") !== hex) { if (err) err.textContent = "Incorrect password."; return; }
+      var have = incogRecord();
+      if (go.disabled) return;
+      go.disabled = true;
+      incogKdf(pw, have ? have.split("$")[2] : incogSaltNew()).then(function (rec) {
+        go.disabled = false;
+        if (have) {
+          if (!sameText(have, rec)) { if (err) err.textContent = "Incorrect password."; return; }
         } else {
-          rawSet("sysbaby.incognito.pwhash", hex);
+          rawSet(INCOG_KEY, rec);
+          if (rawGet(INCOG_KEY) !== rec) { if (err) err.textContent = "This browser did not keep the seal — nothing was changed."; return; }
         }
         rawSet("sysbaby.incognito.timerPref", timer);
         try {
@@ -1056,7 +1071,7 @@
           sessionStorage.setItem("sysbaby.incognito.timerSec", timer);
         } catch (e) { if (err) err.textContent = "This browser blocks session storage."; return; }
         location.reload();
-      });
+      }, function () { go.disabled = false; if (err) err.textContent = "This browser cannot stretch the word safely here — nothing was changed."; });
     });
   }
   var incog = window.sbRegisterPanel("sbIncogOverlay", "sbIncogClose", paintIncog);

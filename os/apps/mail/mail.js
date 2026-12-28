@@ -942,14 +942,17 @@
     /* Срок 20 с: зависшее соединение отменяется и уходит в ту же ветку отказа (false). */
     var ctl = typeof AbortController === "function" ? new AbortController() : null;
     var sendTimer = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
+    /* D-1822-MAIL-BUSY-WORDS: 503/429 — почтальон закрыл дверь (ограничитель, D-1804): человеку — «попробуйте через минуту». */
+    var busy = false;
     fetch(RELAY, { method: "POST", body: body, signal: ctl ? ctl.signal : undefined, headers: { "Content-Type": "application/json", Accept: "application/json" } })
       .then(function (response) {
+        busy = response.status === 503 || response.status === 429;
         return response.text().then(function (text) { return acceptResponse(response, text); });
       })
       .catch(function () { return false; })
       .then(function (delivered) {
         clearTimeout(sendTimer);
-        if (!delivered) { fail(t("ml.fail.refused")); return; }
+        if (!delivered) { fail(t(busy ? "ml.fail.busy" : "ml.fail.refused")); return; }
 
         var draftId = win._mailCompose ? win._mailCompose.draftId : null;
         if (draftId != null) state.data = state.data.filter(function (x) { return x.id !== draftId; });

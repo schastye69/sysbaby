@@ -2231,7 +2231,8 @@
     if (small) return (window.sbZnak && window.sbZnak(id, "sb-znak-app")) || def.icon || ICONS.window;
     /* Значок «Свет внутри» (D-724): один набор на стол, полку, палитру и окно. */
     var lit = window.sbGlyph ? window.sbGlyph(id) : "";
-    return lit || def.icon || ICONS.window;
+    /* def.glyph — знак «Свет внутри», который комната издания несёт сама (business home: clients); у комнат personal его нет. */
+    return lit || def.glyph || def.icon || ICONS.window;
   }
 
   /* app-launch shortcuts (§6.1)
@@ -2431,7 +2432,7 @@
      тоже по содержимому — пустое Хранилище было пустым стеклом на 62 % окна, Общее — на 43 %. Хранилище
      растёт с вещами (MutationObserver), Настройки (2) — растут под длинный раздел, но не сжимаются при
      переходе между разделами. Записи и Разговор — по-прежнему во всю высоту. */
-  var FIT_ROOMS = { keys: 1, handoff: 1, lantern: 1, echoes: 1, search: 1, outward: 1, files: 1, settings: 2 };
+  var FIT_ROOMS = { keys: 1, handoff: 1, echoes: 1, search: 1, outward: 1, files: 1, settings: 2 };
   /* ── ТЕНЬ ОКНА НЕ ЛОЖИТСЯ ПОЛОСОЙ У НИЗА ЭКРАНА (H4e3, D-1332) ─────────────────────────────────────────────
      Правило основателя: полосы внизу не бывает никогда (D-1314). Окно на столе встаёт до «полки» 16 px над низом
      экрана, а его тень (--win-shadow: 0 24px 64px −16px) уходит вниз на ~40 px — зазор под окном темнел до самого
@@ -4065,6 +4066,21 @@
     Object.keys(existing).forEach(function (id) { if (existing[id].parentNode) existing[id].parentNode.removeChild(existing[id]); });
   }
 
+  /* Ширина, с которой ряд крупных значков помещается целиком (§4.2, v47).
+     D-1783: у издания порог — ПО ЗНАЧКАМ PERSONAL (основатель 18.12.2026: «иконки рабочего стола должны
+     оставаться оригинального размера, как в Personal Home»). Лишние значки business уходят на второй ряд,
+     а не уменьшают весь стол. У personal SB_EDITION нет — порог прежний. */
+  function deskNeedWide(all, count) {
+    var WIDE_CELL = 80, MIN_GAP = 6, EDGE = 22;
+    var sizeAs = window.SB_EDITION && window.SB_EDITION.deskSizeAs;
+    var n = count;
+    if (sizeAs) {
+      var asN = all.filter(function (x) { return sizeAs.indexOf(x.getAttribute("data-app")) !== -1; }).length;
+      if (asN) n = Math.min(count, asN);
+    }
+    return n * WIDE_CELL + (n - 1) * MIN_GAP + EDGE * 2;
+  }
+
   function layoutIcons() {
     var host = $("#sbIconLayer");
     if (!host) return;
@@ -4094,8 +4110,7 @@
        и нашёл его закон, а не человек.
        Теперь порог СЧИТАЕТСЯ ОТ ЧИСЛА ЗНАЧКОВ и объявляется классом, а CSS
        слушает класс. Двенадцатое приложение не потребует ни одной правки. */
-    var WIDE_CELL = 80, MIN_GAP = 6, EDGE = 22;
-    var needWide = count * WIDE_CELL + (count - 1) * MIN_GAP + EDGE * 2;
+    var needWide = deskNeedWide(all, count);
     var small = window.innerWidth < needWide;
     root.classList.toggle("icons-small", small);
     var cellW = small ? 68 : 80, cellH = small ? 80 : 92;
@@ -4972,6 +4987,10 @@
   /* Шифр 09.11.2026, решение основателя: слоган на занавесе — слово в слово тот, что в воротах (.vg-claim), на всех
      языках одинаковый (не переводится, как и там; D-1433 подтвердил: фирменная фраза всегда по-английски). Строка входа и прощание (sbLoginLine) — прежние. */
   var CURTAIN_LINE = "only you and your encrypted system, baby.";
+  /* D-1735 (основатель 18.12.2026: «в воротах Business Home обязательно другой слоган: Your system is your baby»): слоган ворот и
+     занавеса — данные издания (spec/data/os-editions.json editions.<издание>.claim, window.SB_EDITION.claim из core/edition.js).
+     Personal издания не грузит — у него прежняя строка, слово в слово. */
+  function gateClaim() { return (window.SB_EDITION && window.SB_EDITION.claim) || CURTAIN_LINE; }
   /* ── СТРОКА ВХОДА И ПРОЩАНИЕ СПРАШИВАЮТСЯ У СУНДУКА (D-255) ─────────────
      Подаренное слово кончается именем человека, а не «baby». Пока не
      подарено — фраза прежняя, слово в слово. Занавес (ячейки выше) фразу не
@@ -5124,6 +5143,8 @@
     if (own || typeof window.sbSetLang !== "function") return;
     window.sbSetLang(gateLang());
   }
+  /* Язык двери — и для добавок издания у двери (core/gate-exit.js, D-1829): они говорят тем же языком, что дверь. */
+  window.sbGateLang = gateLang;
   function gateText(key) {
     if (typeof window.sbTIn === "function") {
       try { return window.sbTIn(gateLang(), key); } catch (e) { /* ignore */ }
@@ -5445,7 +5466,7 @@
           '<button type="button" class="btn primary" id="sbVaultRecover" data-gk="lock.codeOpen">' + escapeHtml(gateText("lock.codeOpen")) + "</button>" +
         "</div>" +
         /* Заявление стоит под деталями двери (D-582): над линией слова — сцена. */
-        '<p class="vg-claim">only you and your encrypted system, baby.</p>' +
+        '<p class="vg-claim">' + escapeHtml(gateClaim()) + '</p>' +
         /* Строки цены попытки под воротами нет (Шифр 09.11.2026, решение основателя: ворота не отличаются с миром и без). */
         (sealCount ? sealedLine(sealCount) : "") +
         gateDoorRow() +
@@ -6084,9 +6105,22 @@
        листы двери (D-595): код, новое слово ×2 и кнопка переносятся в тело окна (те же поля, те же имена); окно
        закрылось — поля пустеют и уходят обратно, спрятанные. Ответ кода — в самом окне. */
     var spareHome = spareBox && spareBox.parentNode, spareNext = spareBox && spareBox.nextSibling;
+    /* ЗАПИСЬ ЗАМКА ИСПОРЧЕНА (D-1801, основатель 18.12.2026): дверь не говорит «неверное слово» — она говорит,
+       что случилось, и «Забыли слово?» становится «Восстановить по бумажной копии» (код с листа + новое слово).
+       Ничего не стирается. */
+    var lockDamaged = false;
+    try { lockDamaged = !!(window.sbVault.damaged && window.sbVault.damaged()); } catch (e) { lockDamaged = false; }
+    if (lockDamaged && forgot) {
+      forgot.textContent = gateText("lock.damagedRestore");
+      forgot.setAttribute("data-gk", "lock.damagedRestore");
+      errEl.textContent = gateText("lock.damagedSay");
+      errEl.classList.add("vg-note");
+      errEl.hidden = false;
+    }
     if (forgot && spareBox) forgot.addEventListener("click", function () {
       errEl.hidden = true;
-      var s = sheet(gateText("lock.forgot"), "", { onClose: function () {
+      var s = sheet(gateText(lockDamaged ? "lock.damagedRestore" : "lock.forgot"), "", { onClose: function () {
+        var kn0 = spareBox.querySelector(".vg-keynote"); if (kn0) kn0.textContent = gateText("lock.codeWhat");
         ["#sbVaultCode", "#sbVaultNew", "#sbVaultNew2"].forEach(function (q) { var x = spareBox.querySelector(q); if (x) x.value = ""; });
         var re = spareBox.querySelector("#sbVaultRecErr"); if (re) re.hidden = true;
         spareBox.hidden = true;
@@ -6094,6 +6128,7 @@
       } });
       s.querySelector(".vg-win-body").appendChild(spareBox);
       spareBox.hidden = false;
+      if (lockDamaged) { var kn = spareBox.querySelector(".vg-keynote"); if (kn) kn.textContent = gateText("lock.damaged"); }
       try { spareBox.querySelector("#sbVaultCode").focus(); } catch (e) { /* ignore */ }
     });
     /* ── СТАРЫЙ ПАРОЛЬ В ПОЛЕ «СЛОВО» (D-588) ───────────────────────────
@@ -6209,6 +6244,10 @@
       }, 40);
       return sh;
     }
+    /* «Не могу войти» на воротах business (core/gate-exit.js, D-1737-HELP-ROOM-REMOVED): шаги — тем же окном ворот, без второй
+       разметки листа. Окно только показывает; открыть мир по-прежнему может лишь слово или код восстановления
+       (help-gate-exit-no-bypass). */
+    window.sbGateSheet = sheet;
     /* ── ОТВЕТ ОКНА ПЕРВОГО СЛОВА — В ОДНУ И ТУ ЖЕ МИНУТУ (D-1357) ────────────
        Основатель 22.11.2026: «Сказать первое слово» там, где мир есть, и регистрация на пустом устройстве — одинаковое
        время. Оба пути делают одну и ту же работу (firstBurn), а ответ показывается ровно в назначенную минуту. Минута
@@ -6495,6 +6534,8 @@
         if (e && e.message === "writer") { errEl.textContent = gateText("lock.readerDoor"); errEl.hidden = false; return; }
         /* Без Web Locks код не проверялся и ничего не записано (A1). */
         if (e && e.message === "nolocks") { errEl.textContent = gateText("lock.noLocks"); errEl.hidden = false; return; }
+        /* Запись замка испорчена, а носителя с её параметрами нет — восстановить на этом устройстве нечем (D-1801). */
+        if (e && e.message === "damaged") { errEl.textContent = gateText("lock.damagedNone"); errEl.hidden = false; return; }
         gate.classList.add("vg-wrong");
         if (door) door.wrong();
         errEl.textContent = gateText("lock.codeWrong");
@@ -6521,7 +6562,10 @@
      Тот же довод, по которому applyMood когда-то свели в одну (D-127). */
   window.sbApplyStoredAppearance = function () {
     var savedTheme = window.sbDB ? window.sbDB.get(THEME_KEY) : null;
-    root.setAttribute("data-theme", window.sbIncognitoActive ? "dark" : (savedTheme === "light" ? "light" : "dark"));
+    /* Режим по умолчанию — у издания (spec/data/os-editions.json → core/edition.js, D-1731): business home светлый, пока
+       человек не выбрал сам. У personal издания нет — по умолчанию тёмный, как было. */
+    var edMode = window.SB_EDITION && window.SB_EDITION.mode === "light" && savedTheme == null ? "light" : "dark";
+    root.setAttribute("data-theme", window.sbIncognitoActive ? "dark" : (savedTheme === "light" ? "light" : (savedTheme === "dark" ? "dark" : edMode)));
     /* Шов ставит сама комната: applyMood → wpStart → wpTick. */
     applyMood(window.sbGetWallpaperMood());
     ["motion", "dnd", "autohide", "transparency"].forEach(function (k) { applyControl(k, window.sbGetControlToggle(k)); });
@@ -6586,7 +6630,7 @@
       }
     }
     var locked = new Array(CELLS).fill(false);
-    var target = padCenter(CURTAIN_LINE);
+    var target = padCenter(gateClaim());
     var timers = [];
     var noiseRaf = 0;
     var finished = false;
@@ -6761,7 +6805,7 @@
       timers.forEach(clearTimeout);
       if (noiseRaf) clearTimeout(noiseRaf);
       /* уходит только чистая фраза: ни одной клетки шума в последнем кадре (Шифр 09.11.2026) */
-      if (!quiet) { target = padCenter(CURTAIN_LINE); for (var j = 0; j < CELLS; j++) { locked[j] = true; if (cells[j]) { cells[j].textContent = target[j]; cells[j].classList.add("locked"); cells[j].classList.remove("broken"); } } }
+      if (!quiet) { target = padCenter(gateClaim()); for (var j = 0; j < CELLS; j++) { locked[j] = true; if (cells[j]) { cells[j].textContent = target[j]; cells[j].classList.add("locked"); cells[j].classList.remove("broken"); } } }
       if (window.sbDB) window.sbDB.set("sysbaby.boot.seen", "1");
       curtain.classList.add("lifting");
       stopNetwork();                 /* stop drawing before the canvas detaches */
@@ -6826,7 +6870,7 @@
       if (!skipArmed || finished) return;
       timers.forEach(clearTimeout);
       if (noiseRaf) clearTimeout(noiseRaf);
-      target = padCenter(CURTAIN_LINE);
+      target = padCenter(gateClaim());
       for (var j = 0; j < CELLS; j++) { locked[j] = true; if (cells[j]) { cells[j].textContent = target[j]; cells[j].classList.add("locked"); } }
       endSequence();
     }
@@ -6837,17 +6881,17 @@
       if (quiet) { endSequence(); return; }
       paintLog();
       if (isReduced) {
-        target = padCenter(CURTAIN_LINE);
+        target = padCenter(gateClaim());
         for (var j = 0; j < CELLS; j++) { locked[j] = true; if (cells[j]) { cells[j].textContent = target[j]; cells[j].classList.add("locked"); } }
         timers.push(setTimeout(endSequence, 300));
         return;
       }
       noise();
-      if (shortPath) { lockSentence(CURTAIN_LINE, 140, 640, null); timers.push(setTimeout(endSequence, 900)); return; }
+      if (shortPath) { lockSentence(gateClaim(), 140, 640, null); timers.push(setTimeout(endSequence, 900)); return; }
       /* Фраза теперь одна — собирать её из шума дважды значило бы держать
          человека лишние две секунды ради повтора. Полный путь: шум, сборка,
          пауза на прочтение, подъём. */
-      lockSentence(CURTAIN_LINE, 1150, 1750, null);
+      lockSentence(gateClaim(), 1150, 1750, null);
       timers.push(setTimeout(endSequence, returning ? 1400 : 3200));
     }
 

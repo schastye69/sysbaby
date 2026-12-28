@@ -505,7 +505,10 @@
            letter. Whisper thinks, Letters speaks — that is the difference. */
         (shep ? shep.headButtons(win) :
         '<button type="button" class="mg-to-letter" id="mgPactBtn" aria-expanded="' + (win._mgPactOpen ? "true" : "false") + '">' + esc(c.pact ? t("mg.pactSet") : t("mg.pact")) + "</button>" +
-        '<button type="button" class="mg-to-letter" id="mgToLetter" title="' + esc(t("mg.toLetterTitle")) + '">' + esc(t("mg.toLetter")) + "</button>") +
+        /* D-1825-EDITION-OWN-APPS-ONLY: «в письмо» — только там, где Письма есть (мост sbMailComposeStudio). В издании без
+           комнаты Письма (business) кнопка не рисуется: дверь в отсутствующую комнату — ложь. personal — как было. */
+        (typeof window.sbMailComposeStudio === "function" ?
+        '<button type="button" class="mg-to-letter" id="mgToLetter" title="' + esc(t("mg.toLetterTitle")) + '">' + esc(t("mg.toLetter")) + "</button>" : "")) +
       "</header>" +
       (shep ? shep.panels(win, c) : sealPanels(win, c)) +
       '<div class="mg-messages" id="mgMessages">' + (out.length ? out.join("") : '<div class="mg-thread-empty"><p>' + esc(shep ? shep.empty(false) : t("mg.noMessages")) + "</p></div>") + "</div>" +

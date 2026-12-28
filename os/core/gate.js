@@ -581,7 +581,7 @@ function noise(r, cells) {
 }
 
 /* ── the clean mark («закрыт»): the approved geometry geo(0,0,100,25,20,8.68), in a 100-unit box ── */
-var MB = 25, MRo = 20, MRi = 8.68, INK = "#f2f0ec", ORG = "#e0663c", VOID = "#0b0706";
+var MB = 25, MRo = 20, MRi = 8.68, INK = "#f2f0ec", ORG = "#e0663c", VOID = null;   /* VOID — середина чистого знака, краска из VH0.hollow (D-1782) */
 function lpath(x0, y0, s, rot) {           // the light corner (rot: the dark-orange corner, the same turned 180°)
   var k = s / 100, p = new Path2D();
   var X = function (u) { return x0 + (rot ? 100 - u : u) * k; }, Y = function (v) { return y0 + (rot ? 100 - v : v) * k; }, A = rot ? Math.PI : 0;
@@ -615,9 +615,9 @@ var SIGN = {
    --lamp-f1 / --lamp-f2; тёмный след под светом --lamp-o-hs / --lamp-o-hb). drop-shadow CSS — стандартное отклонение,
    shadowBlur холста — его удвоение (в пикселях холста). */
 var LAMP = {
-  w: { c: [37.875, 37.875, 54.54], s: ["#fdf7f0", "#f5ebdf", "#ecdfd0"], f: [[1, "rgba(255,250,243,.6)"], [4, "rgba(255,238,218,.42)"], [9, "rgba(255,232,210,.18)"]], o: "#3b2c23" },
-  o: { c: [62.5, 62.5, 54], s: ["#fbaa7a", "#f38d58", "#e57a45"], f: [[1, "rgba(255,194,154,.40)"], [3.4, "rgba(246,118,58,.26)"], [7, "rgba(232,98,44,.10)"]], o: "#47291a" }
-};
+  w: { c: [37.875, 37.875, 54.54], s: null, f: [[1, "rgba(255,250,243,.6)"], [4, "rgba(255,238,218,.42)"], [9, "rgba(255,232,210,.18)"]], o: null },
+  o: { c: [62.5, 62.5, 54], s: null, f: [[1, "rgba(255,194,154,.40)"], [3.4, "rgba(246,118,58,.26)"], [7, "rgba(232,98,44,.10)"]], o: null }
+};   /* s (свет) и o (тёмный след) — из слов VH0.mkw / mko / mkt (D-1782), vhInk() ставит их до первого кадра */
 function lampFill(g, P, x0, y0, s, dpr) {
   var k = s / (SIGN.box[1] - SIGN.box[0]);
   g.fillStyle = LAMP.w.o; g.fill(P.w); g.fillStyle = LAMP.o.o; g.fill(P.o);   // тёмный след под светом
@@ -667,6 +667,38 @@ var NA = 1024, EDGE = new Float32Array(NA), ESC = new Float32Array(NA);
 /* ── the page ── */
 if (!H.classList.contains("vh-playing")) { var ov0 = D.getElementById("vhOv"); if (ov0 && ov0.parentNode) ov0.parentNode.removeChild(ov0); return; }   // D-606: the page decides before its first frame (os/index.html); no entry — its layer leaves the page
 var ov = D.getElementById("vhOv"); if (!ov) return;
+/* ПАЛИТРА ВХОДА — слова, а не числа (D-1750-GATE-MILK-SAME-SCENE, основатель 18.12.2026: «Анимация должна работать по
+   такому же принципу, как Personal Home… белый экран, иконка появляется, затем иконка освещает все шифры вокруг, без
+   какого-либо мерцания… Без каких-либо переделываний»). Вход один; каждый его цвет можно назвать словом CSS на слое входа
+   (--vh-<имя>), и кто ставит слой, тот и даёт слова (os/core/gate.css, только под областью молока). Слова нет — число
+   прежнее, то же самое до знака: вход без слов рисует ровно то, что рисовал. Кадры, тайминги, кривые, порядок и состав
+   слоёв от слов не зависят: night — ночь, из которой встаёт зал (чёрная или бумага); op — как свет ложится на ночь
+   (сложением на чёрном, умножением на бумаге); ray/dot/flash/spr/bead — краска лучей, пылинок, вспышки печатей, короны и
+   бусин; seal — печать светлее ночи (1) или темнее (−1); lampw/lampo — кайма чистого знака (на бумаге молочная половина
+   без тёплой каймы не видна). Стережёт tools/gate-milk-same-scene-check.mjs. */
+var VH0 = { night: "0,0,0", op: "lighter", ray: "255 206 22 160 54", dot: "255,236,214|255,226,196|255,220,190", flash: "255,172,112",
+  spr: "255,244,230|255,222,186|255,192,142|255,168,116", bead: "255,248,238|255,210,165|255,226,190", seal: "1",
+  lampw: "255,250,243,.6|255,238,218,.42|255,232,210,.18", lampo: "255,194,154,.40|246,118,58,.26|232,98,44,.10",
+  /* D-1782 (основатель 18.12.2026: «внутри иконки логотипа однозначно не должна быть темнота… фон белый, а одно колено иконки
+     молочного цвета»): краска самого знака — тоже слова. mkw / mko — свет молочного и янтарного колена (три точки радиального),
+     mkt — тёмный след под ними, hollow — середина. Без слов — прежние литералы лампы витрины (B-01), знак тот же. */
+  mkw: "#fdf7f0|#f5ebdf|#ecdfd0", mko: "#fbaa7a|#f38d58|#e57a45", mkt: "#3b2c23|#47291a", hollow: "#0b0706" };
+var VHP = null, VHK = "";
+function vhInk() {
+  var cs = null; try { cs = getComputedStyle(ov); } catch (e) { cs = null; }
+  var w = {}; for (var k in VH0) { var v = cs ? String(cs.getPropertyValue("--vh-" + k)).trim() : ""; w[k] = v || VH0[k]; }
+  var num = function (x) { return x.split(/[\s,]+/).filter(Boolean).map(Number); };
+  VHP = { night: w.night, N: num(w.night), op: w.op, ray: num(w.ray), dot: w.dot.split("|"), flash: w.flash,
+    spr: w.spr.split("|").map(num), bead: w.bead.split("|"), seal: +w.seal };
+  /* кайма чистого знака (lampw — молочная половина, lampo — янтарная): тот же рисунок, своя краска каймы */
+  w.lampw.split("|").forEach(function (c, i) { if (LAMP.w.f[i]) LAMP.w.f[i][1] = "rgba(" + c + ")"; });
+  w.lampo.split("|").forEach(function (c, i) { if (LAMP.o.f[i]) LAMP.o.f[i][1] = "rgba(" + c + ")"; });
+  /* D-1782: краска колен и середины; VHK входит в ключ заготовки (prepCommon), смена слов перерисовывает чистый знак */
+  var t = w.mkt.split("|");
+  LAMP.w.s = w.mkw.split("|"); LAMP.o.s = w.mko.split("|"); LAMP.w.o = t[0]; LAMP.o.o = t[1] || t[0]; VOID = w.hollow;
+  VHK = [w.mkw, w.mko, w.mkt, w.hollow, w.lampw, w.lampo].join("/");
+}
+vhInk();
 var dk = ov.querySelector(".vh-dark"), mk = ov.querySelector(".vh-mark"), dg = dk.getContext("2d"), mg = mk.getContext("2d");
 var tabs = [].slice.call(D.querySelectorAll("#vhTabs button")), descEl = D.getElementById("vhDesc"), again = D.getElementById("vhAgain");
 /* in a product page (the final demo) the page sets window.__vhodConfig = { variant: 4 } before this script: one variant,
@@ -674,7 +706,7 @@ var tabs = [].slice.call(D.querySelectorAll("#vhTabs button")), descEl = D.getEl
 var CFG = { variant: 4 };   // D-606: «Затмение и рассвет»
 var V = CFG && CFG.variant ? +CFG.variant : (function () { var m = /^#v?([1-6])$/.exec(location.hash || ""); return m ? +m[1] : 1; })();
 var st = "wait", t0 = 0, raf = 0, G = null, PREP = {}, frozen = null, pausedAt = 0, frames = [], lastF = 0, RMnow = false, holdAt = 0, calm = [], onReady = null;
-var DPR = 1, costs = [], waitAt = 0, switchUntil = 0;
+var DPR = 1, costs = [], waitAt = 0, completeAt = 0, switchUntil = 0;
 /* «полный / короткий»: the full entry on the first visit of the day, the short one (~1 s) otherwise; the toggle overrides */
 var TODAY = (function () { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); })(), MODE = "full";
 try { if (W.localStorage && localStorage.getItem("sysbaby.entry.day") === TODAY) MODE = "short"; } catch (e) { /* no storage: full */ }
@@ -745,10 +777,10 @@ function prepCommon(g) {
     im.data[(y * sw + x) * 4 + 3] = (al * 255) | 0;
   }
   sg.putImageData(im, 0, 0);
-  SPR.rim = sprite(g, 0.7, [255, 244, 230], null);
-  SPR.inner = sprite(g, 2.6, [255, 222, 186], null);
-  SPR.mid = sprite(g, 8, [255, 192, 142], stc);
-  SPR.outer = sprite(g, 22, [255, 168, 116], stc);
+  SPR.rim = sprite(g, 0.7, VHP.spr[0], null);
+  SPR.inner = sprite(g, 2.6, VHP.spr[1], null);
+  SPR.mid = sprite(g, 8, VHP.spr[2], stc);
+  SPR.outer = sprite(g, 22, VHP.spr[3], stc);
 }
 // the silhouette, blurred once (a canvas shadow), its body cut out: light that spills around the mark
 function sprite(g, sig, col, streak) {
@@ -803,13 +835,13 @@ function prepRays(g) {
     var X = xx * 2 + 1, Y = yy * 2 + 1, vv = rayAt(X - cx, Y - cy), q = (yy * W2 + xx) * 4;
     if (vv <= 0) continue;
     var far = sm(0, g.Dmax * 0.8, Math.hypot(X - cx, Y - cy));
-    dd[q] = 255; dd[q + 1] = (206 + 22 * far) | 0; dd[q + 2] = (160 + 54 * far) | 0; dd[q + 3] = Math.min(255, vv * 255) | 0;
+    var RY = VHP.ray; dd[q] = RY[0]; dd[q + 1] = (RY[1] + RY[2] * far) | 0; dd[q + 2] = (RY[3] + RY[4] * far) | 0; dd[q + 3] = Math.min(255, vv * 255) | 0;
   }
   rx.putImageData(im, 0, 0);
   T2 = D.createElement("canvas"); T2.width = W2; T2.height = H2; T2x = T2.getContext("2d");
   // dust: specks in the air; they show only where a ray passes through them; near ones are larger and softer
   DOT = D.createElement("canvas"); DOT.width = DOT.height = 32; var dx = DOT.getContext("2d"), dgr = dx.createRadialGradient(16, 16, 0, 16, 16, 16);
-  dgr.addColorStop(0, "rgba(255,236,214,1)"); dgr.addColorStop(0.35, "rgba(255,226,196,.55)"); dgr.addColorStop(1, "rgba(255,220,190,0)"); dx.fillStyle = dgr; dx.fillRect(0, 0, 32, 32);
+  dgr.addColorStop(0, "rgba(" + VHP.dot[0] + ",1)"); dgr.addColorStop(0.35, "rgba(" + VHP.dot[1] + ",.55)"); dgr.addColorStop(1, "rgba(" + VHP.dot[2] + ",0)"); dx.fillStyle = dgr; dx.fillRect(0, 0, 32, 32);
   var rd = rng(77); DUST = [];
   for (i = 0; i < 280; i++) { var z = rd(), ang = rd() * 6.283, rad = Math.sqrt(rd()) * g.Dmax * 0.75; DUST.push({ x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad * 0.9, z: z, vx: (rd() - 0.5) * 10 * (0.4 + z), vy: (rd() - 0.35) * 7 * (0.4 + z), ph: rd() * 6.283, f: 0.6 + rd() * 2.2, w: 6 + rd() * 14 }); }
 }
@@ -829,6 +861,7 @@ function prepGlyphs(g) {
   x.drawImage(lat, 0, 0, lat.width, lat.height, 0, 0, vw, vh);
   var px = x.getImageData(0, 0, vw, vh), d = px.data, n = vw * vh, L = new Float32Array(n), i, X, Y;
   for (i = 0; i < n; i++) L[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+  if (VHP.seal < 0) for (i = 0; i < n; i++) L[i] = 255 - L[i];   /* D-1750: печать темнее ночи (бумага) — её свет считается от бумаги вниз, тем же правилом */
   // the night behind the seals: the darkest of each 16 × 16 block and its neighbours
   var BS = 16, bw = Math.ceil(vw / BS), bh = Math.ceil(vh / BS), BM = new Float32Array(bw * bh).fill(255), B2 = new Float32Array(bw * bh);
   for (Y = 0; Y < vh; Y++) for (X = 0; X < vw; X++) { var bi = ((Y / BS) | 0) * bw + ((X / BS) | 0); if (L[Y * vw + X] < BM[bi]) BM[bi] = L[Y * vw + X]; }
@@ -883,15 +916,15 @@ function prepGlyphs(g) {
   });
   COMP = C;
   // the warm flash of a seal coming on: the same shapes, tinted once
-  GMt = D.createElement("canvas"); GMt.width = vw; GMt.height = vh; var tx = GMt.getContext("2d"); tx.drawImage(GM, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = "rgb(255,172,112)"; tx.fillRect(0, 0, vw, vh);
+  GMt = D.createElement("canvas"); GMt.width = vw; GMt.height = vh; var tx = GMt.getContext("2d"); tx.drawImage(GM, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = "rgb(" + VHP.flash + ")"; tx.fillRect(0, 0, vw, vh);
   // what is open so far, kept between frames and changed only where a seal changes (one full-screen draw a frame)
   IG = D.createElement("canvas"); IG.width = vw; IG.height = vh; IGx = IG.getContext("2d");
   FLc = D.createElement("canvas"); FLc.width = vw; FLc.height = vh; FLx = FLc.getContext("2d");
 }
 
 function prepare(v) {
-  G = geom(); holeOff();
-  if (PREP.key !== G.key) { PREP = { key: G.key }; prepCommon(G); }   // (the clean mark reads the live sign: before the hole)
+  vhInk(); G = geom(); holeOff();
+  if (PREP.key !== G.key + VHK) { PREP = { key: G.key + VHK }; prepCommon(G); }   // (the clean mark reads the live sign: before the hole)
   holeOn(G);
   if ((v === 2 || v >= 4) && !PREP.rays) { prepRays(G); PREP.rays = 1; }
   if ((v === 3 || v >= 4) && !PREP.gl) { prepGlyphs(G); PREP.gl = 1; }
@@ -969,7 +1002,7 @@ function durOf(v, m) { return m === "short" ? WARP[v][WARP[v].length - 1][0] : V
 
 function paintField(p, g) {
   var d = FI.data, n = GW * GH, E = p.E, r0 = p.r0, front = p.front, fw = p.fw || 1, ST = p.settle, Gg = p.G, rg = p.rg, cr = p.col[0], cg = p.col[1], cb = p.col[2];
-  var near = p.near || 0, nr = g.R * 1.25, EF = p.EF, ff = p.ff, GP = p.GP;
+  var near = p.near || 0, nr = g.R * 1.25, EF = p.EF, ff = p.ff, GP = p.GP, N0 = VHP.N[0], N1 = VHP.N[1], N2 = VHP.N[2];
   var bv = 0, bn = 0, b0 = g.s * 0.75, b1 = g.s * 1.6;
   for (var i = 0; i < n; i++) {
     var dd = Dd[i], hz = HZ[i], q = dd / r0, ex = E * hz / (1 + q * q);
@@ -986,7 +1019,7 @@ function paintField(p, g) {
     if (al <= 0) { d[j + 3] = 0; continue; }
     if (al > 1) al = 1;
     var k = gl / al * 1.0;
-    d[j] = cr * k; d[j + 1] = cg * k; d[j + 2] = cb * k; d[j + 3] = al * 255 + 0.5;
+    d[j] = N0 + (cr - N0) * k; d[j + 1] = N1 + (cg - N1) * k; d[j + 2] = N2 + (cb - N2) * k; d[j + 3] = al * 255 + 0.5;
   }
   fx.putImageData(FI, 0, 0);
   BGV = bn ? (ST >= 1 ? 1 : bv / bn) : ST;
@@ -1028,10 +1061,10 @@ function paintMark(v, e, p, g, eReal) {
       drawSpr(rimC, FLR(2.2 * sm(380, 560, e)));
     } else drawSpr(SPR.rim, FLR((2.2 - 0.9 * p.settle) * sm(380, 560, e) * fade + 0.0));
     // the diamond: a point of light in the top-right notch, then the bottom-left one; they give way to the rim
-    beadF(n1x, n1y, s * 0.2 * DPR, 1.25 * sm(360, 450, e) * (1 - sm(800, 1300, e)), "255,248,238");
-    beadF(n1x, n1y, s * 0.9 * DPR, 0.32 * sm(360, 520, e) * (1 - sm(900, 1600, e)), "255,210,165");
-    beadF(n2x, n2y, s * 0.16 * DPR, 0.95 * sm(470, 560, e) * (1 - sm(860, 1350, e)), "255,248,238");
-    beadF(n2x, n2y, s * 0.7 * DPR, 0.22 * sm(470, 600, e) * (1 - sm(900, 1500, e)), "255,210,165");
+    beadF(n1x, n1y, s * 0.2 * DPR, 1.25 * sm(360, 450, e) * (1 - sm(800, 1300, e)), VHP.bead[0]);
+    beadF(n1x, n1y, s * 0.9 * DPR, 0.32 * sm(360, 520, e) * (1 - sm(900, 1600, e)), VHP.bead[1]);
+    beadF(n2x, n2y, s * 0.16 * DPR, 0.95 * sm(470, 560, e) * (1 - sm(860, 1350, e)), VHP.bead[0]);
+    beadF(n2x, n2y, s * 0.7 * DPR, 0.22 * sm(470, 600, e) * (1 - sm(900, 1500, e)), VHP.bead[1]);
     drawSpr(SPR.inner, FLI(1.6 * sm(550, 1150, e) * off));
     drawSpr(SPR.mid, 1.5 * sm(700, 1500, e) * off);
     drawSpr(SPR.outer, 1.35 * sm(850, 1900, e) * (1 - p.settle));
@@ -1041,22 +1074,22 @@ function paintMark(v, e, p, g, eReal) {
     drawSpr(SPR.inner, FLI((0.6 * sm(420, 1500, e) + 0.9 * sm(2700, 3250, e)) * off));
     drawSpr(SPR.mid, 0.55 * sm(500, 1900, e) * (1 - sm(2600, 3300, e)));
     drawSpr(SPR.outer, 0.45 * sm(700, 2300, e) * (1 - sm(2400, 3100, e)));
-    beadF(n1x, n1y, s * 0.2 * DPR, 1.15 * sm(2780, 2880, e) * (1 - sm(3150, 3600, e)), "255,248,238");
-    beadF(n1x, n1y, s * 0.9 * DPR, 0.3 * sm(2780, 2930, e) * (1 - sm(3200, 3700, e)), "255,210,165");
-    beadF(n2x, n2y, s * 0.16 * DPR, 0.85 * sm(2860, 2960, e) * (1 - sm(3200, 3600, e)), "255,248,238");
+    beadF(n1x, n1y, s * 0.2 * DPR, 1.15 * sm(2780, 2880, e) * (1 - sm(3150, 3600, e)), VHP.bead[0]);
+    beadF(n1x, n1y, s * 0.9 * DPR, 0.3 * sm(2780, 2930, e) * (1 - sm(3200, 3700, e)), VHP.bead[1]);
+    beadF(n2x, n2y, s * 0.16 * DPR, 0.85 * sm(2860, 2960, e) * (1 - sm(3200, 3600, e)), VHP.bead[0]);
   } else if (v === 6) {      // a soft, steady halo: the light is in the air, not on the edge
     drawSpr(SPR.rim, FLR(0.8 * sm(380, 1000, e) * fade));
     drawSpr(SPR.inner, FLI(0.75 * sm(400, 1100, e) * off));
     drawSpr(SPR.mid, 0.6 * sm(450, 1300, e) * (1 - p.settle));
     drawSpr(SPR.outer, 0.3 * sm(500, 1600, e) * (1 - p.settle));
-    beadF(n1x, n1y, s * 0.9 * DPR, 0.22 * sm(380, 900, e) * (1 - p.settle), "255,226,190");
-    beadF(n2x, n2y, s * 0.9 * DPR, 0.22 * sm(420, 950, e) * (1 - p.settle), "255,226,190");
+    beadF(n1x, n1y, s * 0.9 * DPR, 0.22 * sm(380, 900, e) * (1 - p.settle), VHP.bead[2]);
+    beadF(n2x, n2y, s * 0.9 * DPR, 0.22 * sm(420, 950, e) * (1 - p.settle), VHP.bead[2]);
   } else if (v === 2) {
     drawSpr(SPR.rim, FLR(1.3 * sm(380, 800, e) * fade));
     drawSpr(SPR.inner, FLI(0.9 * sm(420, 1000, e) * off));
     drawSpr(SPR.mid, 0.55 * sm(500, 1300, e) * (1 - p.settle));
-    beadF(n1x, n1y, s * 0.9 * DPR, 0.3 * sm(380, 900, e) * (1 - p.settle), "255,226,190");
-    beadF(n2x, n2y, s * 0.9 * DPR, 0.3 * sm(420, 950, e) * (1 - p.settle), "255,226,190");
+    beadF(n1x, n1y, s * 0.9 * DPR, 0.3 * sm(380, 900, e) * (1 - p.settle), VHP.bead[2]);
+    beadF(n2x, n2y, s * 0.9 * DPR, 0.3 * sm(420, 950, e) * (1 - p.settle), VHP.bead[2]);
   } else {
     drawSpr(SPR.rim, FLR(0.95 * sm(380, 1200, e) * fade));
     drawSpr(SPR.inner, FLI(0.75 * sm(420, 1500, e) * off));
@@ -1124,7 +1157,7 @@ function paintRays(e, p, g, eReal) {
   T2x.globalCompositeOperation = "destination-in";
   var gr = T2x.createRadialGradient(g.x / 2, g.y / 2, 0, g.x / 2, g.y / 2, fr / 2); gr.addColorStop(0, "#000"); gr.addColorStop(cl((fr - fw) / fr, 0, 1), "#000"); gr.addColorStop(1, "rgba(0,0,0,0)");
   T2x.fillStyle = gr; T2x.fillRect(0, 0, T2.width, T2.height); T2x.globalCompositeOperation = "source-over";
-  dg.globalCompositeOperation = "lighter"; dg.globalAlpha = Math.min(1, 1.15 * A);
+  dg.globalCompositeOperation = VHP.op; dg.globalAlpha = Math.min(1, 1.15 * A);
   dg.drawImage(T2, 0, 0, T2.width, T2.height, 0, 0, T2.width * 2, T2.height * 2);
   if (A * 1.15 > 1) { dg.globalAlpha = A * 1.15 - 1; dg.drawImage(T2, 0, 0, T2.width, T2.height, 0, 0, T2.width * 2, T2.height * 2); }
   // dust in the beams
@@ -1152,7 +1185,7 @@ function paintGlyphs(e, p, g) {
     if (fl > 0) nfl++;
   }
   dg.globalCompositeOperation = "destination-out"; dg.globalAlpha = 1; dg.drawImage(IG, 0, 0);
-  if (nfl) { dg.globalCompositeOperation = "lighter"; dg.drawImage(FLc, 0, 0); }
+  if (nfl) { dg.globalCompositeOperation = VHP.op; dg.drawImage(FLc, 0, 0); }
   dg.globalCompositeOperation = "source-over";
 }
 var FT = null;
@@ -1171,7 +1204,7 @@ function render(e) {
   if (RMnow) {                                   // reduced motion: the mark, then the hall, a calm cross-fade
     var u = sm(200, 900, e);
     p = { settle: 1, hand: sm(950, 1550, e), ui: sm(700, 1300, e) };
-    dg.globalCompositeOperation = "copy"; dg.globalAlpha = 1; dg.fillStyle = "rgba(0,0,0," + (1 - u).toFixed(3) + ")"; dg.fillRect(0, 0, g.vw, g.vh);
+    dg.globalCompositeOperation = "copy"; dg.globalAlpha = 1; dg.fillStyle = "rgba(" + VHP.night + "," + (1 - u).toFixed(3) + ")"; dg.fillRect(0, 0, g.vw, g.vh);
     mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalAlpha = 1; mg.clearRect(0, 0, MW, MW); markFace(p.hand, u);
     g.bl.style.opacity = ""; setUI(p.ui);
     return e >= 1580;
@@ -1198,7 +1231,10 @@ function loop() {
       earlyMark(t);
       // another door is up (the entry belongs to Шифр), or the gate never says where its mark is: never stay dark
       var sc0 = scene(); if (!waitAt) waitAt = t;
-      var noGate = !D.getElementById("sbVaultGate") && D.readyState === "complete" && t - waitAt > 1200;
+      /* D-1750: «ворот нет» считается от готовности страницы, а не от первого кадра входа: документ одним файлом (демо)
+         разбирается дольше 1,2 с, и ворота встают уже после «complete» — прежде вход гас, не начавшись */
+      if (D.readyState === "complete" && !completeAt) completeAt = t;
+      var noGate = !D.getElementById("sbVaultGate") && completeAt && t - completeAt > 1200;
       if ((t > switchUntil && sc0 && sc0.getAttribute("data-ready") === "1" && sc0.getAttribute("data-door") && sc0.getAttribute("data-door") !== "shifr") || noGate || t - waitAt > 12000) { fadeOut(); return; }
       raf = requestAnimationFrame(loop); return;
     }
@@ -1258,13 +1294,13 @@ function earlyMark(t) {
 }
 function drawHold() {
   setUI(0); G.bl.style.opacity = "0";
-  dg.globalCompositeOperation = "copy"; dg.globalAlpha = 1; dg.fillStyle = "#000"; dg.fillRect(0, 0, G.vw, G.vh);
+  dg.globalCompositeOperation = "copy"; dg.globalAlpha = 1; dg.fillStyle = "rgb(" + VHP.night + ")"; dg.fillRect(0, 0, G.vw, G.vh);
   mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalAlpha = 1; mg.globalCompositeOperation = "source-over"; mg.clearRect(0, 0, MW, MW);
   markFace(0);
 }
 function play(v) {
   if (raf) cancelAnimationFrame(raf); raf = 0;
-  V = v || V; frozen = null; RMnow = !!(W.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  V = v || V; frozen = null; RMnow = !!(W.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); vhInk();
   if (!CFG) { try { history.replaceState(null, "", "#" + V); } catch (e) { /* file:// may refuse */ } }
   markTabs();
   var sc = scene();
@@ -1273,7 +1309,7 @@ function play(v) {
   st = "hold"; holdAt = 0; G = null; frames = []; lastF = 0; waitAt = 0; EARLY = null;
   H.classList.add("vh-playing"); ov.classList.remove("vh-off", "vh-live", "vh-mark-on");
   if (MARK() && gateReady()) { prepare(V); holdAt = now(); drawHold(); }
-  else { dg.globalCompositeOperation = "copy"; dg.fillStyle = "#000"; dg.fillRect(0, 0, dk.width, dk.height); mg.clearRect(0, 0, mk.width, mk.height); setUI(0); }
+  else { dg.globalCompositeOperation = "copy"; dg.fillStyle = "rgb(" + VHP.night + ")"; dg.fillRect(0, 0, dk.width, dk.height); mg.clearRect(0, 0, mk.width, mk.height); setUI(0); }
   raf = requestAnimationFrame(loop);
 }
 /* D-606: another door, or no gate at all — the dark fades away (0.5 s; reduced motion: 0.25 s) and the entry ends */

@@ -396,6 +396,42 @@
   --lh-one: 1;
   --lh-ui: 1.25;
   --lh-read: 1.55;
+  /* ПЕЧАТНАЯ ШКАЛА ДОКУМЕНТА · D-1835-DOC-TYPE-WORDS (Совет 18.12.2026 по вопросу шага 2 v187: облик свидетельства и листа
+     «Бумаг» выбран основателем и не меняется). Документ — не экран: это лист, который печатают и подписывают, у него своя
+     типографика (шесть весов шрифта, разрядка заглавных подписей и печатей в тысячных долях em, интерлиньяж набора).
+     Слова объявлены по разу; стоят ТОЛЬКО в стилях документа (os/apps/grow/grow.css, os/apps/papers/papers.css),
+     на экране комнат их нет. Разрядка: m — минус, число — тысячные em (m20 = −.02em, p320 = .32em); hairline — .5px. */
+  --doc-w-extralight: 200;
+  --doc-w-light: 300;
+  --doc-w-regular: 400;
+  --doc-w-medium: 500;
+  --doc-w-semibold: 600;
+  --doc-w-bold: 700;
+  --doc-track-m30: -.03em;
+  --doc-track-m20: -.02em;
+  --doc-track-m10: -.01em;
+  --doc-track-p10: .01em;
+  --doc-track-p20: .02em;
+  --doc-track-p40: .04em;
+  --doc-track-p60: .06em;
+  --doc-track-p80: .08em;
+  --doc-track-p100: .1em;
+  --doc-track-p140: .14em;
+  --doc-track-p160: .16em;
+  --doc-track-p180: .18em;
+  --doc-track-p200: .2em;
+  --doc-track-p220: .22em;
+  --doc-track-p240: .24em;
+  --doc-track-p320: .32em;
+  --doc-track-hairline: .5px;
+  --doc-lh-110: 1.1;
+  --doc-lh-115: 1.15;
+  --doc-lh-120: 1.2;
+  --doc-lh-145: 1.45;
+  --doc-lh-150: 1.5;
+  --doc-lh-155: 1.55;
+  --doc-lh-16px: 16px;
+  --doc-lh-18px: 18px;
   /* Покой отключённого — одно число на всех (D-340). */
   --rest: .45;
   --shadow: 0 24px 60px rgba(0, 0, 0, .55), 0 4px 14px rgba(0, 0, 0, .4);

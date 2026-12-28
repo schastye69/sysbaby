@@ -380,3 +380,28 @@
 .st-hero-home :is(.sb-hb, .sb-lb, .sb-ld, .sb-lp3) { fill: var(--brand); }
 .st-hero-home .sb-lp2 { fill: var(--ink-2); }
 /* свет знака и тёмные следы лампы — ветка темы, в словаре тем (os/core/themes.css, «О СИСТЕМЕ · ДОМАШНИЙ ЛОКАП»): paint-tokens-check, os-settings-sync */
+
+/* «Проверка системы» (core/selfcheck.js, D-1738-SELF-CHECK) — общий вид: здесь и в «Рядом» business. Знаки итога — те же
+   цвета, что у «Выживания» (--good / --warn / --danger), и слово рядом: цвет никогда не говорит один. */
+.sc { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sc-lead, .sc-note { margin: 0; font-size: var(--f-ui); line-height: var(--lh-read); color: var(--ink-2); }
+.sc-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.sc-btn { font: inherit; font-size: var(--f-read); padding: 9px 14px; cursor: pointer; color: var(--ink); text-decoration: none; background: rgba(var(--film-rgb), .04); border: 1px solid var(--line); border-radius: var(--r-ctrl); }
+.sc-btn.is-main { background: var(--accent-soft); border-color: var(--accent-ring); }
+.sc-btn[disabled] { opacity: var(--rest); cursor: progress; }
+.sc-sum { margin: 0; font-size: var(--f-lead); font-weight: var(--w-strong); color: var(--ink); }
+.sc-sum::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: var(--r-round); margin-right: 8px; background: var(--good); }
+.sc-sum[data-lv="warn"]::before { background: var(--warn); }
+.sc-sum[data-lv="bad"]::before { background: var(--danger); }
+.sc-more summary { cursor: pointer; font-size: var(--f-ui); color: var(--ink-2); }
+.sc-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sc-row { display: grid; grid-template-columns: 10px minmax(84px, auto) 1fr; gap: 4px 10px; align-items: baseline; font-size: var(--f-ui); line-height: var(--lh-read); }
+.sc-dot { width: 8px; height: 8px; border-radius: var(--r-round); background: var(--good); }
+.sc-row[data-lv="warn"] .sc-dot { background: var(--warn); }
+.sc-row[data-lv="bad"] .sc-dot { background: var(--danger); }
+.sc-row[data-lv="na"] .sc-dot { background: var(--line); }
+.sc-g { color: var(--ink-3); }
+.sc-t { color: var(--ink); overflow-wrap: anywhere; }
+.sc-fix { font-weight: var(--w-strong); color: var(--ink-2); }
+.sc-h { margin: 6px 0 0; font-size: var(--f-ui); font-weight: var(--w-strong); color: var(--ink); }
+.sc-text { margin: 0; padding: 10px 12px; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: var(--f-meta); line-height: var(--lh-read); color: var(--ink-2); background: rgba(var(--film-rgb), .03); border: 1px dashed var(--line); border-radius: var(--r-ctrl); }

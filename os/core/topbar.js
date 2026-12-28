@@ -232,9 +232,13 @@
        25.11.2026: «„your personal home“ — описание, переводится: в „что это“ и в заголовке страницы»). */
     var home = window.sbT("page.home");
     if (home && home !== "page.home") {
-      try { document.title = "sys.baby personal home — " + home; } catch (e) { /* заголовок не пишется */ }
+      /* Имя издания — из объявления документа (application-name, D-298): personal и business home — один движок
+         (основатель 17.12.2026); без объявления — прежнее имя. */
+      var an = doc.querySelector('meta[name="application-name"]');
+      var sysName = (an && an.getAttribute("content")) || "sys.baby personal home";
+      try { document.title = sysName + " — " + home; } catch (e) { /* заголовок не пишется */ }
       var md = doc.querySelector('meta[name="description"]');
-      if (md) md.setAttribute("content", "sys.baby personal home — " + home);
+      if (md) md.setAttribute("content", sysName + " — " + home);
     }
     /* The status strip is painted from live values, not from markup, so it
        has to be repainted rather than translated in place. */

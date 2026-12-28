@@ -22,6 +22,10 @@
   if (typeof window.sbAddStrings !== "function") return;
   window.sbAddStrings({
     en: {
+      /* D-1843-V187-BOARD-FIXES: что остаётся открытым — копия повреждённой записи замка (D-1823); новое слово — в пакете (D-1832). */
+      "lock.stays.sysbaby.lock.v1.damaged": "a copy of a damaged lock record, kept when the lock was restored from the paper copy: the same open lock parameters, never your things — nothing is erased",
+      /* v187 (D-1832-NEW-WORDS-IN-PACK): проверка системы в Настройках и «почта занята» — новые слова живут в пакете, не в strings.js */
+      "set.tab.check": "system check", "set.check.fail": "The check module did not load. Reload the page.", "ml.fail.busy": "Mail is busy right now — try again in a minute.",
       /* раунд 17 (основатель 30.11.2026): имя «personal home», время B и «показывать дату», «попробовать снова» (28c), «версии» в «о системе» */
       "set.appearance.showDate": "show the date", "set.appearance.showDateSub": "The weekday and the day beside the time in the top bar", "clock.showDate": "show the date in the bar", "win.retry": "try again", "set.about.versions": "versions", "set.about.versionsCount": "versions released: {n}", "set.about.versionDay": "day {n}", "cc.lightTheme": "light and theme", "sk.openKey": "↵ open", "sk.foot": "↑↓ choose · ↵ open · esc close", "set.about.homeAge": "your home: {count} days", "set.about.homeAge.one": "your home: {count} day", "set.about.homeAge.few": "your home: {count} days", "set.about.homeAge.many": "your home: {count} days",
       "acc.k.password": "word",
@@ -42,6 +46,10 @@
       "k.everywhere": "search everywhere"
     },
     ru: {
+      /* D-1843-V187-BOARD-FIXES: что остаётся открытым — копия повреждённой записи замка (D-1823); новое слово — в пакете (D-1832). */
+      "lock.stays.sysbaby.lock.v1.damaged": "копия повреждённой записи замка, сохранённая при восстановлении по бумажной копии: те же открытые параметры замка, а не ваши вещи, — ничего не стирается",
+      /* v187 (D-1832-NEW-WORDS-IN-PACK): проверка системы в Настройках и «почта занята» — новые слова живут в пакете, не в strings.js */
+      "set.tab.check": "проверка системы", "set.check.fail": "Модуль проверки не загрузился. Перезагрузите страницу.", "ml.fail.busy": "Почта сейчас занята — попробуйте через минуту.",
       /* раунд 17 (основатель 30.11.2026): имя «personal home», время B и «показывать дату», «попробовать снова» (28c), «версии» в «о системе» */
       "set.appearance.showDate": "показывать дату", "set.appearance.showDateSub": "День недели и число рядом со временем в панели", "clock.showDate": "показывать дату в панели", "win.retry": "попробовать снова", "set.about.versions": "версии", "set.about.versionsCount": "выпущено версий: {n}", "set.about.versionDay": "день {n}", "cc.lightTheme": "свет и тема", "sk.openKey": "↵ открыть", "sk.foot": "↑↓ выбрать · ↵ открыть · ⎋ закрыть", "set.about.homeAge": "вашему дому {count} дней", "set.about.homeAge.one": "вашему дому {count} день", "set.about.homeAge.few": "вашему дому {count} дня", "set.about.homeAge.many": "вашему дому {count} дней",
       "acc.k.password": "слово",
@@ -62,6 +70,10 @@
       "k.everywhere": "искать везде"
     },
     ee: {
+      /* D-1843-V187-BOARD-FIXES: что остаётся открытым — копия повреждённой записи замка (D-1823); новое слово — в пакете (D-1832). */
+      "lock.stays.sysbaby.lock.v1.damaged": "rikutud luku kirje koopia, mis jäeti alles luku taastamisel paberkoopiast: samad luku avatud parameetrid, mitte sinu asjad — midagi ei kustutata",
+      /* v187 (D-1832-NEW-WORDS-IN-PACK): проверка системы в Настройках и «почта занята» — новые слова живут в пакете, не в strings.js */
+      "set.tab.check": "süsteemi kontroll", "set.check.fail": "Kontrollimoodul ei laadinud. Laadi leht uuesti.", "ml.fail.busy": "Post on praegu hõivatud — proovige minuti pärast uuesti.",
       /* раунд 17 (основатель 30.11.2026): имя «personal home», время B и «показывать дату», «попробовать снова» (28c), «версии» в «о системе» */
       "set.appearance.showDate": "näita kuupäeva", "set.appearance.showDateSub": "Nädalapäev ja kuupäev kellaaja kõrval ülaribal", "clock.showDate": "näita ribal kuupäeva", "win.retry": "proovi uuesti", "set.about.versions": "versioonid", "set.about.versionsCount": "välja antud versioone: {n}", "set.about.versionDay": "päev {n}", "cc.lightTheme": "valgus ja teema", "sk.openKey": "↵ ava", "sk.foot": "↑↓ vali · ↵ ava · ⎋ sulge", "set.about.homeAge": "teie kodu: {count} päeva", "set.about.homeAge.one": "teie kodu: {count} päev", "set.about.homeAge.few": "teie kodu: {count} päeva", "set.about.homeAge.many": "teie kodu: {count} päeva",
       "acc.k.password": "sõna",
