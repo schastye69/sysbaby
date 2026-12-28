@@ -92,7 +92,10 @@ export class Sound {
       case 'lunge': P('lunge', { v: mon ? 0.7 : 2.6 }); break;
       case 'caught': case 'wound': P('tear', { v: own || mon ? 0.8 : 2.6, ...far }); if (!own) P('cry', { v: 3.2, delay: 0.05, ...far }); else { this.play('exh', { v: 0.7, rate: 1.5 }); this.play('heart', { v: 1, delay: 0.2 }); }
         // укушенного ломает несколько секунд: хрип, шорох одежды, и голос садится
-        if (e.bite) for (let i = 0; i < 4; i++) { const d = 0.9 + i * 0.62; P('cry', { v: own ? 0.5 : 1.9 - i * 0.2, rate: 0.82 - i * 0.13, delay: d }); P('cloth', { v: own ? 0.5 : 1.3, rate: 1.2, delay: d + 0.12 }); P('creak', { v: own ? 0.35 : 0.9, rate: 0.8 - i * 0.08, delay: d + 0.3 }); } break;
+        if (e.bite && !e.soft) for (let i = 0; i < 4; i++) { const d = 0.9 + i * 0.62; P('cry', { v: own ? 0.5 : 1.9 - i * 0.2, rate: 0.82 - i * 0.13, delay: d }); P('cloth', { v: own ? 0.5 : 1.3, rate: 1.2, delay: d + 0.12 }); P('creak', { v: own ? 0.35 : 0.9, rate: 0.8 - i * 0.08, delay: d + 0.3 }); } break;
+      case 'fall': P('land', { v: own ? 0.5 : 1.6 }); P('exh', { v: own ? 0.8 : 2.2, rate: 0.6 }); for (let i = 0; i < 4; i++) { const d = 0.5 + i * 0.66; P('cry', { v: own ? 0.6 : 2.2 - i * 0.2, rate: 0.8 - i * 0.13, delay: d, ...far }); P('cloth', { v: own ? 0.5 : 1.3, rate: 1.2, delay: d + 0.12 }); P('creak', { v: own ? 0.4 : 1.1, rate: 0.8 - i * 0.08, delay: d + 0.3 }); } break;
+      // увидел чужой укус: резкий вдох, шаг назад
+      case 'spot': if (!own) { P('inh', { v: 2.4, rate: 1.7, ...far }); P('cry', { v: 1.1, rate: 1.25, delay: 0.22 }); P('cloth', { v: 1.2, rate: 1.5, delay: 0.1 }); } if (e.of === me) this.play('heart', { v: 1 }); break;
       case 'turned': this.say(1, mon ? { v: 0.9, wet: 0.7 } : { ...at, v: 2.8, ...far }); P('tear', { v: mon ? 0.6 : 2, rate: 0.7 }); break;
       case 'lone': this.toll(0.8); if (own) this.play('heart', { v: 1, delay: 0.3 }); break;
       // раж: рёв слышно по всей оранжерее, и с каждой жертвой подряд он ниже
@@ -142,13 +145,6 @@ export class Sound {
       if ((this.mb -= dt) <= 0 && d < 26) { this.mb = (m.chase ? 0.62 : 1.9) * rnd(0.85, 1.2); if (this.voice !== 'glass') this.play(this.mIn ? 'inh' : 'exh', { ch: this.mon, v: m.chase ? 2.2 : 1.5, rate: this.voice === 'child' ? 1.15 : 0.44 }); else this.play('tick', { ch: this.mon, v: 0.8, rate: rnd(0.7, 1.6) }); this.mIn = !this.mIn; }
       if ((this.mv -= dt) <= 0) { this.mv = m.chase ? rnd(1.6, 3.4) : rnd(5, 13); if (d < 44) this.say(0, { ch: this.mon, v: m.chase ? 2.6 : 2 }); }
     }
-  }
-  // тишина для рулетки: ветер, погоня и огонь лампы смолкают
-  still() { if (this.on) for (const g of [this.wl.g, this.wr.g, this.whistle.g, this.press, this.fg]) this.set(g, 0, 0.3); }
-  // шарик в рулетке: сухой шорох по дереву, тем выше, чем быстрее бег
-  whirl(k, w) {
-    if (!this.on) return; if (!this.wh) { const g = this.gain(0), f = this.filt('bandpass', 900, 2.2), s = this.noise(); this.chain(s, f, g, this.master); this.wh = { g, f }; }
-    this.set(this.wh.g, k * 0.16 * (0.82 + 0.18 * Math.sin(this.c.currentTime * w)), 0.04); this.wh.f.frequency.setTargetAtTime(420 + w * 95, this.c.currentTime, 0.05);
   }
   volume(v) { this.vol = v; if (this.on) this.set(this.master, v, 0.05); }
 }

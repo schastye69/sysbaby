@@ -1,7 +1,7 @@
 // Мозги ботов. Садовники видят и слышат только то, что доступно с их места, и делятся
 // новостями голосом. Цветок не знает, где вы: он смотрит, слушает и предугадывает.
 import { RULES, GARDENER as G, MONSTER as K } from './config.js';
-import { canSee, gardenerSees, emit, aimAssist, heard } from './sim.js';
+import { canSee, gardenerSees, emit, aimAssist, heard, prey, shows, headY, noise } from './sim.js';
 
 const hyp = Math.hypot;
 const W = 104;
@@ -14,6 +14,7 @@ export function gardenerBrain(S, g) {
   return {
     mode: 'idle', think: r() * 0.2, path: null, pi: 0, goal: null, repath: 0, stuck: 0, lx: g.x, lz: g.z,
     brave: 0.25 + r() * 0.7, skill: S.crew[0] + r() * S.crew[1], know: null, fear: 0, hide: 0, wait: r() * 1.2, dodge: 0, dodged: false, jumpCd: 0, sideways: r() < 0.5 ? 1 : -1, aim: 0,
+    eye: {}, ok: {}, sus: {},   // кого и сколько разглядывал, кто чист, у кого видел укус
   };
 }
 
@@ -81,8 +82,9 @@ export function thinkGardener(S, g, dt) {
   }
 
   b.think -= dt;
-  if (b.think <= 0) { b.think = 0.18 + S.R() * 0.06; decide(S, g, b); }
-  act(S, g, b, I, dt, hyp(S.mon.x - g.x, S.mon.z - g.z));
+  if (b.think <= 0) { b.think = 0.18 + S.R() * 0.06; if (S.bite) look(S, g, b); if (g.bit) sly(S, g, b); else if (m.hid) dusk(S, g, b); else decide(S, g, b); }
+  if (S.bite) I.face = b.gaze;
+  act(S, g, b, I, dt, m.hid || g.bit ? (b.know ? hyp(b.know.x - g.x, b.know.z - g.z) : 30) : md);
 }
 
 // Стая. Каждый кричит, где видит чудовище, и по этим крикам человек решает, от кого уходить. Тело укушенного тоже опасно: оно сейчас встанет
@@ -90,8 +92,46 @@ function rumour(S, g, b) {
   const was = S.mon; let k = null, kv = 1e9;
   for (const q of S.mons) { S.mon = q; const d = hyp(q.x - g.x, q.z - g.z), sure = d < 9 || gardenerSees(S, g); if (sure || q.sleep > 0) q.spot = { x: q.x, z: q.z, vx: q.vx, vz: q.vz, t: S.t }; q.mine = sure; }
   b.all = []; for (const q of S.mons) if (q.spot && S.t - q.spot.t < 4 && hyp(q.spot.x - g.x, q.spot.z - g.z) < 36) { const p = q.spot, d = hyp(p.x - g.x, p.z - g.z), v = d - (q.chasing && (g.x - p.x) * p.vx + (g.z - p.z) * p.vz > 0 ? 7 : 0) + (q.stun > 0 ? 5 : 0); b.all.push(p); if (v < kv) { kv = v; k = q; } }
-  for (const o of S.g) if (o.state === 'turn' && hyp(o.x - g.x, o.z - g.z) < 30) b.all.push({ x: o.x, z: o.z });
+  for (const o of S.g) if ((o.state === 'turn' && hyp(o.x - g.x, o.z - g.z) < 30) || (o.state === 'free' && b.sus[o.id] && hyp(o.x - g.x, o.z - g.z) < 14)) b.all.push({ x: o.x, z: o.z });
   S.mon = k || was; b.know = k ? { ...k.spot, sure: k.mine } : null;
+}
+
+// ---------------------------------------------------------------- укус
+const near2 = (o, g) => hyp(o.x - g.x, o.z - g.z);
+const open = (S, g, o) => S.map.los(g.x, headY(g), g.z, o.x, o.y + 1, o.z, S.valves);
+// Разглядывает тех, кто рядом: укус виден вблизи, с нужной стороны и быстрее при свете. Увидев, отшатывается и показывает остальным
+function look(S, g, b) {
+  const fx = Math.sin(g.yaw), fz = Math.cos(g.yaw); b.gaze = undefined; let gd = 6;
+  for (const o of S.g) {
+    if (o === g || o.state !== 'free') continue; const d = near2(o, g), at = ((o.x - g.x) * fx + (o.z - g.z) * fz) / (d || 1); if (d > 10) continue; if (d < gd && at > -0.2) { gd = d; b.gaze = Math.atan2(o.x - g.x, o.z - g.z); }
+    const lit = S.lamps.some((l) => l.lit && near2(l, o) < 7), far = lit ? 9 : 5.2; if (d > far || at < 0.25 || !open(S, g, o)) continue;
+    const mine = o.mark ? shows(S, o, g.x, g.z) : true; if (!mine) continue; const v = 0.2 * (1.3 - d / far) * (0.55 + b.skill * 0.6) * (lit ? 1.6 : 1) / (1 + hyp(o.vx, o.vz) * 0.16); b.eye[o.id] = (b.eye[o.id] || 0) + v;
+    if (b.eye[o.id] < 1.5) continue; if (!o.bit) { b.ok[o.id] = S.t; continue; } if (!b.sus[o.id]) spot(S, g, b, o);
+  }
+}
+export function spot(S, g, b, o) {
+  b.sus[o.id] = S.t; if (g.bit) return; b.know = { x: o.x, z: o.z, t: S.t, vx: o.vx, vz: o.vz, sure: true }; emit(S, { t: 'spot', id: g.id, of: o.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 12, g.id);
+  for (const q of S.g) if (q !== g && q !== o && q.bot && prey(q) && near2(q, g) < 10) q.brain.eye[o.id] = (q.brain.eye[o.id] || 0) + 0.45;   // остальные смотрят, куда он показал
+}
+// Укушенный знает, что с ним будет. Смелый держится к людям поближе, робкий уходит умирать один
+function sly(S, g, b) {
+  b.know = null; b.lamp = b.pod = -1; const late = g.host ? g.bit < 5 + b.brave * 9 : true;
+  if (late && b.brave > 0.42) { let c = null, cv = 1e9; for (const o of S.g) if (o !== g && prey(o)) { const d = near2(o, g) + (o.brain.sus[g.id] ? 14 : 0) - (o === b.obj ? 4 : 0); if (d < cv) { cv = d; c = o; } } if (c && cv < 40) { b.gaze = Math.atan2(c.x - g.x, c.z - g.z); go(S, g, b, 'stalk', c.x, c.z, 2.2, c); return; } }
+  if (b.mode === 'lurk' && b.goal && S.t < b.until) return; survive(S, g, b, null, 99, 99);
+}
+// До превращения чудовища ещё нет: люди осматривают друг друга, потом расходятся за солью и по углам
+function dusk(S, g, b) {
+  let k = null, kd = 99; for (const o of S.g) if (o !== g && (o.state === 'turn' || (o.state === 'free' && b.sus[o.id]))) { const d = near2(o, g), r = o.state === 'turn' ? 22 : 15; if (d < r && d < kd && (d < 6 || open(S, g, o))) { kd = d; k = o; } }
+  if (k) { b.know = { x: k.x, z: k.z, t: S.t, vx: k.vx, vz: k.vz, sure: true }; b.scare = k.state === 'turn' ? 17 : 8; } else if (b.know && S.t - b.know.t > 6) b.know = null;
+  if (k && kd < b.scare) { b.fear = 1; b.gaze = undefined; if (b.mode !== 'flee' || !b.path || b.pi >= b.path.length || S.t - b.repath > 1.3) { b.all = null; const f = pickFlee(S, g, b); if (f) { b.mode = 'flee'; b.toHide = false; setPath(S, b, g, f.x, f.z, true); } } return; }
+  b.fear = 0; b.social ??= 11 + S.R() * 11;
+  if (S.t < b.social && !(k && kd < 15)) {
+    let c = null, cv = 1e9; for (const o of S.g) if (o !== g && o.state === 'free' && !b.ok[o.id] && !b.sus[o.id]) { const d = near2(o, g) + S.g.filter((q) => q !== g && q.brain.obj === o && q.brain.mode === 'check').length * 5 - (b.obj === o ? 3 : 0); if (d < cv) { cv = d; c = o; } }
+    if (c && cv < 18) {   // встать с той стороны, которую ещё не видел: обойти человека кругом
+      const a = Math.atan2(g.x - c.x, g.z - c.z) + (near2(c, g) < 3.6 ? 0.9 * b.sideways : 0), x = c.x + Math.sin(a) * 2.4, z = c.z + Math.cos(a) * 2.4; b.gaze = Math.atan2(c.x - g.x, c.z - g.z); go(S, g, b, 'check', x, z, 0.5, c); return;
+    }
+  }
+  if (b.mode === 'check') b.mode = 'idle'; survive(S, g, b, b.know, b.know ? S.t - b.know.t : 99, kd);
 }
 
 function decide(S, g, b) {
@@ -190,6 +230,7 @@ function act(S, g, b, I, dt, md) {
     return;
   }
   const near = b.goal ? hyp(b.goal.x - g.x, b.goal.z - g.z) : 99;
+  if (b.mode === 'stalk' || b.mode === 'check') { const o = b.obj, d = near2(o, g), q = b.mode === 'check'; if (d < (q ? 1.5 : b.reach)) { I.mx = I.mz = 0; return; } follow(S, g, b, I); const w = q ? (d < 5 ? 0.42 : 0.62) : d < 6 ? 0.5 : 1; I.mx *= w; I.mz *= w; if (!q) I.sprint = d > 14 && g.stamina > 50; return; }
   if ((b.mode === 'lurk' && (near < 1.2 || !b.path || b.pi >= b.path.length)) || (b.mode === 'heal' && near < b.reach + 0.6)) { I.mx = I.mz = 0; I.sneak = true; return; }
   if ((b.mode === 'rescue' || b.mode === 'lamp') && near < b.reach + 0.35 && g.focus && g.focus.o === b.obj) { I.mx = I.mz = 0; I.act = true; }
   else {
@@ -209,7 +250,7 @@ function act(S, g, b, I, dt, md) {
   if (!I.sprint && b.mode !== 'flee' && md < 17 && !seen && b.know && !I.act && m.sleep <= 0) I.sneak = b.skill > 0.6 && md > 5;
 
   // --- бросок соли с упреждением ---
-  if (g.jar > 0 && g.throwCd <= 0 && m.stun <= 0 && m.tough <= 0 && m.sleep <= 0 && md > 2.5 && md < 11 && m.chasing && gardenerSees(S, g)) {
+  if (g.jar > 0 && !g.bit && g.throwCd <= 0 && m.stun <= 0 && m.tough <= 0 && m.sleep <= 0 && md > 2.5 && md < 11 && m.chasing && gardenerSees(S, g)) {
     b.aim += dt;
     if (b.aim > 0.32 - b.skill * 0.2) {
       b.aim = 0;
@@ -244,7 +285,7 @@ export function thinkMonster(S, dt) {
   let best = null, bs = 1e9;
   for (const g of S.g) {
     const d = hyp(g.x - m.x, g.z - m.z), dot = ((g.x - m.x) * fx + (g.z - m.z) * fz) / (d || 1);
-    const vis = g.state === 'free' && (dot > 0.25 || d < 5 || (b.target === g.id && dot > -0.3)) && canSee(S, g);
+    const vis = prey(g) && (dot > 0.25 || d < 5 || (b.target === g.id && dot > -0.3)) && canSee(S, g);
     let a = b.see[g.id] || 0;
     a = vis ? Math.min(1, a + dt / D.react * (d < 8 ? 2 : d < 18 ? 1 : 0.55) * (g.sneak ? 0.55 : 1)) : Math.max(0, a - dt * 0.7);
     b.see[g.id] = a;
@@ -253,6 +294,7 @@ export function thinkMonster(S, dt) {
       if (s < bs) { bs = s; best = g; }
     }
   }
+  if (b.mode === 'chase' && !best && S.g[b.target].bit) { b.mode = 'patrol'; b.target = m.target = -1; b.path = null; }
   if (best) {
     if (b.mode !== 'chase' || b.target !== best.id) { b.since = S.t; if (pack) call(S, m, best); }
     // погоня затянулась: этот слишком ловок, есть добыча проще
@@ -268,7 +310,7 @@ export function thinkMonster(S, dt) {
 
   // --- слух ---
   if (b.mode !== 'chase') for (const n of S.noises) {
-    if (n.t <= b.heard) continue;
+    if (n.t <= b.heard || (n.id >= 0 && n.id < 100 && S.g[n.id].bit)) continue;
     const d = hyp(n.x - m.x, n.z - m.z), r = n.r * D.hear;
     if (d < r) {
       if (pack && (n.id > 100 || S.mons.filter((o) => o !== m && o.sleep <= 0 && hyp(n.x - o.x, n.z - o.z) < d).length > 1)) continue;   // на шум идут двое ближайших, остальные ищут дальше
@@ -282,7 +324,7 @@ export function thinkMonster(S, dt) {
   }
 
   if (S.finale && b.mode !== 'chase' && !(S.t < b.scent)) {
-    b.scent = S.t + 0.6; let c = null, cd = 1e9; for (const g of S.g) if (g.state === 'free') { const d = hyp(g.x - m.x, g.z - m.z) - (g.hurt ? 8 : 0) + (b.tired[g.id] > S.t ? 25 : 0) + (pack ? rivals(S, m, g, hyp(g.x - m.x, g.z - m.z)) * 14 : 0); if (d < cd) { cd = d; c = g; } }
+    b.scent = S.t + 0.6; let c = null, cd = 1e9; for (const g of S.g) if (prey(g)) { const d = hyp(g.x - m.x, g.z - m.z) - (g.hurt ? 8 : 0) + (b.tired[g.id] > S.t ? 25 : 0) + (pack ? rivals(S, m, g, hyp(g.x - m.x, g.z - m.z)) * 14 : 0); if (d < cd) { cd = d; c = g; } }
     if (c) { b.mode = 'hunt'; b.search = 1; route(S, b, c.x, c.z); }
   }
   b.think -= dt;

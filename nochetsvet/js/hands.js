@@ -5,6 +5,7 @@ import { fold, lods } from './sculpt.js';
 import { LINES, FAN, PARTS, build, flip } from './ownshape.js';
 import { Spring, cl, mix, ss } from './motion.js';
 import { GARDENER as GR } from './config.js';
+import * as BITE from './bite.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, { max, min, abs, hypot, sin, cos, exp } = Math;
 // ---- картинки: их заранее испёк tools/bake.mjs. Цвет обычный, данные четырьмя серыми четвертями: наклон по u и v, шероховатость, материал (0 ткань, 0.5 кожа, 1 металл)
@@ -30,7 +31,7 @@ export async function ownKit(outfit, q) {
   const list = [s, [other(s[0]), s[1], s[2]], l, [other(l[0]), l[1], l[2]], c], body = merge(list.map((o) => o[0])); for (const o of list) o[0].userData.src ||= o[0].index.array.slice();
   const far = { sleeve: [1.3, 1.9, 2.5, 3], leg: [1.35, 2.2, 3, 3.4], coat: [1.2, 1.5, 1.8, 2.2] }; const skirt = body.userData.skirt = {}, cut = (n) => { const I = []; let at = 0, from = 0; for (const [o, cell, k] of list) { if (k === 'coat') from = I.length; const J = fold(o, cell * far[k][n], o.userData.src); for (const j of J) I.push(j + at); at += o.attributes.position.count; } skirt[I.length] = from; return I; }; body.setIndex(cut(0)); lods(body, cut);
   if (!TILE.torch) { const t = build(PARTS('props')[0]); t.userData.src = t.index.array.slice(); lods(t, (n) => fold(t, 0.0019 * fine[n], t.userData.src)); TILE.torch = t; }
-  return (kits[outfit] = { gloves: [g[0], right], body, torch: TILE.torch, prop: cloth(pr, lea, lea, 'leather'), hand: cloth(h, lea, c0, CLOTH[outfit][0]), wear: cloth(b, lea, c1, CLOTH[outfit][1]) });
+  return (kits[outfit] = { gloves: [g[0], right], body, torch: TILE.torch, prop: cloth(pr, lea, lea, 'leather', NONE), hand: cloth(h, lea, c0, CLOTH[outfit][0], NONE), wear: cloth(b, lea, c1, CLOTH[outfit][1], MINE) });
 }
 function merge(list) {
   const g = new THREE.BufferGeometry(), I = []; let at = 0; for (const o of list) { for (const j of o.userData.src || o.index.array) I.push(j + at); at += o.attributes.position.count; }
@@ -38,12 +39,14 @@ function merge(list) {
 }
 // Отсвет своего же фонарика от того, что он освещает: общий на обе руки и тело
 const BNC = { uBnc: { value: new THREE.Color(0, 0, 0) }, uBd: { value: new THREE.Vector3(0, -1, 0) } };
-const cloth = ([map, data], lea, clo, name) => surf(new THREE.MeshStandardMaterial({ map, normalMap: data, roughness: 0.8, envMapIntensity: 0.7 }), {
-  uniforms: { tLea: { value: lea }, tClo: { value: clo }, uKt: { value: new THREE.Vector2(1 / SIZE.leather, 1 / SIZE[name]) }, ...BNC }, vhead: 'attribute vec2 aK; varying vec2 vMt;\n', vert: 'vMt=uv*aK;', rim: 0.05, mute: 1, ownNormal: true,
-  fhead: 'uniform sampler2D tLea,tClo; uniform vec2 uKt; uniform vec3 uBnc,uBd; varying vec2 vMt;\n',
+// свой укус: один на всю одежду; у перчаток и вещей его нет
+const MINE = BITE.wound(), NONE = BITE.wound();
+const cloth = ([map, data], lea, clo, name, bite) => surf(new THREE.MeshStandardMaterial({ map, normalMap: data, roughness: 0.8, envMapIntensity: 0.7 }), {
+  uniforms: { tLea: { value: lea }, tClo: { value: clo }, uKt: { value: new THREE.Vector2(1 / SIZE.leather, 1 / SIZE[name]) }, ...BNC, ...bite }, vhead: 'attribute vec2 aK; varying vec2 vMt; varying vec3 vBP;\n', vert: 'vMt=uv*aK; vBP=position;', rim: 0.05, mute: 1, ownNormal: true,
+  fhead: BITE.HEAD + 'uniform sampler2D tLea,tClo; uniform vec2 uKt; uniform vec3 uBnc,uBd; varying vec2 vMt; varying vec3 vBP;\n', color: BITE.COLOR,
   emit: `{ vec4 oD=texture2D(normalMap,vNormalMapUv); float lea=smoothstep(.2,.4,oD.a),met=smoothstep(.72,.95,oD.a); vec4 dt=mix(texture2D(tClo,vMt*uKt.y),texture2D(tLea,vMt*uKt.x),lea);
     vec2 on=oD.xy*2.-1.; on+=(dt.xy*2.-1.)*mix(.85,.75,lea)*(1.-met); normal=normalize(tbn*vec3(on*1.15,sqrt(max(.08,1.-dot(on,on)))));
-    roughnessFactor=clamp(oD.b+(dt.w-.5)*.45*(1.-met),.2,1.); metalnessFactor=met*.75; float lu=1.+(dt.z-.5)*mix(1.1,.65,lea)*(1.-met); diffuseColor.rgb*=lu;
+    roughnessFactor=clamp(oD.b+(dt.w-.5)*.45*(1.-met),.2,1.); metalnessFactor=met*.75; float lu=1.+(dt.z-.5)*mix(1.1,.65,lea)*(1.-met); diffuseColor.rgb*=mix(lu,1.,min(1.,biS*1.6)); ${BITE.EMIT}
     vec3 nB=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=diffuseColor.rgb*uBnc*(.25+.75*max(0.,dot(nB,uBd))); }\n`,
 });
 
@@ -88,8 +91,9 @@ export class Own {
   show(v) { this.on = v; for (const h of this.h) h.mesh.visible = v; if (this.view) this.view.mine(v, this.kit); }
   attach(view) { if (this.view === view) return; if (this.view) this.view.mine(false); this.view = view; for (const h of this.h) h.mesh.removeFromParent(); if (view) { view.b.handL.add(this.h[0].mesh); view.b.handR.add(this.h[1].mesh); this.py = null; } }
   // после тела и камеры: руки тянутся к точкам перед глазами. wall 0..1 - насколько близко стена
-  update(g, dt, cam, yaw, pitch, wall, t, torch) {
-    const v = this.view, R = v.root, G = v.gait, P = v.p, vel = hypot(v.vel.x, v.vel.z), mv = ss(0.3, 1.6, vel) * (1 - P.air), run = G.run * mv, ph = G.ph * PI * 2, rl = g.roll > 0 ? 1 - g.roll / GR.rollTime : 0, roll = rl > 0, down = roll ? ss(0.02, 0.2, rl) * (1 - ss(0.42, 0.56, rl)) : 0, tucked = roll ? ss(0.42, 0.56, rl) * (1 - ss(0.78, 1, rl)) : 0, k = (s) => 1 - Math.exp(-dt * s);
+  // see - человек поднёс руки к глазам и осматривает их
+  update(g, dt, cam, yaw, pitch, wall, t, torch, see = 0) {
+    BITE.place(MINE, g); const v = this.view, R = v.root, G = v.gait, P = v.p, vel = hypot(v.vel.x, v.vel.z), mv = ss(0.3, 1.6, vel) * (1 - P.air), run = G.run * mv, ph = G.ph * PI * 2, rl = g.roll > 0 ? 1 - g.roll / GR.rollTime : 0, roll = rl > 0, down = roll ? ss(0.02, 0.2, rl) * (1 - ss(0.42, 0.56, rl)) : 0, tucked = roll ? ss(0.42, 0.56, rl) * (1 - ss(0.78, 1, rl)) : 0, k = (s) => 1 - Math.exp(-dt * s);
     if (this.py === null) { this.py = yaw; this.pp = pitch; for (const q of this.aim) q.set(0); } let dy = yaw - this.py; dy = Math.atan2(sin(dy), cos(dy)); const dp = pitch - this.pp; this.py = yaw; this.pp = pitch; const ly = this.lag[0], lp = this.lag[1]; ly.x = cl(ly.x - dy * 0.5, -0.4, 0.4); lp.x = cl(lp.x - dp * 0.5, -0.3, 0.3); ly.to(0, dt); lp.to(0, dt);
     const p2 = pitch * (pitch < 0 ? 0.6 : 0.8) + lp.x * 0.5, y2 = yaw + ly.x * 0.5, cp = cos(p2), eye = cam.position; F.set(sin(y2) * cp, sin(p2), cos(y2) * cp); Rt.set(-cos(y2), 0, sin(y2)); Up.crossVectors(Rt, F); this.near += (wall - this.near) * k(9); const nr = this.near, jar = (this.jarK += ((g.jar > 0 && P.thr <= 0 ? 1 : 0) - this.jarK) * k(10)), act = P.act, job = act > 0.05 ? v.job : null, sn = P.sn, thr = P.thr, iq = q2.copy(R.quaternion).invert().clone();
     // каждый шаг чуть другой; на старте и торможении кисти отстают от тела; перехват фонарика; удар по погасшему фонарю
@@ -119,6 +123,7 @@ export class Own {
       }
       if (i && thr > 0) { const e = thr, u = ss(0, 0.26, e), bk = ss(0.45, 1, e); x = mix(mix(0.2, -0.05, u), x, bk); y = mix(mix(0.12, -0.3, u), y, bk); z = mix(mix(0.22, 0.5, sin(min(1, e * 2.6) * PI * 0.62)), z, bk); pose = e < 0.6 ? POSE.open : POSE.calm; fing.copy(F).multiplyScalar(0.9).addScaledVector(Up, mix(0.9, -0.7, u) * (1 - bk)).addScaledVector(Rt, -0.35); palm.copy(Up).multiplyScalar(-0.7).addScaledVector(Rt, -0.4).addScaledVector(F, 0.3 * (1 - bk)); }
       if (i && tp > 0.001) { const L = this.h[0].sp; x = mix(x, L[0].x + 0.185 - hit * 0.065, tp); y = mix(y, L[1].x - 0.012, tp); z = mix(z, L[2].x + 0.02, tp); if (tp > 0.3) { pose = POSE.open; fing.copy(F).multiplyScalar(0.62).addScaledVector(Rt, -0.7).addScaledVector(Up, 0.32); palm.copy(Rt).multiplyScalar(-0.9).addScaledVector(Up, -0.35); } }
+      if (see > 0.01 && !roll && !job) { const e = see * (1 - mv * 0.6), tn = sin(t * 1.5 + i * 0.9) * 0.3; x = mix(x, s * (i ? 0.085 : 0.1), e); y = mix(y, i ? -0.1 : -0.15, e); z = mix(z, i ? 0.4 : 0.38, e); if (i) pose = POSE.calm; c.copy(Rt).multiplyScalar(-s * 0.5).addScaledVector(Up, 0.62).addScaledVector(F, 0.5); fing.lerp(c, e); c.copy(F).multiplyScalar(-0.62).addScaledVector(Up, 0.35 + tn).addScaledVector(Rt, s * -0.35); palm.lerp(c, e); }
       if (roll) {   // кувырок: ладони принимают пол, потом локти прижаты к груди, на выходе кисти снова впереди
         c.set(sin(yaw) * 0.4 + s * -cos(yaw) * 0.17, 0, cos(yaw) * 0.4 + s * sin(yaw) * 0.17); c.y = R.position.y + 0.06 - eye.y; x = mix(x, c.dot(Rt), down); y = mix(y, c.dot(Up), down); z = mix(z, c.dot(F), down); x = mix(x, s * 0.1, tucked); y = mix(y, -0.2, tucked); z = mix(z, 0.24, tucked);
         if (down > 0.3) { pose = i ? POSE.open : POSE.grip; c.set(sin(yaw), 0, cos(yaw)); fing.copy(c).multiplyScalar(0.85).addScaledVector(Rt, -s * 0.45); fing.y -= 0.12; palm.set(0, -1, 0); } else if (tucked > 0.3) pose = i ? POSE.fist : POSE.grip; }

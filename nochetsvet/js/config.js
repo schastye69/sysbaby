@@ -54,11 +54,12 @@ export const MONSTER = {
 // «Выживание»: коконов нет, чудовище убивает. Первый удар ранит, второй смертелен, рана затягивается у горящей лампы.
 export const MODES = {
   dawn: { name: 'Рассвет' },
-  kill: { name: 'Выживание', time: 270, heal: 8, jars: 5, tire: 0.3, healRadius: 6, lampBurn: 45, limp: 0.82, woundImm: 1.3, woundBoost: 1.5, woundEat: 0.8, last: 75, speed: 1.02, rage: 0.012, fury: 0.05, still: 14, bleed: 45, senseCd: 11, cd: 0.8, frenzy: 7, haste: 1.1, frenzyCd: 0.45 },
-  // «Заражение»: укус один, раны нет. Укушенный turn секунд бьётся на полу и встаёт таким же чудовищем.
+  // hatch - через сколько секунд от начала ночи падает тот, кто вошёл уже укушенным; turn - сколько его ломает, rise - сколько он встаёт
+  kill: { name: 'Выживание', hatch: [26, 36], turn: 3.4, rise: 1.4, time: 270, heal: 8, jars: 5, tire: 0.3, healRadius: 6, lampBurn: 45, limp: 0.82, woundImm: 1.3, woundBoost: 1.5, woundEat: 0.8, last: 75, speed: 1.02, rage: 0.012, fury: 0.05, still: 14, bleed: 45, senseCd: 11, cd: 0.8, frenzy: 7, haste: 1.1, frenzyCd: 0.45 },
+  // «Заражение»: укус один, раны нет. Укушенный ещё brew секунд ходит среди людей, потом turn секунд бьётся на полу и встаёт таким же чудовищем.
   // rise - сколько он поднимается, kin - насколько заражённый слабее первого, boost - насколько горящая лампа торопит утро, glare - как свет вяжет ноги чудовищам,
   // lone - последний выживший меньше устаёт, pack - на каком расстоянии стая слышит зов
-  plague: { name: 'Заражение', plague: true, time: 150, heal: 8, jars: 8, tire: 0.6, healRadius: 6, lampBurn: 40, limp: 1, last: 22, speed: 1, rage: 0, fury: 0.03, still: 14, bleed: 0, senseCd: 12, cd: 1, frenzy: 0, haste: 1, frenzyCd: 0.45, turn: 3.4, rise: 1.4, bite: 1, kin: 0.92, boost: 0.1, glare: 0.72, lone: 0.55, pack: 40 },
+  plague: { name: 'Заражение', plague: true, hatch: [22, 30], brew: [9, 14], time: 150, heal: 8, jars: 8, tire: 0.6, healRadius: 6, lampBurn: 40, limp: 1, last: 22, speed: 1, rage: 0, fury: 0.03, still: 14, bleed: 0, senseCd: 12, cd: 1, frenzy: 0, haste: 1, frenzyCd: 0.45, turn: 3.4, rise: 1.4, bite: 1, kin: 0.92, boost: 0.1, glare: 0.72, lone: 0.55, pack: 40 },
 };
 
 export const DIFF = {
@@ -83,4 +84,18 @@ export const CREW = [
   { name: 'Мята',    coat: 0x7ec4a4, band: 0x24443c },
   { name: 'Чабрец',  coat: 0xb9854f, band: 0x3a2a22 },
   { name: 'Ясменник', coat: 0xd8d2c0, band: 0xa8452f },
+  { name: 'Вереск',  coat: 0x7d6a86, band: 0xd9c9a0 },
+];
+
+// Куда приходится укус. Кость задана отрезком в позе покоя, at - где по длине, turn - с какой стороны (0 спереди, плюс наружу), r - размер.
+// own - места, которые человек видит у себя сам: руки и ноги. Остальное бывает только в «Заражении»
+export const BITES = [
+  { key: 'arm', own: true, a: [0.345, 1.2, -0.01], b: [0.485, 0.99, 0.03], at: [0.3, 0.8], turn: [-0.5, 1.1], r: 0.062 },
+  { key: 'leg', own: true, a: [0.095, 0.92, 0], b: [0.105, 0.5, 0.012], at: [0.35, 0.75], turn: [-0.2, 0.9], r: 0.075 },
+  { key: 'shin', own: true, a: [0.105, 0.5, 0.012], b: [0.11, 0.09, -0.015], at: [0.2, 0.55], turn: [-0.4, 1.2], r: 0.066 },
+  { key: 'shoulder', a: [0.175, 1.42, 0], b: [0.345, 1.2, -0.01], at: [0.25, 0.8], turn: [-0.3, 2.8], r: 0.07 },
+  { key: 'neck', a: [0.05, 1.42, 0], b: [0.05, 1.53, 0], at: [0.1, 0.9], turn: [0.5, 2.6], r: 0.07 },
+  { key: 'side', a: [0.02, 1.08, 0], b: [0.02, 1.3, 0], at: [0, 1], turn: [0.5, 2.4], r: 0.085 },
+  { key: 'back', a: [0.05, 1.08, 0], b: [0.05, 1.36, 0], at: [0, 1], turn: [2.5, 3.14], r: 0.09 },
+  { key: 'calf', a: [0.105, 0.5, 0.012], b: [0.11, 0.09, -0.015], at: [0.15, 0.5], turn: [1.9, 3.14], r: 0.066 },
 ];

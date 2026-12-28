@@ -1,6 +1,6 @@
 // Живой игрок за чудовище: видит с опозданием, целится пальцем с ошибкой, жмёт кнопку раньше времени, ввод приходит по кадрам.
 // Чудовищем управляет не бот, а тот же ввод, что идёт с экрана, поэтому проверяется ровно то, во что играет человек.
-import { canSee, heard } from '../js/sim.js';
+import { canSee, heard, prey } from '../js/sim.js';
 const hyp = Math.hypot, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), cl = (v, a, b) => Math.max(a, Math.min(b, v));
 // lag - отставание глаз и пальца, с; err - ошибка прицела, рад; turn - скорость поворота, рад/с; range - откуда начинает жать, м; tap - пауза между нажатиями; nav - как часто ищет дорогу
 export const HANDS = {
@@ -17,7 +17,7 @@ export function human(S, who = 'средний', fps = 30, rnd = Math.random, pu
     const I = m.in; h.t += 1 / 60; I.lunge = false; I.sense = false;
     if (h.t >= h.next) {
       h.next += 1 / fps; const dt = 1 / fps;
-      h.hist.push({ t: S.t, g: S.g.map((g) => ({ x: g.x, z: g.z, ok: g.state === 'free', hurt: g.hurt, see: g.state === 'free' && canSee(S, g), mark: g.state === 'free' && ((m.sense > 0 && heard(S, g)) || m.scent === g.id) })) });
+      h.hist.push({ t: S.t, g: S.g.map((g) => ({ x: g.x, z: g.z, ok: prey(g), hurt: g.hurt, see: prey(g) && canSee(S, g), mark: prey(g) && ((m.sense > 0 && heard(S, g)) || m.scent === g.id) })) });
       while (h.hist.length > 1 && h.hist[1].t <= S.t - H.lag) h.hist.shift(); const E = h.hist[0].g;
       let best = -1, bs = 1e9; E.forEach((g, i) => { if (!g.ok) return; const dx = g.x - m.x, dz = g.z - m.z, d = hyp(dx, dz), a = Math.abs(wrap(Math.atan2(dx, dz) - h.yaw)); if (g.see && a < H.fov && d < H.far) { const s = d * (1 + a * 0.6) - (i === h.id ? 5 : 0) - (g.hurt ? 5 : 0); if (s < bs) { bs = s; best = i; } } if (g.mark) { if (!h.smell || S.t - h.smell.t > 1.5 || d < hyp(h.smell.x - m.x, h.smell.z - m.z)) h.smell = { x: g.x, z: g.z, t: S.t }; } });
       let tx, tz, d = 99;
@@ -46,9 +46,9 @@ if (process.argv[1]?.endsWith('human.mjs')) {
   const { createMatch, step, pull } = await import('../js/sim.js'), { MODES, DIFF, MONSTER } = await import('../js/config.js');
   if (process.env.KILL) Object.assign(MODES.kill, JSON.parse(process.env.KILL)); if (process.env.MON) Object.assign(MONSTER, JSON.parse(process.env.MON)); if (process.env.GOAL) { const g = JSON.parse(process.env.GOAL); for (const k in g) DIFF[k].goal[1][1] = g[k]; } if (process.env.PAW) { const g = JSON.parse(process.env.PAW); for (const k in g) DIFF[k].paw = g[k]; } if (process.env.CREW) { const g = JSON.parse(process.env.CREW); for (const k in g) DIFF[k].crew = g[k]; } if (process.env.NIGHT) { const g = JSON.parse(process.env.NIGHT); for (const k in g) DIFF[k].night[1] = g[k]; }
   const play = (who, fps, diff, seed) => {
-    let s = seed * 7919 + 13; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, S = createMatch({ seed, role: 'monster', mode: 'kill', difficulty: diff }), h = human(S, who, fps, rnd, pull), a = { wound: 0, lunge: 0, stun: 0, healed: 0, bled: 0, first: 0 }; let kills = [];
-    while (!S.over && S.t < 420) { h(); step(S); for (const e of S.events) { if (e.t === 'wound') a.wound++; if (e.t === 'lunge') a.lunge++; if (e.t === 'stun') a.stun++; if (e.t === 'healed') a.healed++; if (e.t === 'out') { kills.push(S.t); if (e.bled) a.bled++; } } S.events.length = 0; }
-    const n = S.g.filter((g) => g.state === 'out').length; return { win: S.over?.who === 'monster' ? 1 : 0, kills: n, none: n < 1 ? 1 : 0, t: S.t, hits: S.mon.stat.catches, ...a, first: kills[0] || S.t, press: S.presses || 0, max2: kills.some((t, i) => i && t - kills[i - 1] < 9) ? 1 : 0 };
+    let s = seed * 7919 + 13; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, S = createMatch({ seed, mode: 'kill', difficulty: diff, bite: true, host: 0 }), a = { wound: 0, lunge: 0, stun: 0, healed: 0, bled: 0, first: 0 }; let kills = [], h = null; S.g[0].bot = true;   // до превращения за укушенного ходит бот
+    while (!S.over && S.t < 480) { h?.(); step(S); for (const e of S.events) { if (e.t === 'turned') h = human(S, who, fps, rnd, pull); if (e.t === 'wound') a.wound++; if (e.t === 'lunge') a.lunge++; if (e.t === 'stun') a.stun++; if (e.t === 'healed') a.healed++; if (e.t === 'out') { kills.push(S.t); if (e.bled) a.bled++; } } S.events.length = 0; }
+    const n = S.g.filter((g) => g.state === 'out' && !g.host).length; return { win: S.over?.who === 'monster' ? 1 : 0, kills: n, none: n < 1 ? 1 : 0, t: S.t, hits: S.mon.stat.catches, ...a, first: kills[0] || S.t, press: S.presses || 0, max2: kills.some((t, i) => i && t - kills[i - 1] < 9) ? 1 : 0 };
   };
   if (process.argv[2] === 'worker') { process.on('message', (j) => { if (!j) process.exit(0); process.send({ k: j.slice(0, 3).join(' '), r: play(...j) }); }); process.send({}); }
   else {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ночецвет</title>
-<meta name="claude:search" content="Трёхмерная игра-хоррор от первого лица для планшета. Девять человек в зимней ночной оранжерее, рулетка выбирает, кто станет чудовищем. Два режима: «Выживание», где чудовище убивает всех до утра, и «Заражение», где укушенный сам становится таким же чудовищем. Остальными управляют боты. Четыре чудовища на выбор, три сложности.">
+<meta name="claude:search" content="Трёхмерная игра-хоррор от первого лица для планшета. Девять человек в зимней ночной оранжерее, один из них уже укушен и скоро станет чудовищем. Два режима: «Выживание», где чудовище убивает всех до утра, и «Заражение», где укушенный сам становится таким же чудовищем. Остальными управляют боты. Четыре чудовища на выбор, три сложности.">
 <meta name="theme-color" content="#050607">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
@@ -34,9 +34,9 @@
 </div>
 
 <main id="menu">
-  <div class="title"><h1>Ночецвет</h1><p>Зимняя ночь, старая оранжерея. Вошли девять человек. Одного выберет семя, и он станет чудовищем.</p></div>
+  <div class="title"><h1>Ночецвет</h1><p>Зимняя ночь, старая оранжерея. Вошли девять человек. Один из них уже укушен.</p></div>
   <form id="setup">
-    <fieldset id="fMode"><legend>Режим. Кем вы будете, решит рулетка</legend>
+    <fieldset id="fMode"><legend>Режим</legend>
       <label><input type="radio" name="kind" id="kind-k" value="kill" checked><span><b>Выживание</b></span></label>
       <label><input type="radio" name="kind" id="kind-p" value="plague"><span><b>Заражение</b></span></label></fieldset>
     <p id="how"></p>
@@ -48,8 +48,6 @@
     <button id="go" type="submit" disabled><span id="goText">Оранжерея просыпается</span><i id="bar"></i></button>
   </form>
 </main>
-
-<section id="wheel" hidden aria-label="Рулетка"><div><p id="wTop"></p><h2 id="wName" role="status"></h2><p id="wSub"></p></div></section>
 
 <section id="panel" hidden aria-label="Пауза и настройки">
   <div><h2 id="pTitle">Пауза</h2><p id="pText"></p><dl id="pStat"></dl><canvas id="plan" width="312" height="240" aria-label="План оранжереи" hidden></canvas>

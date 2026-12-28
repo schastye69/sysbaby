@@ -4,9 +4,10 @@ import { W, H, T, R as ROOM, DOME, POND, rng } from './map.js';
 import { surf, leafMaterial, worldMaterial, glassMaterial, U, MOON_DIR } from './gfx.js';
 import { LEAF, leafUV } from './textures.js';
 import { forest, FIR, puffTexture } from './scenery.js';
+import { decay, makeMarks } from './decay.js';
 
 const THIN = new Set(['grass', 'reed', 'fern', 'broad', 'vine', 'dead', 'ivy', 'seed']);
-const CH = 20, CAST = new Set(['brick', 'wood', 'stone', 'bark', 'iron']);
+const CH = 20, CAST = new Set(['brick', 'wood', 'stone', 'bark', 'iron', 'cloth', 'root']);
 class Batch {
   constructor() { this.m = new Map(); }
   get(mat, x, z) { const k = `${mat}|${(x / CH) | 0}|${(z / CH) | 0}`; let b = this.m.get(k); if (!b) this.m.set(k, (b = { mat, p: [], n: [], u: [], c: [], i: [] })); return b; }
@@ -48,7 +49,7 @@ class Batch {
     for (const b of this.m.values()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i);
-      const m = new THREE.Mesh(g, mats[b.mat]); m.matrixAutoUpdate = false; m.userData.cull = 'wall'; if (b.mat === 'glass') m.renderOrder = 5; scene.add(m);
+      const m = new THREE.Mesh(g, mats[b.mat]); m.matrixAutoUpdate = false; m.userData.cull = b.mat === 'mark' ? 'mark' : 'wall'; if (b.mat === 'glass') m.renderOrder = 5; if (b.mat === 'mark') m.renderOrder = 1; scene.add(m);
     }
   }
 }
@@ -103,9 +104,9 @@ export function buildWorld(gfx, M, tex, atlas, lf, bare = () => false) {
   const R = rng(4242), I = (x, z) => z * W + x, ty = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? T.VOID : M.type[I(x, z)]);
   const pbr = (k, o = {}) => worldMaterial({ map: tex[k].map, normalMap: tex[k].normalMap, orm: tex[k].orm, ...o });
   const mats = {
-    tile: pbr('tile', { env: 1.3, wet: ['.5', '.68', '.6'], snow: 1 }), brick: pbr('brick'), soil: pbr('soil', { snow: 1 }), sand: pbr('sand'), wood: pbr('wood', { wet: ['.6', '.78', '.55'] }), stone: pbr('stone', { wet: ['.5', '.7', '.55'], snow: 1 }), bark: pbr('bark'),
+    tile: pbr('tile', { env: 1.3, wet: ['.5', '.68', '.6'], snow: 1 }), brick: pbr('brick'), soil: pbr('soil', { snow: 1 }), sand: pbr('sand'), wood: pbr('wood', { wet: ['.6', '.78', '.55'] }), stone: pbr('stone', { wet: ['.5', '.7', '.55'], snow: 1 }), bark: pbr('bark'), root: pbr('bark', { dull: 1 }),
     iron: pbr('iron', { metal: 0.55 }),
-    glass: glassMaterial(),
+    glass: glassMaterial(), cloth: pbr('crease', { tint: [0.95, 0.84, 0.6], dull: 1 }), mark: worldMaterial({ ...makeMarks(Math.min(2048, gfx.q.tex * 2 || 1024)), blend: 1 }),
     dark: new THREE.MeshBasicMaterial({ color: 0x010203 }),
     snow: surf(new THREE.MeshStandardMaterial({ color: 0xc3d2e6, roughness: 0.85 }), { uniforms: { uPf: { value: puffTexture() } }, fhead: 'uniform sampler2D uPf;\n',
       emit: '{ vec2 q=vWP.xz; float vd=length(vViewPosition), e=.04+vd*.006; vec2 w=vec2(q.x*.55+q.y*.2,q.y*1.5-q.x*.35); float a0=texture2D(uPf,w*.09).r+texture2D(uPf,q*.41).r*.4, ax=texture2D(uPf,(w+vec2(.55,-.35)*e)*.09).r+texture2D(uPf,(q+vec2(e,0.))*.41).r*.4, ay=texture2D(uPf,(w+vec2(.2,1.5)*e)*.09).r+texture2D(uPf,(q+vec2(0.,e))*.41).r*.4; vec3 dn=vec3(a0-ax,0.,a0-ay)/e*.34; if(vd<9.){ float g=1.-vd/9.; dn.xz+=(texture2D(uPf,q*3.1).r-texture2D(uPf,q*3.1+.13).r)*vec2(.5,-.4)*g; vec2 c=floor(q*150.); float r=fract(sin(dot(c,vec2(12.99,78.23)))*43758.5); totalEmissiveRadiance+=vec3(.55,.68,.9)*step(.9975,r)*g*pow(max(0.,dot(normalize(vViewPosition),normalize(normal+.6*(fract(vec3(r*91.,r*517.,r*317.))-.5)))),24.)*.8; } normal=normalize(normal+(viewMatrix*vec4(dn,0.)).xyz); diffuseColor.rgb*=.86+.22*a0; }' }),
@@ -130,6 +131,7 @@ export function buildWorld(gfx, M, tex, atlas, lf, bare = () => false) {
   B.snow = null;
 
   // ---------- стены ----------
+  const hole = (x, z, h) => ((x * 73 + z * 151 + h * 37) % 100) < 7;     // выбитые стёкла
   const isW = (x, z) => ty(x, z) === T.WALL && !M.arc[I(x, z)];
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     if (!isW(x, z)) continue;
@@ -143,14 +145,16 @@ export function buildWorld(gfx, M, tex, atlas, lf, bare = () => false) {
     B.box('brick', x, 0, z, x + 1, 0.86, z + 1, 0.42, c, 'b'); B.box('stone', x - (L ? 0 : 0.06), 0.86, z - (Up ? 0 : 0.06), x + 1 + (Rr ? 0 : 0.06), 0.96, z + 1 + (Dn ? 0 : 0.06), 0.5, 0.9);
     const corner = (L || Rr) && (Up || Dn);
     B.box('iron', cx - (corner ? 0.11 : 0.045), 0.96, cz - (corner ? 0.11 : 0.045), cx + (corner ? 0.11 : 0.045), 5.1, cz + (corner ? 0.11 : 0.045), 1, 1, 'tb');
-    const arm = (dx, dz) => {
-      const x1 = cx + dx * 0.5, z1 = cz + dz * 0.5, w = 0.03;
-      const bx = (y0, y1, h) => B.box('iron', Math.min(cx, x1) - (dz ? h : 0), y0, Math.min(cz, z1) - (dx ? h : 0), Math.max(cx, x1) + (dz ? h : 0), y1, Math.max(cz, z1) + (dx ? h : 0), 1, 1);
-      bx(2.3, 2.36, w); bx(3.65, 3.71, w); bx(4.95, 5.2, 0.1);
-      const hole = (h) => ((x * 73 + z * 151 + h * 37) % 100) < 7;     // выбитые стёкла
-      for (const [k, y0, y1] of [[0, 0.96, 2.3], [1, 2.36, 3.65], [2, 3.71, 4.95]]) if (!hole(k)) B.quad('glass', [cx, y0, cz], [x1, y0, z1], [x1, y1, z1], [cx, y1, cz]);
-    };
-    if (L) arm(-1, 0); if (Rr) arm(1, 0); if (Up) arm(0, -1); if (Dn) arm(0, 1);
+    // стёкла: целая клетка одним листом, половина - только у угла
+    const pane = (x0, z0, x1, z1) => { for (const [k, y0, y1] of [[0, 0.96, 2.3], [1, 2.36, 3.65], [2, 3.71, 4.95]]) if (!hole(x, z, k)) B.quad('glass', [x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]); };
+    if (L || Rr) pane(L ? x : cx, cz, Rr ? x + 1 : cx, cz); if (Up || Dn) pane(cx, Up ? z : cz, cx, Dn ? z + 1 : cz);
+  }
+  // переплёт длинными брусками: стык в стык с соседней клеткой, вместо шести коробок на каждый метр
+  const pane = (x, z) => isW(x, z) && M.glass[I(x, z)];
+  for (const ax of [0, 1]) for (let q = 0; q < (ax ? W : H); q++) for (let p = 0, n = ax ? H : W; p < n; p++) {
+    const at = (o) => (ax ? [q, o] : [o, q]); if (!pane(...at(p))) continue; let e = p; while (e + 1 < n && (e + 1) % CH && pane(...at(e + 1))) e++;
+    const a = p + (isW(...at(p - 1)) ? 0 : 0.5), b = e + (isW(...at(e + 1)) ? 1 : 0.5), m = q + 0.5; p = e; if (b - a < 0.4) continue;
+    for (const [y0, y1, h] of [[2.3, 2.36, 0.03], [3.65, 3.71, 0.03], [4.95, 5.2, 0.1]]) if (ax) B.box('iron', m - h, y0, a, m + h, y1, b, 1); else B.box('iron', a, y0, m - h, b, y1, m + h, 1);
   }
 
   // ---------- купол: гладкое кольцо и рёбра ----------
@@ -242,8 +246,8 @@ export function buildWorld(gfx, M, tex, atlas, lf, bare = () => false) {
     if (d.kind === 'palm') B.geo('bark', trunk([[0, -0.1, 0], [0.12, 2, 0.05], [-0.05, 4.4, 0.1], [0.15, 6.4, 0]], 0.36, 0.2, 26, 12, 0.1, d.x), d.x, 0, d.z);
   }
   // старое дерево купола: стволы свиты, корни расползаются по ступеням
-  for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, c = (r, t) => [Math.cos(a + t) * r, Math.sin(a + t) * r]; const [x0, z0] = c(2.0, 0), [x1, z1] = c(1.45, 0.7), [x2, z2] = c(1.15, 1.5), [x3, z3] = c(1.7, 2.2), [x4, z4] = c(5.2, 2.6), [x5, z5] = c(8.6, 2.9); B.geo('bark', trunk([[x0, 0.7, z0], [x1, 2.6, z1], [x2, 5, z2], [x3, 7.6, z3], [x4, 10.4, z4], [x5, 11.2 + (k % 3) * 0.6, z5]], 0.95, 0.1, 46, 14, 0.2, k + 1, 3), DOME.x, 0, DOME.z); }
-  for (let k = 0; k < 13; k++) { const a = k / 13 * 6.283 + 0.2, w = 0.3 + R() * 0.4, P = (r, o, y) => [Math.cos(a + o) * r, y, Math.sin(a + o) * r]; const far = 5.2 + R() * 3.6; B.geo('bark', trunk([P(1.7, 0, 1.9), P(2.9, w * 0.3, 1.22), P(4.4, w * 0.5, 1.03), P(5.75, w * 0.3, 0.86), P(far + 0.6, w, far > 7 ? 0.25 : 0.62), P(far + 1.6, w * 1.4, far > 7 ? -0.1 : 0.2)], 0.42, 0.07, 34, 9, 0.2, k + 30, 2), DOME.x, 0, DOME.z); }
+  for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, c = (r, t) => [Math.cos(a + t) * r, Math.sin(a + t) * r]; const [x0, z0] = c(2.0, 0), [x1, z1] = c(1.45, 0.7), [x2, z2] = c(1.15, 1.5), [x3, z3] = c(1.7, 2.2), [x4, z4] = c(5.2, 2.6), [x5, z5] = c(8.6, 2.9); B.geo('bark', trunk([[x0, 0.7, z0], [x1, 2.6, z1], [x2, 5, z2], [x3, 7.6, z3], [x4, 10.4, z4], [x5, 11.2 + (k % 3) * 0.6, z5]], 0.95, 0.1, 32, 12, 0.2, k + 1, 3), DOME.x, 0, DOME.z); }
+  for (let k = 0; k < 13; k++) { const a = k / 13 * 6.283 + 0.2, w = 0.3 + R() * 0.4, P = (r, o, y) => [Math.cos(a + o) * r, y, Math.sin(a + o) * r]; const far = 5.2 + R() * 3.6; B.geo('bark', trunk([P(1.7, 0, 1.9), P(2.9, w * 0.3, 1.22), P(4.4, w * 0.5, 1.03), P(5.75, w * 0.3, 0.86), P(far + 0.6, w, far > 7 ? 0.25 : 0.62), P(far + 1.6, w * 1.4, far > 7 ? -0.1 : 0.2)], 0.42, 0.07, 24, 7, 0.2, k + 30, 2), DOME.x, 0, DOME.z); }
 
   // борт пруда
   for (let k = 0; k < 84; k++) { const a = k / 84 * 6.283, b = (k + 1) / 84 * 6.283, P = (t, r, y) => [POND.x + Math.cos(t) * (POND.rx + r), y, POND.z + Math.sin(t) * (POND.rz + r)]; const c = 0.8 + R() * 0.3; B.quad('stone', P(b, -0.2, 0.12), P(a, -0.2, 0.12), P(a, 0.45, 0.1), P(b, 0.45, 0.1), 0.6, c); B.quad('stone', P(a, -0.2, -0.7), P(a, -0.2, 0.12), P(b, -0.2, 0.12), P(b, -0.2, -0.7), 0.6, c * 0.7); B.quad('stone', P(a, 0.45, -0.1), P(b, 0.45, -0.1), P(b, 0.45, 0.1), P(a, 0.45, 0.1), 0.6, c); }
@@ -251,8 +255,10 @@ export function buildWorld(gfx, M, tex, atlas, lf, bare = () => false) {
   // трубы котельной и отопления вдоль стен
   for (const [a, b] of [[[70.4, 3.9, 50.4], [98.6, 3.9, 50.4]], [[70.4, 4.3, 50.6], [98.6, 4.3, 50.6]], [[98.5, 3.4, 50.4], [98.5, 3.4, 74.6]], [[4.3, 0.35, 4.3], [33.7, 0.35, 4.3]], [[4.3, 0.6, 4.3], [33.7, 0.6, 4.3]], [[73.3, 0.4, 45.7], [98.7, 0.4, 45.7]], [[38.3, 0.4, 4.3], [65.7, 0.4, 4.3]], [[38.3, 0.65, 4.3], [65.7, 0.65, 4.3]]]) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 5); for (let k = 0; k < n; k++) { const p = (t) => a.map((v, i) => v + (b[i] - v) * t); B.geo('iron', trunk([[0, 0, 0], ...[0.5, 1].map((t) => p((k + t) / n).map((v, i) => v - p(k / n)[i]))], 0.09, 0.09, 4, 10, 0, 1), ...p(k / n)); } }
 
-  // снаружи: снег и чёрный лес
-  B.quad('snow', [-90, -0.06, 170], [194, -0.06, 170], [194, -0.06, -90], [-90, -0.06, -90], 0.1, 1);
+  decay(B, M, { trunk, drift, hole, bare, lf, scene, uTime: U.uTime, puff: puffTexture() });
+
+  // снаружи: снег и чёрный лес. Над прудом снега нет, иначе он белеет сквозь воду и торчит у берега
+  { const a = POND.x - POND.rx - 1, b = POND.x + POND.rx + 1, c = POND.z - POND.rz - 1, d = POND.z + POND.rz + 1; for (const [x0, z0, x1, z1] of [[-90, -90, 194, c], [-90, d, 194, 170], [-90, c, a, d], [b, c, 194, d]]) B.quad('snow', [x0, -0.06, z1], [x1, -0.06, z1], [x1, -0.06, z0], [x0, -0.06, z0], 0.1, 1); }
   B.flush(scene, mats); B.cast(gfx.sh);
   const firs = forest(scene, U.uSky, R, gfx.r); firs.near.material.uniforms.uTime = U.uTime;
 

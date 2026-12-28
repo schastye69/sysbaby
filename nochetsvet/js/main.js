@@ -3,9 +3,8 @@ import * as THREE from '../vendor/three.min.js';
 import { DT, RULES, MONSTER as K, GARDENER as G, CREW, MODES } from './config.js';
 import { W, H, T, DOME } from './map.js';
 import { probe } from './probe.js';
-import { createMatch, step, world, canSee, heard, inLeap, pull, closest } from './sim.js';
+import { createMatch, step, world, canSee, heard, inLeap, pull, closest, prey } from './sim.js';
 import { mould } from './sculpt.js';
-import { Roulette, SEATS, luck } from './roulette.js';
 import { puffTexture } from './scenery.js';
 import { Dread } from './dread.js';
 import { surf, Gfx, Governor, Lightfield, QUALITY, U, LGT, MOON_DIR, makeEnv } from './gfx.js';
@@ -27,7 +26,7 @@ const sleep = () => new Promise((r) => setTimeout(r, 0));
 const ICON = { jump: '<path d="M12 20V6M6 11l6-6 6 6"/>', roll: '<path d="M19 12a7 7 0 1 1-3-5.7M19 3v5h-5"/>', jar: '<path d="M8 3h8M9 3v4l-2 3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9l-2-3V3M7 14h10"/>', sneak: '<path d="M4 18c3-1 4-4 7-4s4 3 9 4M12 14V9M9 6a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/>', lunge: '<path d="M4 19 19 4M10 4h9v9"/>', ear: '<path d="M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a7 7 0 0 1 0-10M17 7a7 7 0 0 1 0 10M4 20A11 11 0 0 1 4 4M20 4a11 11 0 0 1 0 16"/>', hand: '<path d="M7 12V6a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4-2-6-6-.8-1.600 1-2.500 2-1.500z"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/>' };
 const ico = (k, t) => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>${t}`;
 
-let gfx, gov, snd = new Sound(), S, views = [], shade, set, stage, kits = {}, kit, roul, night = { kind: 'kill', diff: 'normal' }, pods = [], lamps = [], P, wv, lf, M, own = null, dread, mode = 'menu', acc = 0, last = 0, playing = false, me = null, demoT = 0;
+let gfx, gov, snd = new Sound(), S, views = [], shade, set, stage, kits = {}, kit, night = { kind: 'kill', diff: 'normal' }, pods = [], lamps = [], P, wv, lf, M, own = null, dread, mode = 'menu', acc = 0, last = 0, playing = false, me = null, demoT = 0;
 const cam = { yaw: PI, pitch: -0.05, x: 52, y: 2, z: 62, shake: 0, fov: 74, spec: 0, who: null, eat: false };
 const inp = { sx: 0, sy: 0, run: false, act: false, sneak: false, jump: false, roll: false, thr: false, lunge: false, hold: false, sense: false, lookT: -1e9, keys: new Set() };
 
@@ -66,10 +65,10 @@ async function boot() {
   grow = async (n) => { const k = kit; if (k.pack.length >= n) return; while (k.pack.length < n) { const v = mould(set.key, () => new set.Monster(gfx.scene, tex, atlas, true), true); v.show(false); k.pack.push(v); await sleep(); } gfx.adopt(); warm(); };
   P = new Particles(gfx.scene); const pk = podKit(tex); pods = CREW.map(() => new PodView(gfx.scene, pk)); lamps = lampViews(gfx.scene, M, tex); props(tex); bar(86, 'Что-то шевелится под куполом'); await sleep(); dread = new Dread(M); snd.wall = wall; { let i = 0; for (const k of snd.prepare()) if (k && ++i % 6 === 0) await sleep(); }
   await dress(setBy(store.get('set', url.get('set')))); bar(96); await sleep();
-  await document.fonts?.load('650 40px Onest', 'Ящ').catch(() => {}); roul = new Roulette(gfx, tex, CREW.map((c) => c.name)); roul.start(1); roul.draw(0.016, innerWidth, innerHeight); await sleep();
+  await document.fonts?.load('650 40px Onest', 'Ящ').catch(() => {}); await sleep();
   demo(); gfx.adopt(); draw(0.016, 1); warm(); if (opt.q === 'auto' && !cal && !url.has('q') && !url.has('fixed')) { bar(98, 'Проверяем видеокарту'); await sleep(); tune(); } draw(0.016, 1); bar(100); await sleep();
   $('go').disabled = false; $('goText').textContent = GO; last = performance.now(); requestAnimationFrame(loop);
-  window.__game = { snd, get dread() { return dread; }, get S() { return S; }, get me() { return me; }, get shade() { return shade; }, get views() { return views; }, get kit() { return kit; }, get roul() { return roul; }, get night() { return night; }, grow: (n) => grow(n), draft, spin, viewOf, dress, setBy, gfx, gov, cam, inp, begin, step: (n) => { for (let i = 0; i < n; i++) tick(); }, draw, get mode() { return mode; }, lf, freeze(v) { frozen = v; } };
+  window.__game = { snd, get dread() { return dread; }, get S() { return S; }, get me() { return me; }, get shade() { return shade; }, get views() { return views; }, get kit() { return kit; }, get night() { return night; }, grow: (n) => grow(n), enter, viewOf, dress, setBy, gfx, gov, cam, inp, begin, step: (n) => { for (let i = 0; i < n; i++) tick(); }, draw, get mode() { return mode; }, lf, wvm: wv.mats, freeze(v) { frozen = v; } };
 }
 // все шейдеры собираются заранее, в том числе для своих рук: в игре рывка на сборку не будет
 const warm = () => { own.attach(views[0]); own.show(true); gfx.adopt(); gfx.warm(); own.show(false); own.attach(null); };
@@ -102,49 +101,39 @@ const demo = () => { S = createMatch({ seed: 7, bots: true }); me = null; reset(
 // чьё тело у какого чудовища: первое своё, остальные из стаи
 const viewOf = (o) => { const i = S.mons.indexOf(o); return (i > 0 && kit.pack[i - 1]) || kit.m; };
 function reset() { shade = kit.m; for (const v of [kit.m, ...kit.pack]) { v.fp?.(false); v.sharp(false); v.show(false); } snaps(); mode === 'play' && crew(); shade.y = S.mon.y; for (const p of pods) p.k = 0; if (P) P.p.length = 0; }
-const snaps = () => { views.forEach((v, i) => { const g = S.g[i]; v.y = g.y; v.yaw = v.hy = g.yaw; v.fresh = true; }); };
+const snaps = () => { views.forEach((v, i) => { const g = S.g[i]; if (!g) { v.root.visible = false; return; } v.y = g.y; v.yaw = v.hy = g.yaw; v.fresh = true; }); };
 
-// ---------------------------------------------------------------- жребий
-const GO = 'Крутить рулетку', NAMES = CREW.map((c) => c.name);
-// Девять человек входят, семя достаётся одному. Кому, решает luck() до броска; ?role= нужен проверкам
-async function draft(kind, diff) {
-  if (mode === 'wheel') return; const f = url.get('role'), seat = f === 'monster' ? 0 : f === 'gardener' ? 1 + luck(SEATS - 1) : luck(SEATS); night = { kind, diff, seat, scale: gfx.scale, bye: 0, go: false };
-  mode = 'wheel'; playing = false; own?.show(false); own?.attach(null); eyeOf = null; $('menu').classList.add('off'); $('panel').hidden = $('hud').hidden = $('touch').hidden = true; $('toast').classList.remove('on'); $('hint').textContent = ''; const w = $('wheel'); w.hidden = false; w.className = ''; $('wTop').textContent = MODES[kind].name; $('wName').textContent = '\u00a0'; $('wSub').textContent = 'Золотые ячейки ваши: 4 из 36';
-  snd.start(); snd.volume(opt.vol); snd.still(); Object.assign(gfx.fx, { fear: 0, hurt: 0, sense: 0, sat: 1, fade: 0, exp: 1.5 * opt.lum }); gfx.fx.flash.setRGB(0, 0, 0); gfx.scale = cl(Math.min(2, devicePixelRatio || 1) / gfx.q.dpr, 1, 1.5); await sleep();   // сцена лёгкая, поэтому рисуется резче, чем сама игра
-  if (kind === 'plague') await grow(RULES.gardeners - 1); fit(); roul.start(seat); night.go = true; last = performance.now();
+// ---------------------------------------------------------------- начало ночи
+// Девять человек входят, один из них уже укушен. Кто, решает случай, шанс у всех равный; ?role= нужен проверкам
+const GO = 'Войти в оранжерею', dice = (n) => { const a = new Uint32Array(1), k = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(a); while (a[0] >= k); return a[0] % n; };
+async function enter(kind, diff) { if (kind === 'plague') { $('go').disabled = true; await grow(RULES.gardeners - 1); $('go').disabled = false; } begin(url.get('role'), diff, kind, true); last = performance.now(); }
+function begin(role, difficulty, kind = 'kill', bite = false) {
+  mode = 'play'; night = { kind, diff: difficulty }; S = createMatch({ seed: 1 + dice(1e9), role: bite ? 'gardener' : role, difficulty, mode: kind, bite, host: bite ? (role === 'monster' ? 0 : role === 'gardener' ? 1 + dice(8) : null) : null }); me = S.human === 100 ? S.mon : S.g[0]; const evil = me === S.mon;
+  dread.reset(); snd.mv = 6; gfx.cam.clearViewOffset(); gfx.near.distance = 12; gfx.near.color.set(0xffb45e); gfx.torch.color.set(0xffd9a2); gfx.torch.angle = 0.5; reset();
+  cam.yaw = evil ? 0 : me.yaw; cam.pitch = -0.04; cam.spec = 0; cam.fov = 74; eyeOf = null; Object.assign(inp, { sx: 0, sy: 0, act: false, sneak: false, hold: false, lookT: -1e9 }); slowT = 0; self = bite ? 0 : 99; sick = 0; snd.start(); snd.volume(opt.vol);
+  $('menu').classList.add('off'); $('hud').hidden = $('touch').hidden = false; document.body.classList.toggle('evil', evil); $('panel').hidden = true; playing = true; acc = 0; gfx.fx.fade = 0; buttons(); ticks();
+  document.body.classList.remove('last'); const n = store.get('seenK', 0); tutorial = n < 2 ? 0 : 99; store.set('seenK', n + 1); aids(); toast(evil ? set.rest : bite ? 'Один из вас укушен. Осмотрите себя и других' : 'Доживите до утра', '', 5, true);
 }
-const called = (s, done) => {
-  const w = $('wheel'); w.classList.toggle('mine', !s); $('wName').textContent = s ? NAMES[s - 1] : 'Вы'; if (!done) return; w.classList.add('done'); const P = night.kind === 'plague';
-  $('wTop').textContent = 'Чудовище'; $('wSub').textContent = s ? (P ? 'Вы человек. Один укус, и вы на его стороне.' : 'Вы человек. Доживите до утра.') : P ? 'Перекусайте всех до утра.' : 'Убейте всех до утра.';
-  snd.whirl(0, 0); if (s) snd.play('bellv', { v: 0.5, wet: 0.8 }); else { snd.say(1, { v: 0.9, wet: 0.8 }); snd.play('slab', { v: 0.7, wet: 0.8 }); snd.play('heart', { v: 1, delay: 0.5 }); }
-};
-function spin(dt) {
-  if (!night.go) return; const f = gfx.fx, over = roul.draw(dt, innerWidth, innerHeight, snd, called) || night.skip; f.fade = Math.min(1, f.fade + dt * 1.7);
-  if (over) { night.bye += dt; f.fade = Math.max(0, 1 - night.bye / 0.45); if (night.bye > 0.45) { gfx.scale = night.scale; $('wheel').hidden = true; snd.whirl(0, 0); const s = night.seat; begin(s ? 'gardener' : 'monster', night.diff, night.kind, s ? ['Вы', ...NAMES.filter((_, i) => i !== s - 1)] : NAMES, s ? NAMES[s - 1] : 'Вы'); } }
-}
-
-function begin(role, difficulty, kind = 'kill', names = null, first = '') {
-  mode = 'play'; night = { ...night, kind, diff: difficulty }; S = createMatch({ seed: (Math.random() * 1e9) | 0, role, difficulty, mode: kind, names, first }); dread.reset(); snd.mv = 6; me = role === 'monster' ? S.mon : S.g[0]; gfx.cam.clearViewOffset(); gfx.near.distance = 12; gfx.near.color.set(0xffb45e); gfx.torch.color.set(0xffd9a2); gfx.torch.angle = 0.5; reset();
-  cam.yaw = role === 'monster' ? 0 : PI; cam.pitch = -0.04; cam.spec = 0; cam.fov = 74; eyeOf = null; Object.assign(inp, { sx: 0, sy: 0, act: false, sneak: false, hold: false }); slowT = 0; snd.start(); snd.volume(opt.vol);
-  $('menu').classList.add('off'); $('hud').hidden = $('touch').hidden = false; document.body.classList.toggle('evil', role === 'monster'); $('panel').hidden = true; playing = true; acc = 0; gfx.fx.fade = 0; buttons(); ticks();
-  document.body.classList.remove('last'); const n = store.get('seenK', 0); tutorial = n < 2 ? 0 : 99; store.set('seenK', n + 1); aids(); toast(role === 'monster' ? set.rest : kind === 'plague' ? 'Не дайте себя укусить' : 'Доживите до утра', '', 3.6, true);
+// Ночь начинается со взгляда на себя: руки, потом ноги, потом люди вокруг. Стоит коснуться экрана, и взгляд ваш
+let self = 99, sick = 0; const SELF = 4.6;
+function inspect(dt) {
+  if (self >= SELF) return 0; if (inp.lookT > 0 || me === S.mon || me.state !== 'free') { self = SELF; return 0; } self += dt; const t = self, to = t < 2.1 ? -0.62 : t < 3.7 ? -1.16 : -0.04; cam.pitch += (to - cam.pitch) * (1 - Math.exp(-dt * (t < 0.1 ? 60 : 4.2))); return ss(0, 0.3, t) * (1 - ss(1.9, 2.5, t));
 }
 
 // ---------------------------------------------------------------- ввод
 function ui() {
-  const HOW = { kill: 'Чудовище убивает. Первый удар ранит, второй смертелен, рана затягивается только у горящей лампы. После каждой смерти семь секунд убивает любой удар. Чудовищу нужны все восемь, людям хватит одного выжившего.', plague: 'Чудовище заражает. Хватит одного укуса: через несколько секунд человек встаёт таким же чудовищем и охотится на своих. Горящая лампа торопит утро и вяжет чудовищам ноги. Людям хватит одного неукушенного.' };
+  const HOW = { kill: 'Один из девяти вошёл уже укушенным. Укус у него на руке или на ноге, и через полминуты он станет чудовищем, которое убивает. Первый удар ранит, второй смертелен, рану лечит горящая лампа. Людям хватит одного выжившего.', plague: 'Один из девяти уже укушен, и укус может быть где угодно, даже на спине. Он станет чудовищем, а каждый, кого он укусит, ещё немного походит среди людей и встанет таким же. Людям хватит одного неукушенного до утра.' };
   const pick = () => { const f = new FormData($('setup')); return [f.get('kind'), f.get('diff')]; }, how = () => { $('how').textContent = HOW[pick()[0]]; };
   { const e = $('setup').querySelector(`input[name=kind][value="${store.get('kind', 'kill')}"]`); if (e) e.checked = true; }
   { const e = $('setup').querySelector(`input[name=diff][value="${store.get('diff', 'normal')}"]`); if (e) e.checked = true; }
-  $('setup').addEventListener('change', how); how(); $('setup').addEventListener('submit', (e) => { e.preventDefault(); if ($('go').disabled) return; const [k, d] = pick(); store.set('kind', k); store.set('diff', d); draft(k, d); });
-  $('wheel').addEventListener('pointerdown', () => { if (!night.go) return; if (roul.done) night.skip = true; else roul.fast = 4; });
+  $('setup').addEventListener('change', how); how(); $('setup').addEventListener('submit', (e) => { e.preventDefault(); if ($('go').disabled) return; const [k, d] = pick(); store.set('kind', k); store.set('diff', d); enter(k, d); });
   const cur = setBy(store.get('set', url.get('set'))), who = (s) => { $('who').textContent = s.about; };
   $('sets').style.setProperty('--n', SETS.length % 3 === 1 || SETS.length === 2 ? 2 : 3); $('sets').innerHTML = SETS.map((s) => `<label><input type="radio" name="set" value="${s.key}"${s === cur ? ' checked' : ''}><span><b>${s.name}</b></span></label>`).join(''); who(cur);
   $('sets').addEventListener('change', async (e) => { e.stopPropagation(); const s = setBy(e.target.value); store.set('set', s.key); who(s); if (!gfx || !shade) return; const go = $('go'), slow = !kits[s.key]; for (const i of $('sets').querySelectorAll('input')) i.disabled = true; if (slow) { go.disabled = true; $('bar').style.width = '100%'; $('goText').textContent = 'Собираем чудовище'; await sleep(); await sleep(); } await dress(s); stage.lt = 2; if (slow) gfx.r.compile(gfx.scene, gfx.cam); go.disabled = false; $('goText').textContent = GO; for (const i of $('sets').querySelectorAll('input')) i.disabled = false; last = performance.now(); });
   $('oQ').value = opt.q; $('oS').value = opt.sens; $('oV').value = opt.vol; $('oF').checked = opt.fps; $('oH').checked = !!opt.help; aids(); $('oL').value = opt.lum; $('fps').hidden = !opt.fps;
   $('opts').addEventListener('input', () => { const was = opt.q; Object.assign(opt, { q: $('oQ').value, sens: +$('oS').value, vol: +$('oV').value, lum: +$('oL').value, fps: $('oF').checked, help: $('oH').checked }); store.set('opt', opt); aids(); snd.volume(opt.vol); $('fps').hidden = !opt.fps; if (opt.q !== was) { if (opt.q === 'auto') tune(); else { gfx.setQuality(gfx.key = opt.q); gov.set(0); fit(); } } });
   $('pTest').addEventListener('click', async () => { const b = $('pTest'), o = $('pProbe'); b.disabled = true; o.hidden = false; frozen = true; await sleep(); try { o.innerText = (await probe(gfx, (s) => { o.textContent = s; })).text.join('\n'); } finally { frozen = false; last = performance.now(); b.disabled = false; o.scrollIntoView({ block: 'center' }); } });
-  $('pause').addEventListener('click', () => pause()); const again = () => draft(night.kind, store.get('diff', 'normal')); $('pNew').addEventListener('click', again);
+  $('pause').addEventListener('click', () => pause()); const again = () => enter(night.kind, store.get('diff', 'normal')); $('pNew').addEventListener('click', again);
   $('pGo').addEventListener('click', () => { if (S.over) again(); else { $('panel').hidden = true; playing = true; last = performance.now(); } }); $('pMenu').addEventListener('click', toMenu);
 
   const tz = $('touch'), st = $('stick'), nub = st.firstElementChild; let sid = null, lid = null, ox = 0, oy = 0, lx = 0, ly = 0;
@@ -163,7 +152,7 @@ function ui() {
 }
 const look = (dx, dy) => { if (Math.abs(dx) > 1) inp.lookT = performance.now(); const k = 0.0042 * opt.sens * Math.min(1.5, 900 / Math.max(innerWidth, 600)); cam.yaw -= dx * k * 1.55; cam.pitch = cl(cam.pitch - dy * k * 1.15, -1.32, 1.15); };
 function buttons() { const m = me === S.mon; $('bA').innerHTML = `<span>${m ? ico('lunge', 'Бросок') : ico('jump', 'Прыжок')}</span>`; $('bB').lastElementChild.innerHTML = m ? ico('ear', 'Слух') : ico('roll', 'Кувырок'); $('bC').innerHTML = `<span>${ico('jar', 'Соль')}</span>`; $('bD').innerHTML = `<span>${ico('sneak', 'Тише')}</span>`; $('bC').hidden = $('bD').hidden = m; $('bA').hidden = $('bB').hidden = false; hud.d = undefined; $('bD').classList.remove('on'); $('stam').hidden = m; }
-function pause() { if (mode !== 'play' || S.over || !playing) return; playing = false; inp.act = inp.hold = false; $('hint').textContent = ''; $('toast').classList.remove('on'); $('pTitle').textContent = 'Пауза'; $('pText').textContent = `${S.kill.name}. До утра ${clock(Math.max(0, (1 - S.dawn) * S.kill.time * S.night))}. ${S.pack ? `Людей: ${S.g.filter((g) => g.state === 'free').length}, чудовищ: ${S.mons.length}` : `Живых: ${S.g.filter((g) => g.state === 'free').length} из ${RULES.gardeners}`}.`; $('pStat').innerHTML = ''; $('pProbe').hidden = true; $('pTest').hidden = false; $('plan').hidden = false; mini($('plan')); $('opts').hidden = false; $('pGo').textContent = 'Продолжить'; $('pNew').hidden = false; $('panel').hidden = false; }
+function pause() { if (mode !== 'play' || S.over || !playing) return; playing = false; inp.act = inp.hold = false; $('hint').textContent = ''; $('toast').classList.remove('on'); $('pTitle').textContent = 'Пауза'; $('pText').textContent = S.mon.hid ? `${S.kill.name}. Чудовища ещё нет. Один из девяти укушен.` : `${S.kill.name}. До утра ${clock(Math.max(0, (1 - S.dawn) * S.kill.time * S.night))}. ${S.pack ? `Неукушенных: ${S.g.filter(prey).length}, чудовищ: ${S.mons.length}` : `Живых: ${S.g.filter(prey).length} из ${RULES.gardeners}`}.`; $('pStat').innerHTML = ''; $('pProbe').hidden = true; $('pTest').hidden = false; $('plan').hidden = false; mini($('plan')); $('opts').hidden = false; $('pGo').textContent = 'Продолжить'; $('pNew').hidden = false; $('panel').hidden = false; }
 function toMenu() { mode = 'menu'; own?.show(false); own?.attach(null); eyeOf = null; $('panel').hidden = $('hud').hidden = $('touch').hidden = true; $('hud').hidden = true; $('menu').classList.remove('off'); playing = false; Object.assign(gfx.fx, { fear: 0, hurt: 0, sense: 0, sat: 1 }); demo(); }
 function fit() { gfx?.resize(innerWidth, innerHeight, devicePixelRatio || 1); }
 
@@ -173,7 +162,7 @@ function feed() {
   I.sprint = run; I.sneak = inp.sneak; I.act = inp.act; I.yaw = cam.yaw; I.pitch = cam.pitch + 0.03;
   // помощь прицеливания: пальцем попасть труднее, чем мышью
   if (me === S.mon) { I.hold = inp.hold; const busy = me.lunge > 0 || me.wind > 0; cam.yaw = pull(S, cam.yaw, DT * (busy || performance.now() - inp.lookT > 160 ? 1 : 0.35)); I.yaw = cam.yaw; }
-  else { const m = S.mon, dx = m.x - me.x, dz = m.z - me.z, d = hyp(dx, dz); if (d < 16 && (dx * s + dz * c) / (d || 1) > 0.88) { const e = d / 18; I.yaw = Math.atan2(dx + m.vx * e * 0.8, dz + m.vz * e * 0.8); I.pitch = 0.012 * d - 0.04; } }
+  else { const m = S.mon, dx = m.x - me.x, dz = m.z - me.z, d = hyp(dx, dz); if (!m.hid && d < 16 && (dx * s + dz * c) / (d || 1) > 0.88) { const e = d / 18; I.yaw = Math.atan2(dx + m.vx * e * 0.8, dz + m.vz * e * 0.8); I.pitch = 0.012 * d - 0.04; } }
   I.jump = inp.jump; I.roll = inp.roll; I.throw = inp.thr; I.lunge = inp.lunge; I.sense = inp.sense; inp.jump = inp.roll = inp.thr = inp.lunge = inp.sense = false;
 }
 
@@ -181,7 +170,7 @@ function feed() {
 // укушенный поднялся: у него новое тело, а если это вы, то и новые руки, кнопки и цель
 function become(e) {
   const o = S.mons.find((q) => q.id === e.m), v = viewOf(o); v.y = e.y; v.wake = 0; v.stun = v.reach = 0; v.vel.set(0, 0, 0); v.show(false); if (!me || me.id !== e.id) return;
-  me = o; shade = v; v.sharp(true); own?.show(false); own?.attach(null); eyeOf = null; cam.yaw = o.yaw; cam.pitch = -0.08; cam.fov = 74; cam.pull = 1; fear = near = 0; dread.reset(); Object.assign(inp, { act: false, sneak: false, hold: false, lunge: false, thr: false }); gfx.fx.fade = 0; document.body.classList.add('evil'); buttons(); tutorial = 99; toast('Теперь вы одно из них. Кусайте остальных', 'bad', 3.4, true);
+  me = o; shade = v; v.sharp(true); own?.show(false); own?.attach(null); eyeOf = null; cam.yaw = o.yaw; cam.pitch = -0.08; cam.fov = 74; cam.pull = 1; fear = near = 0; dread.reset(); Object.assign(inp, { act: false, sneak: false, hold: false, lunge: false, thr: false }); gfx.fx.fade = 0; document.body.classList.add('evil'); buttons(); tutorial = 99; toast(!S.pack ? 'Вы чудовище. Убейте всех до утра' : S.g[0].host ? 'Вы чудовище. Перекусайте всех до утра' : 'Теперь вы одно из них. Кусайте остальных', 'bad', 3.4, true);
 }
 const who = (i) => (S.g[i] === me ? 'Вы' : S.g[i].name);
 function events() {
@@ -210,7 +199,9 @@ function events() {
         if (e.t === 'wound' && e.m === me.id) { hold(0.1, 0.12); cam.shake = 0.34; gfx.fx.flash.setRGB(0.012, 0, 0.001); }
         if (e.t === 'wound') { if (own) { cam.shake = 0.55; gfx.fx.hurt = 1; toast('Вы ранены. К свету!', 'bad', 2.8); } else toast(m ? `Ранен: ${who(e.id)}. Добейте` : `${who(e.id)}: ранение`, m ? 'good' : 'bad', 2); }
         if (e.t === 'healed' && own) toast('Рана затянулась', 'good', 2);
-        if (e.t === 'caught' && e.bite) { if (own) { cam.shake = 0.7; gfx.fx.hurt = 1; toast('Вас укусили', 'bad', 3, true); } else if (e.m === me.id) { hold(0.12, 0.12); cam.shake = 0.42; gfx.fx.flash.setRGB(0.018, 0, 0.001); const n = me.stat.catches; toast(n > 1 ? `Укус: ${who(e.id)}. Их у вас ${n}` : `Укус: ${who(e.id)}`, 'bad', 1.8, true); } else toast(`Укус: ${who(e.id)}. Сейчас встанет`, m ? 'good' : 'bad', 2.4); }
+        if (e.t === 'spot') { S.g[e.id].start = S.t; if (e.of === me.id) toast('Ваш укус заметили', 'bad', 2.4, true); else if (e.id !== me.id && d < 14) toast(`${who(e.id)} показывает: укушен ${who(e.of)}`, 'bad', 2.8, true); }
+        if (e.t === 'fall') { if (own) { cam.shake = 0.6; gfx.fx.hurt = 1; } else if (d < 26) toast(`${who(e.id)} превращается. Бегите!`, 'bad', 2.6); }
+        if (e.t === 'caught' && e.bite) { if (own) { cam.shake = 0.7; gfx.fx.hurt = 1; toast('Вас укусили. Скоро вы станете одним из них', 'bad', 3.4, true); } else if (e.m === me.id) { hold(0.12, 0.12); cam.shake = 0.42; gfx.fx.flash.setRGB(0.018, 0, 0.001); const n = me.stat.catches; toast(n > 1 ? `Укус: ${who(e.id)}. Их у вас ${n}` : `Укус: ${who(e.id)}`, 'bad', 1.8, true); } else toast(`Укус: ${who(e.id)}. Держитесь подальше`, m ? 'good' : 'bad', 2.4); }
         if (e.t === 'lone') toast(own ? 'Вы последний человек' : m ? 'Остался один человек' : `Последний человек: ${who(e.id)}`, own ? 'good' : 'bad', 3, own || m);
         if (e.t === 'caught' && !e.bite) { if (own) { cam.shake = 0.7; gfx.fx.hurt = 1; } toast(own ? 'Вас убили' : m ? `Убит: ${who(e.id)}` : `${who(e.id)}: погиб`, m ? 'good' : 'bad', own ? 3.4 : 2.4); }
         if (e.t === 'out' && e.bled) toast(own ? 'Вы не дошли до света' : `${who(e.id)}: не хватило света`, m ? 'good' : 'bad', own ? 3.4 : 2.4);
@@ -229,7 +220,7 @@ const ripU = () => wv.ripples;
 const clock = (t) => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
 function finish(e) {
   if (S.pack) return finishPack(e);
-  const m = me === S.mon, st = me.stat, won = e.who === 'gardeners', n = S.over.free, up = me.state === 'free', live = `Дожили: ${n} из ${RULES.gardeners}.`;
+  const m = me === S.mon, st = me.stat, won = e.who === 'gardeners', n = S.over.free, up = !m && prey(me), live = `Дожили: ${n} из ${RULES.gardeners}.`;
   const text = S.kill ? (won ? (m ? `Кто-то дождался солнца. ${live}` : `${up ? 'Вы дождались солнца.' : 'Вас уже нет, но люди победили.'} ${live}`) : m ? 'Оранжерея ваша. Живых не осталось.' : 'До утра не дожил никто.')
     : won ? (m ? `Солнце сожгло вас. Садовников уцелело: ${n}.` : `Чудовище сгорело на свету. Садовников уцелело: ${n}.`) : m ? 'Оранжерея теперь ваша. Никто не проснётся.' : 'Все уснули. Утром двери откроют и никого не найдут.';
   const dead = RULES.gardeners - n, mine = m ? !won : won && up, lvl = { easy: 1, normal: 1.5, hard: 2.2 }[store.get('diff', 'normal')] || 1.5;
@@ -241,7 +232,7 @@ function finish(e) {
 }
 // «Заражение»: счёт складывается из того, сколько вы продержались человеком и скольких укусили потом
 function finishPack(e) {
-  const man = S.born === 'gardener' ? S.g[0] : null, m = me === S.mon, won = e.who === 'gardeners', n = S.over.free, bites = m ? me.stat.catches : 0, safe = man && man.state === 'free', first = !man, lvl = { easy: 1, normal: 1.5, hard: 2.2 }[store.get('diff', 'normal')] || 1.5, held = man ? man.dead || S.t : 0;
+  const man = S.born === 'gardener' ? S.g[0] : null, m = me === S.mon, won = e.who === 'gardeners', n = S.over.free, bites = m ? me.stat.catches : 0, safe = man && prey(man), first = !man, lvl = { easy: 1, normal: 1.5, hard: 2.2 }[store.get('diff', 'normal')] || 1.5, held = man ? man.bitAt || S.t : 0;
   const live = `Неукушенных: ${n} из ${RULES.gardeners}.`, text = won ? (safe ? `Вы дождались солнца. ${live}` : first ? `Кто-то дождался солнца. ${live}` : `Люди дождались солнца, но уже без вас. ${live}`) : first ? 'Человека в оранжерее больше нет. Все ваши.' : m ? (bites ? 'Вас укусили, и вы помогли докусать остальных.' : 'Вас укусили, остальных докусали без вас.') : 'Последним человеком были вы.';
   const good = safe && won || (m && !won), pts = Math.round((held * 1.5 + (man ? (man.stat.near || 0) * 40 + man.stat.stuns * 50 + man.stat.lamps * 40 : 0) + bites * 120 + (safe && won ? 500 : 0) + (first && !won ? 300 + (1 - S.dawn) * 400 : 0) + (m && man && !won ? 100 : 0)) * lvl / 10) * 10;
   const key = first ? 'zm' : 'zg', rec = store.get('rec', {}), best = rec[key] || 0, run = first ? (good ? (rec.zmw || 0) + 1 : 0) : safe && won ? (rec.zgw || 0) + 1 : 0; rec[key] = Math.max(best, pts); rec[key + 'w'] = run; store.set('rec', rec);
@@ -255,17 +246,17 @@ function verdict(title, text, dl) {
 function tick() { if (mode !== 'play') return; feed(); step(S); events(); }
 // короткая остановка времени: удар получает вес, а промах мимо вас - секунду осознать
 let slowT = 0, slowK = 1; const hold = (t, k) => { slowT = t; slowK = k; };
-function loop(now) { requestAnimationFrame(loop); const ms = now - last; last = now; if (frozen) return; let dt = Math.min(0.1, ms / 1000); if (mode === 'wheel') { spin(dt); gov.skip = 30; return; } if (slowT > 0) { slowT -= dt; dt *= slowK; } if (playing) { acc += dt; let n = 0; while (acc >= DT && n++ < 7) { tick(); acc -= DT; } if (acc > DT * 3) acc = 0; } draw(dt, playing ? cl(acc / DT, 0, 1) : 1); gov.tick(ms); }
+function loop(now) { requestAnimationFrame(loop); const ms = now - last; last = now; if (frozen) return; let dt = Math.min(0.1, ms / 1000); if (slowT > 0) { slowT -= dt; dt *= slowK; } if (playing) { acc += dt; let n = 0; while (acc >= DT && n++ < 7) { tick(); acc -= DT; } if (acc > DT * 3) acc = 0; } draw(dt, playing ? cl(acc / DT, 0, 1) : 1); gov.tick(ms); }
 
 const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
 const camHit = (x, y, z) => { const tx = x | 0, tz = z | 0; if (tx < 0 || tz < 0 || tx >= W || tz >= H) return true; const i = tz * W + tx; if (M.type[i] === T.VOID || M.top[i] > y - 0.12) return true; const dd = hyp(x - DOME.x, z - DOME.z); if (M.region[i] === 9 && dd > DOME.r - 0.25 && M.arc[(DOME.z + (z - DOME.z) / dd * (DOME.r + 0.6) | 0) * W + (DOME.x + (x - DOME.x) / dd * (DOME.r + 0.6) | 0)]) return true; for (const d of M.buckets[i] || []) if (d.top > y - 0.12 && hyp(x - d.x, z - d.z) < d.r + 0.22) return true; return false; };
-let hitD = 3, fear = 0, near = 0, chaseV = 0, hudT = 0, tutorial = 0, toastT = 0, moonS = 0;
+let hitD = 3, eyeD = 3, glare = 1, fear = 0, near = 0, chaseV = 0, hudT = 0, tutorial = 0, toastT = 0, moonS = 0;
 
 // Глаза. Камера сидит в голове настоящего тела: качку, наклон и приземление она получает от походки, а не от отдельной тряски.
 const eyeP = new THREE.Vector3(), eyeV = new THREE.Vector3(), soft = new THREE.Vector3(), quick = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), TURN = new THREE.Quaternion(0, 1, 0, 0);
 let eyeOf = null, eyeOk = false, turnK = 0; const kickP = new Spring(4.6, 0.42), kickR = new Spring(3.4, 0.5);
 const fr = new THREE.Frustum(), ball = new THREE.Sphere();
-const watch = () => { if (me === S.mon) return S.mon; if (me.state === 'out' && !(me.dead && S.t - me.dead < 3.4)) { const f = S.g.filter((g) => g.state !== 'out'); if (f.length) return f[cam.spec % f.length]; } return me; };
+const watch = () => { if (me === S.mon) return S.mon; if (me.state === 'out' && !(me.dead && S.t - me.dead < 3.4)) { const f = S.g.filter((g) => g.state !== 'out' && g.state !== 'turn'); if (f.length) return f[cam.spec % f.length]; } return me; };
 const tall = (v) => (innerWidth >= innerHeight ? v : Math.min(92, 2 * Math.atan(Math.tan(v * PI / 360) * 1.3) * 180 / PI));
 function lens(F, dt) { const c = gfx.cam; cam.fov += (tall(F) - cam.fov) * (1 - Math.exp(-dt * 8)); c.fov = cam.fov; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z; }
 function wallAt(x, y, z, yaw) { const s = Math.sin(yaw), c = Math.cos(yaw); for (let d = 0.35; d < 1; d += 0.13) if (camHit(x + s * d, y, z + c * d)) return cl((1 - d) / 0.55, 0, 1); return 0; }
@@ -283,7 +274,7 @@ function camera(dt, a) {
   if (t.state === 'pod') {   // внутри кокона: тесно, видно только то, что в щелях
     own?.show(false); if (t !== me) turnK = v.yaw; const y = L(t.py, t.y), r = Math.sin(n * 0.9) * 0.012; if (!eyeOk) { eyeOk = true; cam.podYaw = cam.yaw; } c.position.set(x + Math.sin(cam.yaw) * 0.09, y + 1.38 + r + Math.sin(n * 47) * q * 0.1, z + Math.cos(cam.yaw) * 0.09); c.quaternion.setFromEuler(new THREE.Euler(cl(cam.pitch, -1, 0.9), cam.yaw + PI, Math.sin(n * 0.6) * 0.03, 'YXZ')); return lens(70, dt);
   }
-  const mine = t === me && t.state === 'free', lie = t.lie > 0; if (own && own.view !== v) own.attach(v); if (own && !own.on) own.show(true);
+  const mine = t === me && t.state === 'free', lie = t.lie > 0, show = mine ? inspect(dt) : 0; if (own && own.view !== v) own.attach(v); if (own && !own.on) own.show(true);
   v.update(t, a, dt, c, true, mine ? { face: cam.yaw, pitch: cam.pitch } : { m }); v.root.updateMatrixWorld(true);
   // голова даёт положение глаз; мелкую дрожь гасим наполовину, большие движения оставляем
   const R = v.root.position; v.eye(eyeP, 0.135, 0.1 + (mine ? 0.12 * ss(-0.4, -1.1, cam.pitch) : 0)).sub(R); if (!eyeOk) { soft.copy(eyeP); quick.copy(eyeP); eyeV.set(0, 0, 0); } soft.lerp(eyeP, k(lie ? 60 : 4)); quick.lerp(eyeP, k(lie ? 60 : 26)); const rl = t.roll > 0 ? 1 - t.roll / G.rollTime : 0;
@@ -298,7 +289,7 @@ function camera(dt, a) {
   tilt += v.b.chest.rotation.z * 0.22 + v.b.hips.rotation.z * 0.2 - v.s.ls.x * 0.05 + Math.sin(n * 37) * q * 0.04;
   if (lie) { qa.multiply(TURN); const w = ss(0, 0.45, t.lie); qb.setFromEuler(new THREE.Euler(cam.pitch, cam.yaw + PI, 0, 'YXZ')); c.quaternion.copy(qb.slerp(qa, w)); } else c.quaternion.setFromEuler(new THREE.Euler(pitch, yaw + PI, tilt, 'YXZ'));
   lens(74 + (t.sprinting ? 5 : 0) - (t.sneak ? 2 : 0) - fear * 2, dt); c.updateMatrixWorld();
-  if (own) { v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; const wall = lie ? 0 : wallAt(x, c.position.y - 0.25, z, yaw); own.update(t, dt, c, yaw, pitch, wall, U.uTime.value, cam.torch ?? 1); }
+  if (own) { v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; const wall = lie ? 0 : wallAt(x, c.position.y - 0.25, z, yaw); own.update(t, dt, c, yaw, pitch, wall, U.uTime.value, cam.torch ?? 1, mine ? show : 0); }
 }
 
 // рядом с чудовищем фонарик изредка гаснет на секунду; рука сама бьёт по нему ладонью, и он оживает
@@ -312,27 +303,27 @@ function failing(dt, lead) {
 function drawMenu(dt) {
   const t = (U.uTime.value += dt), c = gfx.cam, w = innerWidth, h = innerHeight, port = w < h || w < 760; demoT += dt; U.uDawn.value = 0;
   const yaw = 0.3 + Math.sin(demoT * 0.17) * 0.32, D = port ? 6.6 : 6.3, tx = SC.x - 0.05, tz = SC.z; c.position.set(tx + Math.sin(yaw) * D, 1.5, tz + Math.cos(yaw) * D); c.lookAt(tx, 1.45, tz); c.fov = port ? 58 : 44; c.setViewOffset(w, h, port ? 0 : w * 0.21, h * (port ? 0.24 : 0.07), w, h); c.updateMatrixWorld();
-  views.forEach((v, i) => { if (i) v.root.visible = false; }); for (const p of pods) p.g.visible = false; lamps.forEach((l, i) => { l.update(S.lamps[i], dt, t); lf.levels[i] = l.level(); }); shade.show(true);
+  views.forEach((v, i) => { if (i) v.root.visible = false; }); for (const p of pods) p.g.visible = false; lamps.forEach((l, i) => { l.update(S.lamps[i], dt, t); l.near(true); lf.levels[i] = l.level(); }); shade.show(true);
   stage.draw(dt, t, stage.lt % 10 < 3 ? 'calm' : 'hunt', shade, views[0], set, 0.12); P.update(dt); Object.assign(gfx.fx, { exp: 1.7 * opt.lum, sat: 0.95, fade: Math.min(1, gfx.fx.fade + dt * 1.4) }); gfx.resize(w, h, devicePixelRatio || 1); gfx.render();
 }
 
 function draw(dt, a) {
   if (mode === 'menu') return drawMenu(dt);
-  if (mode === 'wheel') return; const t = (U.uTime.value += dt), m = S.mon, f = gfx.fx, k = (s) => 1 - Math.exp(-dt * s), c = gfx.cam;
+  const t = (U.uTime.value += dt), m = S.mon, f = gfx.fx, k = (s) => 1 - Math.exp(-dt * s), c = gfx.cam;
   U.uDawn.value = S.dawn; const play = mode === 'play', isM = me === m, many = S.mons.length > 1; shade = viewOf(m);
-  const vis = (x, z, d = 46) => hyp(x - cam.x, z - cam.z) < d;
+  const vis = (x, z, d = Math.min(46, gfx.q.far + 14)) => hyp(x - cam.x, z - cam.z) < d;
   // кого тень видит, слышит или чует
-  S.g.forEach((g, i) => { const o = many ? closest(S, g) : m, turn = g.state === 'turn'; g.foe = o; g.lie = S.kill && g.dead && !(S.pack && g.state === 'out') ? S.t - g.dead + 0.001 : 0; g.fit = turn ? ss(0.7, 1.9, g.lie) * ss(0, 0.25, g.turnT) : 0; views[i].gone.value = turn ? 1 - ss(0, 1.5, g.turnT) : 0; const md = hyp(g.x - o.x, g.z - o.z); g.fear = g.state === 'free' && md < 11 && o.sleep <= 0 ? 1 - md / 11 : 0; });
+  S.g.forEach((g, i) => { const o = many ? closest(S, g) : m, turn = g.state === 'turn'; g.foe = o; g.lie = S.kill && g.dead && !g.risen ? S.t - g.dead + 0.001 : 0; g.fit = turn ? ss(0.7, 1.9, g.lie) * ss(0, 0.25, g.turnT) : 0; views[i].gone.value = turn ? 1 - ss(0, 1.5, g.turnT) : 0; const md = hyp(g.x - o.x, g.z - o.z); g.fear = g.state !== 'free' ? 0 : md < 11 && o.sleep <= 0 ? 1 - md / 11 : g.bot && S.bite && g.brain.know ? cl(1.1 - hyp(g.brain.know.x - g.x, g.brain.know.z - g.z) / 14, 0, 0.8) : 0; if (o.hid) { const q = g.brain.obj; g.foe = q?.look && g.brain.gaze !== undefined ? { x: q.x, z: q.z, sleep: 0, chasing: false, low: true } : o; } if (g.start) g.fear = Math.max(g.fear, 1 - (S.t - g.start) / 1.6); });
   camera(dt, a); c.updateMatrixWorld();
-  views.forEach((v, i) => { const g = S.g[i]; let show = (g.state === 'free' || g.lie > 0) && vis(g.x, g.z); if (g !== cam.who || cam.eat && !g.dead) v.update(g, a, dt, c, show && g !== cam.who, { m: g.foe }); else if (g.state === 'pod') v.root.visible = false; pods[i].update(g, dt, t); pods[i].inside(g === cam.who); if (cam.eat && g === me) pods[i].g.visible = false; });
+  views.forEach((v, i) => { const g = S.g[i]; if (!g) return; let show = (g.state === 'free' || g.lie > 0) && vis(g.x, g.z); if (g !== cam.who || cam.eat && !g.dead) v.update(g, a, dt, c, show && g !== cam.who, { m: g.foe }); else if (g.state === 'pod') v.root.visible = false; pods[i].update(g, dt, t); pods[i].inside(g === cam.who); if (cam.eat && g === me) pods[i].g.visible = false; });
   // чудовища: из стаи рисуются и двигают суставами только те, кто в кадре и не съеден туманом
   if (many) fr.setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
   const cut = many ? S.mons.map((o) => hyp(o.x - cam.x, o.z - cam.z)).sort((p, q) => p - q)[Math.min(2, S.mons.length - 1)] : 99;
   for (const o of S.mons) {
-    const v = viewOf(o), d = hyp(o.x - cam.x, o.z - cam.z), on = d < 60 && (!many || o === me || d < 5 || (d < gfx.q.far + 3 && fr.intersectsSphere(ball.set(v3.set(o.x, o.y + 1.4, o.z), 2.6)))); if (many && !on) { v.show(false); continue; }
+    if (o.hid) { viewOf(o).show(false); continue; } const v = viewOf(o), d = hyp(o.x - cam.x, o.z - cam.z), on = d < Math.min(60, gfx.q.far + 14) && (!many || o === me || d < 5 || (d < gfx.q.far + 3 && fr.intersectsSphere(ball.set(v3.set(o.x, o.y + 1.4, o.z), 2.6)))); if (many && !on) { v.show(false); continue; }
     let prey = null, pd = 12; for (const g of S.g) if (g.state !== 'out') { const d = hyp(g.x - o.x, g.z - o.z); if (d < pd && (g.state === 'free' ? o.chasing || d < 4 : o.eat > 0)) { pd = d; prey = g; } } v.update(o, a, dt, t, prey); v.show(on); v.cast(d <= cut);
-  } const sv = vis(m.x, m.z, 60);
-  lf.levels[stage.slot] = 0; lamps.forEach((l, i) => { l.update(S.lamps[i], dt, t); let v = l.level(), d = 99; for (const o of S.mons) if (o.sleep <= 0) d = Math.min(d, hyp(l.l.x - o.x, l.l.z - o.z)); if (d < 10) v *= 1 - (1 - d / 10) * 0.55 * (0.5 + 0.5 * Math.sin(t * 31) * Math.sin(t * 17.3)); lf.levels[i] = v * dread.dim; }); if ((gfx.frame & 1) === 0) lf.update();
+  } const sv = !m.hid && vis(m.x, m.z, 60);
+  lf.levels[stage.slot] = 0; lamps.forEach((l, i) => { l.update(S.lamps[i], dt, t); l.near(hyp(l.l.x - cam.x, l.l.z - cam.z) < gfx.q.far + 14); let v = l.level(), d = 99; for (const o of S.mons) if (o.sleep <= 0) d = Math.min(d, hyp(l.l.x - o.x, l.l.z - o.z)); if (d < 10) v *= 1 - (1 - d / 10) * 0.55 * (0.5 + 0.5 * Math.sin(t * 31) * Math.sin(t * 17.3)); lf.levels[i] = v * dread.dim; }); if ((gfx.frame & 1) === 0) lf.update();
 
   // --- мелочи ---
   let n = 0; for (const j of S.jars) if (j.on) { m4.makeRotationY(t).setPosition(j.x, j.y + 0.12 + Math.sin(t * 2 + j.id) * 0.05, j.z); jarsM.setMatrixAt(n++, m4); } jarsM.count = n; jarsM.instanceMatrix.needsUpdate = true;
@@ -350,18 +341,22 @@ function draw(dt, a) {
   const vu = gfx.mFog.uniforms; vu.uFog.value.setRGB(0.0075 + dk * 0.11, 0.011 + dk * 0.06, 0.0165 + dk * 0.045); vu.uSun.value.setRGB(0.075 + dk * 0.75, 0.112 + dk * 0.36, 0.175 + dk * 0.03); vu.uDens.value = 0.085 - dk * 0.02; gfx.scene.environmentIntensity = 0.9 + dk * 1.5;
   // фонарик в левой руке: луч выходит из него и чуть отстаёт от взгляда
   const w = cam.who, lead = play && w !== m && w.state === 'free' && own?.on ? w : null; let fl = 0.9 + 0.1 * Math.sin(t * 13) * Math.sin(t * 7.3) - fear * 0.3 * (Math.sin(t * 41) > 0.55 ? 1 : 0); fl *= failing(dt, lead); cam.torch = fl;
-  gfx.own = lead ? views[lead.id].root : null; if (lead) { const v = views[lead.id].root.position, s = Math.sin(cam.yaw), q = Math.cos(cam.yaw), B = own.beam; gfx.hero.position.set(v.x - s * 0.1 + q * 0.75, v.y + 1.95 - (lead.sneak ? 0.35 : 0), v.z - q * 0.1 - s * 0.75); gfx.hero.intensity = 1.9; gfx.torch.position.copy(B.p); gfx.torch.target.position.copy(B.p).addScaledVector(B.d, 9); gfx.torch.target.updateMatrixWorld(); gfx.torch.intensity = (lead.sneak ? 34 : 105) * fl * (lead.roll > 0 ? 0.4 : 1); }
+  gfx.own = lead ? views[lead.id].root : null; if (lead) { const v = views[lead.id].root.position, s = Math.sin(cam.yaw), q = Math.cos(cam.yaw), B = own.beam; gfx.hero.position.set(v.x - s * 0.1 + q * 0.75, v.y + 1.95 - (lead.sneak ? 0.35 : 0), v.z - q * 0.1 - s * 0.75); gfx.hero.intensity = 1.9; gfx.torch.position.copy(B.p); gfx.torch.target.position.copy(B.p).addScaledVector(B.d, 9); gfx.torch.target.updateMatrixWorld(); let nr = 9; for (const g of S.g) if (g !== lead && (g.state === 'free' || g.lie)) { const dx = g.x - cam.x, dz = g.z - cam.z, d = hyp(dx, dz); if (d < nr && (dx * s + dz * q) / (d || 1) > 0.86) nr = d; } glare += (Math.min(cl((Math.max(0, nr - 0.4) / 5.6) ** 1.4, 0.1, 1), cl((eyeD / 5.4) ** 1.2, 0.16, 1)) - glare) * k(9);   // вплотную к человеку, стене или полу луч не выжигает их добела: глаз привыкает
+    gfx.torch.intensity = (lead.sneak ? 34 : 105) * fl * glare * (lead.roll > 0 ? 0.4 : 1); }
   else { gfx.torch.intensity = 0; gfx.hero.intensity = 0; }
-  if (lead) { const B = own.beam; let d = 0.6; while (d < 11 && B.p.y + B.d.y * d > 0.1 && !M.solidAt(B.p.x + B.d.x * d, B.p.y + B.d.y * d, B.p.z + B.d.z * d)) d += 0.3; hitD += (d - hitD) * k(14); const e = Math.max(0.3, hitD - 0.45); lf.hit = d < 11 ? { x: B.p.x + B.d.x * e, z: B.p.z + B.d.z * e, k: gfx.torch.intensity * 0.02 / (1 + e * e * 0.045) } : null; } else lf.hit = null;
+  if (lead) { const B = own.beam; let d = 0.6; while (d < 11 && B.p.y + B.d.y * d > 0.1 && !M.solidAt(B.p.x + B.d.x * d, B.p.y + B.d.y * d, B.p.z + B.d.z * d)) d += 0.3; let g = 0.5; while (g < d && M.type[((B.p.z + B.d.z * g) | 0) * M.W + ((B.p.x + B.d.x * g) | 0)] !== 2) g += 0.3; eyeD += (g - eyeD) * k(9); hitD += (d - hitD) * k(14); const e = Math.max(0.3, hitD - 0.45); lf.hit = d < 11 ? { x: B.p.x + B.d.x * e, z: B.p.z + B.d.z * e, k: gfx.torch.intensity * 0.02 / (1 + e * e * 0.045) } : null; } else lf.hit = null;
   gfx.maw.position.copy(shade.maw); gfx.maw.intensity = sv ? shade.glow() * set.maw * (shade.own ? 2.2 : 6) : 0;
   let nl = null, nd = 1e9; lamps.forEach((l, i) => { const d = hyp(l.l.x - cam.x, l.l.z - cam.z); if (lf.levels[i] > 0.05 && d < nd) { nd = d; nl = i; } }); if (nl !== null) { gfx.near.position.set(lamps[nl].l.x, lamps[nl].l.y + 2.33, lamps[nl].l.z); gfx.near.intensity = lf.levels[nl] * 13 * cl((26 - nd) / 6, 0, 1); } else gfx.near.intensity = 0;
   // трава расступается
-  const all = [...S.mons.map((o) => ({ x: o.x, y: o.y, z: o.z, r: 2.1 })), ...S.g.filter((g) => g.state === 'free' || g.lie).map((g) => ({ x: g.x, y: g.y, z: g.z, r: 0.95 }))].sort((p, q) => hyp(p.x - cam.x, p.z - cam.z) - hyp(q.x - cam.x, q.z - cam.z)); for (let i = 0; i < 5; i++) { const o = all[i]; if (o) U.uPush.value[i].set(o.x, o.y, o.z, o.r); else U.uPush.value[i].set(0, -99, 0, 1); } if (dread.reed) U.uPush.value[4].set(dread.reed.x, 0, dread.reed.z, 0.9);
+  const all = [...S.mons.filter((o) => !o.hid).map((o) => ({ x: o.x, y: o.y, z: o.z, r: 2.1 })), ...S.g.filter((g) => g.state === 'free' || g.lie).map((g) => ({ x: g.x, y: g.y, z: g.z, r: 0.95 }))].sort((p, q) => hyp(p.x - cam.x, p.z - cam.z) - hyp(q.x - cam.x, q.z - cam.z)); for (let i = 0; i < 5; i++) { const o = all[i]; if (o) U.uPush.value[i].set(o.x, o.y, o.z, o.r); else U.uPush.value[i].set(0, -99, 0, 1); } if (dread.reed) U.uPush.value[4].set(dread.reed.x, 0, dread.reed.z, 0.9);
   for (let i = 0; i < 5; i++) { const o = all[i], b = LGT.uBl.value[i]; if (o) b.set(o.x, o.y + (o.r > 2 ? 0.75 : 0.4), o.z, o.r > 2 ? 0.75 : 0.2); else b.set(0, -99, 0, 0); }
   for (const p of [wv.snow, wv.dust]) { p.material.uniforms.uC.value.copy(c.position); p.material.uniforms.uPx.value = gfx.size[1]; }
 
+  // --- зараза: чем ближе конец, тем чаще удары в висках и темнее по краям ---
+  { const g = play && me !== m && me.bit ? me : null, q = !g ? 0 : g.state === 'turn' ? 1 : 1 - g.bit / g.bit0; sick += ((q > 0 ? 0.12 + 0.88 * q * q : 0) - sick) * k(2); if (sick > 0.02) { const p = t * (4.6 + sick * 5), beat = Math.sin(p) ** 16 + 0.6 * Math.sin(p - 0.75) ** 16; f.hurt = Math.max(f.hurt, sick * (0.16 + 0.42 * beat)); if (sick > 0.45) cam.shake = Math.max(cam.shake, (sick - 0.45) * 0.09 * (0.4 + beat)); if (playing && g?.state === 'free' && (cam.pulse = (cam.pulse || 0) - dt) <= 0) { cam.pulse = 1.05 - sick * 0.55; snd.play('heart', { v: 0.25 + sick * 0.75 }); if (sick > 0.5 && Math.random() < 0.3) snd.play('exh', { v: 0.3, rate: 0.7 }); } } }
+
   // --- страх ---
-  if (play) { const o = me, d = isM ? 99 : hyp(m.x - o.x, m.z - o.z), al = m.sleep <= 0 && o.state !== 'out'; const hunted = al && !isM && m.chasing && d < 24 && (m.brain.target === o.id || !m.bot); near += ((al ? cl(1 - d / 20, 0, 1) : 0) - near) * k(3); fear += ((hunted ? cl(1.15 - d / 22, 0.25, 1) : near * 0.35) - fear) * k(hunted ? 5 : 1.6); chaseV += ((hunted || (isM && m.chasing) ? 1 : 0) - chaseV) * k(3); f.fear = fear * (isM ? 0 : 1); f.sense += ((isM && m.sense > 0 ? 1 : 0) - f.sense) * k(6); f.sat = o.state === 'pod' ? 0.35 : 0.92; f.exp = (isM ? 3.7 : 2.55) * opt.lum * (1 - dn * 0.35); const bleed = !isM && o.hurt && o.state === 'free' ? 1 - o.hurt : 0; if (bleed) { f.sat -= bleed * 0.6; f.exp *= 1 - bleed * 0.4; f.hurt = Math.max(f.hurt, (0.1 + bleed * 0.34) * (0.55 + 0.45 * Math.sin(t * (5 + bleed * 4)) ** 8)); }
+  if (play) { const o = me, d = isM ? 99 : hyp(m.x - o.x, m.z - o.z), al = m.sleep <= 0 && o.state !== 'out'; const hunted = al && !isM && m.chasing && d < 24 && (m.brain.target === o.id || !m.bot); near += ((al ? cl(1 - d / 20, 0, 1) : 0) - near) * k(3); fear += ((hunted ? cl(1.15 - d / 22, 0.25, 1) : near * 0.35) - fear) * k(hunted ? 5 : 1.6); chaseV += ((hunted || (isM && m.chasing) ? 1 : 0) - chaseV) * k(3); f.fear = fear * (isM ? 0 : 1); f.sense += ((isM && m.sense > 0 ? 1 : 0) - f.sense) * k(6); f.sat = o.state === 'pod' ? 0.35 : 0.92 - sick * 0.5; f.exp = (isM ? 3.7 : 2.55) * opt.lum * (1 - dn * 0.35); const bleed = !isM && o.hurt && o.state === 'free' ? 1 - o.hurt : 0; if (bleed) { f.sat -= bleed * 0.6; f.exp *= 1 - bleed * 0.4; f.hurt = Math.max(f.hurt, (0.1 + bleed * 0.34) * (0.55 + 0.45 * Math.sin(t * (5 + bleed * 4)) ** 8)); }
     if (isM && playing) {   // раж пульсирует по краям зрения; голодное чудовище слышит сердце ближайшего, и оно бьётся там, где человек
       if (m.rage > 0) f.hurt = Math.max(f.hurt, Math.min(1, m.rage * 0.6) * (0.2 + 0.16 * Math.sin(t * 11) ** 4)); const q = m.scent >= 0 ? S.g[m.scent] : null;
       if (q && (cam.pulse = (cam.pulse || 0) - dt) <= 0) { const d = hyp(q.x - m.x, q.z - m.z); cam.pulse = 0.45 + Math.min(1, d / 40) * 0.6; const w = Math.min(1, 14 / (d + 1)); snd.play('heart', { x: m.x + (q.x - m.x) * w, y: q.y + 1.3, z: m.z + (q.z - m.z) * w, v: 2.6, rate: 1.15, reach: 60 }); }
@@ -384,8 +379,8 @@ function crew() { $('crew').innerHTML = S.g.map((g) => `<li id="c${g.id}"><svg v
 function ticks() { $('ticks').innerHTML = S.lamps.map((l, i) => `<circle cx="${100 + i * 24}" cy="66" r="6"/>`).join(''); }
 const PH = [[0, 'Глубокая ночь'], [0.3, 'Мороз крепчает'], [0.55, 'Небо сереет'], [0.8, 'Скоро рассвет'], [0.94, 'Держитесь']], arcP = $('arcFill');
 function hud() {
-  const p = S.dawn, L = arcP.getTotalLength(), q = arcP.getPointAtLength(L * p); arcP.style.strokeDasharray = `${p * 100} 100`; $('sun').setAttribute('cx', q.x); $('sun').setAttribute('cy', q.y); $('phase').textContent = S.kill ? `${S.finale ? 'Оно чует всех' : 'До утра'} ${clock(Math.max(0, (1 - p) * S.kill.time * S.night))}` : PH.filter((x) => p >= x[0]).pop()[1]; [...$('ticks').children].forEach((e, i) => e.classList.toggle('on', S.lamps[i].lit));
-  for (const g of S.g) { const e = $('c' + g.id); e.className = `${S.pack && g.state !== 'free' ? 'bad' : g.state === 'pod' ? 'pod' : g.state === 'out' ? 'out' : g.hurt ? (g.healing ? 'hurt mend' : 'hurt') : ''} ${g === me ? 'me' : ''}`; e.querySelector('.ring').style.strokeDasharray = g.state === 'pod' ? `${g.podT / g.podMax * 100} 100` : g.hurt && g.state === 'free' ? `${(g.healing ? g.heal : g.hurt) * 100} 100` : '0 100'; }
+  const p = S.dawn, L = arcP.getTotalLength(), q = arcP.getPointAtLength(L * p); arcP.style.strokeDasharray = `${p * 100} 100`; $('sun').setAttribute('cx', q.x); $('sun').setAttribute('cy', q.y); $('phase').textContent = S.mon.hid ? 'Один из вас укушен' : S.kill ? `${S.finale ? 'Оно чует всех' : 'До утра'} ${clock(Math.max(0, (1 - p) * S.kill.time * S.night))}` : PH.filter((x) => p >= x[0]).pop()[1]; [...$('ticks').children].forEach((e, i) => e.classList.toggle('on', S.lamps[i].lit));
+  for (const g of S.g) { const e = $('c' + g.id); e.className = `${g.risen || (S.pack && g.state !== 'free') ? 'bad' : g.state === 'pod' ? 'pod' : g.state === 'out' ? 'out' : g.hurt ? (g.healing ? 'hurt mend' : 'hurt') : ''} ${g === me ? 'me' : ''}`; e.querySelector('.ring').style.strokeDasharray = g.state === 'pod' ? `${g.podT / g.podMax * 100} 100` : g.hurt && g.state === 'free' ? `${(g.healing ? g.heal : g.hurt) * 100} 100` : '0 100'; }
   const mon = me === S.mon, F = me.focus, on = F && (mon || me.state === 'free'), b = $('bAct'); b.hidden = !on;
   if (on) { const kd = mon ? 'l' : F.k, tx = { l: 'Гасить', lamp: 'Зажечь', pod: 'Вырезать', valve: 'Пар' }[kd]; if (b.dataset.k !== kd) { b.dataset.k = kd; b.lastElementChild.innerHTML = ico('hand', tx); } } else inp.act = inp.act && inp.keys.has('KeyE');
   if (!mon) { $('bC').classList.toggle('off', !me.jar); $('bB').classList.toggle('off', me.stamina < 6 || me.rollCd > 0); $('stam').classList.toggle('low', me.tired); $('stam').style.opacity = me.stamina > 99 ? 0 : 1; $('stam').firstElementChild.style.transform = `scaleX(${me.stamina / 100})`; const dead = me.state !== 'free'; for (const i of ['bB', 'bC', 'bD']) $(i).hidden = dead; $('bA').hidden = me.state === 'pod' || me.state === 'turn'; if (dead !== hud.d) { hud.d = dead; $('bA').innerHTML = `<span>${dead ? ico('eye', 'Дальше') : ico('jump', 'Прыжок')}</span>`; } } else { $('bA').classList.toggle('off', me.cd > 0.25 && !(me.rage > 0)); $('bA').classList.toggle('hot', me.cd <= 0.25 && me.stun <= 0 && !!inLeap(S, cam.yaw)); $('bB').classList.toggle('off', me.senseCd > 0); $('bRing').style.strokeDasharray = `${(1 - me.senseCd / (S.kill ? S.kill.senseCd : K.senseCd)) * 100} 100`; }
@@ -408,11 +403,11 @@ function marks() {
   if (mon) { if (all) for (const l of S.lamps) if (l.lit) L.push({ k: 'lamp', x: l.x, y: l.y + 3.7, z: l.z, v: 1 }); for (const q of S.noises) if (S.t - q.t < 0.7 && hyp(q.x - me.x, q.z - me.z) < q.r && q.r > 7) L.push({ k: 'sense', x: q.x, y: 0.8, z: q.z, v: 0, a: 1 - (S.t - q.t) / 0.7 }); } else if (helped()) { let b = null, bd = 1e9; const lit = me.hurt && S.lamps.some((l) => l.lit); for (const l of S.lamps) if (lit ? l.lit : !l.lit && l.cool <= 0) { const d = hyp(l.x - me.x, l.z - me.z); if (d < bd) { bd = d; b = l; } } if (b && me.state === 'free' && bd > 3) L.push({ k: 'lamp', x: b.x, y: b.y + 3.7, z: b.z, v: lit ? 1 : b.prog }); }
   const w = innerWidth, h = innerHeight; L.slice(0, 16).forEach((o, i) => { const e = mk(i); v3.set(o.x, o.y, o.z).project(gfx.cam); let x = v3.x, y = v3.y; const b = v3.z > 1; if (b) { x = -x; y = -1; } const m = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.72); if (m > 1) { x /= m; y /= m; } e.className = `mk ${o.k}`; e.style.transform = `translate(${((x + 1) / 2 * w).toFixed(1)}px,${((1 - y) / 2 * h).toFixed(1)}px)`; e.style.opacity = o.a ?? 0.92; e.hidden = false; const c = e.firstChild.children; c[1].style.strokeDasharray = `${o.v * 100} 100`; if (e.dataset.k !== o.k) { e.dataset.k = o.k; c[2].setAttribute('d', SH[o.k]); } e.lastChild.textContent = o.k === 'sense' || !all ? '' : `${Math.round(hyp(o.x - me.x, o.z - me.z))} м`; }); for (let i = L.length; i < pool.length; i++) pool[i].hidden = true;
 }
-const TUTK = { gardener: [['Держитесь подальше от чудовища и не стойте на месте', () => S.t > 26], ['Зажгите лампу заранее: у неё лечат раны', () => me.stat.lamps > 0 || S.t > 80], ['Соль ослепляет. Поднимите банку и бросьте, когда догоняют', () => me.stat.stuns > 0 || S.t > 130]], monster: [['Слух покажет тех, кто бежит, и всех раненых', () => me.senseCd > 0], ['Кнопка броска загорится, когда жертва рядом. Её можно держать', () => me.stat.catches > 0], ['Раненый оставляет кровь. Идите по следу и добейте', () => S.g.some((g) => g.state === 'out') || S.t > 150]] };
-const TUTP = { gardener: [['Не подпускайте чудовище: хватит одного укуса', () => S.t > 22], ['Зажгите лампу: утро наступит раньше', () => me.stat.lamps > 0 || S.t > 60], ['Соль ослепляет. Бросьте банку, когда догоняют', () => me.stat.stuns > 0 || S.t > 100]], monster: [['Слух покажет тех, кто бежит', () => me.senseCd > 0], ['Кнопка броска загорится, когда человек рядом. Её можно держать', () => me.stat.catches > 0], ['Укушенный скоро встанет и поможет. Ищите следующего', () => S.mons.length > 2 || S.t > 100]] };
+const TUTK = { gardener: [['Держитесь подальше от чудовища и не стойте на месте', () => S.t > 60], ['Зажгите лампу заранее: у неё лечат раны', () => me.stat.lamps > 0 || S.t > 100], ['Соль ослепляет. Поднимите банку и бросьте, когда догоняют', () => me.stat.stuns > 0 || S.t > 150]], monster: [['Слух покажет тех, кто бежит, и всех раненых', () => me.senseCd > 0], ['Кнопка броска загорится, когда жертва рядом. Её можно держать', () => me.stat.catches > 0], ['Раненый оставляет кровь. Идите по следу и добейте', () => S.g.some((g) => g.state === 'out') || S.t > 150]] };
+const TUTP = { gardener: [['Не подпускайте чудовище: хватит одного укуса', () => S.t > 60], ['Зажгите лампу: утро наступит раньше', () => me.stat.lamps > 0 || S.t > 90], ['Соль ослепляет. Бросьте банку, когда догоняют', () => me.stat.stuns > 0 || S.t > 130]], monster: [['Слух покажет тех, кто бежит', () => me.senseCd > 0], ['Кнопка броска загорится, когда человек рядом. Её можно держать', () => me.stat.catches > 0], ['Укушенный скоро встанет и поможет. Ищите следующего', () => S.mons.length > 2 || S.t > 100]] };
 function hints() {
   const e = $('hint'); let s = '';
-  if (me.state === 'pod') s = me.camped ? `Чудовище рядом, сон отступает: ${Math.ceil(me.podT)} с` : `До сна ${Math.ceil(me.podT)} с`; else if (me.state === 'out') s = S.kill ? `Живых: ${S.g.filter((g) => g.state === 'free').length}. Смотрите за ними` : 'Вы уснули. Смотрите за остальными';
+  if (me.state === 'pod') s = me.camped ? `Чудовище рядом, сон отступает: ${Math.ceil(me.podT)} с` : `До сна ${Math.ceil(me.podT)} с`; else if (me.state === 'out') s = S.kill ? `Живых: ${S.g.filter(prey).length}. Смотрите за ними` : 'Вы уснули. Смотрите за остальными';
   else if (S.kill && !S.over && me.hurt) s = me.healing ? `Рана затягивается: ${Math.round(me.heal * 100)}%` : `${S.lamps.some((l) => l.lit) ? 'К горящей лампе' : 'Зажгите лампу'}: осталось ${Math.ceil(me.hurt * S.kill.bleed)} с`;
   else if (me.state === 'turn') s = ''; else if (S.kill && !S.over && me.still > S.kill.still - 3) s = 'Дыхание вас выдаёт. Перейдите в другое место';
   else if (!S.over && S.mon.sleep <= 0 && tutorial < 3) { const q = (S.pack ? TUTP : TUTK)[S.born][tutorial]; if (q[1]()) tutorial++; else s = q[0]; }

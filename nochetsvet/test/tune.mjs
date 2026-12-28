@@ -6,7 +6,7 @@ import { createMatch, step } from '../js/sim.js';
 import { DIFF } from '../js/config.js';
 const AIM = { bot: [0.7, 0.5, 0.32], pilot: [0.35, 0.5, 0.65] }, D = ['easy', 'normal', 'hard'];
 if (process.argv[2] === 'worker') {
-  process.on('message', (j) => { if (!j) process.exit(0); const [k, mode, side, d, goal, seed] = j; DIFF[d].goal[mode === 'kill' ? 1 : 0][side === 'pilot' ? 1 : 0] = goal; const S = createMatch({ seed, bots: true, mode, difficulty: d, pilot: side === 'pilot' ? 'monster' : null }); while (!S.over && S.t < 420) { step(S); S.events.length = 0; } process.send({ k, win: S.over?.who === 'gardeners' ? 1 : 0 }); });
+  process.on('message', (j) => { if (!j) process.exit(0); const [k, mode, side, d, goal, seed] = j; DIFF[d].goal[mode === 'kill' ? 1 : 0][side === 'pilot' ? 1 : 0] = goal; const S = createMatch({ seed, bots: true, mode, difficulty: d, bite: mode !== 'dawn', pilot: side === 'pilot' ? 'monster' : null }); while (!S.over && S.t < 480) { step(S); S.events.length = 0; } process.send({ k, win: S.over?.who === 'gardeners' ? 1 : 0 }); });
   process.send({});
 } else {
   const n = +process.argv[2] || 40, W = +process.argv[3] || 3, only = process.argv[4], runs = [], wait = [], jobs = [];

@@ -162,9 +162,9 @@ export function leafMaterial(atlas) {
   const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, toneMapped: false, uniforms: { map: { value: atlas }, uLF: U.uLF, uMap: U.uMap, uTime: U.uTime, uPush: U.uPush, uSky: U.uSky, ...LGT },
     vertexShader: `precision highp sampler2DShadow; ${WIND} ${SHADOW} ${FOG}
       uniform sampler2D uLF; uniform vec2 uMap; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG,uSky; uniform float uFar; uniform vec2 uTK; uniform vec4 uPP[3]; uniform vec3 uPC[3];
-      varying vec2 vUv; varying vec3 vL,vF;
+      varying vec2 vUv; varying vec3 vL,vF; varying float vK;
       float win(float d,float c){ float q=d/c; q*=q; q=max(0.,1.-q*q); return q*q; }
-      void main(){ vUv=uv; vec3 o=instanceMatrix[3].xyz, wp=(instanceMatrix*vec4(position,1.)).xyz; float od=distance(o.xz,cameraPosition.xz); float rk=fract(o.x*7.31+o.z*3.17), fr=uFar*(1.-rk*rk*.55); if(od>fr){ gl_Position=vec4(2.,2.,2.,1.); vL=vF=vec3(0.); return; } wp=mix(o,wp,smoothstep(fr,fr*.8,od)); wp+=sway(wp,aBend);
+      void main(){ vUv=uv; vec3 o=instanceMatrix[3].xyz, wp=(instanceMatrix*vec4(position,1.)).xyz; float od=distance(o.xz,cameraPosition.xz); float rk=fract(o.x*7.31+o.z*3.17); vK=smoothstep(.45,1.,fract(o.x*3.77+o.z*5.91)); float fr=uFar*(1.-rk*rk*.55); if(od>fr){ gl_Position=vec4(2.,2.,2.,1.); vL=vF=vec3(0.); return; } wp=mix(o,wp,smoothstep(fr,fr*.8,od)); wp+=sway(wp,aBend);
         vec3 N=normalize(mix(normalize(mat3(instanceMatrix)*normal),vec3(0.,1.,0.),.45)), D=vec3(0.);
         D+=uMC*(max(dot(N,uMD)*.6+.4,0.)*shFix(wp+uMD*.12));
         { vec3 q=uTP-wp; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD)); if(cn>0.) D+=uTC*(cn*(.45+1.1*cn*cn)*shTorch1(wp+L*.16)*max(dot(N,L)*.6+.4,0.)*win(d,24.)/max(d*sqrt(d),.62)); }
@@ -175,7 +175,7 @@ export function leafMaterial(atlas) {
           vL*=instanceColor;
         #endif
         gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.); vec4 ff=fogUV(gl_Position.xy/max(gl_Position.w,.05)*.5+.5,gl_Position.w); vL*=ff.a; vF=ff.rgb; }`.replace('RECIPROCAL_PI', '.31830989'),
-    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; varying vec3 vL,vF; void main(){ vec4 t=texture2D(map,vUv); float a=clamp((t.a-.42)/max(fwidth(t.a),1e-4)+.5,0.,1.); if(a<.02) discard; gl_FragColor=vec4(t.rgb*vL+vF,a); }' });
+    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; varying vec3 vL,vF; varying float vK; void main(){ vec4 t=texture2D(map,vUv); float a=clamp((t.a-.42)/max(fwidth(t.a),1e-4)+.5,0.,1.); if(a<.02) discard; float l=dot(t.rgb,vec3(.3,.6,.1)); vec3 c=mix(mix(vec3(l)*vec3(.88,1.,.9),t.rgb,.5),vec3(l)*vec3(1.2,.92,.62),vK*.85); gl_FragColor=vec4(c*vL*.88+vF,a); }' });
   m.userData.fx = 1; return m;
 }
 
@@ -184,7 +184,7 @@ export function leafMaterial(atlas) {
 let dots; const noise64 = () => { if (!dots) { const d = new Uint8Array(4096); let s = 9; for (let i = 0; i < 4096; i++) { s = (s * 16807) % 2147483647; d[i] = s >> 8; } dots = new THREE.DataTexture(d, 64, 64, THREE.RedFormat, THREE.UnsignedByteType); dots.wrapS = dots.wrapT = THREE.RepeatWrapping; dots.minFilter = dots.magFilter = THREE.LinearFilter; dots.unpackAlignment = 1; dots.needsUpdate = true; } return dots; };
 export function worldMaterial(o) {
   o.orm.anisotropy = 1; o.normalMap.anisotropy = Math.min(2, o.normalMap.anisotropy);
-  const w = o.wet, wm = new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { map: { value: o.map }, orm: { value: o.orm }, nrm: { value: o.normalMap }, uNz: { value: noise64() }, uLF: U.uLF, uMap: U.uMap, ...LGT },
+  const w = o.wet, wm = new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, ...(o.blend ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {}), uniforms: { map: { value: o.map }, orm: { value: o.orm }, nrm: { value: o.normalMap }, uNz: { value: noise64() }, uPf: { value: puffTexture() }, uLF: U.uLF, uMap: U.uMap, ...LGT },
     vertexShader: 'varying vec2 vUv; varying vec3 vP,vN; varying float vC,vS; void main(){ vUv=uv; vC=color.r; vS=color.g; vN=mat3(modelMatrix)*normal; vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
     fragmentShader: `precision highp float;
       uniform sampler2D map,orm,nrm,uLF; uniform vec2 uMap; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG; uniform float uEL,uEI; uniform vec2 uTK; uniform vec4 uBl[5]; ${SHADOW} ${FOGF} uniform vec4 uPP[3]; uniform vec3 uPC[3]; uniform samplerCube uEnv;
@@ -192,10 +192,19 @@ export function worldMaterial(o) {
       #define LD uLod.y
       ${AMB}
       float win(float d,float c){ float q=d/c; q*=q; q=max(0.,1.-q*q); return q*q; }
-      ${w || o.snow ? 'uniform sampler2D uNz; float wn(vec2 p){ vec2 i=floor(p),f=p-i; return textureLod(uNz,(i+f*f*(3.-2.*f)+.5)/64.,0.).r; }' : ''}
+      uniform sampler2D uNz,uPf; float wn(vec2 p){ vec2 i=floor(p),f=p-i; return textureLod(uNz,(i+f*f*(3.-2.*f)+.5)/64.,0.).r; }
       void main(){
-        vec3 V=cameraPosition-vP; float vd=length(V); V/=vd; vec3 alb=texture2D(map,vUv).rgb*vC, om=texture2D(orm,vUv).rgb; float cav=om.r, ro=om.g; vec3 N0=normalize(vN),N=N0;
-        ${w ? `float wt=wn(vP.xz*.42)*.62+wn(vP.xz*1.7+vP.y)*.38; wt=smoothstep(${w[0]},${w[1]},wt); alb*=mix(1.,${w[2]},wt); ro=mix(ro,.07,wt);` : ''}
+        vec3 V=cameraPosition-vP; float vd=length(V); V/=vd; vec4 tx=texture2D(map,vUv); ${o.blend ? 'if(tx.a<.035) discard;' : ''} vec3 alb=tx.rgb*vC${o.tint ? `*vec3(${o.tint.map((q) => q.toFixed(3)).join(',')})` : ''};
+        ${o.blend ? `if(uLod.x<.5||vd>LD*.45){   // быстрым наборам и вдали пятну хватает рассеянного света, луны и фонарика
+          vec3 M0=normalize(vN),q=uTP-vP; vec4 l1=textureLod(uLF,(vP.xz+M0.xz)/uMap,0.); vec3 E=(mix(uHG,uHS,M0.y*.5+.5)+envAmb(M0.y)*uEI*2.8)*l1.a+l1.rgb*(.62*exp(-max(vP.y-2.4,0.)*.3)); float m0=dot(M0,uMD), d=length(q), c0=smoothstep(uTK.x,uTK.y,dot(q,uTD)/d);
+          if(m0>0.) E+=uMC*(m0*shMoon(vP,M0,vd)); if(c0>0.) E+=uTC*(c0*(.45+1.1*c0*c0)*max(dot(M0,q)/d,0.)*win(d,24.)/max(d*sqrt(d),.62)); vec4 fg=fogF(); gl_FragColor=vec4(alb*E*(.3183*fg.a)+fg.rgb,tx.a); return; }` : ''}
+        vec3 om=texture2D(orm,vUv).rgb; float cav=om.r, ro=${o.dull ? 'max(om.g,.62)' : 'om.g'}; vec3 N0=normalize(vN),N=N0;
+        // запущенность: крупные разводы ломают повтор плитки, по стенам подтёки, у пола чернота и плесень, на верхних гранях иней
+        ${w ? 'float g1=wn(vP.xz*.42);' : ''}
+        ${o.blend ? '' : `if(vd<LD*1.9){ float gk=smoothstep(LD*1.9,LD*1.2,vd), g0=${w ? 'g1' : 'textureLod(uPf,vP.xz*.06+vP.y*vec2(.05,.071),0.).r'}; alb*=mix(1.,.5+.95*g0,gk);
+          if(abs(N0.y)<.35){ float hx=vP.x+vP.z, st=smoothstep(.56,.84,textureLod(uPf,vec2(hx*.31,vP.y*.018+.3),0.).r)*gk; alb*=1.-.58*st; ro=mix(ro,.3,st*.6); float bs=smoothstep(.75,.0,vP.y+(g0-.5)*.9)*gk; alb=mix(alb,vec3(.012,.016,.009),bs*.7); }
+          else if(N0.y>.6&&vP.y>.2){ float fr=smoothstep(.4,.66,textureLod(uPf,vP.xz*.47,0.).r)*gk; alb=mix(alb,vec3(.19,.225,.28),fr*${o.metal ? '.62' : '.5'}); ro=mix(ro,.62,fr); } }`}
+        ${w ? `float wt=g1*.62+wn(vP.xz*1.7+vP.y)*.38; wt=smoothstep(${w[0]},${w[1]},wt); alb*=mix(1.,${w[2]},wt); ro=mix(ro,.07,wt);` : ''}
         ${o.snow ? 'float sn=0.; if(vS>.004){ float h1=wn(vP.xz*2.3)*.6+wn(vP.xz*7.1)*.28+wn(vP.xz*21.)*.12; sn=smoothstep(.44,.66,vS+(h1-.5)*.8); alb=mix(alb,vec3(.25,.29,.355)*(.4+.95*h1)*(.86+.28*wn(vP.xz*63.)),sn); ro=mix(ro,.78,sn); cav=mix(cav,.35+.8*h1,sn); }' : ''}
         if(vd<LD){ vec3 m=texture2D(nrm,vUv).xyz*2.-1.; m.xy*=smoothstep(LD,LD*.65,vd)*${w ? '(1.-wt*.8)' : '1.'}; ${o.snow ? 'if(sn>0.){ vec2 e=vec2(.09,0.); float a=wn(vP.xz*4.1),b=wn((vP.xz+e)*4.1),c=wn((vP.xz+e.yx)*4.1); m=mix(m,vec3((a-b)*2.1,(a-c)*2.1,1.),sn); }' : ''}
         vec3 q0=dFdx(vP),q1=dFdy(vP); vec2 s0=dFdx(vUv),s1=dFdy(vUv); vec3 a1=cross(q1,N0),a0=cross(N0,q0),T=a1*s0.x+a0*s1.x,B=a1*s0.y+a0*s1.y; float dt=max(dot(T,T),dot(B,B)); if(dt>0.){ dt=inversesqrt(dt); N=normalize(T*(m.x*dt)+B*(m.y*dt)+N0*m.z); } }
@@ -216,7 +225,7 @@ export function worldMaterial(o) {
         vec3 amb=mix(uHG,uHS,N.y*.5+.5)*.3183+envAmb(N.y)*uEI*${(o.env || 0.9).toFixed(2)}, evs=envAmb(R.y); float ew=smoothstep(uLod.z,uLod.z*.7,vd); if(ew>0.) evs=mix(evs,textureLod(uEnv,R,uEL*ro*(2.-ro)).rgb,ew);
         vec3 col=dc*(D*.3183+amb*occ+lf.rgb*(fall*.3183*k1*mix(.5,1.,cav)*(.35+.65*blo)))+S*f0*.3183+evs*(uEI*${(o.env || 0.9).toFixed(2)}*occ*occ)*(f0*ab.x+ab.y);
         float gl=(1.-ro)*(1.-ro); if(gl>.02&&vd<LD*2.5){ float fr=.045+.7*pow(1.-nv,4.); col+=textureLod(uLF,(vP.xz+R.xz*3.4)/uMap,0.).rgb*(fall*gl*fr)*${o.metal ? `mix(vec3(1.),alb*3.,${o.metal.toFixed(2)})` : '1.'}; }
-        vec4 ff=fogF(); gl_FragColor=vec4(col*ff.a+ff.rgb,1.); }` }); wm.userData.fx = 1; return wm;
+        vec4 ff=fogF(); gl_FragColor=vec4(col*ff.a+ff.rgb,${o.blend ? 'tx.a' : '1.'}); }` }); wm.userData.fx = 1; return wm;
 }
 
 // Стёкла: занимают пол-экрана, поэтому изморозь и потёки взяты из готовой картинки шума
@@ -333,7 +342,7 @@ export class Gfx {
         vec4 w=uInv*vec4(uv*2.-1.,1.,1.); vec3 r=w.xyz/w.w-uCam; r/=dot(r,uFwd); float z0=k/16., z1=(k+1.)/16.; z0*=z0*${FAR}.; z1*=z1*${FAR}.; float st=length(r)*(z1-z0)*.5; vec3 acc=vec3(0.); float T=1.;
         for(int i=0;i<2;i++){ vec3 p=uCam+r*mix(z0,z1,.25+.5*float(i)); float dn=uDens*exp(-max(p.y,0.)*.24)*(.3+1.4*n3(vec3(p.x*.22+uTime*.09,p.y*.5-uTime*.04,p.z*.22))); if(p.y<0.) dn*=.3;
           vec4 lf=textureLod(uLF,p.xz/uMap,0.); vec3 l=uFog*lf.a+lf.rgb*exp(-max(p.y-2.2,0.)*.3)*.085+uSun*(gobo(p)*lf.a*shFix(p));
-          vec3 q=p-uTorchP; float ql=length(q), c=dot(q/max(ql,.01),uTorchD); if(c>.85&&uTorch>0.) l+=uTorchC*(uTorch*smoothstep(.86,.985,c)*shTorch(p,vec3(0.))/(1.+ql*ql*.05));
+          vec3 q=p-uTorchP; float ql=length(q), c=dot(q/max(ql,.01),uTorchD); if(c>.86&&uTorch>0.){ float bm=smoothstep(.87,.995,c), ws=smoothstep(.34,.72,n3(vec3(p.x*.9+uTime*.05,p.y*1.4-uTime*.07,p.z*.9))); l+=uTorchC*(uTorch*bm*bm*(.12+.88*ws)*shTorch(p,vec3(0.))/(1.+ql*ql*.05)); }
           vec3 m=p-uMaw; l+=uMawC*uMawI/(1.+dot(m,m)*.85);
           float a=exp(-dn*st); acc+=T*(1.-a)*l; T*=a; }
         gl_FragColor=vec4(acc,T); }`,
@@ -385,7 +394,7 @@ export class Gfx {
   }
   // Всё, что дальше тумана, не рисуется вовсе: туман к этому расстоянию уже непрозрачен
   cull() {
-    if (!this.far) { this.far = []; this.scene.traverse((o) => { if (o.userData.cull) { if (!o.boundingSphere && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); this.far.push([o, o.boundingSphere || o.geometry.boundingSphere, o.userData.cull === 'leaf']); } }); }
+    if (!this.far) { this.far = []; this.scene.traverse((o) => { if (o.userData.cull) { if (!o.boundingSphere && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); this.far.push([o, o.boundingSphere || o.geometry.boundingSphere, o.userData.cull !== 'wall']); } }); }
     const { x, z } = this.cam.position, a = this.q.far, b = this.q.leafFar; for (const [o, s, leaf] of this.far) o.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (leaf ? b : a);
   }
   // После добавления чего угодно в сцену: туман в материалы, тени для подвижного
@@ -405,13 +414,11 @@ export class Gfx {
     const r = this.r, c = this.cam, sc = this.scene; this.frame++; r.info.reset(); if (!all && (this.frame & 3) === 1) this.cull(); sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; c.updateMatrixWorld();
     this.sh.update(sc, this.focus, this.torch, this.own, all); this.lights();
     const vu = this.mFog.uniforms; vu.uInv.value.copy(c.matrixWorld).multiply(c.projectionMatrixInverse); vu.uCam.value.copy(c.position); c.getWorldDirection(vu.uFwd.value);
-    vu.uTorchP.value.copy(this.torch.position); vu.uTorchD.value.copy(this.torch.target.position).sub(this.torch.position).normalize(); vu.uTorch.value = this.torch.intensity * 0.0062;
+    vu.uTorchP.value.copy(this.torch.position); vu.uTorchD.value.copy(this.torch.target.position).sub(this.torch.position).normalize(); vu.uTorch.value = this.torch.intensity * 0.0034;
     vu.uMaw.value.copy(this.maw.position); vu.uMawI.value = this.maw.intensity * 0.05; // в лёгких наборах туман считается через кадр, в очередь с тенью: он мягкий, отставания на 1/60 с не видно
     if (!this.fogOff && (all || !this.q.geo || this.frame < 5 || (this.sh.n & 1))) { this.blit(this.mFog, this.tFog); this.mSum.uniforms.t.value = this.tFog.texture; this.blit(this.mSum, this.tSum); } LGT.uFx.value = this.tSum.texture;
     r.setRenderTarget(this.tMain); r.render(sc, c); this.post();
   }
-  // отдельная сцена без тумана и теней карты, но с той же плёнкой: рулетка
-  show(sc, c) { this.r.info.reset(); this.r.setRenderTarget(this.tMain); this.r.render(sc, c); this.post(); }
   // свечение, резкость, цвет
   post() {
     const r = this.r; let src = this.tMain; const dn = this.dn, up = this.up, d = this.mDown.uniforms, p = this.mUp.uniforms;

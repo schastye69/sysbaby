@@ -44,7 +44,7 @@ function gloveSkin(x, y, z) {
 }
 const RF = 0.0095, RT = 0.0128, RP = 0.0345;   // приведённые радиусы: по ним угол становится шириной
 const glove = (kind) => ({
-  key: 'glove', atlas: 'h', f: gloveLow(kind), lo: [-0.064, -0.205, -0.075], hi: [0.05, kind === 'bee' ? 0.09 : 0.07, 0.092], cell: 0.0032, bones: 'hand', skin: gloveSkin,
+  key: 'glove', atlas: 'h', f: gloveLow(kind), lo: [-0.064, -0.205, -0.075], hi: [0.05, kind === 'bee' ? 0.09 : 0.07, 0.118], cell: 0.0032, bones: 'hand', skin: gloveSkin,
   chart(x, y, z, nx, ny, nz) { let best = 5, bd = 1.75; for (let i = 0; i < 5; i++) { const L = LINES[i], q = finger(i, x, y, z, 1, O), r = (q.q + L.r) / L.r; if (q.s > (L.th ? 0.012 : -0.004) && r < bd) { bd = r; best = i; } } if (best === 5 && y > 0.0 && x * nx + z * nz < 0) best = 6; return best; },
   uv(id, x, y, z, o) { if (id < 5) { const L = LINES[id], q = finger(id, x, y, z, 1, O), R = L.th ? RT : RF; o.u = q.th * R; o.per = 2 * PI * R; const rho = q.q + prof(L, cl(q.s, 0, L.len)); if (q.s <= L.len) o.v = q.s; else { const dz = q.s - L.len, rr = Math.sqrt(max(0, rho * rho - dz * dz)); o.v = L.len + atan2(dz, rr) * R; } } else { const r = hypot(x / 0.55, z); o.u = atan2(z, x / 0.55) * RP; o.per = 2 * PI * RP; o.v = y + (y > 0.045 ? max(0, 0.05 - r) * 0.5 : 0); } return o; },
   rect: [[...Array(4)].map((_, i) => ({ x: 8 + i * 214, y: 8, w: 206, h: 366, k: 3200, v0: -0.006 })), { x: 8 + 4 * 214, y: 8, w: 152, h: 366, k: 1700, v0: -0.004, kv: 2700 }, { x: 8, y: 384, w: 780, h: 630, k: 3420, v0: -0.106 }, { x: 798, y: 384, w: 218, h: 400, k: 920, v0: -0.03, kv: 2900 }].flat(),
