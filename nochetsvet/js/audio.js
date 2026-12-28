@@ -1,98 +1,138 @@
-// Весь звук синтезируется: ветер, скрипы, шаги, сердце, дыхание тени.
+// Объёмный звук: у каждого источника есть место, стены глушат, комната отвечает своим эхом.
+import { SR, synth } from './samples.js';
+const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + (b - a) * Math.random(), pick = (L) => L[(Math.random() * L.length) | 0];
+// Комнаты: длина эха, задержка первого отражения, яркость, доля эха, звон металла
+const HALL = { dome: [3, 0.03, 0.62, 0.5, 0], glass: [1.5, 0.009, 0.7, 0.34, 0], brick: [0.8, 0.006, 0.3, 0.3, 0], iron: [2.1, 0.012, 0.42, 0.42, 1], snow: [0.3, 0.05, 0.2, 0.07, 0] };
+const KIND = ['snow', 'glass', 'glass', 'glass', 'dome', 'glass', 'brick', 'iron', 'glass', 'dome', 'glass'], FLOOR = ['snow', 'soil', 'tile', 'soil', 'tile', 'soil', 'wood', 'tile', 'tile', 'tile', 'tile'];
+const VOICE = {   // [тихий голос, вой]: образец, высота, громкость
+  wood: [[['creak', 0.55, 0.5], ['creak', 0.8, 0.4], ['drag', 0.6, 0.5]], [['creak', 0.42, 1], ['cry', 0.34, 0.8], ['land', 0.6, 0.7]]],
+  glass: [[['tick', 1, 0.45], ['shard', 1, 0.35], ['shard', 0.7, 0.35]], [['smash', 0.55, 0.8], ['shard', 0.45, 0.8], ['cry', 0.62, 0.5]]],
+  wings: [[['wing', 0.8, 0.6], ['cloth', 0.5, 0.6], ['wing', 1.2, 0.4]], [['wing', 0.55, 1], ['cry', 0.27, 0.9], ['wing', 0.9, 0.7]]],
+  child: [[['giggle', 1, 0.3], ['song', 1, 0.32], ['giggle', 0.9, 0.26]], [['cry', 1.7, 0.7], ['cry', 0.5, 0.7], ['giggle', 0.55, 0.6]]],
+};
+
 export class Sound {
-  constructor() { this.on = false; this.vol = 0.9; this.voice = 'wood'; this.ear = { x: 0, z: 0, yaw: 0 }; }
+  constructor() { this.on = false; this.vol = 0.9; this.voice = 'wood'; this.raw = {}; this.bank = {}; this.ear = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0 }; this.wall = null; this.hush = 0; }
+  // считается во время загрузки, по одному набору за шаг
+  *prepare() { for (const [k, L] of synth()) { this.raw[k] = L; yield k; } }
   start() {
     if (this.on) { this.c.resume?.(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    const c = this.c = new A(); this.on = true;
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(c.destination);
-    this.master = c.createGain(); this.master.gain.value = this.vol; this.master.connect(comp);
-    // гулкое эхо стеклянного зала
-    const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.4) * (i < 900 ? i / 900 : 1); }
-    this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.55; this.rev.connect(rg); rg.connect(this.master);
-    const nb = this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); let b = 0; for (let i = 0; i < nd.length; i++) { nd[i] = Math.random() * 2 - 1; b = b * 0.98 + nd[i] * 0.02; }
-    this.loops();
+    const c = this.c = new A({ latencyHint: 'interactive' }); this.on = true; if (!this.raw.tile) for (const k of this.prepare()) void k;
+    for (const k in this.raw) { this.bank[k] = this.raw[k].map((d) => { const b = c.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); return b; }); } this.raw = { tile: 1 };
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 9; lim.ratio.value = 9; lim.attack.value = 0.002; lim.release.value = 0.16; lim.connect(c.destination);
+    this.master = this.gain(this.vol); this.master.connect(lim); this.send = this.gain(1);
+    // два эха: старая комната гаснет, новая проступает
+    this.halls = {}; this.revs = [0, 1].map(() => { const v = c.createConvolver(), i = this.gain(0), g = this.gain(1); v.normalize = false; this.chain(this.send, i, v, g, this.master); return { v, i }; }); this.cur = 0;
+    this.pool = Array.from({ length: 11 }, () => this.place()); this.mon = this.place(); this.flame = this.place();
+    const nb = this.nb = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const wind = (f, q, p) => { const g = this.gain(0), b = this.filt('bandpass', f, q), s = c.createStereoPanner(); s.pan.value = p; this.chain(this.noise(), b, g, s, this.master); return { g, b }; };
+    this.wl = wind(310, 1.1, -0.7); this.wr = wind(420, 1.3, 0.7); this.whistle = wind(1150, 14, 0.2);
+    // гул погони: не музыка, а давление в ушах
+    this.press = this.gain(0); for (const [f, q, v] of [[118, 26, 1], [125, 26, 1], [236, 34, 0.5]]) this.chain(this.noise(), this.filt('bandpass', f, q), this.gain(v), this.press); this.press.connect(this.master);
+    this.fg = this.gain(0); this.fl = this.filt('lowpass', 320, 0.7); this.chain(this.noise(), this.fl, this.fg, this.flame.lp);
+    Object.assign(this, { kind: '', gust: 0.5, gustT: 0, tickT: 3, creakT: 9, dripT: 4, br: 0, brIn: true, beat: 0, mb: 0, mIn: true, mv: 5, occT: 0, t0: 0 }); this.hall('glass');
   }
-  noise(loop) { const s = this.c.createBufferSource(); s.buffer = this.nb; s.loop = !!loop; s.loopStart = Math.random(); return s; }
-  filt(type, f, q = 1) { const n = this.c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; }
   gain(v) { const g = this.c.createGain(); g.gain.value = v; return g; }
+  filt(type, f, q = 1) { const n = this.c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; }
+  noise() { const s = this.c.createBufferSource(); s.buffer = this.nb; s.loop = true; s.start(0, Math.random() * 2); return s; }
   chain(...n) { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; }
-  loops() {
-    const c = this.c, osc = (f, t = 'sine') => { const o = c.createOscillator(); o.type = t; o.frequency.value = f; o.start(); return o; };
-    const w = this.noise(1); w.start(); this.wind = this.gain(0.055); const wf = this.filt('bandpass', 380, 1.6); this.chain(w, wf, this.wind, this.master); const lf = osc(0.07), lg = this.gain(210); this.chain(lf, lg); lg.connect(wf.frequency);
-    this.drone = this.gain(0.075); for (const [f, t] of [[36.7, 'sine'], [38.9, 'sine'], [55.2, 'triangle']]) this.chain(osc(f, t), this.drone); this.drone.connect(this.master);
-    // дыхание тени: слышно вблизи
-    const h = this.noise(1); h.start(); this.breath = this.gain(0); const hf = this.filt('bandpass', 190, 3), am = this.gain(0.5), bl = osc(0.62), bg = this.gain(0.5); this.chain(bl, bg); bg.connect(am.gain); this.chain(h, hf, am, this.breath, this.master); this.breath.connect(this.rev);
-    const wh = this.noise(1); wh.start(); this.whisper = this.gain(0); const wh1 = this.filt('bandpass', 2700, 7), wa = this.gain(0.2), wl = osc(6.3, 'square'), wg = this.gain(0.2); this.chain(wl, wg); wg.connect(wa.gain); this.chain(wh, wh1, wa, this.whisper, this.rev);
-    // погоня: расстроенный гул и бой
-    this.chase = this.gain(0); const cf = this.filt('lowpass', 620, 3); for (const f of [73.4, 77.8, 110.9, 116.5, 155]) this.chain(osc(f * (1 + Math.random() * 0.004), 'sawtooth'), this.gain(0.09), cf); const tr = this.gain(0.6), tl = osc(8.6), tg = this.gain(0.4); this.chain(tl, tg); tg.connect(tr.gain); this.chain(cf, tr, this.chase, this.master);
-    this.hum = this.gain(0); const hu = this.filt('lowpass', 500); this.chain(osc(98, 'sawtooth'), this.gain(0.12), hu); this.chain(osc(147.4, 'sawtooth'), this.gain(0.08), hu); this.chain(hu, this.hum, this.master);
-    this.beat = 0; this.pulse = 0; this.creak = 3;
+  // место в пространстве: глушение, слух двумя ушами, своя доля эха
+  place() {
+    const c = this.c, lp = this.filt('lowpass', 18000, 0.4), g = this.gain(1), wet = this.gain(0.3), p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.rolloffFactor = 0;
+    this.chain(lp, g, p, this.master); this.chain(lp, wet, this.send); return { lp, g, wet, p, end: 0 };
   }
-  set(g, v, t = 0.25) { if (this.on) g.gain.setTargetAtTime(v, this.c.currentTime, t); }
-  at(x, z, reach = 26) {   // громкость, панорама, глухота по расстоянию
-    const dx = x - this.ear.x, dz = z - this.ear.z, d = Math.hypot(dx, dz), v = Math.max(0, 1 - d / reach) ** 1.7, s = Math.sin(this.ear.yaw), q = Math.cos(this.ear.yaw), p = d > 0.5 ? (dx * -q + dz * s) / d : 0;
-    return { v, p, d };
+  hall(k) {
+    if (k === this.kind) return; this.kind = k; const c = this.c, t = c.currentTime;
+    if (!this.halls[k]) {
+      const [len, pre, br, , iron] = HALL[k], sr = c.sampleRate, n = len * sr | 0, b = c.createBuffer(2, n, sr);
+      for (let q = 0; q < 2; q++) {
+        const d = b.getChannelData(q), p = pre * sr | 0; let l = 0, e = 0;
+        for (let i = p; i < n; i++) { const u = (i - p) / (n - p), a = br * (1 - u * 0.8); l += a * ((Math.random() * 2 - 1) - l); const v = l * Math.exp(-u * 6.9) * Math.min(1, (i - p) / (sr * 0.02) + 0.15); d[i] = v; e += v * v; }
+        for (let j = 0; j < 7; j++) { const i = p + (rnd(0.001, 0.05) * sr * (len > 2 ? 1.7 : 1) | 0); if (i < n) d[i] += rnd(-0.5, 0.5) * br; }
+        if (iron) for (const f of [173, 291, 447]) for (let i = p; i < n; i++) d[i] += Math.sin(i * f * 6.283 / sr + q) * 0.035 * Math.exp(-(i - p) / sr * 3.4);
+        const m = 1 / Math.sqrt(e + 0.2); for (let i = 0; i < n; i++) d[i] *= m;
+      }
+      this.halls[k] = b;
+    }
+    const o = this.revs[this.cur], v = this.revs[this.cur ^= 1]; v.v.buffer = this.halls[k]; v.i.gain.setTargetAtTime(HALL[k][3], t, 0.12); o.i.gain.setTargetAtTime(0, t, 0.12);
   }
-  out(v, p = 0, wet = 0.35) { const g = this.gain(v), pn = this.c.createStereoPanner ? this.c.createStereoPanner() : this.gain(1); if (pn.pan) pn.pan.value = p * 0.85; this.chain(g, pn, this.master); if (wet) { const s = this.gain(wet); this.chain(pn, s, this.rev); } return g; }
-  hit(o) {  // шумовой удар
-    if (!this.on || o.v < 0.004) return; const t = this.c.currentTime + (o.delay || 0), s = this.noise(), f = this.filt(o.type || 'lowpass', o.f, o.q || 1), g = this.gain(0), e = this.out(o.v, o.p, o.wet); if (o.f2) { f.frequency.setValueAtTime(o.f, t); f.frequency.exponentialRampToValueAtTime(o.f2, t + o.len); }
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + (o.at || 0.004)); g.gain.exponentialRampToValueAtTime(0.0006, t + o.len); this.chain(s, f, g, e); s.start(t, Math.random()); s.stop(t + o.len + 0.05);
+  set(g, v, t = 0.25) { if (this.on) (g.gain || g).setTargetAtTime(v, this.c.currentTime, t); }
+  // что между ухом и источником: 0 - воздух, дальше кирпич и стекло
+  aim(ch, x, y, z, v, wet, soft) {
+    const e = this.ear, d = Math.hypot(x - e.x, y - e.y, z - e.z), t = this.c.currentTime, [b, g] = this.wall ? this.wall(x, y, z) : [0, 0], f = Math.max(170, 19000 / (1 + d * 0.05) * 0.055 ** Math.min(1.5, b) * 0.62 ** Math.min(3, g)), a = v * 2.2 / (2.2 + d) * 0.62 ** Math.min(2, b) * 0.86 ** Math.min(3, g), w = wet * (0.35 + Math.min(1, d / 24));
+    const P = ch.p, put = (n, k) => (soft ? n.setTargetAtTime(k, t, 0.06) : n.setValueAtTime(k, t)); put(P.positionX, x); put(P.positionY, y); put(P.positionZ, z); put(ch.lp.frequency, f); put(ch.g.gain, a); put(ch.wet.gain, a * w * (1 + b * 0.5)); return d;
   }
-  tone(o) {
-    if (!this.on || o.v < 0.004) return; const t = this.c.currentTime + (o.delay || 0), s = this.c.createOscillator(), g = this.gain(0), e = this.out(o.v, o.p, o.wet); s.type = o.type || 'sine'; s.frequency.setValueAtTime(o.f, t); if (o.f2) s.frequency.exponentialRampToValueAtTime(o.f2, t + o.len);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + (o.at || 0.005)); g.gain.exponentialRampToValueAtTime(0.0006, t + o.len); this.chain(s, g, e); s.start(t); s.stop(t + o.len + 0.05);
+  play(k, o = {}) {
+    if (!this.on) return; const L = this.bank[k]; if (!L) return; const c = this.c, t = c.currentTime + (o.delay || 0), s = c.createBufferSource(), g = this.gain((o.v ?? 1) * rnd(0.86, 1)); s.buffer = pick(L); s.playbackRate.value = (o.rate || 1) * rnd(0.95, 1.06); s.connect(g); const len = s.buffer.duration / s.playbackRate.value;
+    if (o.ch) g.connect(o.ch.lp);
+    else if (o.x === undefined) { let n = g; if (o.lp) { n = this.filt('lowpass', o.lp, 0.5); g.connect(n); } n.connect(this.master); if (o.wet) this.chain(n, this.gain(o.wet), this.send); }
+    else { if (Math.hypot(o.x - this.ear.x, o.z - this.ear.z) > (o.reach || 40)) return; let ch = this.pool[0]; for (const q of this.pool) if (q.end < ch.end) ch = q; ch.end = t + len; this.aim(ch, o.x, o.y ?? 1, o.z, 1, o.wet ?? 1); g.connect(ch.lp); }
+    s.start(t); s.onended = () => { s.disconnect(); g.disconnect(); };
+  }
+  steam(o) { const c = this.c, t = c.currentTime, g = this.gain(0), s = this.noise(), ch = this.pool[0]; ch.end = t + 3; this.aim(ch, o.x, o.y, o.z, 1, 1); g.gain.linearRampToValueAtTime(0.7, t + 0.06); g.gain.setTargetAtTime(0, t + 0.9, 0.5); this.chain(s, this.filt('highpass', 1800), g, ch.lp); s.stop(t + 4); }
+  say(loud, o) { const V = VOICE[this.voice] || VOICE.wood; if (loud) V[1].forEach(([k, r, v], i) => this.play(k, { ...o, rate: r, v: v * (o.v ?? 1), delay: i * 0.05 })); else { const [k, r, v] = pick(V[0]); this.play(k, { ...o, rate: r, v: v * (o.v ?? 1) }); } }
+  step(e, own) {
+    const k = e.water ? 'water' : e.grass ? 'leaf' : FLOOR[e.room] || 'tile', l = cl(e.loud / 16, 0.05, 1), o = own ? { wet: 0.22, v: 0.3 * l } : { x: e.x, y: (e.y || 0) + 0.1, z: e.z, v: 1.5 * l, reach: 10 + e.loud * 1.2 };
+    if (e.delay) o.delay = e.delay; this.play(k, o); if (e.grass) this.play('soil', { ...o, v: o.v * 0.5 }); if (own) this.play('cloth', { v: 0.02 + 0.07 * l, delay: 0.09, rate: rnd(0.9, 1.3) });
   }
   event(e, me) {
-    if (!this.on) return; const own = e.id === me, q = e.x !== undefined ? this.at(e.x, e.z, { wound: 60, lit: 60, smash: 70, valve: 40, jar: 45, stun: 60, hunt: 60, caught: 60, lunge: 40 }[e.t] || 24) : { v: 1, p: 0 }, v = own ? 1 : q.v, p = own ? 0 : q.p;
+    if (!this.on) return; const own = e.id === me && me !== undefined, at = e.x !== undefined && !own ? { x: e.x, y: (e.y || 0) + 1, z: e.z } : {}, P = (k, o) => this.play(k, { ...at, wet: own ? 0.3 : 1, ...o }), mon = me === 100, far = { reach: 90 };
     switch (e.t) {
-      case 'step': { const l = Math.min(1, e.loud / 16) * v; if (e.water) this.hit({ v: 0.22 * l, p, f: 1500, f2: 420, len: 0.2, type: 'bandpass' }); else if (e.grass) this.hit({ v: 0.15 * l, p, f: 3600, len: 0.14, type: 'bandpass' }); else if (e.room === 6) { this.tone({ v: 0.2 * l, p, f: 118 + Math.random() * 24, f2: 62, len: 0.11 }); this.hit({ v: 0.08 * l, p, f: 900, len: 0.06 }); } else if (e.room === 7) { this.tone({ v: 0.08 * l, p, f: 420 + Math.random() * 90, len: 0.16, type: 'triangle' }); this.hit({ v: 0.12 * l, p, f: 1400, len: 0.06 }); } else { this.hit({ v: 0.24 * l, p, f: 520 + Math.random() * 260, f2: 130, len: 0.1 }); this.hit({ v: 0.05 * l, p, f: 4200, len: 0.04, type: 'highpass' }); } break; }
-      case 'jump': this.hit({ v: 0.13 * v, p, f: 700, f2: 1500, len: 0.14, type: 'bandpass' }); break;
-      case 'land': this.tone({ v: 0.24 * v, p, f: 95, f2: 45, len: 0.14 }); this.hit({ v: 0.14 * v, p, f: e.water ? 1800 : 600, len: 0.12 }); break;
-      case 'roll': this.hit({ v: 0.2 * v, p, f: 420, f2: 1100, len: 0.34, type: 'bandpass', at: 0.05 }); this.tone({ v: 0.14 * v, p, f: 80, f2: 50, len: 0.18, delay: 0.16 }); break;
-      case 'mstep': this.hit({ v: 0.24 * v, p, f: 230, f2: 85, len: 0.42, at: 0.1, wet: 0.6 }); if (Math.random() < (this.voice === 'wood' ? 0.4 : 0.85)) this.speak(v * 0.55, p, 95); break;
-      case 'wake': this.speak(0.5, 0, 60); this.tone({ v: 0.3, f: 46, f2: 31, len: 2.6, at: 0.4, wet: 0.8 }); break;
-      case 'hunt': for (const f of [311, 329, 466, 494]) this.tone({ v: 0.09 * Math.max(0.25, v), p, f, f2: f * 1.05, len: 1.5, type: 'sawtooth', at: 0.015, wet: 0.7 }); this.tone({ v: 0.42 * Math.max(0.3, v), f: 62, f2: 30, len: 1.3 }); this.speak(v * 0.6, p, 160); break;
-      case 'wind': this.hit({ v: 0.4 * v, p, f: 260, f2: 2100, len: 0.26, type: 'bandpass', q: 2, at: 0.16 }); break;
-      case 'lunge': this.hit({ v: 0.6 * v, p, f: 1900, f2: 170, len: 0.46, type: 'bandpass', q: 0.8 }); this.tone({ v: 0.34 * v, p, f: 190, f2: 48, len: 0.46, type: 'sawtooth' }); break;
-      case 'caught': this.tone({ v: 0.55 * v, p, f: 120, f2: 28, len: 0.95, type: 'sawtooth', wet: 0.7 }); for (let i = 0; i < 7; i++) this.hit({ v: 0.3 * v, p, f: 700 + Math.random() * 900, f2: 160, len: 0.14, delay: 0.1 + i * 0.09, type: 'bandpass', q: 3 }); break;
-      case 'wound': this.tone({ v: 0.5 * v, p, f: 140, f2: 40, len: 0.6, type: 'sawtooth', wet: 0.6 }); this.hit({ v: 0.42 * v, p, f: 2400, f2: 260, len: 0.3, type: 'bandpass', q: 1.4 }); if (own) for (const f of [784, 831]) this.tone({ v: 0.07, f, f2: f * 0.94, len: 2.2, wet: 0.8 }); break;
-      case 'healed': [330, 440, 554].forEach((f, i) => this.tone({ v: 0.09 * v, p, f, len: 1.1, delay: i * 0.09, type: 'triangle', wet: 0.8 })); break;
-      case 'breath': this.hit({ v: 0.3 * v, p, f: 900, f2: 1700, len: 0.5, type: 'bandpass', q: 1.2, at: 0.18 }); this.hit({ v: 0.24 * v, p, f: 1300, f2: 500, len: 0.7, type: 'bandpass', q: 1.2, at: 0.2, delay: 0.6 }); break;
-      case 'finale': for (const f of [55, 58.3, 82.4, 116.5]) this.tone({ v: 0.24, f: f * 1.5, f2: f, len: 4.2, type: 'sawtooth', at: 0.5, wet: 0.9 }); [622, 659, 933].forEach((f, i) => this.tone({ v: 0.07, f, f2: f * 1.12, len: 3, delay: 0.3 + i * 0.12, at: 0.6, wet: 0.9 })); this.speak(0.6, 0, 70); break;
-      case 'out': this.tone({ v: 0.26, f: 196, f2: 82, len: 2.8, type: 'triangle', wet: 0.9 }); this.tone({ v: 0.2, f: 207, f2: 78, len: 2.8, type: 'triangle', wet: 0.9 }); break;
-      case 'freed': this.hit({ v: 0.4 * v, p, f: 900, f2: 2600, len: 0.26, type: 'bandpass' }); [392, 523].forEach((f, i) => this.tone({ v: 0.12 * v, p, f, len: 0.8, delay: 0.08 + i * 0.12, wet: 0.8 })); break;
-      case 'lit': [220, 330, 440, 554, 659].forEach((f, i) => this.tone({ v: 0.13 * Math.max(0.2, v), p, f, len: 2.4, delay: i * 0.07, type: 'triangle', at: 0.02, wet: 0.9 })); this.hit({ v: 0.2 * v, p, f: 400, f2: 3000, len: 0.5, type: 'bandpass', at: 0.2 }); break;
-      case 'fade': this.tone({ v: 0.18 * v, p, f: 330, f2: 110, len: 1.2, type: 'triangle', wet: 0.8 }); break;
-      case 'smash': for (let i = 0; i < 9; i++) { this.tone({ v: 0.1 * Math.max(0.16, v), p, f: 1700 + Math.random() * 4200, len: 0.2 + Math.random() * 0.4, delay: Math.random() * 0.3, type: 'triangle', wet: 0.8 }); } this.hit({ v: 0.5 * Math.max(0.16, v), p, f: 5200, f2: 900, len: 0.5, type: 'bandpass', wet: 0.8 }); this.tone({ v: 0.3 * v, p, f: 85, f2: 35, len: 0.6 }); break;
-      case 'pickup': if (own) [740, 990].forEach((f, i) => this.tone({ v: 0.1, f, len: 0.24, delay: i * 0.06, type: 'triangle' })); break;
-      case 'throw': this.hit({ v: 0.17 * v, p, f: 700, f2: 2400, len: 0.22, type: 'bandpass' }); break;
-      case 'jar': this.hit({ v: 0.46 * v, p, f: 6400, f2: 1300, len: 0.34, type: 'bandpass', wet: 0.6 }); for (let i = 0; i < 4; i++) this.tone({ v: 0.08 * v, p, f: 2300 + Math.random() * 2600, len: 0.2, delay: Math.random() * 0.1, type: 'triangle' }); break;
-      case 'stun': for (const f of [870, 921, 1240]) this.tone({ v: 0.12 * Math.max(0.2, v), p, f: f * 1.3, f2: f * 0.32, len: 1.2, type: 'sawtooth', wet: 0.8 }); break;
-      case 'valve': this.hit({ v: 0.4 * v, p, f: 3100, len: 2.2, type: 'highpass', at: 0.05, wet: 0.4 }); break;
-      case 'sense': this.tone({ v: 0.42 * (me === 100 ? 1 : Math.max(0.2, v)), f: 58, f2: 118, len: 1.7, at: 0.3, wet: 0.9 }); this.speak(0.3, 0, 130); break;
-      case 'end': if (e.good) [196, 247, 294, 392, 494, 587].forEach((f, i) => this.tone({ v: 0.13, f, len: 4.5, delay: i * 0.18, type: 'triangle', at: 0.3, wet: 0.9 })); else [98, 104, 139, 147].forEach((f) => this.tone({ v: 0.17, f, f2: f * 0.7, len: 4.5, type: 'sawtooth', at: 0.2, wet: 0.9 })); break;
+      case 'step': this.step(e, own); break;
+      case 'jump': P('cloth', { v: own ? 0.2 : 0.8, rate: 1.2 }); if (own) this.play('exh', { v: 0.12, rate: 1.6 }); break;
+      case 'land': P(e.water ? 'water' : 'land', { v: own ? 0.4 : 1.3 }); P('cloth', { v: own ? 0.12 : 0.5 }); break;
+      case 'roll': P('cloth', { v: own ? 0.4 : 1.2, rate: 0.8 }); P('land', { v: own ? 0.3 : 1, delay: 0.16 }); P('cloth', { v: own ? 0.25 : 0.8, delay: 0.22 }); break;
+      case 'mstep': { const o = mon ? { x: undefined, wet: 0.35, v: 0.3 } : { v: 1.5 }; if (this.voice === 'glass') { P('tick', { ...o, rate: 0.6 }); P('shard', { ...o, v: o.v * 0.35, rate: 0.8 }); P('land', { ...o, v: o.v * 0.5 }); } else if (this.voice === 'child') { P('soil', { ...o, rate: 0.7 }); P('drag', { ...o, v: o.v * 0.4, rate: 1.5 }); } else if (this.voice === 'wings') { P('wood', { ...o, v: o.v * 0.6, rate: 1.5 }); P('cloth', { ...o, rate: 0.5 }); } else { P('drag', { ...o, rate: 0.85 }); P('land', { ...o, rate: 0.7 }); } break; }
+      case 'wake': this.say(1, mon ? { v: 0.6, wet: 0.6 } : { ...at, v: 2.4, ...far }); this.play('slab', { ...(mon ? {} : at), v: mon ? 0.5 : 2, wet: 0.8, ...far }); break;
+      case 'hunt': this.say(1, mon ? { v: 0.7, wet: 0.5 } : { ...at, v: 2.6, ...far }); break;
+      case 'wind': P('inh', { v: mon ? 0.5 : 2.6, rate: 0.5 }); break;
+      case 'lunge': P('lunge', { v: mon ? 0.7 : 2.6 }); break;
+      case 'caught': case 'wound': P('tear', { v: own || mon ? 0.8 : 2.6, ...far }); if (!own) P('cry', { v: 3.2, delay: 0.05, ...far }); else { this.play('exh', { v: 0.7, rate: 1.5 }); this.play('heart', { v: 1, delay: 0.2 }); } break;
+      case 'healed': if (own) this.play('exh', { v: 0.4, rate: 0.85 }); break;
+      case 'breath': P('inh', { v: own ? 0.35 : 1.5 }); P('exh', { v: own ? 0.35 : 1.5, delay: 0.65 }); break;
+      case 'finale': this.toll(1); this.toll(1, 3.4); this.toll(1, 6.8); this.say(1, { v: 0.5, wet: 1, lp: 900, delay: 1 }); break;
+      case 'out': P('exh', { v: own ? 0.5 : 1.6, rate: 0.6 }); P('land', { v: own ? 0.4 : 1.4, delay: 0.5, rate: 0.8 }); break;
+      case 'lit': P('lunge', { v: 1.5, rate: 1.7, ...far }); P('tick', { v: 1.4, ...far }); for (let i = 0; i < 4; i++) P('tick', { v: 0.7, delay: 0.3 + i * rnd(0.25, 0.6), rate: 1.4 }); break;
+      case 'fade': P('exh', { v: 1.2, rate: 1.8 }); P('tick', { v: 0.8, delay: 0.3 }); break;
+      case 'smash': P('smash', { v: 3.4, ...far }); break;
+      case 'pickup': P('tick', { v: own ? 0.16 : 0.5, rate: 0.75 }); P('cloth', { v: own ? 0.14 : 0.5 }); break;
+      case 'throw': P('cloth', { v: own ? 0.35 : 1, rate: 1.4 }); if (own) this.play('exh', { v: 0.2, rate: 1.9 }); break;
+      case 'jar': P('smash', { v: 2, rate: 1.35, reach: 70 }); P('snow', { v: 1.4, delay: 0.08 }); break;
+      case 'stun': this.say(1, mon ? { v: 0.8, wet: 0.5 } : { ...at, v: 2.8, ...far }); P('snow', { v: 1.4, rate: 1.5 }); break;
+      case 'valve': this.steam({ x: e.x, y: 1, z: e.z }); break;
+      case 'sense': if (mon) { this.play('inh', { v: 0.7, rate: 0.42, wet: 0.7 }); this.play('heart', { v: 0.8, delay: 0.4 }); } else this.say(0, { ...at, v: 3, ...far }); break;
+      case 'end': this.toll(1); if (!e.good) this.play('slab', { v: 0.8, wet: 0.7 }); break;
     }
   }
-  // детский смех: короткие слоги с двумя формантами, сбиваются и падают; иногда вместо смеха обрывок песенки
-  laugh(v, p, f) {
-    if (!this.on || v < 0.01) return; const b = 430 + Math.random() * 90 - (f > 120 ? 120 : 0);
-    if (Math.random() < 0.28) { [0, 3, 2, -2, 0].forEach((n, i) => this.tone({ v: v * 0.2, p, f: b * 0.9 * 2 ** (n / 12) * (1 + (Math.random() - 0.5) * 0.035), f2: b * 0.88 * 2 ** (n / 12), len: 0.42, at: 0.06, delay: i * 0.36, type: 'triangle', wet: 0.95 })); return; }
-    const n = 4 + (Math.random() * 6 | 0); let d = 0; for (let i = 0; i < n; i++) { const q = b * (1.35 - i / n * 0.5) * (0.94 + Math.random() * 0.14), l = 0.07 + Math.random() * 0.05; this.tone({ v: v * 0.26, p, f: q * 1.18, f2: q * 0.8, len: l + 0.05, at: 0.012, delay: d, type: 'sawtooth', wet: 0.75 }); this.tone({ v: v * 0.12, p, f: q * 2.7, f2: q * 2.1, len: l, at: 0.01, delay: d, type: 'triangle', wet: 0.7 }); this.hit({ v: v * 0.2, p, f: 2700, f2: 1500, len: l, at: 0.015, delay: d, type: 'bandpass', q: 2.5, wet: 0.7 }); d += l + 0.055 + Math.random() * 0.05; }
-  }
-  // голос чудовища: скрип корней, звон осколков, хлопки крыльев или детский смех
-  speak(v, p, f) {
-    if (this.voice === 'child') { if (this.c.currentTime > (this.lastL || 0) + (f > 120 ? 0 : 2.6)) { this.lastL = this.c.currentTime; this.laugh(v * 1.1, p, f); } } else if (this.voice === 'glass') for (let i = 0; i < 7; i++) this.tone({ v: v * (0.1 + Math.random() * 0.16), p, f: (1500 + Math.random() * 4600) * (0.75 + f / 400), len: 0.1 + Math.random() * 0.45, delay: Math.random() ** 2 * 0.5, type: 'triangle', wet: 0.7 });
-    else if (this.voice === 'wings') for (let i = 0; i < 9; i++) this.hit({ v: v * (0.55 - i * 0.04), p, f: 240 + f * 2 + Math.random() * 160, f2: 130, len: 0.085, at: 0.02, delay: i * (0.05 + Math.random() * 0.012), type: 'bandpass', q: 1.4, wet: 0.5 });
-    else this.creakAt(v, p, f);
-  }
-  creakAt(v, p, f) { if (!this.on || v < 0.01) return; const t = this.c.currentTime, s = this.c.createOscillator(), g = this.gain(0), b = this.filt('bandpass', f * 7, 6), e = this.out(v, p, 0.8); s.type = 'sawtooth'; let q = t; s.frequency.setValueAtTime(f, t); for (let i = 0; i < 9; i++) { q += 0.03 + Math.random() * 0.08; s.frequency.linearRampToValueAtTime(f * (0.7 + Math.random() * 0.8), q); g.gain.linearRampToValueAtTime(Math.random() * 0.8, q); } g.gain.linearRampToValueAtTime(0, q + 0.12); this.chain(s, b, g, e); s.start(t); s.stop(q + 0.2); }
-  // каждый кадр: близость тени 0..1, погоня, гудение ламп
-  frame(dt, near, chase, lamp, calm) {
-    if (!this.on) return; this.set(this.breath, near ** 1.5 * 1.5); this.set(this.whisper, near ** 2 * 0.5); this.set(this.chase, chase * 0.2, chase > 0 ? 0.2 : 0.9); this.set(this.hum, lamp * 0.16); this.set(this.drone, 0.06 + near * 0.12);
-    this.beat -= dt; if (near > 0.12 && this.beat <= 0) { this.beat = 1.05 - near * 0.6; const v = 0.14 + near * 0.42; this.tone({ v, f: 66, f2: 38, len: 0.16, wet: 0 }); this.tone({ v: v * 0.7, f: 58, f2: 34, len: 0.18, delay: 0.15, wet: 0 }); }
-    this.pulse -= dt; if (chase > 0.4 && this.pulse <= 0) { this.pulse = 0.34; this.tone({ v: 0.2 * chase, f: 98, f2: 40, len: 0.2, wet: 0.2 }); this.hit({ v: 0.05 * chase, f: 2400, len: 0.05, type: 'bandpass' }); }
-    this.creak -= dt; if (this.creak <= 0) { this.creak = 5 + Math.random() * 9; const p = Math.random() * 2 - 1; if (Math.random() < 0.5) this.creakAt(0.1 * calm, p, 70 + Math.random() * 90); else [0, 0.35].forEach((d) => this.tone({ v: 0.05 * calm, p, f: 1300 + Math.random() * 500, f2: 700, len: 0.12, delay: d, wet: 1 })); }
+  // старый колокол на башне за оранжереей
+  toll(v, delay = 0) { this.play('bellv', { x: 52, y: 26, z: -30, v: v * 9, reach: 400, wet: 1.4, delay }); }
+  // каждый кадр: где ухо, что с телом, где чудовище
+  frame(dt, o) {
+    if (!this.on) return; const c = this.c, t = c.currentTime, e = this.ear, L = c.listener, cp = Math.cos(e.pitch), fx = Math.sin(e.yaw) * cp, fy = -Math.sin(e.pitch), fz = Math.cos(e.yaw) * cp;
+    if (L.positionX) { const q = (n, v) => n.setTargetAtTime(v, t, 0.015); q(L.positionX, e.x); q(L.positionY, e.y); q(L.positionZ, e.z); q(L.forwardX, fx); q(L.forwardY, fy); q(L.forwardZ, fz); if (!this.up) { this.up = 1; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; } } else { L.setPosition(e.x, e.y, e.z); L.setOrientation(fx, fy, fz, 0, 1, 0); }
+    this.hall(KIND[o.room] || 'glass');
+    // тишина перед тем, как оно придёт: ветер стихает
+    this.hush += (cl(o.near * 1.7 - o.chase + (o.quiet || 0)) - this.hush) * (1 - Math.exp(-dt * 0.9)); const air = 1 - this.hush * 0.92, out = o.room === 0;
+    if ((this.gustT -= dt) <= 0) { this.gustT = rnd(1.5, 6); this.gust = rnd(0.15, 1); const g = this.gust * air, k = out ? 2.4 : 1; this.set(this.wl.g, 0.05 * k * g, 1.4); this.set(this.wr.g, 0.045 * k * rnd(0.5, 1) * g, 1.8); this.set(this.whistle.g, out ? 0.02 * g : 0.075 * Math.max(0, g - 0.45), 1.2); this.whistle.b.frequency.setTargetAtTime(rnd(700, 1500), t, 1.6); this.wl.b.frequency.setTargetAtTime(rnd(200, 460), t, 2); } if (this.hush > 0.5) this.gustT = Math.min(this.gustT, 0.7);
+    const spot = (r0, r1, y) => { const a = rnd(0, 6.283), r = rnd(r0, r1); return { x: e.x + Math.cos(a) * r, y, z: e.z + Math.sin(a) * r }; };
+    if ((this.tickT -= dt * air) <= 0) { this.tickT = rnd(1.2, 8); if (!out) this.play('tick', { ...spot(3, 13), y: rnd(1.5, 5), v: rnd(0.1, 0.5), rate: rnd(0.8, 1.5) }); }
+    if ((this.creakT -= dt * air) <= 0) { this.creakT = rnd(11, 34); this.play('creak', { ...spot(8, 20), y: 5, v: rnd(0.35, 0.9), rate: rnd(0.45, 0.8) }); }
+    if ((this.dripT -= dt * air) <= 0) { this.dripT = o.room === 4 || o.room === 7 ? rnd(0.5, 3) : rnd(5, 16); this.play('drip', { ...spot(2, 11), y: 0.1, v: rnd(0.2, 0.6) }); }
+    // огонь ближайшей лампы
+    if (o.lamp) { this.aim(this.flame, o.lamp.x, o.lamp.y + 2.3, o.lamp.z, 1, 0.5, 1); this.set(this.fg, o.lamp.v * rnd(0.5, 1.1), 0.05); } else this.set(this.fg, 0, 0.3);
+    this.set(this.press, o.chase * 1.1, o.chase > 0.3 ? 0.35 : 1.4);
+    if (!o.isM) {
+      // своё дыхание: одышка от бега, страха и раны; рядом с чудовищем его задерживают
+      const load = o.alive ? Math.max(1 - o.stam, o.fear * 0.75, o.hurt * 0.7) : 0; if (o.alive && load > 0.1 && (this.br -= dt) <= 0) { const T = 1.75 - load * 1.2; this.br = this.brIn ? T * 0.8 : T; const hold = o.sneak ? 0.45 : 1; this.play(this.brIn ? 'inh' : 'exh', { v: (0.02 + 0.3 * load ** 1.4) * hold * (this.brIn ? 0.8 : 1), rate: 0.85 + load * 0.55 }); if (!this.brIn && o.hurt > 0.4 && Math.random() < 0.3) this.play('cry', { v: 0.05, rate: 0.5, lp: 700 }); this.brIn = !this.brIn; }
+      const f = o.alive ? Math.max(o.fear, o.hurt * 0.85) : 0; if ((this.beat -= dt) <= 0 && f > 0.3) { this.beat = 60 / (58 + f * 88); this.play('heart', { v: (f - 0.24) * 0.85 }); }
+    }
+    // чудовище дышит и подаёт голос там, где стоит
+    const m = o.mon; if (m) {
+      if ((this.occT -= dt) <= 0) { this.occT = 0.08; this.aim(this.mon, m.x, m.y, m.z, 1, 1, 1); } const d = Math.hypot(m.x - e.x, m.z - e.z);
+      if ((this.mb -= dt) <= 0 && d < 26) { this.mb = (m.chase ? 0.62 : 1.9) * rnd(0.85, 1.2); if (this.voice !== 'glass') this.play(this.mIn ? 'inh' : 'exh', { ch: this.mon, v: m.chase ? 2.2 : 1.5, rate: this.voice === 'child' ? 1.15 : 0.44 }); else this.play('tick', { ch: this.mon, v: 0.8, rate: rnd(0.7, 1.6) }); this.mIn = !this.mIn; }
+      if ((this.mv -= dt) <= 0) { this.mv = m.chase ? rnd(1.6, 3.4) : rnd(5, 13); if (d < 44) this.say(0, { ch: this.mon, v: m.chase ? 2.6 : 2 }); }
+    }
   }
   volume(v) { this.vol = v; if (this.on) this.set(this.master, v, 0.05); }
 }

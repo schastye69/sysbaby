@@ -12,7 +12,7 @@ let shared = null;
 export function world() { return (shared ||= (() => { const map = buildMap(); return { map, nav: buildNav(map) }; })()); }
 
 // pilot: 'monster' - чудовищем управляет бот, но по правилам и с реакцией живого игрока (нужно для проверки баланса)
-export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false, mode = 'dawn', pilot = null } = {}) {
+export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false, mode = 'kill', pilot = null } = {}) {
   const { map, nav } = world();
   const R = rng(seed);
   const S = {

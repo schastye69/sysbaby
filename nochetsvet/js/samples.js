@@ -1,0 +1,48 @@
+// Звуки, посчитанные как физика, а не как музыка: удар по материалу - это набор затухающих мод,
+// хруст - россыпь мелких щелчков, скрип - срывы трения, дыхание - шум через полость рта.
+export const SR = 32000;
+const PI2 = Math.PI * 2;
+let seed = 9; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, r = (a, b) => a + (b - a) * R();
+const buf = (sec) => new Float32Array(sec * SR | 0);
+const norm = (d, v = 0.9) => { let m = 1e-6; for (const x of d) if (Math.abs(x) > m) m = Math.abs(x); for (let i = 0; i < d.length; i++) d[i] *= v / m; const n = Math.min(300, d.length); for (let i = 0; i < n; i++) d[d.length - 1 - i] *= i / n; return d; };
+// моды: [частота, время затухания, громкость]
+const modes = (d, at, L, a = 1) => { const s = at * SR | 0; for (const [f, t, g] of L) { const w = PI2 * f / SR, k = Math.exp(-1 / (t * SR)), n = Math.min(d.length - s, t * SR * 7 | 0), ph = R() * 0.6; let e = g * a; for (let i = 0; i < n; i++) { d[s + i] += Math.sin(w * i + ph) * e * Math.min(1, i / 24); e *= k; } } };
+// полосовой шум с огибающей env(0..1)
+const hiss = (d, at, len, f, q, g, env) => { const s = at * SR | 0, n = Math.min(d.length - s, len * SR | 0); let l = 0, b = 0; for (let i = 0; i < n; i++) { const p = i / n, ff = typeof f === 'function' ? f(p) : f, w = 2 * Math.sin(Math.PI * Math.min(0.24, ff / SR)); const h = (R() * 2 - 1) - l - b / q; b += w * h; l += w * b; d[s + i] += b * g * env(p); } };
+const grains = (d, at, len, n, f0, f1, g, env) => { for (let i = 0; i < n; i++) { const p = R(), f = r(f0, f1); modes(d, at + p * len, [[f, r(0.0006, 0.0026), g * env(p) * r(0.2, 1) ** 2], [f * 1.7, 0.0008, g * 0.5 * env(p)]]); } };
+const bell = (p) => Math.sin(Math.PI * Math.min(1, p)) , hit = (k) => (p) => Math.exp(-p * k) * Math.min(1, p * 40);
+// форманты: взрослый, ребёнок, закрытый рот
+const MAN = [[830, 90, 1], [1280, 110, 0.75], [2700, 170, 0.4], [3600, 220, 0.2]], KID = [[1050, 120, 1], [1720, 150, 0.7], [3300, 210, 0.35], [4500, 260, 0.2]], HUM = [[330, 70, 1], [1300, 160, 0.16], [2900, 260, 0.08], [3900, 300, 0.04]];
+const vox = (d, at, len, pitch, F, air, env) => { const s0 = at * SR | 0, n = Math.min(d.length - s0, len * SR | 0), st = F.map(() => [0, 0]), C = F.map(([c, bw]) => { const q = Math.exp(-Math.PI * bw / SR); return [2 * q * Math.cos(PI2 * c / SR), q * q, 1 - q]; }); let ph = 0, jit = 0; for (let j = 0; j < n; j++) { const p = j / n; jit += ((R() - 0.5) * 0.09 - jit) * 0.01; ph += pitch(p, jit) / SR; if (ph >= 1) ph -= 1; const x = (ph < 0.32 ? Math.sin(ph / 0.32 * Math.PI) - 0.45 : -0.18) * 0.7 + (R() * 2 - 1) * air * (1 + p); let y = 0; for (let k = 0; k < 4; k++) { const s = st[k], v = x + C[k][0] * s[0] - C[k][1] * s[1]; s[1] = s[0]; s[0] = v; y += v * C[k][2] * F[k][2]; } d[s0 + j] += Math.tanh(y * 1.5) * env(p); } return d; };
+const many = (n, f) => Array.from({ length: n }, (_, i) => norm(f(i)));
+
+const MAKE = {
+  tile: [5, () => { const d = buf(0.3), t = r(0.075, 0.1); modes(d, 0, [[r(120, 150), 0.02, 0.9], [r(380, 460), 0.012, 0.4], [r(1050, 1400), 0.006, 0.25]]); hiss(d, 0, 0.05, 700, 1, 0.5, hit(6)); modes(d, t, [[r(170, 210), 0.012, 0.3], [r(700, 900), 0.006, 0.14]]); hiss(d, t, 0.09, 2600, 1.2, 0.1, hit(3)); grains(d, 0.01, 0.17, 26, 2500, 7000, 0.22, (p) => 1 - p * 0.6); return d; }],
+  snow: [5, () => { const d = buf(0.36); hiss(d, 0, 0.12, 260, 1, 0.4, hit(4)); grains(d, 0, 0.13, 150, 900, 3400, 0.4, bell); grains(d, 0.1, 0.2, 190, 1300, 4600, 0.34, bell); return d; }],
+  wood: [4, () => { const d = buf(0.42), k = r(0.92, 1.1); modes(d, 0, [[92 * k, 0.07, 1], [187 * k, 0.05, 0.6], [318 * k, 0.03, 0.35], [530 * k, 0.018, 0.2], [940 * k, 0.008, 0.12]]); hiss(d, 0, 0.04, 900, 1, 0.3, hit(6)); modes(d, r(0.08, 0.1), [[210 * k, 0.03, 0.22], [430 * k, 0.014, 0.12]]); return d; }],
+  soil: [4, () => { const d = buf(0.28); hiss(d, 0, 0.13, 190, 1, 1, hit(4)); hiss(d, 0.07, 0.14, 420, 1, 0.3, bell); grains(d, 0.01, 0.2, 40, 700, 2600, 0.16, bell); return d; }],
+  leaf: [4, () => { const d = buf(0.4); hiss(d, 0, 0.34, (p) => 2600 + 1800 * Math.sin(p * 5), 0.9, 0.3, (p) => bell(p) * (0.6 + 0.4 * R())); grains(d, 0.02, 0.3, 46, 2200, 7000, 0.3, bell); return d; }],
+  water: [4, () => { const d = buf(0.55); hiss(d, 0, 0.22, (p) => 1500 - 800 * p, 0.9, 0.5, hit(4)); for (let i = 0; i < 9; i++) { const f = r(320, 1100), s = r(0.02, 0.36) * SR | 0, n = r(0.03, 0.08) * SR | 0, g = r(0.1, 0.4); let ph = 0; for (let j = 0; j < n && s + j < d.length; j++) { ph += PI2 * f * (1 + 0.9 * j / n) / SR; d[s + j] += Math.sin(ph) * g * bell(j / n); } } return d; }],
+  cloth: [4, () => { const d = buf(0.3); hiss(d, 0, 0.28, (p) => 900 + 900 * p, 0.8, 0.5, (p) => bell(p) * (0.5 + 0.5 * Math.sin(p * 23 + 1) ** 2)); return d; }],
+  land: [3, () => { const d = buf(0.4); modes(d, 0, [[58, 0.06, 1], [96, 0.04, 0.6], [240, 0.014, 0.3]]); hiss(d, 0, 0.1, 500, 1, 0.6, hit(5)); grains(d, 0.01, 0.22, 40, 1800, 6000, 0.2, (p) => 1 - p); return d; }],
+  inh: [3, () => { const d = buf(0.75), k = r(0.9, 1.1); hiss(d, 0, 0.7, (p) => (1050 + 500 * p) * k, 2.2, 0.5, (p) => p ** 0.7 * (1 - p) ** 0.35); hiss(d, 0, 0.7, 2900 * k, 3, 0.25, (p) => p * (1 - p) ** 0.4); return d; }],
+  exh: [3, () => { const d = buf(0.95), k = r(0.9, 1.1); hiss(d, 0, 0.9, (p) => (820 - 260 * p) * k, 1.8, 0.6, (p) => Math.min(1, p * 9) * (1 - p) ** 1.5); hiss(d, 0, 0.8, 2100 * k, 3, 0.15, (p) => Math.min(1, p * 9) * (1 - p) ** 2); return d; }],
+  tick: [5, () => { const d = buf(0.7), f = r(1900, 3600); modes(d, 0, [[f, r(0.03, 0.12), 0.7], [f * 2.31, 0.05, 0.4], [f * 3.87, 0.025, 0.3], [f * 0.41, 0.012, 0.4]]); return d; }],
+  knock: [3, () => { const d = buf(1.5); for (let i = 0; i < 3; i++) modes(d, i * 0.36 + r(0, 0.05), [[r(210, 240), 0.03, 0.8], [1240, 0.05, 0.3], [2380, 0.04, 0.2], [3990, 0.03, 0.12]], i === 1 ? 0.7 : 1); return d; }],
+  creak: [5, (i) => { const d = buf(r(0.9, 1.9)), k = r(0.75, 1.25), M = [[215 * k, 0.016, 1], [390 * k, 0.013, 0.8], [705 * k, 0.009, 0.55], [1180 * k, 0.006, 0.35], [1960 * k, 0.004, 0.2]], L = d.length / SR; let t = 0.01; const a = r(18, 40), b = r(45, 95); while (t < L - 0.12) { const p = t / L; modes(d, t, M, bell(p) * r(0.45, 1)); t += (1 + (R() - 0.5) * 0.5) / (a + (b - a) * Math.sin(p * Math.PI * (0.7 + i * 0.2)) ** 2); } return d; }],
+  shard: [5, () => { const d = buf(1.3); for (let i = 0; i < 16; i++) { const f = r(1400, 6400), t = R() ** 2 * 0.75; modes(d, t, [[f, r(0.03, 0.16), r(0.2, 0.8)], [f * 1.53, 0.03, 0.2], [f * 2.09, 0.02, 0.14]]); } hiss(d, 0, 0.7, 5200, 4, 0.06, bell); return d; }],
+  wing: [4, () => { const d = buf(0.75); for (let i = 0; i < 8; i++) { const t = i * r(0.062, 0.076); hiss(d, t, 0.075, r(170, 330), 0.9, 1 - i * 0.07, bell); hiss(d, t + 0.02, 0.05, 2400, 1, 0.12, bell); } return d; }],
+  drag: [4, () => { const d = buf(0.9); hiss(d, 0, 0.8, (p) => 240 + 160 * Math.sin(p * 7), 1.1, 0.8, (p) => bell(p) * (0.55 + 0.45 * Math.sin(p * 31) ** 2)); modes(d, 0.05, [[47, 0.09, 1.1], [71, 0.06, 0.6]]); grains(d, 0.05, 0.7, 60, 600, 2400, 0.22, bell); return d; }],
+  smash: [2, () => { const d = buf(1.9); hiss(d, 0, 0.16, 3600, 0.8, 1, hit(4)); modes(d, 0, [[74, 0.06, 0.9], [410, 0.02, 0.6]]); for (let i = 0; i < 70; i++) { const f = r(1500, 8200), t = R() ** 2.2 * 1.3; modes(d, t, [[f, r(0.015, 0.11), r(0.1, 0.55) * (1 - t * 0.55)], [f * 1.62, 0.02, 0.1]]); } return d; }],
+  lunge: [2, () => { const d = buf(0.7); hiss(d, 0, 0.6, (p) => 300 + 1500 * bell(p), 0.9, 1, bell); modes(d, 0.1, [[41, 0.16, 0.8], [63, 0.1, 0.5]]); return d; }],
+  tear: [3, () => { const d = buf(0.8); hiss(d, 0, 0.1, 1700, 0.8, 1, hit(4)); modes(d, 0, [[66, 0.07, 1]]); grains(d, 0.03, 0.55, 210, 700, 3600, 0.5, (p) => (1 - p) ** 1.4); return d; }],
+  slab: [2, () => { const d = buf(2.6); hiss(d, 0, 1.5, (p) => 500 + 900 * p, 0.8, 0.45, (p) => p * p * (1 - p) ** 0.2); modes(d, 1.52, [[38, 0.12, 1.3], [61, 0.09, 0.9], [120, 0.03, 0.5]]); hiss(d, 1.5, 0.7, 700, 0.8, 0.8, hit(5)); return d; }],
+  bellv: [1, () => { const d = buf(6.5); modes(d, 0, [[131, 1.9, 0.5], [262, 1.5, 0.8], [311, 1.1, 0.5], [393, 0.9, 0.35], [524, 0.8, 0.45], [786, 0.4, 0.2], [1048, 0.25, 0.12]]); return d; }],
+  // голос: связки дают толчки, рот и глотка - четыре резонанса
+  cry: [4, (i) => { const L = [0.55, 0.9, 1.15, 0.4][i], f0 = [330, 410, 280, 360][i], d = buf(L); return vox(d, 0, L, (p, j) => f0 * (1 + 0.42 * Math.sin(Math.min(1, p * 1.7) * Math.PI * 0.7) - 0.3 * p * p + j * 6), MAN, 0.16, (p) => Math.min(1, p * 22) * (1 - p) ** 0.7); }],
+  giggle: [4, (i) => { const n = 5 + i, d = buf(0.25 + n * 0.17); let t = 0.02; for (let k = 0; k < n; k++) { const f = 520 * (1.25 - k / n * 0.5) * r(0.93, 1.07), l = r(0.07, 0.12); vox(d, t, l, (p, j) => f * (1.12 - 0.3 * p + j * 3), KID, 0.22, bell); hiss(d, t + l * 0.8, 0.07, 2500, 1.5, 0.05, bell); t += l + r(0.045, 0.1); } return d; }],
+  song: [3, (i) => { const N = [[0, 3, 2, -2, 0], [7, 5, 3, 5, 0], [0, 0, 3, 2, -5]][i], d = buf(N.length * 0.46 + 0.4); N.forEach((n, k) => { const f = 392 * 2 ** (n / 12) * r(0.975, 1.02), l = k === N.length - 1 ? 0.75 : 0.44; vox(d, k * 0.46, l, (p, j) => f * (1 + 0.008 * Math.sin(p * l * 34) - 0.05 * p * p + j), HUM, 0.05, bell); }); return d; }],
+  heart: [2, () => { const d = buf(0.5); modes(d, 0, [[52, 0.05, 1], [98, 0.032, 0.8], [164, 0.018, 0.35]]); modes(d, 0.27, [[61, 0.04, 0.7], [118, 0.026, 0.55], [190, 0.014, 0.2]]); return d; }],
+  drip: [4, () => { const d = buf(0.16), f = r(700, 1500), n = 0.05 * SR | 0; let ph = 0; for (let j = 0; j < n; j++) { ph += PI2 * f * (1 + 0.7 * j / n) / SR; d[j] += Math.sin(ph) * bell(j / n); } return d; }],
+};
+export function* synth() { for (const k in MAKE) { const [n, f] = MAKE[k]; yield [k, many(n, f)]; } }

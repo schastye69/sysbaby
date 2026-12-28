@@ -1,5 +1,5 @@
 // Прогон матчей ботов без графики, параллельно.
-// node test/balance.mjs [матчей] [режимы: dawn,kill] [кто чудовище: bot,pilot] [сложности]
+// node test/balance.mjs [матчей] [режимы: kill или dawn] [кто чудовище: bot,pilot] [сложности]
 // pilot - бот по правилам живого игрока: с его скоростью, реакцией и помощью прицела
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
@@ -25,7 +25,7 @@ if (process.argv[2] === 'worker') {
   process.on('message', (j) => { if (!j) process.exit(0); process.send({ k: j.slice(0, 3).join(' '), r: play(...j) }); });
   process.send({});
 } else {
-  const n = +process.argv[2] || 16, modes = (process.argv[3] || 'dawn,kill').split(','), sides = (process.argv[4] || 'bot,pilot').split(','), diffs = (process.argv[5] || 'easy,normal,hard').split(','), jobs = [], out = {};
+  const n = +process.argv[2] || 16, modes = (process.argv[3] || 'kill').split(','), sides = (process.argv[4] || 'bot,pilot').split(','), diffs = (process.argv[5] || 'easy,normal,hard').split(','), jobs = [], out = {};
   for (const m of modes) for (const w of sides) for (const d of diffs) out[[m, w, d].join(' ')] = [];
   for (let s = 0; s < n; s++) for (const k in out) jobs.push([...k.split(' '), 1000 + s * 7]);
   await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }, () => new Promise((done) => {

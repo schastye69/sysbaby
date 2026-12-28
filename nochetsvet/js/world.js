@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.min.js';
 import { W, H, T, R as ROOM, DOME, POND, rng } from './map.js';
 import { surf, leafMaterial, worldMaterial, glassMaterial, U, MOON_DIR } from './gfx.js';
 import { LEAF, leafUV } from './textures.js';
-import { forest, puffTexture } from './scenery.js';
+import { forest, FIR, puffTexture } from './scenery.js';
 
 const THIN = new Set(['grass', 'reed', 'fern', 'broad', 'vine', 'dead', 'ivy', 'seed']);
 const CH = 20, CAST = new Set(['brick', 'wood', 'stone', 'bark', 'iron']);
@@ -107,7 +107,8 @@ export function buildWorld(gfx, M, tex, atlas, lf, bare = () => false) {
     iron: pbr('iron', { metal: 0.55 }),
     glass: glassMaterial(),
     dark: new THREE.MeshBasicMaterial({ color: 0x010203 }),
-    snow: surf(new THREE.MeshStandardMaterial({ color: 0xc3d2e6, roughness: 0.85 }), {}),
+    snow: surf(new THREE.MeshStandardMaterial({ color: 0xc3d2e6, roughness: 0.85 }), { uniforms: { uPf: { value: puffTexture() } }, fhead: 'uniform sampler2D uPf;\n',
+      emit: '{ vec2 q=vWP.xz; float vd=length(vViewPosition), e=.04+vd*.006; vec2 w=vec2(q.x*.55+q.y*.2,q.y*1.5-q.x*.35); float a0=texture2D(uPf,w*.09).r+texture2D(uPf,q*.41).r*.4, ax=texture2D(uPf,(w+vec2(.55,-.35)*e)*.09).r+texture2D(uPf,(q+vec2(e,0.))*.41).r*.4, ay=texture2D(uPf,(w+vec2(.2,1.5)*e)*.09).r+texture2D(uPf,(q+vec2(0.,e))*.41).r*.4; vec3 dn=vec3(a0-ax,0.,a0-ay)/e*.34; if(vd<9.){ float g=1.-vd/9.; dn.xz+=(texture2D(uPf,q*3.1).r-texture2D(uPf,q*3.1+.13).r)*vec2(.5,-.4)*g; vec2 c=floor(q*150.); float r=fract(sin(dot(c,vec2(12.99,78.23)))*43758.5); totalEmissiveRadiance+=vec3(.55,.68,.9)*step(.9975,r)*g*pow(max(0.,dot(normalize(vViewPosition),normalize(normal+.6*(fract(vec3(r*91.,r*517.,r*317.))-.5)))),24.)*.8; } normal=normalize(normal+(viewMatrix*vec4(dn,0.)).xyz); diffuseColor.rgb*=.86+.22*a0; }' }),
   };
   const B = new Batch();
   // Намело сквозь выбитые стёкла и щели дверей: пятна снега на полу
@@ -295,7 +296,7 @@ export function buildWorld(gfx, M, tex, atlas, lf, bare = () => false) {
     if (isW(x, z) && R() < 0.24) for (const [a, b, yw] of [[0, 1, 0], [0, -1, Math.PI], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2]]) if (ty(x + a, z + b) === T.FLOOR) { put('ivy', x + 0.5 + a * 0.56, R() * 0.2, z + 0.5 + b * 0.56, 0.8 + R() * 0.7, yw, 0.7 + R() * 0.4); break; }
   }
   for (const d of M.discs) { if (d.kind === 'palm') put('palm', d.x + 0.15, 6.35, d.z, 1.15 + R() * 0.3); if (d.kind === 'isle') for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; put('reed', d.x + Math.cos(a) * 2.5, 0.2, d.z + Math.sin(a) * 2.5, 0.6 + R() * 0.3); } }
-  for (let k = 0; k < 230 * D; k++) { const x = 4 + R() * 95, z = 4 + R() * 71, i = I(x | 0, z | 0), r = M.region[i]; if (M.type[i] === T.VOID || M.type[i] === T.WALL || r === ROOM.BOILER || r === ROOM.SHED) continue; if (!bare(x, z)) put('vine', x, r === ROOM.PASS ? 4.7 : 5.2 + R() * 1.2, z, 0.7 + R() * 0.7); }
+  for (let k = 0; k < 230 * D; k++) { const x = 4 + R() * 95, z = 4 + R() * 71, i = I(x | 0, z | 0), r = M.region[i]; if (M.type[i] === T.VOID || M.type[i] === T.WALL || r === ROOM.BOILER || r === ROOM.SHED) continue; if (!bare(x, z)) { const y = r === ROOM.PASS ? 4.7 : 5.2 + R() * 1.2; put('vine', x, y, z, Math.min(0.7 + R() * 0.7, (y - 2.15) / 2.7)); } }
   for (let k = 0; k < 46; k++) { const a = R() * 6.283, r = 2.5 + R() * 6; if (!bare(DOME.x + Math.cos(a) * r, DOME.z + Math.sin(a) * r)) put('vine', DOME.x + Math.cos(a) * r, 8 + R() * 3, DOME.z + Math.sin(a) * r, 1.2 + R() * 1.2); }
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   for (const { k, a } of bins.values()) {
@@ -315,10 +316,10 @@ export function buildWorld(gfx, M, tex, atlas, lf, bare = () => false) {
   scene.add(lampG, cage);
 
   // ---------- небо ----------
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uTime: U.uTime, uDawn: U.uDawn, uMoon: { value: MOON_DIR }, uPf: { value: puffTexture() }, uFor: { value: firs.cube }, uSky: U.uSky }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position.z=gl_Position.w*.99999; }', fragmentShader: `varying vec3 d; uniform samplerCube uFor; uniform vec3 uSky; uniform float uTime,uDawn; uniform vec3 uMoon; float h(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } uniform sampler2D uPf; float n(vec2 p){ return texture2D(uPf,p).r; }
-    void main(){ vec3 v=normalize(d); vec4 fo=v.y<.42?textureCube(uFor,v):vec4(0.); if(fo.a>.99){ gl_FragColor=vec4(fo.rgb*fo.rgb*uSky,1.); return; } float y=max(v.y,0.); vec3 night=mix(vec3(.030,.044,.062),vec3(.004,.007,.016),pow(y,.5)); float e=max(dot(v,normalize(vec3(.75,.08,.6))),0.); vec3 day=mix(vec3(.85,.36,.16),vec3(.10,.15,.28),pow(y,.45))+vec3(1.4,.5,.16)*pow(e,7.);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uTime: U.uTime, uDawn: U.uDawn, uMoon: { value: MOON_DIR }, uPf: { value: puffTexture() }, uFor: { value: firs.band }, uSky: U.uSky }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position.z=gl_Position.w*.99999; }', fragmentShader: `varying vec3 d; uniform sampler2D uFor; uniform vec3 uSky; uniform float uTime,uDawn; uniform vec3 uMoon; float h(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } uniform sampler2D uPf; float n(vec2 p){ return texture2D(uPf,p).r; }
+    void main(){ vec3 v=normalize(d); float el=(asin(v.y)-(-0.105))/0.575; vec4 fo=el>0.&&el<1.?textureLod(uFor,vec2(atan(v.x,-v.z)*.159155+.125,el),0.):vec4(0.); float y=max(v.y,0.); vec3 night=mix(vec3(.030,.044,.062),vec3(.004,.007,.016),pow(y,.5)); float e=max(dot(v,normalize(vec3(.75,.08,.6))),0.); vec3 day=mix(vec3(.85,.36,.16),vec3(.10,.15,.28),pow(y,.45))+vec3(1.4,.5,.16)*pow(e,7.);
       float k=smoothstep(.35,1.,uDawn); vec3 c=mix(night,day,k*k); vec3 q=v/(v.y+.35); float cl=n(q.xz*.19+uTime*.0011)*.62+n(q.zx*.53-uTime*.0017)*.38; cl=smoothstep(.4,.78,cl);
-      float m=dot(v,uMoon); vec3 mo=vec3(.8,.9,1.)*(smoothstep(.9988,.9992,m)*2.6*(.62+.45*n(v.xz*9.))+pow(max(m,0.),220.)*.5+pow(max(m,0.),14.)*.07); float s=step(.9983,h(floor(v*190.)))*step(.05,v.y); c+=(vec3(s)*.55*(.5+.5*sin(uTime*2.+v.x*90.))+mo)*(1.-cl*.85)*(1.-k); c=mix(c,c*.6+vec3(.03,.04,.055)*(1.+pow(max(m,0.),6.)*3.)*(1.-k)+vec3(.35,.14,.08)*k*k,cl*.8); gl_FragColor=vec4(c*(1.-fo.a)+fo.rgb*fo.rgb*uSky,1.); }` }));
+      float m=dot(v,uMoon); vec3 mo=vec3(.8,.9,1.)*(smoothstep(.9988,.9992,m)*2.6*(.62+.45*n(v.xz*9.))+pow(max(m,0.),220.)*.5+pow(max(m,0.),14.)*.07); float s=step(.9983,h(floor(v*190.)))*step(.05,v.y); c+=(vec3(s)*.55*(.5+.5*sin(uTime*2.+v.x*90.))+mo)*(1.-cl*.85)*(1.-k); c=mix(c,c*.6+vec3(.03,.04,.055)*(1.+pow(max(m,0.),6.)*3.)*(1.-k)+vec3(.35,.14,.08)*k*k,cl*.8); float hz=.42+.5*exp(-max(v.y,0.)*9.); gl_FragColor=vec4(c*(1.-fo.a*(1.-hz))+fo.rgb*fo.rgb*uSky*(1.-hz),1.); }` }));
   sky.frustumCulled = false; sky.renderOrder = 2; scene.add(sky);
 
   // ---------- снег снаружи и пыльца внутри: целиком на видеокарте ----------

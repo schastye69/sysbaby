@@ -1,5 +1,6 @@
 // Частицы одним вызовом отрисовки + коконы, лампы, соль, пар.
 import * as THREE from '../vendor/three.min.js';
+import { puffTexture } from './scenery.js';
 import { surf, U } from './gfx.js';
 import { trunk } from './world.js';
 import { n3 } from './sculpt.js';
@@ -10,10 +11,10 @@ export class Particles {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); this.c = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage); this.k = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aS', this.a); g.setAttribute('aC', this.c); g.setAttribute('aK', this.k); g.instanceCount = 0; this.g = g; this.p = [];
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uLF: U.uLF, uMap: U.uMap },
-      vertexShader: 'attribute vec4 aS,aC; attribute vec2 aK; varying vec2 u; varying vec4 c; varying float k; varying vec2 w; void main(){ u=position.xy; c=aC; k=aK.y; w=aS.xz; float s=sin(aK.x),q=cos(aK.x); vec4 v=viewMatrix*vec4(aS.xyz,1.); v.xy+=mat2(q,s,-s,q)*position.xy*aS.w; gl_Position=projectionMatrix*v; c.a*=smoothstep(.3,1.1,-v.z); }',
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uLF: U.uLF, uMap: U.uMap, uPf: { value: puffTexture() } },
+      vertexShader: 'attribute vec4 aS,aC; attribute vec2 aK; varying float h; varying vec2 u; varying vec4 c; varying float k; varying vec2 w; void main(){ u=position.xy; c=aC; k=aK.y; h=aK.x*.37+aS.w*.12; w=aS.xz; float s=sin(aK.x),q=cos(aK.x); vec4 v=viewMatrix*vec4(aS.xyz,1.); v.xy+=mat2(q,s,-s,q)*position.xy*aS.w; gl_Position=projectionMatrix*v; c.a*=smoothstep(.3,1.1,-v.z); }',
       // k: 0 - дым (получает свет ламп), 1 - искра (светится сама), 2 - осколок/лист
-      fragmentShader: 'uniform sampler2D uLF; uniform vec2 uMap; varying vec2 u; varying vec4 c; varying float k; varying vec2 w; void main(){ float r=length(u); vec3 l=k>.5&&k<1.5?vec3(1.):texture2D(uLF,w/uMap).rgb*.8+vec3(.09,.12,.16); float a=k<.5?pow(max(0.,1.-r),1.6):k<1.5?pow(max(0.,1.-r),2.6):step(abs(u.x)*1.6+abs(u.y),.9); a*=c.a; if(a<.004) discard; gl_FragColor=vec4(c.rgb*l*a,k>.5&&k<1.5?0.:a); }' }));
+      fragmentShader: 'uniform sampler2D uLF,uPf; uniform vec2 uMap; varying float h; varying vec2 u; varying vec4 c; varying float k; varying vec2 w; void main(){ float r=length(u); vec3 l=k>.5&&k<1.5?vec3(1.):texture2D(uLF,w/uMap).rgb*.8+vec3(.09,.12,.16); float a=k<.5?smoothstep(.12,.95,texture2D(uPf,u*.2+h).r*.75+(1.-r)*.55)*smoothstep(1.,.25,r):k<1.5?pow(max(0.,1.-r),2.6):step(abs(u.x)*1.6+abs(u.y),.9); a*=c.a; if(a<.0006) discard; gl_FragColor=vec4(c.rgb*l*a,k>.5&&k<1.5?0.:a); }' }));
     m.frustumCulled = false; m.renderOrder = 7; scene.add(m);
   }
   add(o) { if (this.p.length >= N) this.p.shift(); this.p.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, d: 0, s: 0.1, gs: 0, r: Math.random() * 6, vr: 0, c: [1, 1, 1], a: 1, k: 0, l: 1, t: 0, f: 0, ...o }); }

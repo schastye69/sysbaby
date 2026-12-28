@@ -57,7 +57,7 @@ export class Lightfield {
         const h = M.top[tz * W + tx], ty = M.type[tz * W + tx]; if (h < 0.7 && ty !== T.VOID) continue;
         const cx = Math.max(tx, Math.min(x, tx + 1)) - x, cz = Math.max(tz, Math.min(z, tz + 1)) - z; near = Math.min(near, Math.hypot(cx, cz) + (h < 2 && ty !== T.VOID ? 0.35 : 0));
       }
-      const r = M.region[(z | 0) * W + (x | 0)], dark = r === ROOM.SHED || r === ROOM.BOILER ? 0.22 : r === ROOM.PASS ? 0.6 : 1;
+      const r = M.region[(z | 0) * W + (x | 0)], dark = r === ROOM.SHED || r === ROOM.BOILER ? 0.42 : r === ROOM.PASS ? 0.6 : 1;
       this.sky[j * LW + i] = dark * (0.38 + 0.62 * Math.min(1, near / 1.5));
     }
     const a = this.sky.slice(), s = this.sky;   // смягчить границы комнат
@@ -71,7 +71,14 @@ export class Lightfield {
       const { m, c, x0, x1, z0, z1 } = this.masks[k]; this.last[k] = v; dirty = true;
       for (let j = z0; j <= z1; j++) for (let i = j * LW + x0, e = j * LW + x1; i <= e; i++) { const w = m[i] * dv; if (w) for (let q = 0; q < 3; q++) D[i * 4 + q] = half(Math.max(0, (A[i * 3 + q] += w * c[q]))); }
     }
-    if (dirty) this.tex.needsUpdate = true;
+    if (this.hitN || this.hit) { this.splat(-1); dirty = true; } if (this.hit) this.splat(1); if (dirty) this.tex.needsUpdate = true;
+  }
+  // отражённый свет фонарика: пятно на стене само подсвечивает комнату вокруг себя
+  splat(sign) {
+    const A = this.acc, D = this.data, half = THREE.DataUtils.toHalfFloat, B = this.hitB || (this.hitB = { i: new Int32Array(400), v: new Float32Array(400) }); if (!A) return;
+    if (sign > 0) { const { x, z, k } = this.hit, R = 4.4, x0 = Math.max(0, ((x - R) * 2) | 0), x1 = Math.min(LW - 1, ((x + R) * 2) | 0), z0 = Math.max(0, ((z - R) * 2) | 0), z1 = Math.min(LH - 1, ((z + R) * 2) | 0); let n = 0;
+      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const px = (i + 0.5) / 2, pz = (j + 0.5) / 2, dx = px - x, dz = pz - z, d = Math.hypot(dx, dz); if (d >= R || n >= 400) continue; let ok = true; for (let s = 1; s < d / 0.6; s++) { const t = s * 0.6 / d; if (this.blocked(x + dx * t, z + dz * t)) { ok = false; break; } } if (!ok) continue; const f = 1 - d / R; B.i[n] = j * LW + i; B.v[n++] = k * f * f / (0.7 + d * d * 0.5); } this.hitN = n; }
+    for (let q = 0; q < this.hitN; q++) { const i = B.i[q], w = B.v[q] * sign; D[i * 4] = half(Math.max(0, A[i * 3] += w)); D[i * 4 + 1] = half(Math.max(0, A[i * 3 + 1] += w * 0.78)); D[i * 4 + 2] = half(Math.max(0, A[i * 3 + 2] += w * 0.5)); } if (sign < 0) this.hitN = 0;
   }
 }
 
@@ -129,7 +136,7 @@ const lighting = (leaf) => `
   vec3 nWs=inverseTransformDirection(normal,viewMatrix);
   { vec3 L=directionalLights[0].direction; float nl=${leaf ? 'dot(normal,L)*.6+.4' : 'dot(normal,L)'}; if(nl>0.){ float sh=shMoon(vWP,nWs,length(P1));
     vec3 c=directionalLights[0].color*(nl*sh); D1+=c; ${leaf ? '' : 'S1+=c*spc(L,V1,normal,al1,a21);'} } }
-  { vec3 q=spotLights[0].position-P1; float d=length(q); vec3 L=q/d; float cn=smoothstep(spotLights[0].coneCos,spotLights[0].penumbraCos,dot(L,spotLights[0].direction)); if(cn>0.){ vec3 c=spotLights[0].color*(cn*(.45+1.1*cn*cn)*shTorch(vWP,nWs)*max(${leaf ? 'dot(normal,L)*.6+.4' : 'dot(normal,L)'},0.)*win(d,24.)/max(d*sqrt(d),.01)); D1+=c; ${leaf ? '' : 'S1+=c*spc(L,V1,normal,al1,a21);'} } }
+  { vec3 q=spotLights[0].position-P1; float d=length(q); vec3 L=q/d; float cn=smoothstep(spotLights[0].coneCos,spotLights[0].penumbraCos,dot(L,spotLights[0].direction)); if(cn>0.){ vec3 c=spotLights[0].color*(cn*(.45+1.1*cn*cn)*shTorch(vWP,nWs)*max(${leaf ? 'dot(normal,L)*.6+.4' : 'dot(normal,L)'},0.)*win(d,24.)/max(d*sqrt(d),.62)); D1+=c; ${leaf ? '' : 'S1+=c*spc(L,V1,normal,al1,a21);'} } }
   for(int i=0;i<3;i++){ vec3 q=pointLights[i].position-P1; float d2=dot(q,q), c1=pointLights[i].distance; if(d2<c1*c1){ float d=sqrt(d2); vec3 L=q/d; vec3 c=pointLights[i].color*(max(${leaf ? 'dot(normal,L)*.6+.4' : 'dot(normal,L)'},0.)*win(d,c1)/max(pow(d,1.62),.01)); D1+=c; ${leaf ? '' : 'if(i>0) S1+=c*spc(L,V1,normal,al1,a21);'} } }
   reflectedLight.directDiffuse+=D1*alb1; ${leaf ? '' : 'reflectedLight.directSpecular+=S1*f01;'}
   reflectedLight.indirectDiffuse+=(ambientLightColor+mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,dot(normal,hemisphereLights[0].direction)*.5+.5))*alb1;
@@ -157,7 +164,7 @@ export function leafMaterial(atlas) {
       void main(){ vUv=uv; vec3 o=instanceMatrix[3].xyz, wp=(instanceMatrix*vec4(position,1.)).xyz; float od=distance(o.xz,cameraPosition.xz); float rk=fract(o.x*7.31+o.z*3.17), fr=uFar*(1.-rk*rk*.55); if(od>fr){ gl_Position=vec4(2.,2.,2.,1.); vL=vF=vec3(0.); return; } wp=mix(o,wp,smoothstep(fr,fr*.8,od)); wp+=sway(wp,aBend);
         vec3 N=normalize(mix(normalize(mat3(instanceMatrix)*normal),vec3(0.,1.,0.),.45)), D=vec3(0.);
         D+=uMC*(max(dot(N,uMD)*.6+.4,0.)*shFix(wp+uMD*.12));
-        { vec3 q=uTP-wp; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD)); if(cn>0.) D+=uTC*(cn*(.45+1.1*cn*cn)*shTorch1(wp+L*.16)*max(dot(N,L)*.6+.4,0.)*win(d,24.)/max(d*sqrt(d),.01)); }
+        { vec3 q=uTP-wp; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD)); if(cn>0.) D+=uTC*(cn*(.45+1.1*cn*cn)*shTorch1(wp+L*.16)*max(dot(N,L)*.6+.4,0.)*win(d,24.)/max(d*sqrt(d),.62)); }
         for(int i=0;i<3;i++){ vec3 q=uPP[i].xyz-wp; float d=length(q); if(d<uPP[i].w) D+=uPC[i]*(max(dot(N,q/d)*.6+.4,0.)*win(d,uPP[i].w)/max(pow(d,1.62),.01)); }
         vec4 lf=textureLod(uLF,(wp.xz+N.xz)/uMap,0.); float hy=max(wp.y,0.); D+=mix(uHG,uHS,N.y*.5+.5)*mix(1.,lf.a,exp(-hy*.55))+lf.rgb*exp(-max(hy-2.4,0.)*.3);
         vL=D*RECIPROCAL_PI;
@@ -192,7 +199,7 @@ export function worldMaterial(o) {
         float al=max(ro*ro,.0064), a2=al*al, nv=max(dot(N,V),0.); vec3 D=vec3(0.),S=vec3(0.),H; float nl,nh,lh,g;
         #define SPEC(L,c) H=normalize(L+V); nh=max(dot(N,H),0.); lh=max(dot(L,H),0.); g=nh*nh*(a2-1.)+1.00001; S+=(c)*(a2/(g*g*max(.1,lh*lh)*(al*4.+2.)));
         nl=dot(N,uMD); if(nl>0.){ float sh=shMoon(vP,N0,vd); if(sh>0.){ vec3 c=uMC*(nl*sh); D+=c; SPEC(uMD,c) } }
-        { vec3 q=uTP-vP; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD)); nl=dot(N,L); if(cn>0.&&nl>0.){ vec3 c=uTC*(cn*(.45+1.1*cn*cn)*nl*shTorch(vP,N0)*win(d,24.)/max(d*sqrt(d),.01)); D+=c; SPEC(L,c) } }
+        { vec3 q=uTP-vP; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD)); nl=dot(N,L); if(cn>0.&&nl>0.){ vec3 c=uTC*(cn*(.45+1.1*cn*cn)*nl*shTorch(vP,N0)*win(d,24.)/max(d*sqrt(d),.62)); D+=c; SPEC(L,c) } }
         // пятно под ногами и длинная тень от ближней лампы: люди и чудовище считаются столбиками, без карты теней
         float blo=1., ls=1.; if(vd<26.){ vec2 lq=uPP[2].xz-vP.xz; float ll=dot(lq,lq)+.01, lf0=uPC[2].r>.02?smoothstep(210.,50.,ll):0.;
           for(int i=0;i<5;i++){ float bw=uBl[i].w; if(bw<=0.) break; vec3 q=uBl[i].xyz-vP; float d2=dot(q,q)+.02; blo*=1.-clamp(max(dot(N0,q),0.)*bw/(d2*sqrt(d2)),0.,.8);
@@ -216,9 +223,9 @@ export function glassMaterial() {
     vertexShader: 'varying vec3 vP,vN; void main(){ vN=mat3(modelMatrix)*normal; vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
     fragmentShader: `precision highp float; uniform sampler2D nz,uLF; uniform vec2 uMap,uTK; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS; uniform float uEL,uEI; uniform vec4 uPP[3]; uniform vec3 uPC[3]; uniform samplerCube uEnv; varying vec3 vP,vN;
       void main(){ vec3 V=cameraPosition-vP; float vd=length(V); V/=vd; vec3 N=normalize(vN); if(dot(N,V)<0.) N=-N; vec2 z=texture2D(nz,vec2(vP.x+vP.z,vP.y)*.25).rg;
-        float fs=smoothstep(.06,.8,z.x*(.75+.6*smoothstep(4.,.9,vP.y))), a=.05+fs*.5+smoothstep(.7,.95,z.y)*.05; vec3 alb=mix(vec3(.10,.15,.15),vec3(.70,.80,.86),fs), D=uHS+uMC*max(dot(N,uMD),0.), S=vec3(0.);
-        { vec3 q=uTP-vP; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD))*max(dot(N,L),0.); if(cn>0.&&d<24.){ vec3 c=uTC*(cn/max(d*sqrt(d),.01)); D+=c; vec3 H=normalize(L+V); float nh=max(dot(N,H),0.),g=nh*nh*(.0006554-1.)+1.00001; S+=c*(.0006554/(g*g*max(.1,dot(L,H)*dot(L,H))*2.1)); } }
-        for(int i=1;i<3;i++){ vec3 q=uPP[i].xyz-vP; float d2=dot(q,q),r=uPP[i].w; if(d2<r*r){ float d=sqrt(d2),w=1.-d/r; D+=uPC[i]*(abs(dot(N,q/d))*w*w/max(d*sqrt(d),.01)); } }
+        float zz=z.x; if(vd<7.){ vec2 y2=texture2D(nz,vec2(vP.y*.83+(vP.x+vP.z)*.31,(vP.x+vP.z)*.9-vP.y*.27)).rg; zz*=mix(1.,.45+1.25*y2.x,smoothstep(7.,2.5,vd)); } float fs=smoothstep(.06,.8,zz*(.75+.6*smoothstep(4.,.9,vP.y))), a=.05+fs*.5+smoothstep(.7,.95,z.y)*.05; vec3 alb=mix(vec3(.10,.15,.15),vec3(.70,.80,.86),fs), D=uHS+uMC*max(dot(N,uMD),0.), S=vec3(0.);
+        { vec3 q=uTP-vP; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD))*max(dot(N,L),0.); if(cn>0.&&d<24.){ vec3 c=uTC*(cn/max(d*sqrt(d),.62)); D+=c; vec3 H=normalize(L+V); float nh=max(dot(N,H),0.),g=nh*nh*(.0006554-1.)+1.00001; S+=c*(.0006554/(g*g*max(.1,dot(L,H)*dot(L,H))*2.1)); } }
+        for(int i=1;i<3;i++){ vec3 q=uPP[i].xyz-vP; float d2=dot(q,q),r=uPP[i].w; if(d2<r*r){ float d=sqrt(d2),w=1.-d/r; D+=uPC[i]*(abs(dot(N,q/d))*w*w/max(d*sqrt(d),.62)); } }
         vec4 lf=textureLod(uLF,(vP.xz+N.xz)/uMap,0.); D=D*mix(1.,lf.a,.4)+lf.rgb*exp(-max(vP.y-2.4,0.)*.3); float f=.04+.96*pow(1.-max(dot(N,V),0.),5.);
         gl_FragColor=vec4(alb*D*.3183+S*.0127+textureLod(uEnv,reflect(-V,N),uEL*.29).rgb*(uEI*1.6*f),a); }` });
 }
@@ -291,7 +298,7 @@ export class Gfx {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(72, 1, 0.08, 260);
     this.q = QUALITY[q]; this.scale = 1; this.frame = 0; this.thin = [];
     this.moon = new THREE.DirectionalLight(0xa9c4ff, 1.5); this.focus = new THREE.Vector3(); this.own = null;
-    this.hemi = new THREE.HemisphereLight(0x5a7396, 0x14100c, 0.5);
+    this.hemi = new THREE.HemisphereLight(0x5a7396, 0x1c1814, 0.5);
     this.torch = new THREE.SpotLight(0xffd9a2, 0, 24, 0.5, 0.75, 1.5);
     this.hero = new THREE.PointLight(0xffe2c4, 0, 8, 1.7); this.maw = new THREE.PointLight(0xff2438, 0, 13, 1.6); this.near = new THREE.PointLight(0xffb45e, 0, 12, 1.6);
     this.scene.add(this.moon, this.moon.target, this.hemi, this.torch, this.torch.target, this.hero, this.maw, this.near);
@@ -380,7 +387,7 @@ export class Gfx {
   adopt() { this.scene.traverse((o) => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) fogged(m); }); this.sh.scan(this.scene); if (!this.sh.map) { this.scene.updateMatrixWorld(); this.sh.bake(this.q.shadow); this.density(); } }
   // Собрать все программы и отправить на видеокарту все текстуры до начала игры, чтобы не было рывков при первом появлении
   warm() {
-    const was = []; this.scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isSprite) { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } });
+    const was = []; this.scene.traverse((o) => { if (!o.isLight) { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } });
     this.frame = 0; this.render(true); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
   }
   // Сколько миллисекунд видеокарта на самом деле тратит на кадр: readPixels ждёт, пока она закончит

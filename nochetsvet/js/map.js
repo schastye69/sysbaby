@@ -186,6 +186,9 @@ export function buildMap() {
   M.grassAt = (x, z) => { x |= 0; z |= 0; return inb(x, z) && grass[I(x, z)] === 1; };
   M.regionAt = (x, z) => { x |= 0; z |= 0; return inb(x, z) ? region[I(x, z)] : 0; };
 
+  // Стоит ли в этой точке что-то непрозрачное: кирпич, цоколь, мебель, ствол
+  M.solidAt = (x, y, z) => { if (!inb(x | 0, z | 0)) return true; const i = I(x | 0, z | 0); if (sight[i] > y) return true; for (const d of buckets[i] || []) if (d.sight > y && (d.x - x) ** 2 + (d.z - z) ** 2 < d.r * d.r) return true; return false; };
+
   // Высота опоры под кругом радиуса rad, не выше limit
   M.ground = (x, z, rad, limit) => {
     let g = 0;

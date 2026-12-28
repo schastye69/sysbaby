@@ -3,7 +3,9 @@ import * as THREE from '../vendor/three.min.js';
 import { DT, RULES, MONSTER as K, GARDENER as G, CREW, MODES } from './config.js';
 import { W, H, T, DOME } from './map.js';
 import { createMatch, step, world, canSee, heard, aimAssist } from './sim.js';
-import { Gfx, Governor, Lightfield, QUALITY, U, LGT, MOON_DIR, makeEnv } from './gfx.js';
+import { puffTexture } from './scenery.js';
+import { Dread } from './dread.js';
+import { surf, Gfx, Governor, Lightfield, QUALITY, U, LGT, MOON_DIR, makeEnv } from './gfx.js';
 import { loadScans } from './scans.js';
 import { makeTextures, makeLeafAtlas } from './textures.js';
 import { buildWorld } from './world.js';
@@ -22,7 +24,7 @@ const sleep = () => new Promise((r) => setTimeout(r, 0));
 const ICON = { jump: '<path d="M12 20V6M6 11l6-6 6 6"/>', roll: '<path d="M19 12a7 7 0 1 1-3-5.7M19 3v5h-5"/>', jar: '<path d="M8 3h8M9 3v4l-2 3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9l-2-3V3M7 14h10"/>', sneak: '<path d="M4 18c3-1 4-4 7-4s4 3 9 4M12 14V9M9 6a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/>', lunge: '<path d="M4 19 19 4M10 4h9v9"/>', ear: '<path d="M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a7 7 0 0 1 0-10M17 7a7 7 0 0 1 0 10M4 20A11 11 0 0 1 4 4M20 4a11 11 0 0 1 0 16"/>', hand: '<path d="M7 12V6a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4-2-6-6-.8-1.600 1-2.500 2-1.500z"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/>' };
 const ico = (k, t) => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>${t}`;
 
-let gfx, gov, snd = new Sound(), S, views = [], shade, set, stage, kits = {}, pods = [], lamps = [], P, wv, lf, M, own = null, mode = 'menu', acc = 0, last = 0, playing = false, me = null, demoT = 0;
+let gfx, gov, snd = new Sound(), S, views = [], shade, set, stage, kits = {}, pods = [], lamps = [], P, wv, lf, M, own = null, dread, mode = 'menu', acc = 0, last = 0, playing = false, me = null, demoT = 0;
 const cam = { yaw: PI, pitch: -0.05, x: 52, y: 2, z: 62, shake: 0, fov: 74, spec: 0, who: null, eat: false };
 const inp = { sx: 0, sy: 0, run: false, act: false, sneak: false, jump: false, roll: false, thr: false, lunge: false, sense: false, keys: new Set() };
 
@@ -55,21 +57,29 @@ async function boot() {
     for (const c of CREW) { const mix = new THREE.Color(s.coat).lerp(new THREE.Color(c.coat), 0.4).getHex(); v.push(new GardenerView(gfx.scene, { ...c, coat: mix }, tex, gfx.key === 'high', s.outfit)); v[v.length - 1].root.visible = false; await sleep(); }
     const m = new s.Monster(gfx.scene, tex, atlas); m.show(false); await sleep(); return (kits[s.key] = { views: v, m, own: new Own(gfx.scene, s.outfit, tex) });
   };
-  P = new Particles(gfx.scene); const pk = podKit(tex); pods = CREW.map(() => new PodView(gfx.scene, pk)); lamps = lampViews(gfx.scene, M, tex); props(tex); bar(86, 'Что-то шевелится под куполом'); await sleep();
+  P = new Particles(gfx.scene); const pk = podKit(tex); pods = CREW.map(() => new PodView(gfx.scene, pk)); lamps = lampViews(gfx.scene, M, tex); props(tex); bar(86, 'Что-то шевелится под куполом'); await sleep(); dread = new Dread(M); snd.wall = wall; { let i = 0; for (const k of snd.prepare()) if (k && ++i % 6 === 0) await sleep(); }
   await dress(setBy(store.get('set', url.get('set')))); bar(96); await sleep();
-  demo(); gfx.adopt(); draw(0.016, 1); gfx.warm(); if (opt.q === 'auto' && !cal && !url.has('q') && !url.has('fixed')) { bar(98, 'Проверяем видеокарту'); await sleep(); tune(); } draw(0.016, 1); bar(100); await sleep();
+  demo(); gfx.adopt(); draw(0.016, 1); warm(); if (opt.q === 'auto' && !cal && !url.has('q') && !url.has('fixed')) { bar(98, 'Проверяем видеокарту'); await sleep(); tune(); } draw(0.016, 1); bar(100); await sleep();
   $('go').disabled = false; $('goText').textContent = 'Войти в оранжерею'; last = performance.now(); requestAnimationFrame(loop);
-  window.__game = { get S() { return S; }, get me() { return me; }, get shade() { return shade; }, get views() { return views; }, dress, setBy, gfx, gov, cam, inp, begin, step: (n) => { for (let i = 0; i < n; i++) tick(); }, draw, get mode() { return mode; }, lf, freeze(v) { frozen = v; } };
+  window.__game = { snd, get dread() { return dread; }, get S() { return S; }, get me() { return me; }, get shade() { return shade; }, get views() { return views; }, dress, setBy, gfx, gov, cam, inp, begin, step: (n) => { for (let i = 0; i < n; i++) tick(); }, draw, get mode() { return mode; }, lf, freeze(v) { frozen = v; } };
 }
+// все шейдеры собираются заранее, в том числе для своих рук: в игре рывка на сборку не будет
+const warm = () => { own.attach(views[0]); own.show(true); gfx.adopt(); gfx.warm(); own.show(false); own.attach(null); };
 // смена концепции: собираем её при первом выборе, дальше переключается сразу
 let build, tune; async function dress(s) {
   const k = await build(s); for (const o of Object.values(kits)) if (o !== k) { o.m.show(false); for (const v of o.views) v.root.visible = false; }
-  own?.show(false); own?.attach(null); own = k.own; eyeOf = null; set = s; shade = k.m; views = k.views; shade.y = S ? S.mon.y : 0; for (const p of pods) p.paint(s.pod); snd.voice = s.voice; gfx.maw.color.set(s.glow); gfx.mFog.uniforms.uMawC.value.set(s.glow); if (S) snaps(); if (S && !k.warm) { gfx.adopt(); gfx.warm(); } k.warm = true;
+  own?.show(false); own?.attach(null); own = k.own; eyeOf = null; set = s; shade = k.m; views = k.views; shade.y = S ? S.mon.y : 0; for (const p of pods) p.paint(s.pod); snd.voice = s.voice; gfx.maw.color.set(s.glow); gfx.mFog.uniforms.uMawC.value.set(s.glow); if (S) snaps(); if (S && !k.warm) warm(); k.warm = true;
 }
+// Чем закрыт звук от уха: [кирпич и стволы, стёкла]
+const wall = (() => { const R = [0, 0]; return (x, y, z) => {
+  const e = snd.ear, dx = x - e.x, dy = y - e.y, dz = z - e.z, n = Math.min(90, Math.ceil(hyp(dx, dz) / 0.45)); let b = 0, g = 0, wb = false, wg = false;
+  for (let i = 1; i < n; i++) { const t = i / n, px = e.x + dx * t, py = Math.max(0.05, e.y + dy * t), pz = e.z + dz * t; if (px < 0 || pz < 0 || px >= W || pz >= H || py > 4.2) { wb = wg = false; continue; } const sb = M.solidAt(px, py, pz), sg = !sb && M.type[(pz | 0) * W + (px | 0)] === T.WALL; if (sb && !wb) b++; if (sg && !wg) g++; wb = sb; wg = sg; }
+  R[0] = b; R[1] = g; return R;
+}; })();
 let frozen = false, jarsM, shotsM, saltM, wheels = [];
 function props(tex) {
   const g = new THREE.LatheGeometry([[0, 0], [0.1, 0], [0.125, 0.03], [0.125, 0.2], [0.08, 0.26], [0.07, 0.3], [0.09, 0.31], [0.09, 0.35], [0, 0.35]].map((p) => new THREE.Vector2(...p)), 16), m = new THREE.MeshStandardMaterial({ color: 0xcfdbe6, roughness: 0.14, emissive: 0x8fb4d8, emissiveIntensity: 0.16 });
-  jarsM = new THREE.InstancedMesh(g, m, 16); shotsM = new THREE.InstancedMesh(g, m, 8); saltM = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0xe6eef6, transparent: true, opacity: 0.62, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, emissive: 0x9db8d2, emissiveIntensity: 0.2 }), 10);
+  jarsM = new THREE.InstancedMesh(g, m, 16); shotsM = new THREE.InstancedMesh(g, m, 8); saltM = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-PI / 2), surf(new THREE.MeshStandardMaterial({ color: 0xc9d2da, transparent: true, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), { uniforms: { uPf: { value: puffTexture() } }, vhead: 'varying vec2 vC;\n', vert: 'vC=position.xz;', fhead: 'uniform sampler2D uPf; varying vec2 vC;\n', color: '{ float r=length(vC), a=atan(vC.y,vC.x), n=texture2D(uPf,vWP.xz*.8).r*.6+texture2D(uPf,vWP.xz*3.7).r*.4, ray=texture2D(uPf,vec2(a*.9,r*.25)).r; vec2 g=floor(vWP.xz*170.); float h=fract(sin(dot(g,vec2(12.99,78.23)))*43758.5), den=smoothstep(1.02,.12,r+(ray-.5)*.75+(n-.5)*.5); diffuseColor.a=smoothstep(.02,.16,den-h*.92+.06*step(length(vViewPosition),5.))*mix(.55,.92,den); diffuseColor.rgb*=.72+.45*h; }' }), 10);
   for (const x of [jarsM, shotsM, saltM]) { x.count = 0; x.frustumCulled = false; gfx.scene.add(x); } jarsM.castShadow = true;
   const im = new THREE.MeshStandardMaterial({ map: tex.iron.map, color: 0xb03a28, metalness: 0.5, roughness: 0.6 });
   for (const v of M.valves) { const w = new THREE.Group(); w.add(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 8, 26), im)); for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.46, 6), im); s.rotation.z = i * PI / 3; w.add(s); } const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [a, b, M.ground(v.x + a * 1.3, v.z + b * 1.3, 0.1, 5) === 0 && M.type[((v.z + b * 1.3) | 0) * W + ((v.x + a * 1.3) | 0)] === T.FLOOR]).find((q) => q[2]) || [0, 1]; w.position.set(v.x + near[0] * 0.18, v.y + 0.15, v.z + near[1] * 0.18); w.rotation.y = Math.atan2(near[0], near[1]); gfx.scene.add(w); wheels.push(w); }
@@ -78,28 +88,25 @@ const demo = () => { S = createMatch({ seed: 7, bots: true }); me = null; reset(
 function reset() { snaps(); mode === 'play' && crew(); shade.y = S.mon.y; for (const p of pods) p.k = 0; if (P) P.p.length = 0; }
 const snaps = () => { views.forEach((v, i) => { const g = S.g[i]; v.y = g.y; v.yaw = v.hy = g.yaw; v.fresh = true; }); };
 
-function begin(role, difficulty, rules = 'dawn') {
-  mode = 'play'; S = createMatch({ seed: (Math.random() * 1e9) | 0, role, difficulty, mode: rules }); me = role === 'monster' ? S.mon : S.g[0]; gfx.cam.clearViewOffset(); gfx.near.distance = 12; gfx.near.color.set(0xffb45e); gfx.torch.color.set(0xffd9a2); gfx.torch.angle = 0.5; reset();
+function begin(role, difficulty) {
+  mode = 'play'; S = createMatch({ seed: (Math.random() * 1e9) | 0, role, difficulty, mode: 'kill' }); dread.reset(); snd.mv = 6; me = role === 'monster' ? S.mon : S.g[0]; gfx.cam.clearViewOffset(); gfx.near.distance = 12; gfx.near.color.set(0xffb45e); gfx.torch.color.set(0xffd9a2); gfx.torch.angle = 0.5; reset();
   cam.yaw = role === 'monster' ? 0 : PI; cam.pitch = -0.04; cam.spec = 0; cam.fov = 74; eyeOf = null; Object.assign(inp, { sx: 0, sy: 0, act: false, sneak: false }); snd.start(); snd.volume(opt.vol);
   $('menu').classList.add('off'); $('hud').hidden = $('touch').hidden = false; document.body.classList.toggle('evil', role === 'monster'); $('panel').hidden = true; playing = true; acc = 0; gfx.fx.fade = 0; buttons(); ticks();
-  document.body.classList.remove('last'); toast(role === 'monster' ? set.rest : S.kill ? 'Доживите до утра' : 'Зажгите лампы. Не шумите.', '', 3.6); const sk = S.kill ? 'seenK' : 'seen'; tutorial = store.get(sk, 0) < 2 ? 0 : 99; store.set(sk, store.get(sk, 0) + 1);
+  document.body.classList.remove('last'); const n = store.get('seenK', 0); tutorial = n < 2 ? 0 : 99; store.set('seenK', n + 1); aids(); toast(role === 'monster' ? set.rest : 'Доживите до утра', '', 3.6, true);
 }
 
 // ---------------------------------------------------------------- ввод
 function ui() {
-  const HOW = {
-    dawn: ['Зажигайте лампы, они приближают рассвет. Пойманных держат коконы, их можно вырезать. Бег слышно, крадущегося в траве не видно, кувырок спасает от броска.', 'Ловите людей и гасите лампы, пока не рассвело. Бросок ловит, слух выдаёт тех, кто шумит. Горящие лампы вас замедляют.'],
-    kill: ['Первый удар ранит, второй убивает. Рана затягивается только у горящей лампы. Кто подолгу стоит, того выдаёт дыхание. Люди победят, если до утра доживёт хотя бы один.', 'Убейте всех до утра. Первый удар ранит, второй добивает. Раненый хромает, и слух его выдаёт. Последнюю минуту вы чуете каждого.'],
-  };
-  const how = () => { $('how').textContent = HOW[$('mode-k').checked ? 'kill' : 'dawn'][+$('role-m').checked]; }, night = () => { const f = new FormData($('setup')); return [f.get('role'), f.get('diff'), f.get('mode')]; };
-  { const m = store.get('mode', 'dawn'), d = store.get('diff', 'normal'); for (const [n, v] of [['mode', m], ['diff', d]]) { const e = $('setup').querySelector(`input[name=${n}][value="${v}"]`); if (e) e.checked = true; } }
-  $('setup').addEventListener('change', how); how(); $('setup').addEventListener('submit', (e) => { e.preventDefault(); if ($('go').disabled) return; const [r, d, m] = night(); store.set('diff', d); store.set('mode', m); begin(r, d, m); });
+  const HOW = ['Первый удар ранит, второй убивает. Рана затягивается только у горящей лампы. Кто подолгу стоит, того выдаёт дыхание. Люди победят, если до утра доживёт хотя бы один.', 'Убейте всех до утра. Первый удар ранит, второй добивает. Раненый хромает, и слух его выдаёт. Последнюю минуту вы чуете каждого.'];
+  const how = () => { $('how').textContent = HOW[+$('role-m').checked]; }, night = () => { const f = new FormData($('setup')); return [f.get('role'), f.get('diff')]; };
+  { const e = $('setup').querySelector(`input[name=diff][value="${store.get('diff', 'normal')}"]`); if (e) e.checked = true; }
+  $('setup').addEventListener('change', how); how(); $('setup').addEventListener('submit', (e) => { e.preventDefault(); if ($('go').disabled) return; const [r, d] = night(); store.set('diff', d); begin(r, d); });
   const cur = setBy(store.get('set', url.get('set'))), who = (s) => { $('who').textContent = s.about; };
   $('sets').style.setProperty('--n', SETS.length % 3 === 1 || SETS.length === 2 ? 2 : 3); $('sets').innerHTML = SETS.map((s) => `<label><input type="radio" name="set" value="${s.key}"${s === cur ? ' checked' : ''}><span><b>${s.name}</b></span></label>`).join(''); who(cur);
   $('sets').addEventListener('change', async (e) => { e.stopPropagation(); const s = setBy(e.target.value); store.set('set', s.key); who(s); if (!gfx || !shade) return; const go = $('go'), slow = !kits[s.key]; for (const i of $('sets').querySelectorAll('input')) i.disabled = true; if (slow) { go.disabled = true; $('bar').style.width = '100%'; $('goText').textContent = 'Собираем чудовище'; await sleep(); await sleep(); } await dress(s); stage.lt = 2; if (slow) gfx.r.compile(gfx.scene, gfx.cam); go.disabled = false; $('goText').textContent = 'Войти в оранжерею'; for (const i of $('sets').querySelectorAll('input')) i.disabled = false; last = performance.now(); });
-  $('oQ').value = opt.q; $('oS').value = opt.sens; $('oV').value = opt.vol; $('oF').checked = opt.fps; $('oL').value = opt.lum; $('fps').hidden = !opt.fps;
-  $('opts').addEventListener('input', () => { const was = opt.q; Object.assign(opt, { q: $('oQ').value, sens: +$('oS').value, vol: +$('oV').value, lum: +$('oL').value, fps: $('oF').checked }); store.set('opt', opt); snd.volume(opt.vol); $('fps').hidden = !opt.fps; if (opt.q !== was) { if (opt.q === 'auto') tune(); else { gfx.setQuality(gfx.key = opt.q); gov.set(0); fit(); } } });
-  $('pause').addEventListener('click', () => pause()); const again = () => begin(S.role, store.get('diff', 'normal'), S.mode); $('pNew').addEventListener('click', again);
+  $('oQ').value = opt.q; $('oS').value = opt.sens; $('oV').value = opt.vol; $('oF').checked = opt.fps; $('oH').checked = !!opt.help; aids(); $('oL').value = opt.lum; $('fps').hidden = !opt.fps;
+  $('opts').addEventListener('input', () => { const was = opt.q; Object.assign(opt, { q: $('oQ').value, sens: +$('oS').value, vol: +$('oV').value, lum: +$('oL').value, fps: $('oF').checked, help: $('oH').checked }); store.set('opt', opt); aids(); snd.volume(opt.vol); $('fps').hidden = !opt.fps; if (opt.q !== was) { if (opt.q === 'auto') tune(); else { gfx.setQuality(gfx.key = opt.q); gov.set(0); fit(); } } });
+  $('pause').addEventListener('click', () => pause()); const again = () => begin(S.role, store.get('diff', 'normal')); $('pNew').addEventListener('click', again);
   $('pGo').addEventListener('click', () => { if (S.over) again(); else { $('panel').hidden = true; playing = true; last = performance.now(); } }); $('pMenu').addEventListener('click', toMenu);
 
   const tz = $('touch'), st = $('stick'), nub = st.firstElementChild; let sid = null, lid = null, ox = 0, oy = 0, lx = 0, ly = 0;
@@ -118,7 +125,7 @@ function ui() {
 }
 const look = (dx, dy) => { const k = 0.0042 * opt.sens * Math.min(1.5, 900 / Math.max(innerWidth, 600)); cam.yaw -= dx * k * 1.55; cam.pitch = cl(cam.pitch - dy * k * 1.15, -1.32, 1.15); };
 function buttons() { const m = me === S.mon; $('bA').innerHTML = `<span>${m ? ico('lunge', 'Бросок') : ico('jump', 'Прыжок')}</span>`; $('bB').lastElementChild.innerHTML = m ? ico('ear', 'Слух') : ico('roll', 'Кувырок'); $('bC').innerHTML = `<span>${ico('jar', 'Соль')}</span>`; $('bD').innerHTML = `<span>${ico('sneak', 'Тише')}</span>`; $('bC').hidden = $('bD').hidden = m; $('bD').classList.remove('on'); $('stam').hidden = m; }
-function pause() { if (mode !== 'play' || S.over || !playing) return; playing = false; inp.act = false; $('pTitle').textContent = 'Пауза'; $('pText').textContent = `${MODES[S.mode].name}. Ночь подождёт.`; $('pStat').innerHTML = ''; $('opts').hidden = false; $('pGo').textContent = 'Продолжить'; $('pNew').hidden = false; $('panel').hidden = false; }
+function pause() { if (mode !== 'play' || S.over || !playing) return; playing = false; inp.act = false; $('pTitle').textContent = 'Пауза'; $('pText').textContent = `До утра ${clock(Math.max(0, (1 - S.dawn) * S.kill.time * S.night))}. Живых: ${S.g.filter((g) => g.state === 'free').length} из ${RULES.gardeners}.`; $('pStat').innerHTML = ''; $('plan').hidden = false; mini($('plan')); $('opts').hidden = false; $('pGo').textContent = 'Продолжить'; $('pNew').hidden = false; $('panel').hidden = false; }
 function toMenu() { mode = 'menu'; own?.show(false); own?.attach(null); eyeOf = null; shade.fp?.(false); $('panel').hidden = $('hud').hidden = $('touch').hidden = true; $('hud').hidden = true; $('menu').classList.remove('off'); playing = false; Object.assign(gfx.fx, { fear: 0, hurt: 0, sense: 0, sat: 1 }); demo(); }
 function fit() { gfx?.resize(innerWidth, innerHeight, devicePixelRatio || 1); }
 
@@ -137,7 +144,7 @@ const who = (i) => (S.g[i] === me ? 'Вы' : S.g[i].name);
 function events() {
   for (const e of S.events) {
     const mine = me && e.id === me.id && e.t !== 'lit' && e.t !== 'smash' && e.t !== 'fade' && e.t !== 'valve', d = e.x !== undefined ? hyp(e.x - cam.x, e.z - cam.z) : 0;
-    if (mode === 'play') { if (e.t === 'end') e.good = (e.who === 'monster') === (me === S.mon); snd.event(e, me?.id); }
+    if (mode === 'play') { if (e.t === 'end') e.good = (e.who === 'monster') === (me === S.mon); snd.event(e, me?.id); if (e.t === 'step' && mine && me !== S.mon) dread.step(e, me, cam.yaw, snd); }
     if (d < 34) switch (e.t) {
       case 'step': if (e.water) { FX.splash(P, e.x, e.z, 5, 0.6); ripple(e.x, e.z, 0.5); } else if (e.grass && Math.random() < 0.5) FX.leaves(P, e.x, e.y, e.z, 1); else if (e.loud > 12 && d < 16) FX.dust(P, e.x, e.y, e.z, 1, 0.5); break;
       case 'jump': FX.dust(P, e.x, e.y, e.z, 3, 0.6); break;
@@ -152,17 +159,15 @@ function events() {
     }
     if (mode === 'play') {
       const m = me === S.mon;
-      if (S.kill) {
+      {
         const own = me && e.id === me.id;
         if (e.t === 'wound') { if (own) { cam.shake = 0.55; gfx.fx.hurt = 1; toast('Вы ранены. К свету!', 'bad', 2.8); } else toast(m ? `Ранен: ${who(e.id)}. Добейте` : `${who(e.id)}: ранение`, m ? 'good' : 'bad', 2); }
         if (e.t === 'healed' && own) toast('Рана затянулась', 'good', 2);
         if (e.t === 'caught') { if (own) { cam.shake = 0.7; gfx.fx.hurt = 1; } toast(own ? 'Вас убили' : m ? `Убит: ${who(e.id)}` : `${who(e.id)}: погиб`, m ? 'good' : 'bad', own ? 3.4 : 2.4); }
         if (e.t === 'out' && e.bled) toast(own ? 'Вы не дошли до света' : `${who(e.id)}: не хватило света`, m ? 'good' : 'bad', own ? 3.4 : 2.4);
         if (e.t === 'finale') { document.body.classList.add('last'); cam.shake = 0.3; gfx.fx.flash.setRGB(0.09, 0, 0.006); toast(m ? 'Скоро утро. Вы чуете каждого' : 'Оно чует всех. Бегите до утра', 'bad', 3.6); }
-      } else if (e.t === 'caught') { if (mine) { cam.shake = 0.6; gfx.fx.hurt = 1; toast(e.last ? 'Вы уснули навсегда' : 'Вы в коконе. Ждите своих', 'bad', 3); } else toast(m ? `Пойман: ${who(e.id)}` : e.last ? `${who(e.id)} уже не проснётся` : `${who(e.id)}: в коконе`, m ? 'good' : 'bad', 2.4); }
-      if (!S.kill && e.t === 'out' && S.g[e.id].pods <= RULES.podTime.length) toast(mine ? 'Вы уснули' : `Уснул: ${who(e.id)}`, m ? 'good' : 'bad', 2.4);
-      if (e.t === 'freed') toast(mine ? 'Вас вырезали. Бегите!' : e.by === me.id ? `Спасён: ${who(e.id)}` : `${who(e.id)} снова на ногах`, m ? 'bad' : 'good', 2);
-      if (e.t === 'lit') toast(e.by === me.id ? (S.kill ? 'Лампа горит. Здесь лечат раны' : 'Лампа горит. Уходите, её слышно') : 'Лампа зажглась', m ? 'bad' : 'good', 2); if (e.t === 'smash') toast('Лампа погашена', m ? 'good' : 'bad', 2);
+      }
+      if (e.t === 'lit') toast(e.by === me.id ? 'Лампа горит. Здесь лечат раны' : 'Лампа зажглась', m ? 'bad' : 'good', 2); if (e.t === 'smash') toast('Лампа погашена', m ? 'good' : 'bad', 2);
       if (e.t === 'wake') toast(set.wake, 'bad', 2.8); if (e.t === 'stun' && (e.by === me.id || m)) toast(m ? 'Соль! Вы ослеплены' : 'Соль попала в цель', m ? 'bad' : 'good', 1.8);
       if (e.t === 'shrug' && d < 20) toast('Соль пока не действует', '', 1.4); if (e.t === 'hunt' && !m && canSee(S, S.g[0]) && hyp(S.mon.x - me.x, S.mon.z - me.z) < 20) { cam.shake = 0.18; gfx.fx.flash.setRGB(0.05, 0, 0.004); }
       if (e.t === 'end') finish(e);
@@ -178,7 +183,7 @@ function finish(e) {
   const text = S.kill ? (won ? (m ? `Кто-то дождался солнца. ${live}` : `${up ? 'Вы дождались солнца.' : 'Вас уже нет, но люди победили.'} ${live}`) : m ? 'Оранжерея ваша. Живых не осталось.' : 'До утра не дожил никто.')
     : won ? (m ? `Солнце сожгло вас. Садовников уцелело: ${n}.` : `Чудовище сгорело на свету. Садовников уцелело: ${n}.`) : m ? 'Оранжерея теперь ваша. Никто не проснётся.' : 'Все уснули. Утром двери откроют и никого не найдут.';
   const dl = m ? [[S.kill ? 'Ударов попало' : 'Поймано', st.catches], ['Погашено ламп', st.smashes]] : [['Зажжено ламп', st.lamps], S.kill ? ['Вы продержались', clock(me.dead || S.t)] : ['Спасено', st.saves], ['Попаданий солью', st.stuns]];
-  setTimeout(() => { if (mode !== 'play' || !S.over) return; playing = false; $('pTitle').textContent = won ? 'Рассвет' : 'Вечная ночь'; $('pText').textContent = text; $('pStat').innerHTML = [...dl, ['Длилась ночь', clock(S.t)]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('opts').hidden = $('pNew').hidden = true; $('pGo').textContent = 'Ещё одну ночь'; $('panel').hidden = false; }, 3600);
+  setTimeout(() => { if (mode !== 'play' || !S.over) return; playing = false; $('plan').hidden = true; $('pTitle').textContent = won ? 'Рассвет' : 'Вечная ночь'; $('pText').textContent = text; $('pStat').innerHTML = [...dl, ['Длилась ночь', clock(S.t)]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('opts').hidden = $('pNew').hidden = true; $('pGo').textContent = 'Ещё одну ночь'; $('panel').hidden = false; }, 3600);
 }
 
 // ---------------------------------------------------------------- цикл
@@ -187,7 +192,7 @@ function loop(now) { requestAnimationFrame(loop); const ms = now - last; last = 
 
 const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
 const camHit = (x, y, z) => { const tx = x | 0, tz = z | 0; if (tx < 0 || tz < 0 || tx >= W || tz >= H) return true; const i = tz * W + tx; if (M.type[i] === T.VOID || M.top[i] > y - 0.12) return true; const dd = hyp(x - DOME.x, z - DOME.z); if (M.region[i] === 9 && dd > DOME.r - 0.25 && M.arc[(DOME.z + (z - DOME.z) / dd * (DOME.r + 0.6) | 0) * W + (DOME.x + (x - DOME.x) / dd * (DOME.r + 0.6) | 0)]) return true; for (const d of M.buckets[i] || []) if (d.top > y - 0.12 && hyp(x - d.x, z - d.z) < d.r + 0.22) return true; return false; };
-let fear = 0, near = 0, chaseV = 0, hudT = 0, tutorial = 0, toastT = 0, moonS = 0;
+let hitD = 3, fear = 0, near = 0, chaseV = 0, hudT = 0, tutorial = 0, toastT = 0, moonS = 0;
 
 // Глаза. Камера сидит в голове настоящего тела: качку, наклон и приземление она получает от походки, а не от отдельной тряски.
 const eyeP = new THREE.Vector3(), eyeV = new THREE.Vector3(), soft = new THREE.Vector3(), quick = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), TURN = new THREE.Quaternion(0, 1, 0, 0);
@@ -245,7 +250,7 @@ function draw(dt, a) {
   views.forEach((v, i) => { const g = S.g[i]; let show = (g.state === 'free' || g.lie > 0) && vis(g.x, g.z); if (g !== cam.who || cam.eat && !g.dead) v.update(g, a, dt, c, show && g !== cam.who, { m }); else if (g.state === 'pod') v.root.visible = false; pods[i].update(g, dt, t); pods[i].inside(g === cam.who); if (cam.eat && g === me) pods[i].g.visible = false; });
   let prey = null, pd = 12; for (const g of S.g) if (g.state !== 'out') { const d = hyp(g.x - m.x, g.z - m.z); if (d < pd && (g.state === 'free' ? m.chasing || d < 4 : m.eat > 0)) { pd = d; prey = g; } } shade.update(m, a, dt, t, prey);
   const sv = vis(m.x, m.z, 60); shade.show(sv);
-  lf.levels[stage.slot] = 0; lamps.forEach((l, i) => { l.update(S.lamps[i], dt, t); let v = l.level(); const d = hyp(l.l.x - m.x, l.l.z - m.z); if (d < 10 && m.sleep <= 0) v *= 1 - (1 - d / 10) * 0.55 * (0.5 + 0.5 * Math.sin(t * 31) * Math.sin(t * 17.3)); lf.levels[i] = v; }); if ((gfx.frame & 1) === 0) lf.update();
+  lf.levels[stage.slot] = 0; lamps.forEach((l, i) => { l.update(S.lamps[i], dt, t); let v = l.level(); const d = hyp(l.l.x - m.x, l.l.z - m.z); if (d < 10 && m.sleep <= 0) v *= 1 - (1 - d / 10) * 0.55 * (0.5 + 0.5 * Math.sin(t * 31) * Math.sin(t * 17.3)); lf.levels[i] = v * dread.dim; }); if ((gfx.frame & 1) === 0) lf.update();
 
   // --- мелочи ---
   let n = 0; for (const j of S.jars) if (j.on) { m4.makeRotationY(t).setPosition(j.x, j.y + 0.12 + Math.sin(t * 2 + j.id) * 0.05, j.z); jarsM.setMatrixAt(n++, m4); } jarsM.count = n; jarsM.instanceMatrix.needsUpdate = true;
@@ -258,28 +263,36 @@ function draw(dt, a) {
 
   // --- свет ---
   const focus = play ? (me.state === 'out' ? { x: cam.x, z: cam.z, y: 0 } : me) : { x: m.x, z: m.z, y: 0 }, sx = focus.x + Math.sin(cam.yaw) * 8 * play, sz = focus.z + Math.cos(cam.yaw) * 8 * play; gfx.focus.set(sx, focus.y || 0, sz); gfx.moon.position.copy(MOON_DIR);
-  const dn = cl((S.dawn - 0.45) / 0.55, 0, 1), dk = dn * dn; gfx.moon.color.setRGB(0.62 + dk * 0.6, 0.76 - dk * 0.1, 1 - dk * 0.52); gfx.moon.intensity = 1.35 + dk * 3.2; gfx.hemi.intensity = 0.62 + dk * 1.4; gfx.hemi.color.setRGB(0.3 + dk * 0.5, 0.42 + dk * 0.1, 0.62 - dk * 0.1); U.uSky.value.setRGB(0.05 + dk * 0.2, 0.075 + dk * 0.1, 0.115);
+  const dn = cl((S.dawn - 0.45) / 0.55, 0, 1), dk = dn * dn; gfx.moon.color.setRGB(0.62 + dk * 0.6, 0.76 - dk * 0.1, 1 - dk * 0.52); gfx.moon.intensity = 1.35 + dk * 3.2; gfx.hemi.intensity = 0.74 + dk * 1.4; gfx.hemi.color.setRGB(0.3 + dk * 0.5, 0.42 + dk * 0.1, 0.62 - dk * 0.1); U.uSky.value.setRGB(0.05 + dk * 0.2, 0.075 + dk * 0.1, 0.115);
   const vu = gfx.mFog.uniforms; vu.uFog.value.setRGB(0.0075 + dk * 0.11, 0.011 + dk * 0.06, 0.0165 + dk * 0.045); vu.uSun.value.setRGB(0.075 + dk * 0.75, 0.112 + dk * 0.36, 0.175 + dk * 0.03); vu.uDens.value = 0.085 - dk * 0.02; gfx.scene.environmentIntensity = 0.9 + dk * 1.5;
   // фонарик в левой руке: луч выходит из него и чуть отстаёт от взгляда
   const w = cam.who, lead = play && w !== m && w.state === 'free' && own?.on ? w : null; const fl = 0.9 + 0.1 * Math.sin(t * 13) * Math.sin(t * 7.3) - fear * 0.3 * (Math.sin(t * 41) > 0.55 ? 1 : 0); cam.torch = fl;
   gfx.own = lead ? views[lead.id].root : null; if (lead) { const v = views[lead.id].root.position, s = Math.sin(cam.yaw), q = Math.cos(cam.yaw), B = own.beam; gfx.hero.position.set(v.x - s * 0.1 + q * 0.75, v.y + 1.95 - (lead.sneak ? 0.35 : 0), v.z - q * 0.1 - s * 0.75); gfx.hero.intensity = 1.9; gfx.torch.position.copy(B.p); gfx.torch.target.position.copy(B.p).addScaledVector(B.d, 9); gfx.torch.target.updateMatrixWorld(); gfx.torch.intensity = (lead.sneak ? 34 : 105) * fl * (lead.roll > 0 ? 0.4 : 1); }
   else { gfx.torch.intensity = 0; gfx.hero.intensity = 0; }
+  if (lead) { const B = own.beam; let d = 0.6; while (d < 11 && B.p.y + B.d.y * d > 0.1 && !M.solidAt(B.p.x + B.d.x * d, B.p.y + B.d.y * d, B.p.z + B.d.z * d)) d += 0.3; hitD += (d - hitD) * k(14); const e = Math.max(0.3, hitD - 0.45); lf.hit = d < 11 ? { x: B.p.x + B.d.x * e, z: B.p.z + B.d.z * e, k: gfx.torch.intensity * 0.02 / (1 + e * e * 0.045) } : null; } else lf.hit = null;
   gfx.maw.position.copy(shade.maw); gfx.maw.intensity = sv ? shade.glow() * set.maw * (shade.own ? 2.2 : 6) : 0;
   let nl = null, nd = 1e9; lamps.forEach((l, i) => { const d = hyp(l.l.x - cam.x, l.l.z - cam.z); if (lf.levels[i] > 0.05 && d < nd) { nd = d; nl = i; } }); if (nl !== null) { gfx.near.position.set(lamps[nl].l.x, lamps[nl].l.y + 2.33, lamps[nl].l.z); gfx.near.intensity = lf.levels[nl] * 13 * cl((26 - nd) / 6, 0, 1); } else gfx.near.intensity = 0;
   // трава расступается
-  const all = [{ x: m.x, y: m.y, z: m.z, r: 2.1 }, ...S.g.filter((g) => g.state === 'free' || g.lie).map((g) => ({ x: g.x, y: g.y, z: g.z, r: 0.95 }))].sort((p, q) => hyp(p.x - cam.x, p.z - cam.z) - hyp(q.x - cam.x, q.z - cam.z)); for (let i = 0; i < 5; i++) { const o = all[i]; if (o) U.uPush.value[i].set(o.x, o.y, o.z, o.r); else U.uPush.value[i].set(0, -99, 0, 1); }
+  const all = [{ x: m.x, y: m.y, z: m.z, r: 2.1 }, ...S.g.filter((g) => g.state === 'free' || g.lie).map((g) => ({ x: g.x, y: g.y, z: g.z, r: 0.95 }))].sort((p, q) => hyp(p.x - cam.x, p.z - cam.z) - hyp(q.x - cam.x, q.z - cam.z)); for (let i = 0; i < 5; i++) { const o = all[i]; if (o) U.uPush.value[i].set(o.x, o.y, o.z, o.r); else U.uPush.value[i].set(0, -99, 0, 1); } if (dread.reed) U.uPush.value[4].set(dread.reed.x, 0, dread.reed.z, 0.9);
   for (let i = 0; i < 5; i++) { const o = all[i], b = LGT.uBl.value[i]; if (o) b.set(o.x, o.y + (o.r > 2 ? 0.75 : 0.4), o.z, o.r > 2 ? 0.75 : 0.2); else b.set(0, -99, 0, 0); }
   for (const p of [wv.snow, wv.dust]) { p.material.uniforms.uC.value.copy(c.position); p.material.uniforms.uPx.value = gfx.size[1]; }
 
   // --- страх ---
-  if (play) { const o = me, d = isM ? 99 : hyp(m.x - o.x, m.z - o.z), al = m.sleep <= 0 && o.state !== 'out'; const hunted = al && !isM && m.chasing && d < 24 && (m.brain.target === o.id || !m.bot); near += ((al ? cl(1 - d / 20, 0, 1) : 0) - near) * k(3); fear += ((hunted ? cl(1.15 - d / 22, 0.25, 1) : near * 0.35) - fear) * k(hunted ? 5 : 1.6); chaseV += ((hunted || (isM && m.chasing) ? 1 : 0) - chaseV) * k(3); f.fear = fear * (isM ? 0 : 1); f.sense += ((isM && m.sense > 0 ? 1 : 0) - f.sense) * k(6); f.sat = o.state === 'pod' ? 0.35 : 0.92; f.exp = (isM ? 3.7 : 2.55) * opt.lum * (1 - dn * 0.35); snd.ear.x = o.x; snd.ear.z = o.z; snd.ear.yaw = cam.yaw; let hum = 0; for (const l of S.lamps) hum = Math.max(hum, (l.lit ? 1 : l.hands ? l.prog : 0) * cl(1 - hyp(l.x - o.x, l.z - o.z) / 13, 0, 1)); if (playing) snd.frame(dt, isM ? 0.12 : near, chaseV * (isM ? 0.6 : 1), hum, 1 - fear); }
+  if (play) { const o = me, d = isM ? 99 : hyp(m.x - o.x, m.z - o.z), al = m.sleep <= 0 && o.state !== 'out'; const hunted = al && !isM && m.chasing && d < 24 && (m.brain.target === o.id || !m.bot); near += ((al ? cl(1 - d / 20, 0, 1) : 0) - near) * k(3); fear += ((hunted ? cl(1.15 - d / 22, 0.25, 1) : near * 0.35) - fear) * k(hunted ? 5 : 1.6); chaseV += ((hunted || (isM && m.chasing) ? 1 : 0) - chaseV) * k(3); f.fear = fear * (isM ? 0 : 1); f.sense += ((isM && m.sense > 0 ? 1 : 0) - f.sense) * k(6); f.sat = o.state === 'pod' ? 0.35 : 0.92; f.exp = (isM ? 3.7 : 2.55) * opt.lum * (1 - dn * 0.35); const bleed = !isM && o.hurt && o.state === 'free' ? 1 - o.hurt : 0; if (bleed) { f.sat -= bleed * 0.6; f.exp *= 1 - bleed * 0.4; f.hurt = Math.max(f.hurt, (0.1 + bleed * 0.34) * (0.55 + 0.45 * Math.sin(t * (5 + bleed * 4)) ** 8)); }
+    if (playing) {
+      const E = snd.ear, room = M.regionAt(cam.x, cam.z), alive = o.state === 'free'; E.x = cam.x; E.y = cam.y; E.z = cam.z; E.yaw = cam.yaw; E.pitch = cam.pitch;
+      if (!isM && alive && !S.over) dread.update(dt, { o, yaw: cam.yaw, snd, near, fear, dist: al ? d : 999, lit: nl !== null && nd < 12, still: hyp(o.vx, o.vz) < 0.2, crowd: S.g.some((g) => g !== o && g.state === 'free' && hyp(g.x - o.x, g.z - o.z) < 9) });
+      snd.frame(dt, { near: isM ? 0 : near, fear: isM ? 0 : fear, chase: chaseV * (isM ? 0.5 : 1), quiet: dread.quiet, room, isM, alive: alive && !S.over, stam: isM ? 1 : o.stamina / 100, sneak: o.sneak, hurt: !isM && o.hurt ? 1 - o.hurt * 0.55 : 0, lamp: nl !== null ? { x: lamps[nl].l.x, y: lamps[nl].l.y, z: lamps[nl].l.z, v: lf.levels[nl] } : null, mon: isM || !al ? null : { x: m.x, y: m.y + 1.9, z: m.z, chase: m.chasing } });
+    } }
   f.hurt = Math.max(play && me.state === 'pod' ? 0.34 : 0, f.hurt - dt * 0.8); f.flash.multiplyScalar(Math.exp(-dt * 7)); if (S.over && play) { if (S.over.who === 'gardeners') f.flash.setRGB(0.5, 0.26, 0.09).multiplyScalar(Math.min(1, (f.end = (f.end || 0) + dt) / 3)); else f.fade = Math.max(0.12, f.fade - dt * 0.3); } else { f.end = 0; f.fade = Math.min(1, f.fade + dt * 0.9); }
   gfx.resize(innerWidth, innerHeight, devicePixelRatio || 1); gfx.render();
   if (play) { marks(); if ((hudT -= dt) <= 0) { hudT = 0.1; hud(); } hints(dt); if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on'); }
 }
 
 // ---------------------------------------------------------------- интерфейс
-const toast = (s, c, t) => { const e = $('toast'); e.textContent = s; e.className = `on ${c}`; toastT = t; };
+// подсказки: в первых двух ночах и по желанию, дальше только сам мир
+const helped = () => opt.help || tutorial !== 99, aids = () => document.body.classList.toggle('help', !!opt.help);
+const toast = (s, c, t, must) => { if (!must && !helped()) return; const e = $('toast'); e.textContent = s; e.className = `on ${c}`; toastT = t; };
 function crew() { $('crew').innerHTML = S.g.map((g) => `<li id="c${g.id}"><svg viewBox="0 0 40 40" style="--c:#${g.look.coat.toString(16).padStart(6, '0')}"><path class="hood" d="M20 3C10 4 7 15 7 25c0 6 3 11 13 11s13-5 13-11C33 15 30 4 20 3z"/><ellipse class="face" cx="20" cy="22" rx="7.500" ry="9"/><circle class="ring" cx="20" cy="20" r="18" pathLength="100"/></svg>${g === me ? 'Вы' : g.name}</li>`).join(''); }
 function ticks() { $('ticks').innerHTML = S.lamps.map((l, i) => `<circle cx="${100 + i * 24}" cy="66" r="6"/>`).join(''); }
 const PH = [[0, 'Глубокая ночь'], [0.3, 'Мороз крепчает'], [0.55, 'Небо сереет'], [0.8, 'Скоро рассвет'], [0.94, 'Держитесь']], arcP = $('arcFill');
@@ -288,13 +301,13 @@ function hud() {
   for (const g of S.g) { const e = $('c' + g.id); e.className = `${g.state === 'pod' ? 'pod' : g.state === 'out' ? 'out' : g.hurt ? (g.healing ? 'hurt mend' : 'hurt') : ''} ${g === me ? 'me' : ''}`; e.querySelector('.ring').style.strokeDasharray = g.state === 'pod' ? `${g.podT / g.podMax * 100} 100` : g.hurt && g.state === 'free' ? `${(g.healing ? g.heal : g.hurt) * 100} 100` : '0 100'; }
   const mon = me === S.mon, F = me.focus, on = F && (mon || me.state === 'free'), b = $('bAct'); b.hidden = !on;
   if (on) { const kd = mon ? 'l' : F.k, tx = { l: 'Гасить', lamp: 'Зажечь', pod: 'Вырезать', valve: 'Пар' }[kd]; if (b.dataset.k !== kd) { b.dataset.k = kd; b.lastElementChild.innerHTML = ico('hand', tx); } } else inp.act = inp.act && inp.keys.has('KeyE');
-  if (!mon) { $('bC').classList.toggle('off', !me.jar); $('bB').classList.toggle('off', me.stamina < 6 || me.rollCd > 0); $('stam').classList.toggle('low', me.tired); $('stam').style.opacity = me.stamina > 99 ? 0 : 1; $('stam').firstElementChild.style.transform = `scaleX(${me.stamina / 100})`; const dead = me.state !== 'free'; for (const i of ['bB', 'bC', 'bD']) $(i).hidden = dead; $('bA').hidden = me.state === 'pod'; if (dead !== hud.d) { hud.d = dead; $('bA').innerHTML = `<span>${dead ? ico('eye', 'Дальше') : ico('jump', 'Прыжок')}</span>`; } } else { $('bA').classList.toggle('off', me.cd > 0); $('bB').classList.toggle('off', me.senseCd > 0); $('bRing').style.strokeDasharray = `${(1 - me.senseCd / K.senseCd) * 100} 100`; }
+  if (!mon) { $('bC').classList.toggle('off', !me.jar); $('bB').classList.toggle('off', me.stamina < 6 || me.rollCd > 0); $('stam').classList.toggle('low', me.tired); $('stam').style.opacity = me.stamina > 99 ? 0 : 1; $('stam').firstElementChild.style.transform = `scaleX(${me.stamina / 100})`; const dead = me.state !== 'free'; for (const i of ['bB', 'bC', 'bD']) $(i).hidden = dead; $('bA').hidden = me.state === 'pod'; if (dead !== hud.d) { hud.d = dead; $('bA').innerHTML = `<span>${dead ? ico('eye', 'Дальше') : ico('jump', 'Прыжок')}</span>`; } } else { $('bA').classList.toggle('off', me.cd > 0); $('bB').classList.toggle('off', me.senseCd > 0); $('bRing').style.strokeDasharray = `${(1 - me.senseCd / (S.kill ? S.kill.senseCd : K.senseCd)) * 100} 100`; }
   if (opt.fps) $('fps').textContent = `${Math.round(gov.fps)} к/с · ${gfx.size[0]}×${gfx.size[1]} · ${QUALITY[gfx.key].name} · вызовов ${gfx.stats.calls} · ${(gfx.stats.tris / 1000) | 0} тыс. треугольников`;
-  mini();
+  if (opt.help) mini($('mini'));
 }
 let mb = null;
-function mini() {
-  const c = $('mini'), x = c.getContext('2d'), s = 3; if (!mb) { mb = document.createElement('canvas'); mb.width = W * s; mb.height = H * s; const q = mb.getContext('2d'); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, ty = M.type[k]; if (ty === T.VOID || ty === T.WALL) continue; q.fillStyle = M.water(i + 0.5, j + 0.5) ? '#20454b' : M.grass[k] ? '#2c4530' : M.top[k] > 0.3 ? '#59615c' : '#333c3b'; q.fillRect(i * s, j * s, s, s); } }
+function mini(c) {
+  const x = c.getContext('2d'), s = 3; if (!mb) { mb = document.createElement('canvas'); mb.width = W * s; mb.height = H * s; const q = mb.getContext('2d'); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, ty = M.type[k]; if (ty === T.VOID || ty === T.WALL) continue; q.fillStyle = M.water(i + 0.5, j + 0.5) ? '#20454b' : M.grass[k] ? '#2c4530' : M.top[k] > 0.3 ? '#59615c' : '#333c3b'; q.fillRect(i * s, j * s, s, s); } }
   x.clearRect(0, 0, 312, 240); x.globalAlpha = 0.9; x.drawImage(mb, 0, 0); x.globalAlpha = 1; const dot = (o, r, col) => { x.fillStyle = col; x.beginPath(); x.arc(o.x * s, o.z * s, r, 0, 7); x.fill(); };
   for (const l of S.lamps) { dot(l, 7, l.lit ? '#ffb85c' : l.cool > 0 ? '#5d2a24' : '#131819'); if (!l.lit) { x.strokeStyle = '#ffb85c'; x.lineWidth = 2; x.beginPath(); x.arc(l.x * s, l.z * s, 7, -PI / 2, -PI / 2 + l.prog * PI * 2); x.stroke(); } } const mon = me === S.mon;
   for (const g of S.g) if (g !== me) { if (g.state === 'pod') dot(g, 7, '#ff4458'); else if (g.state === 'free' && (!mon || S.mon.sense > 0)) dot(g, g.hurt ? 6 : 4.5, g.hurt ? '#ff7a68' : '#cfd8cf'); }
@@ -303,18 +316,17 @@ function mini() {
 const pool = []; const mk = (i) => pool[i] || (pool[i] = (() => { const e = document.createElement('div'); e.innerHTML = '<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21"/><circle class="v" cx="25" cy="25" r="21" pathLength="100"/><path/></svg><span></span>'; $('marks').append(e); return e; })());
 const SH = { hurt: 'M21 12h8v9h9v8h-9v9h-8v-9h-9v-8h9z', pod: 'M25 11c-7 1-9 8-9 14 0 7 3 12 9 12s9-5 9-12c0-6-2-13-9-14z', lamp: 'M25 10a9 9 0 0 0-5 16v5h10v-5a9 9 0 0 0-5-16zM20 33h10v3H20z', sense: 'M25 14a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM15 38c0-7 4-11 10-11s10 4 10 11z' };
 function marks() {
-  const L = [], mon = me === S.mon; for (const g of S.g) { if (g.state === 'pod' && g !== me) L.push({ k: 'pod', x: g.x, y: g.y + 2.3, z: g.z, v: g.podT / g.podMax }); if (!mon && g.hurt && g !== me && g.state === 'free' && hyp(g.x - me.x, g.z - me.z) < 30) L.push({ k: 'hurt', x: g.x, y: g.y + 2.2, z: g.z, v: g.healing ? g.heal : g.hurt }); if (mon && S.mon.sense > 0 && heard(S, g)) L.push({ k: 'sense', x: g.x, y: g.y + 1.2, z: g.z, v: 0 }); }
-  if (mon) { for (const l of S.lamps) if (l.lit) L.push({ k: 'lamp', x: l.x, y: l.y + 3.7, z: l.z, v: 1 }); for (const q of S.noises) if (S.t - q.t < 0.7 && hyp(q.x - me.x, q.z - me.z) < q.r && q.r > 7) L.push({ k: 'sense', x: q.x, y: 0.8, z: q.z, v: 0, a: 1 - (S.t - q.t) / 0.7 }); } else { let b = null, bd = 1e9; const lit = me.hurt && S.lamps.some((l) => l.lit); for (const l of S.lamps) if (lit ? l.lit : !l.lit && l.cool <= 0) { const d = hyp(l.x - me.x, l.z - me.z); if (d < bd) { bd = d; b = l; } } if (b && me.state === 'free' && bd > 3) L.push({ k: 'lamp', x: b.x, y: b.y + 3.7, z: b.z, v: lit ? 1 : b.prog }); }
-  const w = innerWidth, h = innerHeight; L.slice(0, 16).forEach((o, i) => { const e = mk(i); v3.set(o.x, o.y, o.z).project(gfx.cam); let x = v3.x, y = v3.y; const b = v3.z > 1; if (b) { x = -x; y = -1; } const m = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.72); if (m > 1) { x /= m; y /= m; } e.className = `mk ${o.k}`; e.style.transform = `translate(${((x + 1) / 2 * w).toFixed(1)}px,${((1 - y) / 2 * h).toFixed(1)}px)`; e.style.opacity = o.a ?? 0.92; e.hidden = false; const c = e.firstChild.children; c[1].style.strokeDasharray = `${o.v * 100} 100`; if (e.dataset.k !== o.k) { e.dataset.k = o.k; c[2].setAttribute('d', SH[o.k]); } e.lastChild.textContent = o.k === 'sense' ? '' : `${Math.round(hyp(o.x - me.x, o.z - me.z))} м`; }); for (let i = L.length; i < pool.length; i++) pool[i].hidden = true;
+  const L = [], mon = me === S.mon, all = opt.help; for (const g of S.g) { if (g.state === 'pod' && g !== me) L.push({ k: 'pod', x: g.x, y: g.y + 2.3, z: g.z, v: g.podT / g.podMax }); if (all && !mon && g.hurt && g !== me && g.state === 'free' && hyp(g.x - me.x, g.z - me.z) < 30) L.push({ k: 'hurt', x: g.x, y: g.y + 2.2, z: g.z, v: g.healing ? g.heal : g.hurt }); if (mon && S.mon.sense > 0 && heard(S, g)) L.push({ k: 'sense', x: g.x, y: g.y + 1.2, z: g.z, v: 0 }); }
+  if (mon) { if (all) for (const l of S.lamps) if (l.lit) L.push({ k: 'lamp', x: l.x, y: l.y + 3.7, z: l.z, v: 1 }); for (const q of S.noises) if (S.t - q.t < 0.7 && hyp(q.x - me.x, q.z - me.z) < q.r && q.r > 7) L.push({ k: 'sense', x: q.x, y: 0.8, z: q.z, v: 0, a: 1 - (S.t - q.t) / 0.7 }); } else if (helped()) { let b = null, bd = 1e9; const lit = me.hurt && S.lamps.some((l) => l.lit); for (const l of S.lamps) if (lit ? l.lit : !l.lit && l.cool <= 0) { const d = hyp(l.x - me.x, l.z - me.z); if (d < bd) { bd = d; b = l; } } if (b && me.state === 'free' && bd > 3) L.push({ k: 'lamp', x: b.x, y: b.y + 3.7, z: b.z, v: lit ? 1 : b.prog }); }
+  const w = innerWidth, h = innerHeight; L.slice(0, 16).forEach((o, i) => { const e = mk(i); v3.set(o.x, o.y, o.z).project(gfx.cam); let x = v3.x, y = v3.y; const b = v3.z > 1; if (b) { x = -x; y = -1; } const m = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.72); if (m > 1) { x /= m; y /= m; } e.className = `mk ${o.k}`; e.style.transform = `translate(${((x + 1) / 2 * w).toFixed(1)}px,${((1 - y) / 2 * h).toFixed(1)}px)`; e.style.opacity = o.a ?? 0.92; e.hidden = false; const c = e.firstChild.children; c[1].style.strokeDasharray = `${o.v * 100} 100`; if (e.dataset.k !== o.k) { e.dataset.k = o.k; c[2].setAttribute('d', SH[o.k]); } e.lastChild.textContent = o.k === 'sense' || !all ? '' : `${Math.round(hyp(o.x - me.x, o.z - me.z))} м`; }); for (let i = L.length; i < pool.length; i++) pool[i].hidden = true;
 }
-const TUT = { gardener: [['Идите к отметке лампы и держите «Зажечь»', () => me.stat.lamps > 0 || S.t > 75], ['Прыжок переносит через грядки и столы, а тень лезет через них медленно', () => me.stat.rolls > 0 && S.t > 40], ['Соль ослепляет тень. Поднимите банку и бросьте', () => me.stat.stuns > 0 || S.t > 140]], monster: [['Слух покажет тех, кто бежит', () => me.senseCd > 0], ['Подойдите к жертве и жмите «Бросок»', () => me.stat.catches > 0], ['Гасите лампы: они приближают рассвет', () => me.stat.smashes > 0 || S.t > 120]] };
 const TUTK = { gardener: [['Держитесь подальше от чудовища и не стойте на месте', () => S.t > 26], ['Зажгите лампу заранее: у неё лечат раны', () => me.stat.lamps > 0 || S.t > 80], ['Соль ослепляет. Поднимите банку и бросьте, когда догоняют', () => me.stat.stuns > 0 || S.t > 130]], monster: [['Слух покажет тех, кто бежит, и всех раненых', () => me.senseCd > 0], ['Подойдите к жертве и жмите «Бросок»', () => me.stat.catches > 0], ['Раненый идёт к лампе. Погасите её или ждите там', () => me.stat.smashes > 0 || S.t > 120]] };
 function hints() {
   const e = $('hint'); let s = '';
   if (me.state === 'pod') s = me.camped ? `Чудовище рядом, сон отступает: ${Math.ceil(me.podT)} с` : `До сна ${Math.ceil(me.podT)} с`; else if (me.state === 'out') s = S.kill ? `Живых: ${S.g.filter((g) => g.state === 'free').length}. Смотрите за ними` : 'Вы уснули. Смотрите за остальными';
   else if (S.kill && !S.over && me.hurt) s = me.healing ? `Рана затягивается: ${Math.round(me.heal * 100)}%` : `${S.lamps.some((l) => l.lit) ? 'К горящей лампе' : 'Зажгите лампу'}: осталось ${Math.ceil(me.hurt * S.kill.bleed)} с`;
   else if (S.kill && !S.over && me.still > S.kill.still - 3) s = 'Дыхание вас выдаёт. Перейдите в другое место';
-  else if (!S.over && S.mon.sleep <= 0 && tutorial < 3) { const q = (S.kill ? TUTK : TUT)[S.role][tutorial]; if (q[1]()) tutorial++; else s = q[0]; }
-  if (e.textContent !== s) e.textContent = s; const F = me.focus, r = $('actRing'); if (F) { const v = me === S.mon ? F.smash : F.k === 'pod' ? F.o.free : F.o.prog; r.style.strokeDasharray = `${cl(v, 0, 1) * 100} 100`; } }
+  else if (!S.over && S.mon.sleep <= 0 && tutorial < 3) { const q = TUTK[S.role][tutorial]; if (q[1]()) tutorial++; else s = q[0]; }
+  if (!helped()) s = ''; if (e.textContent !== s) e.textContent = s; const F = me.focus, r = $('actRing'); if (F) { const v = me === S.mon ? F.smash : F.k === 'pod' ? F.o.free : F.o.prog; r.style.strokeDasharray = `${cl(v, 0, 1) * 100} 100`; } }
 
 boot().catch((e) => { console.error(e); $('err').hidden = false; $('err').textContent = 'Игра не запустилась: ' + (e?.message || e) + '. Нужен Safari или Chrome с WebGL 2.'; });
