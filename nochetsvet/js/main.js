@@ -4,6 +4,7 @@ import { DT, RULES, MONSTER as K, GARDENER as G, CREW } from './config.js';
 import { W, H, T, DOME } from './map.js';
 import { createMatch, step, world, canSee } from './sim.js';
 import { Gfx, Governor, Lightfield, QUALITY, U, MOON_DIR, makeEnv } from './gfx.js';
+import { loadScans } from './scans.js';
 import { makeTextures, makeLeafAtlas } from './textures.js';
 import { buildWorld } from './world.js';
 import { GardenerView } from './gardener.js';
@@ -29,9 +30,9 @@ async function boot() {
   ui(); bar(6);
   const auto = () => { const m = navigator.deviceMemory || 8, c = navigator.hardwareConcurrency || 4; return m <= 4 || c <= 4 ? 'low' : 'medium'; };
   const q = url.get('q') || (opt.q === 'auto' ? auto() : opt.q);
-  gfx = new Gfx($('view'), q); gov = new Governor(gfx, () => { if (opt.q === 'auto') { const o = Object.keys(QUALITY), i = o.indexOf(gfx.key); if (i > 0) { gfx.setQuality(gfx.key = o[i - 1]); fit(); } } }); gfx.key = q; gov.on = !url.has('fixed'); fit(); await sleep();
+  gfx = new Gfx($('view'), q); gov = new Governor(gfx, () => { if (opt.q === 'auto') { const o = Object.keys(QUALITY), i = o.indexOf(gfx.key); if (i > 0) { gfx.setQuality(gfx.key = o[i - 1]); fit(); } } }, store.get('step', 1), (i) => store.set('step', i)); gfx.key = q; gov.on = !url.has('fixed'); fit(); await sleep();
   M = world().map; bar(18, 'Расставляем горшки'); await sleep();
-  const an = Math.min(8, gfx.r.capabilities.getMaxAnisotropy()), tex = makeTextures(gfx.r, gfx.q.tex, an); bar(36, 'Растим папоротники'); await sleep();
+  const an = Math.min(gfx.q.aniso, gfx.r.capabilities.getMaxAnisotropy()), tex = makeTextures(gfx.r, gfx.q.tex, an, await loadScans(gfx.q.tex, an)); bar(36, 'Растим папоротники'); await sleep();
   const atlas = makeLeafAtlas(an); bar(46); await sleep();
   lf = new Lightfield(M); U.uLF.value = lf.tex; for (const l of M.lamps) lf.lamp(l.x, l.z, 15, [2.5, 1.32, 0.5]); lf.lamp(SC.x - 4.4, SC.z + 3.6, 14, [2.5, 1.32, 0.5]); bar(58, 'Гасим свет'); await sleep();
   wv = buildWorld(gfx.scene, M, tex, atlas, gfx.q, lf, bare); lf.update(true); stage = new Stage(gfx, lf, wv); bar(74, 'Запираем двери'); await sleep();
@@ -43,14 +44,14 @@ async function boot() {
   };
   P = new Particles(gfx.scene); const pk = podKit(tex); pods = CREW.map(() => new PodView(gfx.scene, pk)); lamps = lampViews(gfx.scene, M, tex); props(tex); bar(86, 'Что-то шевелится под куполом'); await sleep();
   await dress(setBy(store.get('set', url.get('set')))); bar(96); await sleep();
-  demo(); draw(0.016, 1); gfx.r.compile(gfx.scene, gfx.cam); bar(100); await sleep();
+  demo(); draw(0.016, 1); gfx.warm(); draw(0.016, 1); bar(100); await sleep();
   $('go').disabled = false; $('goText').textContent = 'Войти в оранжерею'; last = performance.now(); requestAnimationFrame(loop);
   window.__game = { get S() { return S; }, get me() { return me; }, get shade() { return shade; }, get views() { return views; }, dress, setBy, gfx, gov, cam, inp, begin, step: (n) => { for (let i = 0; i < n; i++) tick(); }, draw, get mode() { return mode; }, lf, freeze(v) { frozen = v; } };
 }
 // смена концепции: собираем её при первом выборе, дальше переключается сразу
 let build; async function dress(s) {
   const k = await build(s); for (const o of Object.values(kits)) if (o !== k) { o.m.show(false); for (const v of o.views) v.root.visible = false; }
-  set = s; shade = k.m; views = k.views; shade.y = S ? S.mon.y : 0; for (const p of pods) p.paint(s.pod); snd.voice = s.voice; gfx.maw.color.set(s.glow); gfx.mVol.uniforms.uMawC.value.set(s.glow); if (S) snaps();
+  set = s; shade = k.m; views = k.views; shade.y = S ? S.mon.y : 0; for (const p of pods) p.paint(s.pod); snd.voice = s.voice; gfx.maw.color.set(s.glow); gfx.mVol.uniforms.uMawC.value.set(s.glow); if (S) snaps(); if (S && !k.warm) gfx.warm(); k.warm = true;
 }
 let frozen = false, jarsM, shotsM, saltM, wheels = [];
 function props(tex) {
@@ -76,7 +77,7 @@ function ui() {
   const how = () => { $('how').textContent = $('role-m').checked ? 'Левый палец ведёт, правый смотрит. Бросок ловит, слух выдаёт тех, кто шумит. Горящие лампы замедляют вас, поэтому гасите их.' : 'Левый палец ведёт: стик до края включает бег. Правый смотрит. Бег слышно, крадущегося в траве не видно. Кувырок спасает от броска.'; };
   $('setup').addEventListener('change', how); how(); $('setup').addEventListener('submit', (e) => { e.preventDefault(); if (!$('go').disabled) begin(new FormData(e.target).get('role'), new FormData(e.target).get('diff')); });
   const cur = setBy(store.get('set', url.get('set'))), who = (s) => { $('who').textContent = s.about; };
-  $('sets').innerHTML = SETS.map((s) => `<label><input type="radio" name="set" value="${s.key}"${s === cur ? ' checked' : ''}><span><b>${s.name}</b></span></label>`).join(''); who(cur);
+  $('sets').style.setProperty('--n', SETS.length % 3 === 1 || SETS.length === 2 ? 2 : 3); $('sets').innerHTML = SETS.map((s) => `<label><input type="radio" name="set" value="${s.key}"${s === cur ? ' checked' : ''}><span><b>${s.name}</b></span></label>`).join(''); who(cur);
   $('sets').addEventListener('change', async (e) => { e.stopPropagation(); const s = setBy(e.target.value); store.set('set', s.key); who(s); if (!gfx || !shade) return; const go = $('go'), slow = !kits[s.key]; for (const i of $('sets').querySelectorAll('input')) i.disabled = true; if (slow) { go.disabled = true; $('bar').style.width = '100%'; $('goText').textContent = 'Собираем чудовище'; await sleep(); await sleep(); } await dress(s); stage.lt = 2; if (slow) gfx.r.compile(gfx.scene, gfx.cam); go.disabled = false; $('goText').textContent = 'Войти в оранжерею'; for (const i of $('sets').querySelectorAll('input')) i.disabled = false; last = performance.now(); });
   $('oQ').value = opt.q; $('oS').value = opt.sens; $('oV').value = opt.vol; $('oF').checked = opt.fps; $('oL').value = opt.lum; $('fps').hidden = !opt.fps;
   $('opts').addEventListener('input', () => { const was = opt.q; Object.assign(opt, { q: $('oQ').value, sens: +$('oS').value, vol: +$('oV').value, lum: +$('oL').value, fps: $('oF').checked }); store.set('opt', opt); snd.volume(opt.vol); $('fps').hidden = !opt.fps; if (opt.q !== was && opt.q !== 'auto') { gfx.setQuality(gfx.key = opt.q); fit(); } });
@@ -161,11 +162,11 @@ let fear = 0, near = 0, chaseV = 0, hudT = 0, hintT = 0, tutorial = 0, toastT = 
 
 function camera(dt, a) {
   const c = gfx.cam, m = S.mon, L = (p, q) => p + (q - p) * a, k = (s) => 1 - Math.exp(-dt * s);
-  cam.look = null; let t = me; const mon = me === S.mon;
+  cam.look = null; cam.eat = false; let t = me; const mon = me === S.mon;
   if (!mon && me.state === 'out') { const f = S.g.filter((g) => g.state !== 'out'); if (f.length) t = f[cam.spec % f.length]; }
   const isM = t === m, x = L(t.px, t.x), z = L(t.pz, t.z), y = isM ? shade.y : views[t.id].y, sp = hyp(t.vx, t.vz), pod = t.state === 'pod';
   // поймали: лицом к раскрытому бутону
-  if (!mon && me.pods && m.eat > 0 && hyp(m.x - me.x, m.z - me.z) < 3 && me.state !== 'free') { const e = 1 - m.eat / K.eat; v3.copy(shade.maw); const dx = me.x - m.x, dz = me.z - m.z, d = hyp(dx, dz) || 1; const w = 1.55 - e * 0.95; c.position.set(v3.x + dx / d * w + (Math.random() - 0.5) * 0.05, v3.y - 0.18 + (Math.random() - 0.5) * 0.05, v3.z + dz / d * w); c.lookAt(v3); c.rotateZ(Math.sin(e * 9) * 0.07); c.fov = 74 + e * 22; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z; gfx.fx.hurt = Math.max(gfx.fx.hurt, 0.55); return; }
+  if (!mon && me.pods && m.eat > 0 && hyp(m.x - me.x, m.z - me.z) < 3 && me.state !== 'free') { cam.eat = true; const e = 1 - m.eat / K.eat; v3.copy(shade.maw); const dx = me.x - m.x, dz = me.z - m.z, d = hyp(dx, dz) || 1; const w = (1.55 - e * 0.95) * (set.close || 1); c.position.set(v3.x + dx / d * w + (Math.random() - 0.5) * 0.05, v3.y - 0.18 + (Math.random() - 0.5) * 0.05, v3.z + dz / d * w); c.lookAt(v3); c.rotateZ(Math.sin(e * 9) * 0.07); c.fov = 74 + e * 22; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z; gfx.fx.hurt = Math.max(gfx.fx.hurt, 0.55); return; }
   const cp = Math.cos(cam.pitch), dx = Math.sin(cam.yaw) * cp, dy = Math.sin(cam.pitch), dz = Math.cos(cam.yaw) * cp, rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), sh = isM ? 0.75 : 0.52, hy = isM ? 2.75 : t.sneak ? 1.12 : t.roll > 0 ? 1.12 : 1.58;
   cam.hy = (cam.hy ?? hy) + (hy - (cam.hy ?? hy)) * k(9); cam.land *= Math.exp(-dt * 9); let bx = x, bz = z; const by = y + cam.hy - cam.land; for (let s = sh; s > 0; s -= 0.13) if (!camHit(x + rx * (s + 0.2), by, z + rz * (s + 0.2))) { bx = x + rx * s; bz = z + rz * s; break; }
   const want = isM ? 5.4 : pod ? 4.6 : t.sneak ? 2.9 : 3.7 + sp * 0.05; let D = want; for (let s = 0.3; s <= want + 0.25; s += 0.15) if (camHit(bx - dx * s, by - dy * s, bz - dz * s)) { D = Math.max(0.35, s - 0.4); break; }
@@ -189,7 +190,7 @@ function draw(dt, a) {
   camera(dt, a); c.updateMatrixWorld();
   const vis = (x, z, d = 46) => hyp(x - cam.x, z - cam.z) < d;
   // кого тень видит, слышит или чует
-  views.forEach((v, i) => { const g = S.g[i], md = hyp(g.x - m.x, g.z - m.z); g.fear = g.state === 'free' && md < 11 && m.sleep <= 0 ? 1 - md / 11 : 0; let show = g.state === 'free' && vis(g.x, g.z); if (g === me && cam.dist < 0.9) show = false; v.update(g, a, dt, c, show); pods[i].update(g, dt, t); });
+  views.forEach((v, i) => { const g = S.g[i], md = hyp(g.x - m.x, g.z - m.z); g.fear = g.state === 'free' && md < 11 && m.sleep <= 0 ? 1 - md / 11 : 0; let show = g.state === 'free' && vis(g.x, g.z); if (g === me && cam.dist < 0.9) show = false; v.update(g, a, dt, c, show); pods[i].update(g, dt, t); if (cam.eat && g === me) pods[i].g.visible = false; });
   let prey = null, pd = 12; for (const g of S.g) if (g.state !== 'out') { const d = hyp(g.x - m.x, g.z - m.z); if (d < pd && (g.state === 'free' ? m.chasing || d < 4 : m.eat > 0)) { pd = d; prey = g; } } shade.update(m, a, dt, t, prey);
   const sv = vis(m.x, m.z, 60); shade.show(sv);
   lf.levels[stage.slot] = 0; lamps.forEach((l, i) => { l.update(S.lamps[i], dt, t); let v = l.level(); const d = hyp(l.l.x - m.x, l.l.z - m.z); if (d < 10 && m.sleep <= 0) v *= 1 - (1 - d / 10) * 0.55 * (0.5 + 0.5 * Math.sin(t * 31) * Math.sin(t * 17.3)); lf.levels[i] = v; }); if ((gfx.frame & 1) === 0) lf.update();

@@ -70,9 +70,15 @@ export class Sound {
       case 'end': if (e.good) [196, 247, 294, 392, 494, 587].forEach((f, i) => this.tone({ v: 0.13, f, len: 4.5, delay: i * 0.18, type: 'triangle', at: 0.3, wet: 0.9 })); else [98, 104, 139, 147].forEach((f) => this.tone({ v: 0.17, f, f2: f * 0.7, len: 4.5, type: 'sawtooth', at: 0.2, wet: 0.9 })); break;
     }
   }
-  // голос чудовища: скрип корней, звон осколков или хлопки крыльев
+  // детский смех: короткие слоги с двумя формантами, сбиваются и падают; иногда вместо смеха обрывок песенки
+  laugh(v, p, f) {
+    if (!this.on || v < 0.01) return; const b = 430 + Math.random() * 90 - (f > 120 ? 120 : 0);
+    if (Math.random() < 0.28) { [0, 3, 2, -2, 0].forEach((n, i) => this.tone({ v: v * 0.2, p, f: b * 0.9 * 2 ** (n / 12) * (1 + (Math.random() - 0.5) * 0.035), f2: b * 0.88 * 2 ** (n / 12), len: 0.42, at: 0.06, delay: i * 0.36, type: 'triangle', wet: 0.95 })); return; }
+    const n = 4 + (Math.random() * 6 | 0); let d = 0; for (let i = 0; i < n; i++) { const q = b * (1.35 - i / n * 0.5) * (0.94 + Math.random() * 0.14), l = 0.07 + Math.random() * 0.05; this.tone({ v: v * 0.26, p, f: q * 1.18, f2: q * 0.8, len: l + 0.05, at: 0.012, delay: d, type: 'sawtooth', wet: 0.75 }); this.tone({ v: v * 0.12, p, f: q * 2.7, f2: q * 2.1, len: l, at: 0.01, delay: d, type: 'triangle', wet: 0.7 }); this.hit({ v: v * 0.2, p, f: 2700, f2: 1500, len: l, at: 0.015, delay: d, type: 'bandpass', q: 2.5, wet: 0.7 }); d += l + 0.055 + Math.random() * 0.05; }
+  }
+  // голос чудовища: скрип корней, звон осколков, хлопки крыльев или детский смех
   speak(v, p, f) {
-    if (this.voice === 'glass') for (let i = 0; i < 7; i++) this.tone({ v: v * (0.1 + Math.random() * 0.16), p, f: (1500 + Math.random() * 4600) * (0.75 + f / 400), len: 0.1 + Math.random() * 0.45, delay: Math.random() ** 2 * 0.5, type: 'triangle', wet: 0.7 });
+    if (this.voice === 'child') { if (this.c.currentTime > (this.lastL || 0) + (f > 120 ? 0 : 2.6)) { this.lastL = this.c.currentTime; this.laugh(v * 1.1, p, f); } } else if (this.voice === 'glass') for (let i = 0; i < 7; i++) this.tone({ v: v * (0.1 + Math.random() * 0.16), p, f: (1500 + Math.random() * 4600) * (0.75 + f / 400), len: 0.1 + Math.random() * 0.45, delay: Math.random() ** 2 * 0.5, type: 'triangle', wet: 0.7 });
     else if (this.voice === 'wings') for (let i = 0; i < 9; i++) this.hit({ v: v * (0.55 - i * 0.04), p, f: 240 + f * 2 + Math.random() * 160, f2: 130, len: 0.085, at: 0.02, delay: i * (0.05 + Math.random() * 0.012), type: 'bandpass', q: 1.4, wet: 0.5 });
     else this.creakAt(v, p, f);
   }

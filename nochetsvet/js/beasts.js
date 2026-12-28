@@ -4,24 +4,23 @@ import { surf, U } from './gfx.js';
 import { smin, cap, ell, n3, sculpt } from './sculpt.js';
 
 const V = THREE.Vector3, PI = Math.PI, hyp = Math.hypot, mix = (a, b, t) => a + (b - a) * t;
-const NOISE = 'float sh(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float sn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(sh(i),sh(i+vec3(1,0,0)),f.x),mix(sh(i+vec3(0,1,0)),sh(i+vec3(1,1,0)),f.x),f.y),mix(mix(sh(i+vec3(0,0,1)),sh(i+vec3(1,0,1)),f.x),mix(sh(i+vec3(0,1,1)),sh(i+vec3(1,1,1)),f.x),f.y),f.z); }\n';
+export const NOISE = 'float sh(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float sn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(sh(i),sh(i+vec3(1,0,0)),f.x),mix(sh(i+vec3(0,1,0)),sh(i+vec3(1,1,0)),f.x),f.y),mix(mix(sh(i+vec3(0,0,1)),sh(i+vec3(1,0,1)),f.x),mix(sh(i+vec3(0,1,1)),sh(i+vec3(1,1,1)),f.x),f.y),f.z); }\n';
 
 // ---- связка гибких трубок с кривыми в текстуре
-const NP = 5;
-class Tubes {
+export class Tubes {
   constructor(scene, n, seg, rad, mat, o) {
-    this.n = n; this.data = new Float32Array(n * NP * 4); this.tex = new THREE.DataTexture(this.data, NP, n, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter;
-    const CURVE = `uniform sampler2D uPts; attribute vec3 aT; varying float vT; vec4 cp(float r,int i){ return texelFetch(uPts,ivec2(clamp(i,0,4),int(r)),0); } vec4 crv(float r,float t){ float s=t*4.; int i=int(min(floor(s),3.)); float f=s-float(i); vec4 a=cp(r,i-1),b=cp(r,i),c=cp(r,i+1),d=cp(r,i+2); return .5*((2.*b)+(c-a)*f+(2.*a-5.*b+4.*c-d)*f*f+(3.*b-a-3.*c+d)*f*f*f); } void tube(out vec3 P,out vec3 N){ float r=aT.x,t=aT.y,a=aT.z; vec4 c=crv(r,t); vec3 d=normalize(crv(r,min(1.,t+.02)).xyz-crv(r,max(0.,t-.02)).xyz+vec3(1e-5)); vec3 s=normalize(cross(d,abs(d.y)>.93?vec3(1.,0.,0.):vec3(0.,1.,0.))),q=cross(s,d); N=s*cos(a)+q*sin(a); P=c.xyz+N*max(c.w,.001)*(1.+.12*sin(t*40.+r*3.)); }\n`;
+    const NP = this.np = o.np || 5; this.n = n; this.data = new Float32Array(n * NP * 4); this.tex = new THREE.DataTexture(this.data, NP, n, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter;
+    const CURVE = `uniform sampler2D uPts; attribute vec3 aT; varying float vT,vA,vR; vec4 cp(float r,int i){ return texelFetch(uPts,ivec2(clamp(i,0,${NP - 1}),int(r)),0); } vec4 crv(float r,float t){ float s=t*${NP - 1}.; int i=int(min(floor(s),${NP - 2}.)); float f=s-float(i); vec4 a=cp(r,i-1),b=cp(r,i),c=cp(r,i+1),d=cp(r,i+2); return .5*((2.*b)+(c-a)*f+(2.*a-5.*b+4.*c-d)*f*f+(3.*b-a-3.*c+d)*f*f*f); } void tube(out vec3 P,out vec3 N){ float r=aT.x,t=aT.y,a=aT.z; vec4 c=crv(r,t); vec3 d=normalize(crv(r,min(1.,t+.02)).xyz-crv(r,max(0.,t-.02)).xyz+vec3(1e-5)); vec3 s=normalize(cross(d,${o.plane ? `normalize(cross(cp(r,${NP >> 1}).xyz-cp(r,0).xyz,cp(r,${NP - 2}).xyz-cp(r,0).xyz)+vec3(1e-6,2e-6,1e-6))` : 'abs(d.y)>.93?vec3(1.,0.,0.):vec3(0.,1.,0.)'})),q=cross(s,d); N=s*cos(a)+q*sin(a); P=c.xyz+N*max(c.w,.001)*(1.+.12*sin(t*40.+r*3.)); }\n`;
     const P = [], T = [], UV = [], I = []; for (let r = 0; r < n; r++) { const b = T.length / 3; for (let i = 0; i <= seg; i++) for (let j = 0; j <= rad; j++) { T.push(r, i / seg, j / rad * PI * 2); P.push(0, 0, 0); UV.push(j / rad, i / seg * 3); if (i < seg && j < rad) { const q = b + i * (rad + 1) + j; I.push(q, q + rad + 1, q + 1, q + 1, q + rad + 1, q + rad + 2); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 3)); g.setIndex(I);
-    this.mesh = new THREE.Mesh(g, surf(mat, { ...o, uniforms: { ...(o.uniforms || {}), uPts: { value: this.tex } }, vhead: CURVE, vnorm: 'vec3 tP,tN; tube(tP,tN); objectNormal=tN; vT=aT.y;', vert: 'transformed=tP;', fhead: 'varying float vT;\n' + (o.fhead || '') })); this.mesh.frustumCulled = false; this.mesh.castShadow = true;
+    this.mesh = new THREE.Mesh(g, surf(mat, { ...o, uniforms: { ...(o.uniforms || {}), uPts: { value: this.tex } }, vhead: CURVE, vnorm: 'vec3 tP,tN; tube(tP,tN); objectNormal=tN; vT=aT.y; vA=aT.z; vR=aT.x;', vert: 'transformed=tP;', fhead: 'varying float vT,vA,vR;\n' + (o.fhead || '') })); this.mesh.frustumCulled = false; this.mesh.castShadow = true;
     const dm = new THREE.MeshDepthMaterial(); dm.onBeforeCompile = (s) => { s.uniforms.uPts = { value: this.tex }; s.vertexShader = CURVE + s.vertexShader.replace('#include <begin_vertex>', 'vec3 tP,tN; tube(tP,tN); vec3 transformed=tP;'); }; this.mesh.customDepthMaterial = dm; scene.add(this.mesh);
   }
-  set(r, i, p, w) { const o = (r * NP + i) * 4, d = this.data; d[o] = p.x; d[o + 1] = p.y; d[o + 2] = p.z; d[o + 3] = w; }
+  set(r, i, p, w) { const o = (r * this.np + i) * 4, d = this.data; d[o] = p.x; d[o + 1] = p.y; d[o + 2] = p.z; d[o + 3] = w; }
   up() { this.tex.needsUpdate = true; }
 }
 
-class Beast {
+export class Beast {
   constructor(scene) { this.scene = scene; this.root = new THREE.Group(); scene.add(this.root); this.heat = { value: 0 }; this.open = { value: 0 }; this.gone = { value: 0 }; this.pulse = { value: 0 }; this.vel = new V(); this.wake = 0; this.stun = 0; this.lean = 0; this.reach = 0; this.phase = 0; this.y = 0; this.headY = 0; this.maw = new V(); this.extra = []; }
   show(v) { this.root.visible = v; for (const o of this.extra) o.visible = v; }
   glow() { return this.open.value * (0.25 + this.heat.value * 0.6) * (0.75 + 0.25 * this.pulse.value); }

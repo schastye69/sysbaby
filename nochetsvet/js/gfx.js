@@ -5,9 +5,9 @@ import { W, H, R as ROOM, DOME, T } from './map.js';
 
 // Настроено под планшеты: у чипов Apple сглаживание почти бесплатно, а полноэкранные проходы - нет
 export const QUALITY = {
-  low:    { name: 'Скорость', dpr: 1,    msaa: 2, vol: 6,  volScale: 0.2,  ao: false, shadow: 1024, shadowEvery: 3, foliage: 0.42, tex: 512,  bloom: 4 },
-  medium: { name: 'Баланс',   dpr: 1.35, msaa: 4, vol: 9,  volScale: 0.25, ao: false, shadow: 1024, shadowEvery: 2, foliage: 0.62, tex: 1024, bloom: 5 },
-  high:   { name: 'Красота',  dpr: 1.7,  msaa: 4, vol: 14, volScale: 0.34, ao: true,  shadow: 2048, shadowEvery: 2, foliage: 0.9,  tex: 1024, bloom: 6 },
+  low:    { name: 'Скорость', dpr: 1,    msaa: 2, vol: 5,  volScale: 0.18, ao: false, shadow: 768,  shadowEvery: 3, far: 30, leafFar: 19, aniso: 2, foliage: 0.42, tex: 512,  bloom: 4 },
+  medium: { name: 'Баланс',   dpr: 1.3,  msaa: 2, vol: 7,  volScale: 0.2,  ao: false, shadow: 1024, shadowEvery: 2, far: 38, leafFar: 25, aniso: 4, foliage: 0.62, tex: 1024, bloom: 5 },
+  high:   { name: 'Красота',  dpr: 1.7,  msaa: 4, vol: 14, volScale: 0.34, ao: true,  shadow: 2048, shadowEvery: 2, far: 52, leafFar: 34, aniso: 8, foliage: 0.9,  tex: 1024, bloom: 6 },
 };
 
 export const MOON_DIR = new THREE.Vector3(-0.42, 0.8, -0.38).normalize();
@@ -44,7 +44,7 @@ export class Lightfield {
     return out;
   }
   add(x, z, rad, r, g, b) { const m = this.mask(x, z, rad), o = this.base; for (let i = 0; i < m.length; i++) if (m[i]) { o[i * 3] += m[i] * r; o[i * 3 + 1] += m[i] * g; o[i * 3 + 2] += m[i] * b; } }
-  lamp(x, z, rad, color) { this.masks.push({ m: this.mask(x, z, rad), c: color }); this.levels.push(0); this.last.push(-1); }
+  lamp(x, z, rad, color) { this.masks.push({ m: this.mask(x, z, rad), c: color, x0: Math.max(0, ((x - rad) * 2) | 0), x1: Math.min(LW - 1, ((x + rad) * 2) | 0), z0: Math.max(0, ((z - rad) * 2) | 0), z1: Math.min(LH - 1, ((z + rad) * 2) | 0) }); this.levels.push(0); this.last.push(-1); }
   // Затенение у стен и под мебелью + сколько неба видно из комнаты
   occlusion() {
     const M = this.map;
@@ -62,16 +62,14 @@ export class Lightfield {
     for (let j = 2; j < LH - 2; j++) for (let i = 2; i < LW - 2; i++) { let v = 0; for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) v += a[(j + q) * LW + i + p]; s[j * LW + i] = v / 25; }
   }
   update(force) {
-    let dirty = force; for (let k = 0; k < this.levels.length; k++) if (Math.abs(this.levels[k] - this.last[k]) > 0.004) dirty = true;
-    if (!dirty) return;
-    const D = this.data, half = THREE.DataUtils.toHalfFloat, b = this.base, n = LW * LH, L = [];
-    for (let k = 0; k < this.levels.length; k++) { this.last[k] = this.levels[k]; if (this.levels[k] > 0.002) L.push([this.masks[k].m, this.masks[k].c, this.levels[k]]); }
-    for (let i = 0; i < n; i++) {
-      let r = b[i * 3], g = b[i * 3 + 1], q = b[i * 3 + 2];
-      for (const [m, c, v] of L) { const w = m[i] * v; if (w) { r += w * c[0]; g += w * c[1]; q += w * c[2]; } }
-      D[i * 4] = half(r); D[i * 4 + 1] = half(g); D[i * 4 + 2] = half(q); D[i * 4 + 3] = half(this.sky[i]);
+    const D = this.data, half = THREE.DataUtils.toHalfFloat, b = this.base, A = (this.acc ||= new Float32Array(LW * LH * 3)); let dirty = force;
+    if (force) { A.set(b); this.last.fill(0); for (let i = 0; i < LW * LH; i++) { D[i * 4] = half(b[i * 3]); D[i * 4 + 1] = half(b[i * 3 + 1]); D[i * 4 + 2] = half(b[i * 3 + 2]); D[i * 4 + 3] = half(this.sky[i]); } }
+    for (let k = 0; k < this.levels.length; k++) {
+      const v = this.levels[k], dv = v - Math.max(0, this.last[k]); if (Math.abs(dv) <= 0.012 && !(v === 0 && dv) && !(v === 1 && dv)) continue;
+      const { m, c, x0, x1, z0, z1 } = this.masks[k]; this.last[k] = v; dirty = true;
+      for (let j = z0; j <= z1; j++) for (let i = j * LW + x0, e = j * LW + x1; i <= e; i++) { const w = m[i] * dv; if (w) for (let q = 0; q < 3; q++) D[i * 4 + q] = half(Math.max(0, (A[i * 3 + q] += w * c[q]))); }
     }
-    this.tex.needsUpdate = true;
+    if (dirty) this.tex.needsUpdate = true;
   }
 }
 
@@ -88,6 +86,111 @@ vec3 sway(vec3 wp,float k){ float t=uTime; float g=sin(t*.7+wp.x*.21+wp.z*.17)*.
   for(int i=0;i<5;i++){ vec3 q=wp-uPush[i].xyz; float r=uPush[i].w, l=length(q.xz); float f=smoothstep(r,.1,l)*step(abs(q.y-.6),2.2); d.xz+=q.xz/max(l,.08)*f*.62*k; d.y-=f*.34*k; }
   return d; }
 `;
+
+// Свой расчёт света вместо стандартного: стандартный занимал 95% кадра.
+// Луна с тенью, фонарик, три точечных, небо и одно отражение; у листвы только рассеянный свет.
+const LIGHTS = `
+float spc(vec3 L,vec3 V,vec3 N,float al,float a2){ vec3 H=normalize(L+V); float nh=max(dot(N,H),0.),lh=max(dot(L,H),.0),d=nh*nh*(a2-1.)+1.00001; return a2/(d*d*max(.1,lh*lh)*(al*4.+2.))*RECIPROCAL_PI; }
+float win(float d,float c){ float q=d/c; q*=q; q=max(0.,1.-q*q); return q*q; }
+`;
+const lighting = (leaf) => `
+  vec3 V1=normalize(vViewPosition), P1=-vViewPosition, alb1=material.diffuseContribution*RECIPROCAL_PI;
+  ${leaf ? '' : 'float al1=max(roughnessFactor*roughnessFactor,.0064), a21=al1*al1; vec3 f01=mix(vec3(.04),diffuseColor.rgb,metalnessFactor), S1=vec3(0.);'}
+  vec3 D1=vec3(0.);
+  { vec3 L=directionalLights[0].direction; float nl=${leaf ? 'dot(normal,L)*.6+.4' : 'dot(normal,L)'}; if(nl>0.){ float sh=1.;
+    #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS>0 && defined(SHADOWMAP_TYPE_PCF)
+      vec3 sc=vDirectionalShadowCoord[0].xyz; sc.z+=directionalLightShadows[0].shadowBias;
+      if(receiveShadow && all(greaterThan(sc,vec3(0.))) && all(lessThan(sc,vec3(1.)))){ ${leaf ? 'sh=texture(directionalShadowMap[0],sc);' : 'vec2 tx=.75/directionalLightShadows[0].shadowMapSize; sh=(texture(directionalShadowMap[0],sc+vec3(tx.x,tx.y*.4,0.))+texture(directionalShadowMap[0],sc+vec3(-tx.x*.6,tx.y*.7,0.))+texture(directionalShadowMap[0],sc+vec3(-tx.x*.1,-tx.y,0.)))*.3333;'} }
+    #endif
+    vec3 c=directionalLights[0].color*(nl*sh); D1+=c; ${leaf ? '' : 'S1+=c*spc(L,V1,normal,al1,a21);'} } }
+  { vec3 q=spotLights[0].position-P1; float d=length(q); vec3 L=q/d; float cn=smoothstep(spotLights[0].coneCos,spotLights[0].penumbraCos,dot(L,spotLights[0].direction)); if(cn>0.){ vec3 c=spotLights[0].color*(cn*max(${leaf ? 'dot(normal,L)*.6+.4' : 'dot(normal,L)'},0.)*win(d,24.)/max(d*sqrt(d),.01)); D1+=c; ${leaf ? '' : 'S1+=c*spc(L,V1,normal,al1,a21);'} } }
+  for(int i=0;i<3;i++){ vec3 q=pointLights[i].position-P1; float d2=dot(q,q), c1=pointLights[i].distance; if(d2<c1*c1){ float d=sqrt(d2); vec3 L=q/d; vec3 c=pointLights[i].color*(max(${leaf ? 'dot(normal,L)*.6+.4' : 'dot(normal,L)'},0.)*win(d,c1)/max(pow(d,1.62),.01)); D1+=c; ${leaf ? '' : 'if(i>0) S1+=c*spc(L,V1,normal,al1,a21);'} } }
+  reflectedLight.directDiffuse+=D1*alb1; ${leaf ? '' : 'reflectedLight.directSpecular+=S1*f01;'}
+  reflectedLight.indirectDiffuse+=(ambientLightColor+mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,dot(normal,hemisphereLights[0].direction)*.5+.5))*alb1;
+  ${leaf ? '' : `
+  #ifdef ENVMAP_TYPE_PMREM
+  { vec3 R=inverseTransformDirection(reflect(-V1,normal),viewMatrix); vec4 k=roughnessFactor*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); float nv=max(dot(normal,V1),0.); float a4=min(k.x*k.x,exp2(-9.28*nv))*k.x+k.y; vec2 ab=vec2(-1.04,1.04)*a4+k.zw;
+    reflectedLight.indirectSpecular+=textureLod(envMap,envMapRotation*R,roughnessToMip(roughnessFactor)).rgb*envMapIntensity*(f01*ab.x+ab.y);
+    reflectedLight.indirectDiffuse+=textureLod(envMap,envMapRotation*inverseTransformDirection(normal,viewMatrix),ENVMAP_MAX_LOD).rgb*envMapIntensity*material.diffuseContribution; }
+  #endif`}
+`;
+
+// Свет для листвы: те же лампы, но посчитанные в вершинах. На пиксель остаётся одна выборка атласа.
+const c3 = () => new THREE.Vector3();
+export const LGT = {
+  uMD: { value: MOON_DIR }, uMC: { value: c3() }, uSh: { value: null }, uShM: { value: new THREE.Matrix4() }, uShB: { value: -0.0006 }, uTP: { value: c3() }, uTD: { value: c3() }, uTC: { value: c3() }, uTK: { value: new THREE.Vector2(0.88, 0.97) },
+  uPP: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uPC: { value: [c3(), c3(), c3()] }, uHS: { value: c3() }, uHG: { value: c3() }, uFar: { value: 25 }, uEnv: { value: null }, uEL: { value: 5 }, uEI: { value: 1 }, uTx: { value: 0.001 },
+};
+export function leafMaterial(atlas) {
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, toneMapped: false, uniforms: { map: { value: atlas }, uLF: U.uLF, uMap: U.uMap, uTime: U.uTime, uPush: U.uPush, uSky: U.uSky, ...LGT },
+    vertexShader: `precision highp sampler2DShadow; ${WIND}
+      uniform sampler2D uLF; uniform vec2 uMap; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG,uSky; uniform sampler2DShadow uSh; uniform mat4 uShM; uniform float uShB,uFar; uniform vec2 uTK; uniform vec4 uPP[3]; uniform vec3 uPC[3];
+      varying vec2 vUv; varying vec3 vL;
+      float win(float d,float c){ float q=d/c; q*=q; q=max(0.,1.-q*q); return q*q; }
+      void main(){ vUv=uv; vec3 o=instanceMatrix[3].xyz, wp=(instanceMatrix*vec4(position,1.)).xyz; float od=distance(o.xz,cameraPosition.xz); wp=mix(o,wp,smoothstep(uFar,uFar*.8,od)); wp+=sway(wp,aBend);
+        vec3 N=normalize(mix(normalize(mat3(instanceMatrix)*normal),vec3(0.,1.,0.),.45)), D=vec3(0.);
+        vec4 sc=uShM*vec4(wp,1.); sc.z+=uShB; float sh=1.; if(all(greaterThan(sc.xyz,vec3(0.)))&&all(lessThan(sc.xyz,vec3(1.)))) sh=textureLod(uSh,sc.xyz,0.); D+=uMC*(max(dot(N,uMD)*.6+.4,0.)*sh);
+        { vec3 q=uTP-wp; float d=length(q); vec3 L=q/d; D+=uTC*(smoothstep(uTK.x,uTK.y,dot(L,uTD))*max(dot(N,L)*.6+.4,0.)*win(d,24.)/max(d*sqrt(d),.01)); }
+        for(int i=0;i<3;i++){ vec3 q=uPP[i].xyz-wp; float d=length(q); if(d<uPP[i].w) D+=uPC[i]*(max(dot(N,q/d)*.6+.4,0.)*win(d,uPP[i].w)/max(pow(d,1.62),.01)); }
+        vec4 lf=textureLod(uLF,(wp.xz+N.xz)/uMap,0.); float hy=max(wp.y,0.); D+=mix(uHG,uHS,N.y*.5+.5)*mix(1.,lf.a,exp(-hy*.55))+lf.rgb*exp(-max(hy-2.4,0.)*.3);
+        vL=D*RECIPROCAL_PI;
+        #ifdef USE_INSTANCING_COLOR
+          vL*=instanceColor;
+        #endif
+        gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.); }`.replace('RECIPROCAL_PI', '.31830989'),
+    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; varying vec3 vL; void main(){ vec4 t=texture2D(map,vUv); float a=clamp((t.a-.42)/max(fwidth(t.a),1e-4)+.5,0.,1.); if(a<.02) discard; gl_FragColor=vec4(t.rgb*vL,a); }' });
+  return m;
+}
+
+// Стены, полы, стволы, железо: скан, карта высот, лужи, тени и отражения одним коротким шейдером.
+// o: { map, orm, normalMap, metal, env, wet: [от, до, темнота] }
+let dots; const noise64 = () => { if (!dots) { const d = new Uint8Array(4096); let s = 9; for (let i = 0; i < 4096; i++) { s = (s * 16807) % 2147483647; d[i] = s >> 8; } dots = new THREE.DataTexture(d, 64, 64, THREE.RedFormat, THREE.UnsignedByteType); dots.wrapS = dots.wrapT = THREE.RepeatWrapping; dots.minFilter = dots.magFilter = THREE.LinearFilter; dots.unpackAlignment = 1; dots.needsUpdate = true; } return dots; };
+export function worldMaterial(o) {
+  o.orm.anisotropy = 1; o.normalMap.anisotropy = Math.min(2, o.normalMap.anisotropy);
+  const w = o.wet; return new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { map: { value: o.map }, orm: { value: o.orm }, nrm: { value: o.normalMap }, uNz: { value: noise64() }, uLF: U.uLF, uMap: U.uMap, ...LGT },
+    vertexShader: 'varying vec2 vUv; varying vec3 vP,vN; varying float vC; void main(){ vUv=uv; vC=color.r; vN=mat3(modelMatrix)*normal; vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+    fragmentShader: `precision highp float; precision highp sampler2DShadow;
+      uniform sampler2D map,orm,nrm,uLF; uniform vec2 uMap; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG; uniform sampler2DShadow uSh; uniform mat4 uShM; uniform float uShB,uEL,uEI,uTx; uniform vec2 uTK; uniform vec4 uPP[3]; uniform vec3 uPC[3]; uniform samplerCube uEnv;
+      varying vec2 vUv; varying vec3 vP,vN; varying float vC;
+      float win(float d,float c){ float q=d/c; q*=q; q=max(0.,1.-q*q); return q*q; }
+      ${w ? 'uniform sampler2D uNz; float wn(vec2 p){ vec2 i=floor(p),f=p-i; return textureLod(uNz,(i+f*f*(3.-2.*f)+.5)/64.,0.).r; }' : ''}
+      void main(){
+        vec3 V=cameraPosition-vP; float vd=length(V); V/=vd; vec3 alb=texture2D(map,vUv).rgb*vC, om=texture2D(orm,vUv).rgb; float cav=om.r, ro=om.g; vec3 N0=normalize(vN),N=N0;
+        ${w ? `float wt=wn(vP.xz*.42)*.62+wn(vP.xz*1.7+vP.y)*.38; wt=smoothstep(${w[0]},${w[1]},wt); alb*=mix(1.,${w[2]},wt); ro=mix(ro,.07,wt);` : ''}
+        vec3 m=texture2D(nrm,vUv).xyz*2.-1.; m.xy*=${w ? '1.-wt*.8' : '1.'};
+        vec3 q0=dFdx(vP),q1=dFdy(vP); vec2 s0=dFdx(vUv),s1=dFdy(vUv); vec3 a1=cross(q1,N0),a0=cross(N0,q0),T=a1*s0.x+a0*s1.x,B=a1*s0.y+a0*s1.y; float dt=max(dot(T,T),dot(B,B)); if(dt>0.){ dt=inversesqrt(dt); N=normalize(T*(m.x*dt)+B*(m.y*dt)+N0*m.z); }
+        float al=max(ro*ro,.0064), a2=al*al, nv=max(dot(N,V),0.); vec3 D=vec3(0.),S=vec3(0.),H; float nl,nh,lh,g;
+        #define SPEC(L,c) H=normalize(L+V); nh=max(dot(N,H),0.); lh=max(dot(L,H),0.); g=nh*nh*(a2-1.)+1.00001; S+=(c)*(a2/(g*g*max(.1,lh*lh)*(al*4.+2.)));
+        nl=dot(N,uMD); if(nl>0.){ vec4 sc=uShM*vec4(vP+N0*.035,1.); sc.z+=uShB; float sh=1.; if(all(greaterThan(sc.xyz,vec3(0.)))&&all(lessThan(sc.xyz,vec3(1.)))){ sh=textureLod(uSh,sc.xyz+vec3(uTx,uTx*.5,0.),0.); if(vd<18.) sh=(sh+textureLod(uSh,sc.xyz+vec3(-uTx*.8,uTx*.4,0.),0.)+textureLod(uSh,sc.xyz+vec3(-uTx*.1,-uTx,0.),0.))*.3333; } if(sh>0.){ vec3 c=uMC*(nl*sh); D+=c; SPEC(uMD,c) } }
+        { vec3 q=uTP-vP; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD)); nl=dot(N,L); if(cn>0.&&nl>0.){ vec3 c=uTC*(cn*nl*win(d,24.)/max(d*sqrt(d),.01)); D+=c; SPEC(L,c) } }
+        for(int i=0;i<3;i++){ vec3 q=uPP[i].xyz-vP; float d2=dot(q,q),r=uPP[i].w; if(d2<r*r){ float d=sqrt(d2); vec3 L=q/d; nl=dot(N,L); if(nl>0.){ vec3 c=uPC[i]*(nl*win(d,r)/max(pow(d,1.62),.01)); D+=c; SPEC(L,c) } } }
+        // световая карта: свет ламп, его направление и отсвет вдоль отражения
+        const vec3 LU=vec3(.3,.6,.1); vec2 pu=(vP.xz+N.xz)/uMap; vec4 lf=textureLod(uLF,pu,0.); float hy=max(vP.y,0.), fall=exp(-max(hy-2.4,0.)*.3), occ=mix(1.,lf.a,exp(-hy*.55))*mix(.45,1.,cav), l0=dot(lf.rgb,LU), k1=.8;
+        if(l0>.004){ vec2 gr=vec2(dot(textureLod(uLF,pu+vec2(.9,0.)/uMap,0.).rgb,LU),dot(textureLod(uLF,pu+vec2(0.,.9)/uMap,0.).rgb,LU))-l0; float gl1=length(gr); vec3 ld=normalize(vec3(gr.x,gl1*.55+1e-5,gr.y)); k1=mix(.8,pow(max(0.,dot(N,ld)*.62+.38),1.5)*1.75,smoothstep(0.,.05,gl1/(l0+.004))); }
+        vec3 dc=alb*${(1 - (o.metal || 0)).toFixed(2)}, f0=mix(vec3(.04),alb,${(o.metal || 0).toFixed(2)}), R=reflect(-V,N);
+        vec4 k=ro*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); float a4=min(k.x*k.x,exp2(-9.28*nv))*k.x+k.y; vec2 ab=vec2(-1.04,1.04)*a4+k.zw;
+        vec3 amb=mix(uHG,uHS,N.y*.5+.5)*.3183+textureLod(uEnv,N,uEL).rgb*uEI*${(o.env || 0.9).toFixed(2)};
+        vec3 col=dc*(D*.3183+amb*occ+lf.rgb*(fall*.3183*k1*mix(.5,1.,cav)))+S*f0*.3183+textureLod(uEnv,R,uEL*ro*(2.-ro)).rgb*(uEI*${(o.env || 0.9).toFixed(2)}*occ*occ)*(f0*ab.x+ab.y);
+        float gl=(1.-ro)*(1.-ro); if(gl>.02){ float fr=.045+.7*pow(1.-nv,4.); col+=textureLod(uLF,(vP.xz+R.xz*3.4)/uMap,0.).rgb*(fall*gl*fr)*${o.metal ? `mix(vec3(1.),alb*3.,${o.metal.toFixed(2)})` : '1.'}; }
+        gl_FragColor=vec4(col,1.); }` });
+}
+
+// Стёкла: занимают пол-экрана, поэтому изморозь и потёки взяты из готовой картинки шума
+export function glassMaterial() {
+  const n = 512, d = new Uint8Array(n * n * 2), h = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const vn = (x, y, px, py, s) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = h(i % px, j % py, s), b = h((i + 1) % px, j % py, s), c = h(i % px, (j + 1) % py, s), e = h((i + 1) % px, (j + 1) % py, s); return a + (b - a) * f + (c - a + (a - b - c + e) * f) * g; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, i = (y * n + x) * 2; d[i] = 255 * (vn(u * 24, v * 24, 24, 24, 1) * 0.5 + vn(u * 72, v * 72, 72, 72, 2) * 0.3 + vn(u * 216, v * 216, 216, 216, 3) * 0.2); d[i + 1] = 255 * vn(u * 112, v * 6, 112, 6, 4); }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, uniforms: { nz: { value: t }, uLF: U.uLF, uMap: U.uMap, ...LGT },
+    vertexShader: 'varying vec3 vP,vN; void main(){ vN=mat3(modelMatrix)*normal; vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+    fragmentShader: `precision highp float; uniform sampler2D nz,uLF; uniform vec2 uMap,uTK; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS; uniform float uEL,uEI; uniform vec4 uPP[3]; uniform vec3 uPC[3]; uniform samplerCube uEnv; varying vec3 vP,vN;
+      void main(){ vec3 V=cameraPosition-vP; float vd=length(V); V/=vd; vec3 N=normalize(vN); if(dot(N,V)<0.) N=-N; vec2 z=texture2D(nz,vec2(vP.x+vP.z,vP.y)*.125).rg;
+        float fs=smoothstep(.42,.78,z.x+.16*smoothstep(3.,.9,vP.y)), a=.07+fs*.42+smoothstep(.62,.9,z.y)*.1; vec3 alb=mix(vec3(.12,.17,.16),vec3(.62,.72,.76),fs), D=uHS+uMC*max(dot(N,uMD),0.), S=vec3(0.);
+        { vec3 q=uTP-vP; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD))*max(dot(N,L),0.); if(cn>0.&&d<24.){ vec3 c=uTC*(cn/max(d*sqrt(d),.01)); D+=c; vec3 H=normalize(L+V); float nh=max(dot(N,H),0.),g=nh*nh*(.0006554-1.)+1.00001; S+=c*(.0006554/(g*g*max(.1,dot(L,H)*dot(L,H))*2.1)); } }
+        for(int i=1;i<3;i++){ vec3 q=uPP[i].xyz-vP; float d2=dot(q,q),r=uPP[i].w; if(d2<r*r){ float d=sqrt(d2),w=1.-d/r; D+=uPC[i]*(abs(dot(N,q/d))*w*w/max(d*sqrt(d),.01)); } }
+        vec4 lf=textureLod(uLF,(vP.xz+N.xz)/uMap,0.); D=D*mix(1.,lf.a,.4)+lf.rgb*exp(-max(vP.y-2.4,0.)*.3); float f=.04+.96*pow(1.-max(dot(N,V),0.),5.);
+        gl_FragColor=vec4(alb*D*.3183+S*.0127+textureLod(uEnv,reflect(-V,N),uEL*.29).rgb*(uEI*1.6*f),a); }` });
+}
 
 // Встраивает световую карту в любой MeshStandardMaterial
 export function surf(mat, o = {}) {
@@ -109,6 +212,8 @@ export function surf(mat, o = {}) {
         w4=instanceMatrix*w4;
       #endif
       vWP=(modelMatrix*w4).xyz; }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', 'PhysicalMaterial material; material.diffuseColor=diffuseColor.rgb; material.diffuseContribution=diffuseColor.rgb*(1.-metalnessFactor);')
+      .replace('#include <lights_fragment_begin>', lighting(!!o.leaf)).replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('void main() {', LIGHTS + 'void main() {');
     s.fragmentShader = VARY + `uniform sampler2D uLF; uniform vec2 uMap; uniform float uTime,uDawn; uniform vec3 uSky;\n` + (o.fhead || '') + '\n' + s.fragmentShader;
     if (o.orm) s.fragmentShader = s.fragmentShader
       .replace('#include <roughnessmap_fragment>', 'vec4 ormT=texture2D(roughnessMap,vRoughnessMapUv); float roughnessFactor=roughness*ormT.g; float cav=ormT.r;');
@@ -123,11 +228,11 @@ export function surf(mat, o = {}) {
         reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ*occ;
         vec3 lamp=lf.rgb*fall; vec3 alb=material.diffuseContribution*RECIPROCAL_PI;
         float shade1=1.;
-        ${o.leaf ? '' : `{ const vec3 LU=vec3(.3,.6,.1); vec2 pu=vWP.xz/uMap; float l0=dot(texture2D(uLF,pu).rgb,LU); vec2 gr=vec2(dot(texture2D(uLF,pu+vec2(.9,0.)/uMap).rgb,LU),dot(texture2D(uLF,pu+vec2(0.,.9)/uMap).rgb,LU))-l0; float gl1=length(gr); vec3 ld=normalize(vec3(gr.x,gl1*.55+1e-5,gr.y)); float st=smoothstep(.0,.05,gl1/(l0+.004)); shade1=mix(.8,pow(max(0.,dot(nW,ld)*.62+.38),1.5)*1.75,st); }`}
+        ${o.leaf ? '' : `{ const vec3 LU=vec3(.3,.6,.1); vec2 pu=(vWP.xz+nW.xz)/uMap; float l0=dot(lf.rgb,LU); vec2 gr=vec2(dot(texture2D(uLF,pu+vec2(.9,0.)/uMap).rgb,LU),dot(texture2D(uLF,pu+vec2(0.,.9)/uMap).rgb,LU))-l0; float gl1=length(gr); vec3 ld=normalize(vec3(gr.x,gl1*.55+1e-5,gr.y)); float st=smoothstep(.0,.05,gl1/(l0+.004)); shade1=mix(.8,pow(max(0.,dot(nW,ld)*.62+.38),1.5)*1.75,st); }`}
         reflectedLight.indirectDiffuse+=lamp*alb*shade1*${o.orm ? 'mix(.5,1.,cav)' : '1.'};
         ${o.leaf ? '' : `vec3 vW=normalize(cameraPosition-vWP), rW=reflect(-vW,nW); float gl=(1.-roughnessFactor); gl*=gl;
-        vec3 far1=texture2D(uLF,(vWP.xz+rW.xz*2.2)/uMap).rgb, far2=texture2D(uLF,(vWP.xz+rW.xz*5.)/uMap).rgb;
-        float fr=.045+.7*pow(1.-max(dot(nW,vW),0.),4.); reflectedLight.indirectSpecular+=(far1+far2)*.5*fall*gl*fr*mix(vec3(1.),diffuseColor.rgb*3.,metalnessFactor);`}
+        vec3 far1=texture2D(uLF,(vWP.xz+rW.xz*3.4)/uMap).rgb;
+        float fr=.045+.7*pow(1.-max(dot(nW,vW),0.),4.); reflectedLight.indirectSpecular+=far1*fall*gl*fr*mix(vec3(1.),diffuseColor.rgb*3.,metalnessFactor);`}
       }`);
     if (o.rim) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float rf=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.); outgoingLight+=uSky*rf*${o.rim.toFixed(2)}; }\n#include <opaque_fragment>`);
   };
@@ -160,7 +265,13 @@ export class Gfx {
     this.scene.add(this.moon, this.moon.target, this.hemi, this.torch, this.torch.target, this.hero, this.maw, this.near);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
     this.fx = { fear: 0, hurt: 0, flash: new THREE.Color(0, 0, 0), sat: 1, fade: 1, sense: 0, exp: 1.25 };
-    this.size = [0, 0]; this.setup();
+    this.size = [0, 0]; this.pack = this.canPack(); this.setup();
+  }
+  // Цвет в 4 байтах вместо 8: вдвое меньше обмена с памятью, а на планшете кадр упирается именно в неё
+  canPack() {
+    const gl = this.r.getContext(); if (!gl.getExtension('EXT_color_buffer_float') || !THREE.UnsignedInt101111Type) return false;
+    const b = gl.createRenderbuffer(), f = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 2, gl.R11F_G11F_B10F, 8, 8); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, b);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE && !gl.getError(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); gl.deleteFramebuffer(f); gl.deleteRenderbuffer(b); return ok;
   }
   setQuality(k) { this.q = QUALITY[k]; this.scale = 1; this.dispose(); this.setup(); this.size = [0, 0]; if (this.moon.shadow.map) { this.moon.shadow.map.dispose(); this.moon.shadow.map = null; } this.moon.shadow.mapSize.set(this.q.shadow, this.q.shadow); }
   dispose() { for (const t of this.targets || []) t.dispose(); this.targets = []; }
@@ -218,17 +329,35 @@ export class Gfx {
     if (this.size[0] === W2 && this.size[1] === H2) return;
     this.size = [W2, H2]; this.r.setPixelRatio(1); this.r.setSize(W2, H2, false);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.dispose();
-    const mk = (a, b, o = {}) => { const t = new THREE.WebGLRenderTarget(Math.max(1, a | 0), Math.max(1, b | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.targets.push(t); return t; };
+    const mk = (a, b, o = {}) => { const t = new THREE.WebGLRenderTarget(Math.max(1, a | 0), Math.max(1, b | 0), { type: this.pack ? THREE.UnsignedInt101111Type : THREE.HalfFloatType, format: this.pack ? THREE.RGBFormat : THREE.RGBAFormat, depthBuffer: false, ...o }); this.targets.push(t); return t; };
     const dt = new THREE.DepthTexture(W2, H2, THREE.UnsignedIntType);
     this.tMain = mk(W2, H2, { depthBuffer: true, depthTexture: dt, samples: this.q.msaa });
-    this.tVol = mk(W2 * this.q.volScale, H2 * this.q.volScale, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.tVol2 = mk(this.tVol.width, this.tVol.height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    if (this.q.ao) this.tAO = mk(W2 / 2, H2 / 2, { type: THREE.UnsignedByteType });
+    this.tVol = mk(W2 * this.q.volScale, H2 * this.q.volScale, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.tVol2 = mk(this.tVol.width, this.tVol.height, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    if (this.q.ao) this.tAO = mk(W2 / 2, H2 / 2, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat });
     this.dn = []; this.up = []; let a = W2 / 2, b = H2 / 2;
     for (let i = 0; i < this.q.bloom && Math.min(a, b) > 4; i++) { this.dn.push(mk(a, b)); if (i) this.up.push(mk(this.dn[i - 1].width, this.dn[i - 1].height)); a /= 2; b /= 2; }
   }
+  // положение и цвет ламп для листвы
+  lights() {
+    const L = LGT, col = (v, l) => v.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.visible ? l.intensity : 0), sh = this.moon.shadow;
+    col(L.uMC.value, this.moon); L.uSh.value = sh.map ? sh.map.depthTexture || sh.map.texture : null; L.uShM.value.copy(sh.matrix); L.uShB.value = sh.bias; L.uFar.value = this.q.leafFar; L.uTx.value = 0.75 / this.q.shadow; const ev = this.scene.environment; if (ev) { L.uEnv.value = ev; L.uEL.value = Math.max(1, (ev.mipmaps?.length || 6) - 1); L.uEI.value = this.scene.environmentIntensity; }
+    L.uTP.value.copy(this.torch.position); L.uTD.value.copy(this.torch.position).sub(this.torch.target.position).normalize(); col(L.uTC.value, this.torch); L.uTK.value.set(Math.cos(this.torch.angle), Math.cos(this.torch.angle * (1 - this.torch.penumbra)));
+    [this.hero, this.maw, this.near].forEach((l, i) => { L.uPP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); col(L.uPC.value[i], l); });
+    const h = this.hemi, k = h.intensity; L.uHS.value.set(h.color.r, h.color.g, h.color.b).multiplyScalar(k); L.uHG.value.set(h.groundColor.r, h.groundColor.g, h.groundColor.b).multiplyScalar(k);
+  }
+  // Всё, что дальше тумана, не рисуется вовсе: туман к этому расстоянию уже непрозрачен
+  cull() {
+    if (!this.far) { this.far = []; this.scene.traverse((o) => { if (o.userData.cull) { if (!o.boundingSphere && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); this.far.push([o, o.boundingSphere || o.geometry.boundingSphere, o.userData.cull === 'leaf']); } }); }
+    const { x, z } = this.cam.position, a = this.q.far, b = this.q.leafFar; for (const [o, s, leaf] of this.far) o.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (leaf ? b : a);
+  }
+  // Собрать все программы и отправить на видеокарту все текстуры до начала игры, чтобы не было рывков при первом появлении
+  warm(objs) {
+    const was = []; this.scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isSprite) { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } }); const g = (objs || []).map((o) => { const v = o.visible; o.visible = true; return [o, v]; });
+    this.frame = 0; this.render(true); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } for (const [o, v] of g) o.visible = v;
+  }
   blit(m, t) { this.quad.material = m; this.r.setRenderTarget(t); this.r.render(this.qs, this.qc); }
-  render() {
-    const r = this.r, c = this.cam, q = this.q; this.frame++; r.info.reset();
+  render(all) {
+    const r = this.r, c = this.cam, q = this.q; this.frame++; r.info.reset(); if (!all && (this.frame & 3) === 1) this.cull(); this.lights();
     if (this.frame % q.shadowEvery === 0 || this.frame < 4) r.shadowMap.needsUpdate = true;
     r.setRenderTarget(this.tMain); r.render(this.scene, c); this.stats = { calls: r.info.render.calls, tris: r.info.render.triangles };
     const inv = this.mVol.uniforms.uInv.value.copy(c.matrixWorld).multiply(c.projectionMatrixInverse), vu = this.mVol.uniforms;
@@ -247,21 +376,24 @@ export class Gfx {
   }
 }
 
-// Держит частоту кадров: сначала снижает разрешение, потом качество
+// Держит частоту кадров. Плавность важнее чёткости: при просадке разрешение падает сразу,
+// а вверх возвращается осторожно и с каждой неудачей реже. Найденный уровень запоминается.
+const STEPS = [1, 0.88, 0.78, 0.69, 0.61, 0.54, 0.47];
 export class Governor {
-  constructor(gfx, onDrop) { this.g = gfx; this.a = []; this.fps = 60; this.hold = 0; this.low = 0; this.onDrop = onDrop; this.on = true; this.best = 16.7; }
+  constructor(gfx, onDrop, saved = 1, onStep) { this.g = gfx; this.a = []; this.fps = 60; this.onDrop = onDrop; this.onStep = onStep; this.on = true; this.best = 16.7; this.good = 0; this.wait = 8; this.skip = 30; this.tried = false; this.low = 0; this.set(saved); }
+  set(i) { this.i = Math.max(0, Math.min(STEPS.length - 1, i)); this.g.scale = STEPS[this.i]; this.skip = 8; this.a.length = 0; this.onStep?.(this.i); }
   tick(ms) {
-    if (ms > 250) return;
-    this.a.push(ms); if (this.a.length < 40) return;
-    const s = this.a.slice().sort((x, y) => x - y), mid = s[20], avg = this.a.reduce((x, y) => x + y, 0) / 40; this.a.length = 0; this.fps = 1000 / avg;
-    this.best = Math.min(this.best, s[4]); if (!this.on) return;
-    // ниже 60 кадров не падаем любой ценой; к 120 стремимся, пока картинка остаётся чёткой
-    const must = 17.6, want = this.best < 10 ? 9.6 : must;
-    if (mid > must) {
-      this.hold = 0;
-      if (this.g.scale > 0.56) this.g.scale = Math.max(0.55, this.g.scale * (mid > 26 ? 0.8 : 0.9)); else if (++this.low > 2) { this.low = 0; this.onDrop?.(); }
-    } else if (mid > want && this.g.scale > 0.76) { this.hold = 0; this.g.scale = Math.max(0.75, this.g.scale * 0.94); }
-    else { this.low = 0; if (++this.hold > 5 && this.g.scale < 1 && mid < want * 1.02) { this.hold = -8; this.g.scale = Math.min(1, this.g.scale * 1.05); } }
+    if (ms > 250) { this.skip = 12; this.a.length = 0; return; }
+    if (this.skip > 0) { this.skip--; return; }
+    this.a.push(ms); if (this.a.length < 30) return;
+    const s = this.a.slice().sort((x, y) => x - y), mid = s[15], slow = s[25], avg = this.a.reduce((x, y) => x + y, 0) / 30; this.a.length = 0; this.fps = 1000 / avg;
+    this.best = Math.min(this.best, Math.max(6.9, s[3])); if (!this.on) return;
+    // экран 120 Гц: держим 120, пока не слишком мутно, ниже этого порога довольствуемся ровными 60
+    const fast = this.best < 10 && this.i < 4, goal = fast ? 8.34 : 16.7;
+    if (mid > goal * 1.08 || slow > goal * 1.7) {
+      this.good = 0; if (this.tried) { this.wait = Math.min(240, this.wait * 2.5); this.tried = false; }
+      if (this.i < STEPS.length - 1) this.set(this.i + (mid > goal * 1.7 ? 2 : 1)); else if (++this.low > 2) { this.low = 0; this.onDrop?.(); }
+    } else { this.low = 0; this.good += avg * 30 / 1000; if (this.tried && this.good > 3) this.tried = false; if (this.good > this.wait && this.i > 0) { this.good = 0; this.tried = true; this.set(this.i - 1); } }
   }
 }
 export { DOME };

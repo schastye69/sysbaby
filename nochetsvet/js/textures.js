@@ -74,7 +74,7 @@ vec4 surf(vec2 u,float h){ float d=fbm(u,8.,7); vec3 a=mix(vec3(.062,.06,.054),v
 };
 const DEPTH = { tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 3.4, stone: 4.2 };
 
-export function makeTextures(renderer, size = 1024, aniso = 8) {
+export function makeTextures(renderer, size = 1024, aniso = 8, scans = {}) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
   const out = {}, prev = renderer.getRenderTarget();
@@ -84,6 +84,7 @@ export function makeTextures(renderer, size = 1024, aniso = 8) {
     return t;
   };
   for (const k in M) {
+    if (scans[k]) { out[k] = scans[k]; continue; }
     const pass = (main, srgb) => {
       const t = target(srgb);
       quad.material = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: NOISE + M[k] + main, depthTest: false, depthWrite: false, blending: THREE.NoBlending });

@@ -105,7 +105,7 @@ function skin(g) {
 const kits = {};
 export function gardenerKit(tex, fine, outfit) {
   if (kits[outfit]) return kits[outfit];
-  const s = OUTFITS[outfit](), box = [[-0.62, -0.02, -0.29], [0.62, 1.84, 0.29]];
+  const s = OUTFITS[outfit](), box = [[-0.62, -0.02, -0.36], [0.62, 1.84, 0.29]];
   const near = skin(sculpt(s.f, ...box, fine ? 0.0135 : 0.017, s.paint)), far = skin(sculpt(s.f, ...box, 0.034, s.paint));
   const lantern = lanternGeo();
   return (kits[outfit] = { near, far, tex, lantern });

@@ -1,7 +1,7 @@
 // Геометрия оранжереи. Всё неподвижное слито по материалам и участкам 20x20 м, листва - инстансы.
 import * as THREE from '../vendor/three.min.js';
 import { W, H, T, R as ROOM, DOME, POND, rng } from './map.js';
-import { surf, U, MOON_DIR } from './gfx.js';
+import { surf, leafMaterial, worldMaterial, glassMaterial, U, MOON_DIR } from './gfx.js';
 import { LEAF, leafUV } from './textures.js';
 
 const CH = 20;
@@ -41,7 +41,7 @@ class Batch {
     for (const b of this.m.values()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i);
-      const m = new THREE.Mesh(g, mats[b.mat]); m.castShadow = !noCast.includes(b.mat); m.receiveShadow = true; m.matrixAutoUpdate = false; if (b.mat === 'glass') m.renderOrder = 5; scene.add(m);
+      const m = new THREE.Mesh(g, mats[b.mat]); m.castShadow = !noCast.includes(b.mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.cull = 'wall'; if (b.mat === 'glass') m.renderOrder = 5; scene.add(m);
     }
   }
 }
@@ -93,14 +93,11 @@ class Cards {
 
 export function buildWorld(scene, M, tex, atlas, q, lf, bare = () => false) {
   const R = rng(4242), I = (x, z) => z * W + x, ty = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? T.VOID : M.type[I(x, z)]);
-  const pbr = (k, o = {}, s = {}) => surf(new THREE.MeshStandardMaterial({ map: tex[k].map, normalMap: tex[k].normalMap, roughnessMap: tex[k].orm, roughness: 1, metalness: 0, vertexColors: true, envMapIntensity: 0.9, ...o }), { orm: true, ...s });
+  const pbr = (k, o = {}) => worldMaterial({ map: tex[k].map, normalMap: tex[k].normalMap, orm: tex[k].orm, ...o });
   const mats = {
-    tile: pbr('tile', { envMapIntensity: 1.3 }), brick: pbr('brick'), soil: pbr('soil'), sand: pbr('sand'), wood: pbr('wood'), stone: pbr('stone'), bark: pbr('bark'),
-    iron: pbr('iron', { metalness: 0.55 }),
-    glass: surf(new THREE.MeshStandardMaterial({ color: 0x9fc0c4, transparent: true, opacity: 0.13, roughness: 0.16, metalness: 0, depthWrite: false, side: THREE.DoubleSide, vertexColors: true, envMapIntensity: 1.6 }), {
-      fhead: 'float gh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y);} float gn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}',
-      // изморозь и потёки на стёклах
-      color: 'vec2 gq=vec2(vWP.x+vWP.z,vWP.y); float fr=gn(gq*3.)*.5+gn(gq*9.)*.3+gn(gq*27.)*.2; float dr=gn(vec2(gq.x*14.,gq.y*.7)); float fs=smoothstep(.42,.78,fr+.16*smoothstep(3.,.9,vWP.y)); diffuseColor.a=.07+fs*.42+smoothstep(.62,.9,dr)*.1; diffuseColor.rgb=mix(vec3(.12,.17,.16),vec3(.62,.72,.76),fs);' }),
+    tile: pbr('tile', { env: 1.3, wet: ['.5', '.68', '.6'] }), brick: pbr('brick'), soil: pbr('soil'), sand: pbr('sand'), wood: pbr('wood', { wet: ['.6', '.78', '.55'] }), stone: pbr('stone', { wet: ['.5', '.7', '.55'] }), bark: pbr('bark'),
+    iron: pbr('iron', { metal: 0.55 }),
+    glass: glassMaterial(),
     dark: new THREE.MeshBasicMaterial({ color: 0x010203 }),
     snow: surf(new THREE.MeshStandardMaterial({ color: 0xc3d2e6, roughness: 0.85, vertexColors: true }), {}),
   };
@@ -113,7 +110,7 @@ export function buildWorld(scene, M, tex, atlas, q, lf, bare = () => false) {
     const m = floorMat(M.region[I(x, z)]); let e = x + 1; const cz = (x / CH) | 0;
     while (e < W && ((e / CH) | 0) === cz && ty(e, z) !== T.VOID && floorMat(M.region[I(e, z)]) === m && (m !== 'stone' || !M.water(e + 0.5, z + 0.5) === !M.water(x + 0.5, z + 0.5))) e++;
     if (m === 'stone' && M.water(x + 0.5, z + 0.5)) B.quad('soil', [x, -0.55, z + 1], [e, -0.55, z + 1], [e, -0.55, z], [x, -0.55, z], 0.4, 0.5);
-    else for (let k = x; k < e; k += 4) B.quad(m, [k, 0, z + 1], [Math.min(e, k + 4), 0, z + 1], [Math.min(e, k + 4), 0, z], [k, 0, z], m === 'tile' ? 0.42 : 0.3);
+    else for (let k = x; k < e; k += 4) B.quad(m, [k, 0, z + 1], [Math.min(e, k + 4), 0, z + 1], [Math.min(e, k + 4), 0, z], [k, 0, z], m === 'tile' ? 0.42 : m === 'wood' ? 0.42 : 0.36);
     x = e - 1;
   }
 
@@ -258,7 +255,7 @@ export function buildWorld(scene, M, tex, atlas, q, lf, bare = () => false) {
   water.position.set(POND.x, 0.03, POND.z); water.receiveShadow = true; water.renderOrder = 2; scene.add(water);
 
   // ---------- листва ----------
-  const leafMat = surf(new THREE.MeshStandardMaterial({ map: atlas, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.52, metalness: 0, envMapIntensity: 0.55, alphaToCoverage: q.msaa > 0 }), { wind: true, leaf: true });
+  const leafMat = leafMaterial(atlas);
   const depthMat = new THREE.MeshDepthMaterial({ map: atlas, alphaTest: 0.42, side: THREE.DoubleSide });
   const geos = {
     fern: (() => { const c = new Cards(); for (let i = 0; i < 9; i++) c.add(LEAF.frond, 0.44, 1.15 + (i % 3) * 0.16, i * 0.698 + (i % 2) * 0.2, 0.34 + (i % 3) * 0.2, 1.5, 4, 0, 0, 0, 1); return c.build(); })(),
@@ -296,7 +293,7 @@ export function buildWorld(scene, M, tex, atlas, q, lf, bare = () => false) {
   for (const { k, a } of bins.values()) {
     const im = new THREE.InstancedMesh(geos[k], leafMat, a.length);
     a.forEach(([x, y, z, s, yaw, tint], i) => { m4.compose(new THREE.Vector3(x, y, z), qt.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)); im.setMatrixAt(i, m4); im.setColorAt(i, col.setRGB(tint * (0.92 + R() * 0.2), tint, tint * 0.95)); });
-    im.computeBoundingSphere(); im.castShadow = ['hedge', 'palm', 'vine', 'broad'].includes(k); im.receiveShadow = true; im.customDepthMaterial = depthMat; im.matrixAutoUpdate = false; scene.add(im);
+    im.computeBoundingSphere(); im.castShadow = ['hedge', 'palm', 'broad'].includes(k); im.userData.cull = 'leaf'; im.customDepthMaterial = depthMat; im.matrixAutoUpdate = false; scene.add(im);
   }
   // тёмная сердцевина изгороди, чтобы не просвечивала
   const HB = new Batch(); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (ty(x, z) === T.HEDGE) HB.box('bark', x + 0.12, 0, z + 0.12, x + 0.88, 2.75, z + 0.88, 0.7, 0.3, 'b'); HB.flush(scene, mats);

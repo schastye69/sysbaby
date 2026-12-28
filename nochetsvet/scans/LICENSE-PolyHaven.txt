@@ -1,0 +1,10 @@
+Сканы материалов: Poly Haven, лицензия CC0 1.0 (https://polyhaven.com/license).
+Цвет приглушён, размер уменьшен.
+
+brick: Castle Brick 07 — Rob Tuytel — https://polyhaven.com/a/castle_brick_07
+wood: Dark Wooden Planks — Amal Kumar — https://polyhaven.com/a/dark_wooden_planks
+soil: Mud Forest — eye-candy.xyz — https://polyhaven.com/a/mud_forest
+sand: Forest Ground 04 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/forest_ground_04
+stone: Mossy Rock — Rob Tuytel — https://polyhaven.com/a/mossy_rock
+iron: Green Metal Rust — Rob Tuytel — https://polyhaven.com/a/green_metal_rust
+bark: Bark Willow 02 — Charlotte Baglioni — https://polyhaven.com/a/bark_willow_02
