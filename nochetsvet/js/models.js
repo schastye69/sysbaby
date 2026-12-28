@@ -13,11 +13,11 @@ const $ = (i) => document.getElementById(i), nap = () => new Promise((r) => setT
 let gfx, gov, lf, wv, set = 0, act = 'calm', bright = false, last = 0, frozen = false; const kits = [], O = { yaw: 0.3, pitch: 0.03, dist: 5.4, idle: 0, f: 'all', v: [0, 1.45, 0], d: 1 };
 let stage, make;
 async function boot() {
-  const bar = (p) => { $('bar').firstChild.style.width = p + '%'; }; gfx = new Gfx($('view'), gfx0()); gfx.key = gfx0(); gov = new Governor(gfx); gov.on = !url.has('fixed'); fit(); bar(8); await nap();
+  const bar = (p) => { $('bar').firstChild.style.width = p + '%'; }; gfx = new Gfx($('view'), gfx0()); gfx.key = gfx0(); gov = new Governor(gfx, {}); gov.on = !url.has('fixed'); fit(); bar(8); await nap();
   const M = world().map, tex = makeTextures(gfx.r, gfx.q.tex, 8, await loadScans(gfx.q.tex, 8)); bar(24); await nap(); const atlas = makeLeafAtlas(8); bar(34); await nap();
-  lf = new Lightfield(M); U.uLF.value = lf.tex; lf.lamp(C.x - 4.4, C.z + 3.6, 14, [2.5, 1.32, 0.5]); wv = buildWorld(gfx.scene, M, tex, atlas, gfx.q, lf, bare); stage = new Stage(gfx, lf, wv); lf.update(true); bar(58); await nap();
+  lf = new Lightfield(M); U.uLF.value = lf.tex; lf.lamp(C.x - 4.4, C.z + 3.6, 14, [2.5, 1.32, 0.5]); wv = buildWorld(gfx, M, tex, atlas, lf, bare); stage = new Stage(gfx, lf, wv); lf.update(true); bar(58); await nap();
   gfx.scene.environment = makeEnv(gfx.r);
-  make = (i) => { if (kits[i]) return; const s = SETS[i], m = new s.Monster(gfx.scene, tex, atlas), h = new GardenerView(gfx.scene, { coat: s.coat }, tex, true, s.outfit); kits[i] = { m, h }; };
+  make = (i) => { if (kits[i]) return; const s = SETS[i], m = new s.Monster(gfx.scene, tex, atlas), h = new GardenerView(gfx.scene, { coat: s.coat }, tex, true, s.outfit); kits[i] = { m, h }; gfx.adopt(); };
   const first = Math.max(0, Math.min(SETS.length, SETS.findIndex((s) => s.key === url.get('set')) + 1 || +url.get('set') || 1) - 1); bar(70); await nap(); make(first); bar(94); await nap();
   $('sets').innerHTML = SETS.map((s, i) => `<button data-i="${i}">${i + 1}. ${s.name}<small>${s.short}</small></button>`).join(''); $('sets').hidden = $('acts').hidden = $('focus').hidden = $('fps').hidden = false; $('bar').hidden = true; pick(first); mood(url.get('act') || 'calm');
   $('sets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); }); $('acts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) mood(b.dataset.a); }); $('focus').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) focus(b.dataset.f); }); focus(url.get('focus') || 'all', true); orbit(); last = performance.now(); requestAnimationFrame(loop);

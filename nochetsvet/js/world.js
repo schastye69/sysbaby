@@ -3,8 +3,10 @@ import * as THREE from '../vendor/three.min.js';
 import { W, H, T, R as ROOM, DOME, POND, rng } from './map.js';
 import { surf, leafMaterial, worldMaterial, glassMaterial, U, MOON_DIR } from './gfx.js';
 import { LEAF, leafUV } from './textures.js';
+import { forest, puffTexture } from './scenery.js';
 
-const CH = 20;
+const THIN = new Set(['grass', 'reed', 'fern', 'broad', 'vine', 'dead', 'ivy', 'seed']);
+const CH = 20, CAST = new Set(['brick', 'wood', 'stone', 'bark', 'iron']);
 class Batch {
   constructor() { this.m = new Map(); }
   get(mat, x, z) { const k = `${mat}|${(x / CH) | 0}|${(z / CH) | 0}`; let b = this.m.get(k); if (!b) this.m.set(k, (b = { mat, p: [], n: [], u: [], c: [], i: [] })); return b; }
@@ -14,7 +16,7 @@ class Batch {
     let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const l = Math.hypot(...n) || 1; n = n.map((v) => v / l);
     const i = B.p.length / 3, ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
     [a, b, c, d].forEach((q, k) => {
-      B.p.push(...q); B.n.push(...n); B.c.push(col, col, col);
+      B.p.push(...q); B.n.push(...n); B.c.push(col, this.snow ? this.snow(q) : 0, 0);
       if (uvs) B.u.push(...uvs[k]); else if (ay > ax && ay > az) B.u.push(q[0] * s, q[2] * s); else if (ax > az) B.u.push(q[2] * s, q[1] * s); else B.u.push(q[0] * s, q[1] * s);
     });
     B.i.push(i, i + 1, i + 2, i, i + 2, i + 3);
@@ -34,14 +36,19 @@ class Batch {
   }
   geo(mat, g, x, y, z, col = 1, uvs = 1) {   // влить готовую геометрию
     const B = this.get(mat, x, z), i0 = B.p.length / 3, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = g.attributes.color;
-    for (let i = 0; i < p.count; i++) { B.p.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); B.n.push(n.getX(i), n.getY(i), n.getZ(i)); B.u.push(u.getX(i) * uvs, u.getY(i) * uvs); const q = c ? c.getX(i) * col : col; B.c.push(q, q, q); }
+    for (let i = 0; i < p.count; i++) { B.p.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); B.n.push(n.getX(i), n.getY(i), n.getZ(i)); B.u.push(u.getX(i) * uvs, u.getY(i) * uvs); const q = c ? c.getX(i) * col : col; B.c.push(q, 0, 0); }
     if (g.index) for (let i = 0; i < g.index.count; i++) B.i.push(g.index.getX(i) + i0); else for (let i = 0; i < p.count; i++) B.i.push(i + i0);
   }
-  flush(scene, mats, noCast = []) {
+  // Для теней: все плотные куски участка одной геометрией из одних координат. Кровля отдельно, фонарику она не нужна
+  cast(sh) {
+    const g = new Map(); for (const [k, b] of this.m) { if (!CAST.has(b.mat)) continue; const c = k.slice(k.indexOf('|')); for (let i = 0; i < b.i.length; i += 3) { const y = Math.min(b.p[b.i[i] * 3 + 1], b.p[b.i[i + 1] * 3 + 1], b.p[b.i[i + 2] * 3 + 1]), key = c + (y > 4.2 ? 'r' : 'w'); let q = g.get(key); if (!q) g.set(key, (q = [])); for (let j = 0; j < 3; j++) { const v = b.i[i + j] * 3; q.push(b.p[v], b.p[v + 1], b.p[v + 2]); } } }
+    for (const [k, q] of g) { const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); o.computeBoundingSphere(); sh.add(o, k.endsWith('w')); }
+  }
+  flush(scene, mats) {
     for (const b of this.m.values()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i);
-      const m = new THREE.Mesh(g, mats[b.mat]); m.castShadow = !noCast.includes(b.mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.cull = 'wall'; if (b.mat === 'glass') m.renderOrder = 5; scene.add(m);
+      const m = new THREE.Mesh(g, mats[b.mat]); m.matrixAutoUpdate = false; m.userData.cull = 'wall'; if (b.mat === 'glass') m.renderOrder = 5; scene.add(m);
     }
   }
 }
@@ -91,28 +98,35 @@ class Cards {
   build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('aBend', new THREE.Float32BufferAttribute(this.b, 1)); g.setIndex(this.i); return g; }
 }
 
-export function buildWorld(scene, M, tex, atlas, q, lf, bare = () => false) {
+export function buildWorld(gfx, M, tex, atlas, lf, bare = () => false) {
+  const scene = gfx.scene;
   const R = rng(4242), I = (x, z) => z * W + x, ty = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? T.VOID : M.type[I(x, z)]);
   const pbr = (k, o = {}) => worldMaterial({ map: tex[k].map, normalMap: tex[k].normalMap, orm: tex[k].orm, ...o });
   const mats = {
-    tile: pbr('tile', { env: 1.3, wet: ['.5', '.68', '.6'] }), brick: pbr('brick'), soil: pbr('soil'), sand: pbr('sand'), wood: pbr('wood', { wet: ['.6', '.78', '.55'] }), stone: pbr('stone', { wet: ['.5', '.7', '.55'] }), bark: pbr('bark'),
+    tile: pbr('tile', { env: 1.3, wet: ['.5', '.68', '.6'], snow: 1 }), brick: pbr('brick'), soil: pbr('soil', { snow: 1 }), sand: pbr('sand'), wood: pbr('wood', { wet: ['.6', '.78', '.55'] }), stone: pbr('stone', { wet: ['.5', '.7', '.55'], snow: 1 }), bark: pbr('bark'),
     iron: pbr('iron', { metal: 0.55 }),
     glass: glassMaterial(),
     dark: new THREE.MeshBasicMaterial({ color: 0x010203 }),
-    snow: surf(new THREE.MeshStandardMaterial({ color: 0xc3d2e6, roughness: 0.85, vertexColors: true }), {}),
+    snow: surf(new THREE.MeshStandardMaterial({ color: 0xc3d2e6, roughness: 0.85 }), {}),
   };
   const B = new Batch();
+  // Намело сквозь выбитые стёкла и щели дверей: пятна снега на полу
+  const drift = []; for (let k = 0; k < 400 && drift.length < 34; k++) { const x = 5 + R() * 93, z = 5 + R() * 69, i = I(x | 0, z | 0), r = M.region[i]; if (M.type[i] !== T.FLOOR || r === ROOM.SHED || r === ROOM.BOILER || r === ROOM.DESERT || M.water(x, z) || bare(x, z) || drift.some((d) => Math.hypot(d[0] - x, d[1] - z) < 7)) continue; drift.push([x, z, 1.6 + R() * 2.2]); }
+  const snowAt = (x, z) => { let v = 0; for (const [a, b, r] of drift) { const d = Math.hypot(x - a, z - b) / r; if (d < 1.4) v = Math.max(v, 1 - d * d * 0.5); } return v; };
 
   // ---------- полы ----------
+  B.snow = (q) => (q[1] === 0 ? snowAt(q[0], q[2]) : 0);
   const floorMat = (r) => ({ [ROOM.FERN]: 'soil', [ROOM.MAZE]: 'soil', [ROOM.DESERT]: 'sand', [ROOM.SHED]: 'wood', [ROOM.BOILER]: 'stone', [ROOM.POND]: 'stone' }[r] || 'tile');
   for (let z = 0; z < H; z += 1) for (let x = 0; x < W; x += 1) {
     const t = ty(x, z); if (t === T.VOID) continue;
     const m = floorMat(M.region[I(x, z)]); let e = x + 1; const cz = (x / CH) | 0;
     while (e < W && ((e / CH) | 0) === cz && ty(e, z) !== T.VOID && floorMat(M.region[I(e, z)]) === m && (m !== 'stone' || !M.water(e + 0.5, z + 0.5) === !M.water(x + 0.5, z + 0.5))) e++;
     if (m === 'stone' && M.water(x + 0.5, z + 0.5)) B.quad('soil', [x, -0.55, z + 1], [e, -0.55, z + 1], [e, -0.55, z], [x, -0.55, z], 0.4, 0.5);
-    else for (let k = x; k < e; k += 4) B.quad(m, [k, 0, z + 1], [Math.min(e, k + 4), 0, z + 1], [Math.min(e, k + 4), 0, z], [k, 0, z], m === 'tile' ? 0.42 : m === 'wood' ? 0.42 : 0.36);
+    else for (let k = x; k < e;) { const st = m !== 'wood' && m !== 'sand' && drift.some((d) => d[0] + d[2] * 1.5 > k && d[0] - d[2] * 1.5 < k + 4 && Math.abs(d[1] - z - 0.5) < d[2] * 1.5 + 1) ? 1 : 4, n = Math.min(e, k + st); B.quad(m, [k, 0, z + 1], [n, 0, z + 1], [n, 0, z], [k, 0, z], m === 'tile' ? 0.42 : m === 'wood' ? 0.42 : 0.36); k = n; }
     x = e - 1;
   }
+
+  B.snow = null;
 
   // ---------- стены ----------
   const isW = (x, z) => ty(x, z) === T.WALL && !M.arc[I(x, z)];
@@ -238,21 +252,15 @@ export function buildWorld(scene, M, tex, atlas, q, lf, bare = () => false) {
 
   // снаружи: снег и чёрный лес
   B.quad('snow', [-90, -0.06, 170], [194, -0.06, 170], [194, -0.06, -90], [-90, -0.06, -90], 0.1, 1);
-  B.flush(scene, mats, ['glass', 'snow']);
-  {
-    const g = new THREE.BufferGeometry(), p = [], c = []; for (let k = 0; k < 6; k++) { const y = 1 + k * 2, r = 3 - k * 0.45, n = 9; for (let j = 0; j < n; j++) { const a = j / n * 6.283, b = (j + 1) / n * 6.283, q = r * (j % 2 ? 1 : 0.7), w = r * (j % 2 ? 0.7 : 1); p.push(Math.cos(a) * q, y - 0.5, Math.sin(a) * q, 0, y + 3.2, 0, Math.cos(b) * w, y - 0.5, Math.sin(b) * w); c.push(0.06, 0.08, 0.1, 0.012, 0.018, 0.022, 0.06, 0.08, 0.1); } }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
-    const im = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), 420), m = new THREE.Matrix4(); let n = 0;
-    while (n < 420) { const x = -60 + R() * 224, z = -60 + R() * 200; if (x > -7 && x < 111 && z > -7 && z < 87) continue; const s = 0.8 + R() * 1.3; m.makeRotationY(R() * 6).scale(new THREE.Vector3(s, s * (0.9 + R() * 0.5), s)).setPosition(x, -0.5, z); im.setMatrixAt(n++, m); }
-    im.frustumCulled = false; scene.add(im);
-  }
+  B.flush(scene, mats); B.cast(gfx.sh);
+  const firs = forest(scene, U.uSky, R, gfx.r); firs.near.material.uniforms.uTime = U.uTime;
 
   // ---------- вода ----------
   const ripples = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -99, 0));
   const water = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(POND.rx, 1, POND.rz), surf(new THREE.MeshStandardMaterial({ color: 0x05100d, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.86, envMapIntensity: 1.7 }), {
     uniforms: { uRip: { value: ripples } }, fhead: 'uniform vec4 uRip[8]; float wv(vec2 p,float t){ return sin(p.x*1.7+t)*.5+sin(p.y*2.3-t*1.2+p.x)*.4+sin((p.x+p.y)*4.1+t*1.7)*.18+sin((p.x-p.y)*7.3-t*2.1)*.09; } float wh(vec2 p){ float h=wv(p,uTime*.8)*.02; for(int i=0;i<8;i++){ float a=uTime-uRip[i].z; float d=length(p-uRip[i].xy); h+=sin((d-a*2.1)*11.)*exp(-a*1.5)*exp(-abs(d-a*2.1)*2.4)*uRip[i].w*step(0.,a)*.05; } return h; }',
     color: '', emit: 'vec3 wn=normalize(vec3(wh(vWP.xz)-wh(vWP.xz+vec2(.03,0.)),.03,wh(vWP.xz)-wh(vWP.xz+vec2(0.,.03)))); normal=normalize((viewMatrix*vec4(wn,0.)).xyz);' }));
-  water.position.set(POND.x, 0.03, POND.z); water.receiveShadow = true; water.renderOrder = 2; scene.add(water);
+  water.position.set(POND.x, 0.03, POND.z); water.renderOrder = 2; scene.add(water);
 
   // ---------- листва ----------
   const leafMat = leafMaterial(atlas);
@@ -272,7 +280,7 @@ export function buildWorld(scene, M, tex, atlas, q, lf, bare = () => false) {
   };
   const bins = new Map();
   const put = (k, x, y, z, s = 1, yaw = R() * 6.283, tint = 1) => { const key = `${k}|${(x / CH) | 0}|${(z / CH) | 0}`; let b = bins.get(key); if (!b) bins.set(key, (b = { k, a: [] })); b.a.push([x, y, z, s, yaw, tint]); };
-  const D = q.foliage;
+  const D = 1;
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const i = I(x, z), t = M.type[i], r = M.region[i], h = M.top[i];
     if (t === T.HEDGE) { B; put('hedge', x + 0.5, 0, z + 0.5, 1, R() * 6.28, 0.8 + R() * 0.35); }
@@ -291,12 +299,14 @@ export function buildWorld(scene, M, tex, atlas, q, lf, bare = () => false) {
   for (let k = 0; k < 46; k++) { const a = R() * 6.283, r = 2.5 + R() * 6; if (!bare(DOME.x + Math.cos(a) * r, DOME.z + Math.sin(a) * r)) put('vine', DOME.x + Math.cos(a) * r, 8 + R() * 3, DOME.z + Math.sin(a) * r, 1.2 + R() * 1.2); }
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   for (const { k, a } of bins.values()) {
+    if (THIN.has(k)) for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; }   // вперемешку: густоту можно убавить, просто рисуя меньше
     const im = new THREE.InstancedMesh(geos[k], leafMat, a.length);
     a.forEach(([x, y, z, s, yaw, tint], i) => { m4.compose(new THREE.Vector3(x, y, z), qt.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)); im.setMatrixAt(i, m4); im.setColorAt(i, col.setRGB(tint * (0.92 + R() * 0.2), tint, tint * 0.95)); });
-    im.computeBoundingSphere(); im.castShadow = ['hedge', 'palm', 'broad'].includes(k); im.userData.cull = 'leaf'; im.customDepthMaterial = depthMat; im.matrixAutoUpdate = false; scene.add(im);
+    im.computeBoundingSphere(); im.userData.cull = 'leaf'; im.renderOrder = 1; im.matrixAutoUpdate = false; scene.add(im); if (k !== 'dead') gfx.sh.leaves(im, depthMat, k !== 'vine' && k !== 'ivy' && k !== 'palm');
+    if (THIN.has(k)) { im.userData.all = a.length; gfx.thin.push(im); }
   }
   // тёмная сердцевина изгороди, чтобы не просвечивала
-  const HB = new Batch(); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (ty(x, z) === T.HEDGE) HB.box('bark', x + 0.12, 0, z + 0.12, x + 0.88, 2.75, z + 0.88, 0.7, 0.3, 'b'); HB.flush(scene, mats);
+  const HB = new Batch(); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (ty(x, z) === T.HEDGE) HB.box('bark', x + 0.12, 0, z + 0.12, x + 0.88, 2.75, z + 0.88, 0.7, 0.3, 'b'); HB.flush(scene, mats); HB.cast(gfx.sh);
 
   // ---------- постоянный свет: ржавые аварийные фонари ----------
   const spots = [[40, 61.5, 1], [64.2, 74, 1], [52, 60.7, 1], [71, 57, 1], [98, 67, 1], [86, 74.2, 1], [77, 33, 0], [96, 45, 0], [86, 33, 0], [36, 12.6, 0], [68, 8.6, 0], [15.5, 28, 0], [33.5, 40.6, 0], [71, 35.6, 0], [86.5, 30, 0], [36, 21.5, 0], [67, 21.5, 0], [34, 53.4, 0], [64, 53.4, 0], [5, 45, 0], [98, 14, 0], [5, 70, 0], [29.5, 63, 0], [34.5, 69.4, 1], [52, 18, 0]];
@@ -305,11 +315,11 @@ export function buildWorld(scene, M, tex, atlas, q, lf, bare = () => false) {
   scene.add(lampG, cage);
 
   // ---------- небо ----------
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uTime: U.uTime, uDawn: U.uDawn, uMoon: { value: MOON_DIR } }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position.z=gl_Position.w*.99999; }', fragmentShader: `varying vec3 d; uniform float uTime,uDawn; uniform vec3 uMoon; float h(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float n(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
-    void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 night=mix(vec3(.030,.044,.062),vec3(.004,.007,.016),pow(y,.5)); float e=max(dot(v,normalize(vec3(.75,.08,.6))),0.); vec3 day=mix(vec3(.85,.36,.16),vec3(.10,.15,.28),pow(y,.45))+vec3(1.4,.5,.16)*pow(e,7.);
-      float k=smoothstep(.35,1.,uDawn); vec3 c=mix(night,day,k*k); vec3 q=v/(v.y+.35); float cl=n(q*2.3+uTime*.012)*.5+n(q*5.1+uTime*.02)*.3+n(q*11.)*.2; cl=smoothstep(.42,.8,cl);
-      float m=dot(v,uMoon); vec3 mo=vec3(.8,.9,1.)*(smoothstep(.9988,.9992,m)*2.6*(.7+.3*n(v*60.))+pow(max(m,0.),220.)*.5+pow(max(m,0.),14.)*.07); float s=step(.9983,h(floor(v*190.)))*step(.05,v.y); c+=(vec3(s)*.55*(.5+.5*sin(uTime*2.+v.x*90.))+mo)*(1.-cl*.85)*(1.-k); c=mix(c,c*.6+vec3(.03,.04,.055)*(1.+pow(max(m,0.),6.)*3.)*(1.-k)+vec3(.35,.14,.08)*k*k,cl*.8); gl_FragColor=vec4(c,1.); }` }));
-  sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uTime: U.uTime, uDawn: U.uDawn, uMoon: { value: MOON_DIR }, uPf: { value: puffTexture() }, uFor: { value: firs.cube }, uSky: U.uSky }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position.z=gl_Position.w*.99999; }', fragmentShader: `varying vec3 d; uniform samplerCube uFor; uniform vec3 uSky; uniform float uTime,uDawn; uniform vec3 uMoon; float h(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } uniform sampler2D uPf; float n(vec2 p){ return texture2D(uPf,p).r; }
+    void main(){ vec3 v=normalize(d); vec4 fo=v.y<.42?textureCube(uFor,v):vec4(0.); if(fo.a>.99){ gl_FragColor=vec4(fo.rgb*fo.rgb*uSky,1.); return; } float y=max(v.y,0.); vec3 night=mix(vec3(.030,.044,.062),vec3(.004,.007,.016),pow(y,.5)); float e=max(dot(v,normalize(vec3(.75,.08,.6))),0.); vec3 day=mix(vec3(.85,.36,.16),vec3(.10,.15,.28),pow(y,.45))+vec3(1.4,.5,.16)*pow(e,7.);
+      float k=smoothstep(.35,1.,uDawn); vec3 c=mix(night,day,k*k); vec3 q=v/(v.y+.35); float cl=n(q.xz*.19+uTime*.0011)*.62+n(q.zx*.53-uTime*.0017)*.38; cl=smoothstep(.4,.78,cl);
+      float m=dot(v,uMoon); vec3 mo=vec3(.8,.9,1.)*(smoothstep(.9988,.9992,m)*2.6*(.62+.45*n(v.xz*9.))+pow(max(m,0.),220.)*.5+pow(max(m,0.),14.)*.07); float s=step(.9983,h(floor(v*190.)))*step(.05,v.y); c+=(vec3(s)*.55*(.5+.5*sin(uTime*2.+v.x*90.))+mo)*(1.-cl*.85)*(1.-k); c=mix(c,c*.6+vec3(.03,.04,.055)*(1.+pow(max(m,0.),6.)*3.)*(1.-k)+vec3(.35,.14,.08)*k*k,cl*.8); gl_FragColor=vec4(c*(1.-fo.a)+fo.rgb*fo.rgb*uSky,1.); }` }));
+  sky.frustumCulled = false; sky.renderOrder = 2; scene.add(sky);
 
   // ---------- снег снаружи и пыльца внутри: целиком на видеокарте ----------
   const pts = (n, frag, vert, size) => { const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = R(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uC: { value: new THREE.Vector3() }, uLF: U.uLF, uMap: U.uMap, uPx: { value: 600 } }, vertexShader: `uniform float uTime,uPx; uniform vec3 uC; varying float a; varying vec2 w; void main(){ vec3 p=position; ${vert} w=p.xz; vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(uPx*${size}/-v.z,1.,14.); a*=smoothstep(.4,1.6,-v.z); }`, fragmentShader: `uniform sampler2D uLF; uniform vec2 uMap; varying float a; varying vec2 w; void main(){ float d=length(gl_PointCoord-.5); ${frag} }` })); m.frustumCulled = false; m.renderOrder = 8; scene.add(m); return m; };

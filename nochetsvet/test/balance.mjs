@@ -1,36 +1,41 @@
-// Прогон матчей ботов без графики, параллельно: node test/balance.mjs [матчей на сложность]
+// Прогон матчей ботов без графики, параллельно.
+// node test/balance.mjs [матчей] [режимы: dawn,kill] [кто чудовище: bot,pilot] [сложности]
+// pilot - бот по правилам живого игрока: с его скоростью, реакцией и помощью прицела
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createMatch, step } from '../js/sim.js';
+import { MODES } from '../js/config.js';
+if (process.env.KILL) Object.assign(MODES.kill, JSON.parse(process.env.KILL));   // примерить другие числа, не меняя игру
 
-function play(difficulty, seed) {
-  const S = createMatch({ seed, bots: true, difficulty }), a = { lit: 0, bad: 0 };
-  while (!S.over && S.t < 400) {
-    step(S);
-    for (const e of S.events) if (e.t === 'lit') a.lit++;
+function play(mode, side, difficulty, seed) {
+  const S = createMatch({ seed, bots: true, mode, difficulty, pilot: side === 'pilot' ? 'monster' : null }), a = { lit: 0, bad: 0, wound: 0, healed: 0, first: 0 }, md = {};
+  while (!S.over && S.t < 420) {
+    step(S); const q = S.mon.stun > 0 ? 'stun' : S.mon.eat > 0 ? 'eat' : S.mon.brain.mode; md[q] = (md[q] || 0) + 1 / 60;
+    for (const e of S.events) { if (e.t === 'lit') a.lit++; if (e.t === 'wound') a.wound++; if (e.t === 'healed') a.healed++; if (e.t === 'out' && !a.first) a.first = S.t; }
     S.events.length = 0;
     for (const g of S.g) if (!(g.x > 3 && g.x < 100 && g.z > 3 && g.z < 77 && g.y > -0.5 && g.y < 6)) a.bad++;
     if (!(S.mon.x > 3 && S.mon.x < 100 && S.mon.z > 3 && S.mon.z < 77)) a.bad++;
   }
-  const sum = (k) => S.g.reduce((n, g) => n + g.stat[k], 0);
-  return { win: S.over?.who === 'gardeners' ? 1 : 0, unfinished: S.over ? 0 : 1, t: S.t, free: S.over?.free || 0, catches: S.mon.stat.catches, smash: S.mon.stat.smashes, lit: a.lit, saves: sum('saves'), stuns: sum('stuns'), rolls: sum('rolls'), bad: a.bad };
+  const sum = (k) => S.g.reduce((n, g) => n + g.stat[k], 0), alive = S.g.filter((g) => g.state !== 'out').length;
+  return { win: S.over?.who === 'gardeners' ? 1 : 0, unfinished: S.over ? 0 : 1, t: S.t, alive, one: alive === 1 ? 1 : 0, me: S.g[0].state !== 'out' ? 1 : 0, catches: S.mon.stat.catches, smash: S.mon.stat.smashes, saves: sum('saves'), stuns: sum('stuns'), rolls: sum('rolls'), ...a, ...Object.fromEntries(Object.entries(md).map(([k, v]) => ['t_' + k, v])) };
 }
 
 if (process.argv[2] === 'worker') {
-  process.on('message', (j) => { if (!j) process.exit(0); process.send({ d: j[0], r: play(...j) }); });
+  process.on('message', (j) => { if (!j) process.exit(0); process.send({ k: j.slice(0, 3).join(' '), r: play(...j) }); });
   process.send({});
 } else {
-  const n = +process.argv[2] || 24, jobs = [], out = { easy: [], normal: [], hard: [] };
-  for (let s = 0; s < n; s++) for (const d in out) jobs.push([d, 1000 + s * 7]);
+  const n = +process.argv[2] || 16, modes = (process.argv[3] || 'dawn,kill').split(','), sides = (process.argv[4] || 'bot,pilot').split(','), diffs = (process.argv[5] || 'easy,normal,hard').split(','), jobs = [], out = {};
+  for (const m of modes) for (const w of sides) for (const d of diffs) out[[m, w, d].join(' ')] = [];
+  for (let s = 0; s < n; s++) for (const k in out) jobs.push([...k.split(' '), 1000 + s * 7]);
   await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }, () => new Promise((done) => {
     const w = fork(fileURLToPath(import.meta.url), ['worker']);
-    w.on('message', (m) => { if (m.r) out[m.d].push(m.r); w.send(jobs.shift() ?? null); });
+    w.on('message', (m) => { if (m.r) out[m.k].push(m.r); w.send(jobs.shift() ?? null); });
     w.on('exit', done);
   })));
   for (const d in out) {
     const a = {}; for (const r of out[d]) for (const k in r) a[k] = (a[k] || 0) + r[k] / out[d].length;
-    for (const k in a) a[k] = +a[k].toFixed(2);
-    console.log(d.padEnd(7), `садовники выигрывают ${(a.win * 100).toFixed(0)}% из ${out[d].length}`, JSON.stringify(a));
+    for (const k in a) a[k] = +a[k].toFixed(k === 't' || k === 'first' ? 0 : 2);
+    console.log(d.padEnd(18), `люди выигрывают ${(a.win * 100).toFixed(0)}% из ${out[d].length}`, JSON.stringify(a));
   }
 }

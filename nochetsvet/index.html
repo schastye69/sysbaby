@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ночецвет</title>
-<meta name="claude:search" content="Трёхмерная игра-хоррор в прятки и погоню для планшета и iPad. Восемь садовников зажигают солнечные лампы в ночной оранжерее, чтобы приблизить рассвет, а чудовище охотится на них. Три концепции чудовищ на выбор, одна карта, умные боты, можно играть за любую сторону. Бег, прыжки, кувырки, сенсорное управление.">
+<meta name="claude:search" content="Трёхмерная игра-хоррор в прятки и погоню для планшета и iPad. Восемь садовников в ночной оранжерее, одно чудовище. Режим «Рассвет»: зажечь лампы и приблизить утро. Режим «Выживание»: чудовище должно убить всех, люди должны дожить. Четыре концепции чудовищ на выбор, одна карта, умные боты, можно играть за любую сторону. Бег, прыжки, кувырки, сенсорное управление.">
 <meta name="theme-color" content="#050607">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
@@ -33,18 +33,21 @@
 </div>
 
 <main id="menu">
-  <div class="title"><h1>Ночецвет</h1><p>Зимняя ночь, старая оранжерея. Зажгите лампы, и рассвет придёт раньше. Если к вам не придут первыми.</p></div>
+  <div class="title"><h1>Ночецвет</h1><p>Зимняя ночь, старая оранжерея. Восемь человек, одно чудовище. До рассвета доживут не все.</p></div>
   <form id="setup">
+    <fieldset id="fMode"><legend>Режим</legend>
+      <label><input type="radio" name="mode" id="mode-d" value="dawn" checked><span><b>Рассвет</b></span></label>
+      <label><input type="radio" name="mode" id="mode-k" value="kill"><span><b>Выживание</b></span></label></fieldset>
     <fieldset id="fRole"><legend>Кем играть</legend>
-      <label><input type="radio" name="role" id="role-g" value="gardener" checked><span><b>Садовник</b>Зажигать лампы, прятаться, спасать своих</span></label>
-      <label><input type="radio" name="role" id="role-m" value="monster"><span><b>Чудовище</b>Гасить свет и поймать всех до рассвета</span></label></fieldset>
+      <label><input type="radio" name="role" id="role-g" value="gardener" checked><span><b>Садовник</b></span></label>
+      <label><input type="radio" name="role" id="role-m" value="monster"><span><b>Чудовище</b></span></label></fieldset>
+    <p id="how"></p>
     <fieldset id="fSet"><legend>Кто охотится</legend><div id="sets"></div><p id="who"></p></fieldset>
     <fieldset id="fDiff"><legend>Ночь</legend>
       <label><input type="radio" name="diff" id="diff-e" value="easy"><span><b>Спокойная</b></span></label>
       <label><input type="radio" name="diff" id="diff-n" value="normal" checked><span><b>Обычная</b></span></label>
       <label><input type="radio" name="diff" id="diff-h" value="hard"><span><b>Морозная</b></span></label></fieldset>
     <button id="go" type="submit" disabled><span id="goText">Оранжерея просыпается</span><i id="bar"></i></button>
-    <p id="how"></p>
   </form>
 </main>
 
@@ -57,7 +60,7 @@
     <label>Громкость<input id="oV" type="range" min="0" max="1" step="0.05"></label>
     <label class="row"><input id="oF" type="checkbox">Показывать кадры в секунду</label>
   </div>
-  <div class="acts"><button id="pGo">Продолжить</button><button id="pMenu" class="quiet">В меню</button></div></div>
+  <div class="acts"><button id="pGo">Продолжить</button><button id="pNew" class="quiet">Начать заново</button><button id="pMenu" class="quiet">В меню</button></div></div>
 </section>
 <div id="err" hidden></div>
 <script type="module" src="js/main.js"></script>

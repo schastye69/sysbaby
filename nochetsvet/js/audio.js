@@ -44,7 +44,7 @@ export class Sound {
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + (o.at || 0.005)); g.gain.exponentialRampToValueAtTime(0.0006, t + o.len); this.chain(s, g, e); s.start(t); s.stop(t + o.len + 0.05);
   }
   event(e, me) {
-    if (!this.on) return; const own = e.id === me, q = e.x !== undefined ? this.at(e.x, e.z, { lit: 60, smash: 70, valve: 40, jar: 45, stun: 60, hunt: 60, caught: 60, lunge: 40 }[e.t] || 24) : { v: 1, p: 0 }, v = own ? 1 : q.v, p = own ? 0 : q.p;
+    if (!this.on) return; const own = e.id === me, q = e.x !== undefined ? this.at(e.x, e.z, { wound: 60, lit: 60, smash: 70, valve: 40, jar: 45, stun: 60, hunt: 60, caught: 60, lunge: 40 }[e.t] || 24) : { v: 1, p: 0 }, v = own ? 1 : q.v, p = own ? 0 : q.p;
     switch (e.t) {
       case 'step': { const l = Math.min(1, e.loud / 16) * v; if (e.water) this.hit({ v: 0.22 * l, p, f: 1500, f2: 420, len: 0.2, type: 'bandpass' }); else if (e.grass) this.hit({ v: 0.15 * l, p, f: 3600, len: 0.14, type: 'bandpass' }); else if (e.room === 6) { this.tone({ v: 0.2 * l, p, f: 118 + Math.random() * 24, f2: 62, len: 0.11 }); this.hit({ v: 0.08 * l, p, f: 900, len: 0.06 }); } else if (e.room === 7) { this.tone({ v: 0.08 * l, p, f: 420 + Math.random() * 90, len: 0.16, type: 'triangle' }); this.hit({ v: 0.12 * l, p, f: 1400, len: 0.06 }); } else { this.hit({ v: 0.24 * l, p, f: 520 + Math.random() * 260, f2: 130, len: 0.1 }); this.hit({ v: 0.05 * l, p, f: 4200, len: 0.04, type: 'highpass' }); } break; }
       case 'jump': this.hit({ v: 0.13 * v, p, f: 700, f2: 1500, len: 0.14, type: 'bandpass' }); break;
@@ -56,6 +56,10 @@ export class Sound {
       case 'wind': this.hit({ v: 0.4 * v, p, f: 260, f2: 2100, len: 0.26, type: 'bandpass', q: 2, at: 0.16 }); break;
       case 'lunge': this.hit({ v: 0.6 * v, p, f: 1900, f2: 170, len: 0.46, type: 'bandpass', q: 0.8 }); this.tone({ v: 0.34 * v, p, f: 190, f2: 48, len: 0.46, type: 'sawtooth' }); break;
       case 'caught': this.tone({ v: 0.55 * v, p, f: 120, f2: 28, len: 0.95, type: 'sawtooth', wet: 0.7 }); for (let i = 0; i < 7; i++) this.hit({ v: 0.3 * v, p, f: 700 + Math.random() * 900, f2: 160, len: 0.14, delay: 0.1 + i * 0.09, type: 'bandpass', q: 3 }); break;
+      case 'wound': this.tone({ v: 0.5 * v, p, f: 140, f2: 40, len: 0.6, type: 'sawtooth', wet: 0.6 }); this.hit({ v: 0.42 * v, p, f: 2400, f2: 260, len: 0.3, type: 'bandpass', q: 1.4 }); if (own) for (const f of [784, 831]) this.tone({ v: 0.07, f, f2: f * 0.94, len: 2.2, wet: 0.8 }); break;
+      case 'healed': [330, 440, 554].forEach((f, i) => this.tone({ v: 0.09 * v, p, f, len: 1.1, delay: i * 0.09, type: 'triangle', wet: 0.8 })); break;
+      case 'breath': this.hit({ v: 0.3 * v, p, f: 900, f2: 1700, len: 0.5, type: 'bandpass', q: 1.2, at: 0.18 }); this.hit({ v: 0.24 * v, p, f: 1300, f2: 500, len: 0.7, type: 'bandpass', q: 1.2, at: 0.2, delay: 0.6 }); break;
+      case 'finale': for (const f of [55, 58.3, 82.4, 116.5]) this.tone({ v: 0.24, f: f * 1.5, f2: f, len: 4.2, type: 'sawtooth', at: 0.5, wet: 0.9 }); [622, 659, 933].forEach((f, i) => this.tone({ v: 0.07, f, f2: f * 1.12, len: 3, delay: 0.3 + i * 0.12, at: 0.6, wet: 0.9 })); this.speak(0.6, 0, 70); break;
       case 'out': this.tone({ v: 0.26, f: 196, f2: 82, len: 2.8, type: 'triangle', wet: 0.9 }); this.tone({ v: 0.2, f: 207, f2: 78, len: 2.8, type: 'triangle', wet: 0.9 }); break;
       case 'freed': this.hit({ v: 0.4 * v, p, f: 900, f2: 2600, len: 0.26, type: 'bandpass' }); [392, 523].forEach((f, i) => this.tone({ v: 0.12 * v, p, f, len: 0.8, delay: 0.08 + i * 0.12, wet: 0.8 })); break;
       case 'lit': [220, 330, 440, 554, 659].forEach((f, i) => this.tone({ v: 0.13 * Math.max(0.2, v), p, f, len: 2.4, delay: i * 0.07, type: 'triangle', at: 0.02, wet: 0.9 })); this.hit({ v: 0.2 * v, p, f: 400, f2: 3000, len: 0.5, type: 'bandpass', at: 0.2 }); break;

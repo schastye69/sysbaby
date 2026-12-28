@@ -66,13 +66,13 @@ float height(vec2 u){ return ridge(u+vec2(fbm(u,3.,3),0.)*.12,4.,4)*.7+vn(u*120.
 vec4 surf(vec2 u,float h){ float d=fbm(u,6.,6),w=smoothstep(.5,.75,fbm(u+.4,8.,6)); return vec4(vec3(.62+d*.5)*mix(1.,.5,w*.7),mix(.34,.74,d)); }`,
   // Мятая вощёная ткань: острые заломы и мелкая рябь складок
   crease: `
-float height(vec2 u){ vec2 w=vec2(fbm(u,4.,3),fbm(u+.37,4.,3))*.22; vec3 a=vor(u+w,5.),b=vor(u+w*1.4+.21,11.),c=vor(u-w+.6,23.); return a.x*.62+b.x*.34+c.x*.13+ridge(vec2(u.x+w.x,u.y),6.,3)*.34; }
-vec4 surf(vec2 u,float h){ float s=fbm(vec2(u.x,u.y*.25),24.,3),d=fbm(u,5.,6); float wet=smoothstep(.46,.6,d*.7+s*.35); return vec4(vec3(d),mix(.62,.16,wet)); }`,
+float height(vec2 u){ vec2 w=vec2(fbm(u,4.,3),fbm(u+.37,4.,3))*.16; return ridge(u+w,3.,2)*.5+ridge(vec2(u.y,u.x)+w.yx+.3,6.,3)*.3+fbm(u+w,18.,4)*.22+vn(u*160.,160.)*.03; }
+vec4 surf(vec2 u,float h){ float s=fbm(vec2(u.x,u.y*.5),12.,4),d=fbm(u,5.,6); float wet=smoothstep(.5,.66,d*.6+s*.45); return vec4(vec3(d),mix(.72,.2,wet)); }`,
   stone: `
 float height(vec2 u){ vec3 v=vor(u+fbm(u,5.,4)*.12,4.); return fbm(u,5.,8)*.9+smoothstep(0.,.09,v.y)*.18+ridge(u,9.,5)*.15; }
 vec4 surf(vec2 u,float h){ float d=fbm(u,8.,7); vec3 a=mix(vec3(.062,.06,.054),vec3(.21,.198,.176),d*h*1.5); float mo=smoothstep(.48,.68,fbm(u+.3,4.,7)); a=mix(a,vec3(.042,.06,.021)*(.6+d),mo*.75); return vec4(a,.88-.3*smoothstep(.5,.3,h)); }`,
 };
-const DEPTH = { tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 3.4, stone: 4.2 };
+const DEPTH = { tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 2.6, stone: 4.2 };
 
 export function makeTextures(renderer, size = 1024, aniso = 8, scans = {}) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();

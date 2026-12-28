@@ -1,5 +1,5 @@
 // Ядро матча: физика, правила, события. Ничего не знает о графике и звуке.
-import { RULES, GARDENER as G, MONSTER as K, DIFF, CREW, DT } from './config.js';
+import { RULES, GARDENER as G, MONSTER as K, DIFF, PILOT, MODES, CREW, DT } from './config.js';
 import { buildMap, rng, DOME } from './map.js';
 import { buildNav } from './nav.js';
 import { thinkGardener, thinkMonster, gardenerBrain, monsterBrain } from './bots.js';
@@ -11,18 +11,20 @@ export const blankInput = () => ({ mx: 0, mz: 0, sprint: false, sneak: false, ju
 let shared = null;
 export function world() { return (shared ||= (() => { const map = buildMap(); return { map, nav: buildNav(map) }; })()); }
 
-export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false } = {}) {
+// pilot: 'monster' - чудовищем управляет бот, но по правилам и с реакцией живого игрока (нужно для проверки баланса)
+export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false, mode = 'dawn', pilot = null } = {}) {
   const { map, nav } = world();
   const R = rng(seed);
   const S = {
-    t: 0, map, nav, R, diff: DIFF[difficulty], events: [], noises: [], over: null,
-    dawn: 0, role, human: bots ? -1 : role === 'monster' ? 100 : 0,
+    mode, tempo: 0, goal: DIFF[difficulty].goal[mode === 'kill' ? 1 : 0][role === 'monster' || pilot ? 1 : 0], night: role === 'monster' || pilot ? DIFF[difficulty].night[mode === 'kill' ? 1 : 0] : 1, kill: mode === 'kill' ? MODES.kill : null, pilot, crew: role === 'monster' || pilot ? DIFF[difficulty].crew : DIFF.normal.crew,
+    t: 0, map, nav, R, diff: pilot ? PILOT : DIFF[difficulty], events: [], noises: [], over: null,
+    dawn: 0, role, human: pilot ? 100 : bots ? -1 : role === 'monster' ? 100 : 0,
     lamps: map.lamps.map((l) => ({ ...l, lit: false, prog: 0, smash: 0, cool: 0, by: 0, burn: 0 })),
     valves: map.valves.map((v) => ({ ...v, steam: 0, cd: 0, prog: 0 })),
     jars: [], shots: [], salt: [], g: [], mon: null,
   };
   // В матче живут 7 точек с солью из 14: заучить их наизусть нельзя
-  const order = map.jars.map((j) => ({ j, k: R() })).sort((a, b) => a.k - b.k).slice(0, 7);
+  const order = map.jars.map((j) => ({ j, k: R() })).sort((a, b) => a.k - b.k).slice(0, mode === 'kill' ? MODES.kill.jars : 7);
   S.jars = order.map(({ j }) => ({ ...j, on: true, t: 0 }));
 
   for (let i = 0; i < RULES.gardeners; i++) {
@@ -32,7 +34,7 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
       x: p.x, y: 0, z: p.z, px: p.x, py: 0, pz: p.z, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pyaw: Math.PI,
       ground: true, coyote: 0, jbuf: 0, stamina: G.stamina, regen: 0, tired: false, sneak: false, sprinting: false,
       roll: 0, rollCd: 0, rx: 0, rz: 0, ifr: 0, imm: 0, boost: 0, jar: i % 8 === 0 ? 1 : 0, throwCd: 0,
-      podT: 0, pods: 0, free: 0, acting: 0, focus: null, step: 0, gy: 0, landT: 0,
+      podT: 0, pods: 0, hurt: 0, heal: 0, still: 0, free: 0, acting: 0, focus: null, step: 0, gy: 0, landT: 0,
       stat: { lamps: 0, saves: 0, stuns: 0, rolls: 0 }, in: blankInput(), brain: null,
     });
   }
@@ -60,6 +62,11 @@ export function canSee(S, g) {
   if (g.sneak && d > 3.4 && S.map.grassAt(g.x, g.z)) return false;
   return S.map.los(m.x, m.y + 2.6, m.z, g.x, headY(g), g.z, S.valves);
 }
+// Кого выдаёт «Слух»: тех, кто движется; в «Выживании» ещё раненых, а под конец всех
+export function heard(S, g) {
+  if (g.state !== 'free' || hyp(g.x - S.mon.x, g.z - S.mon.z) > K.senseRadius * (S.kill ? 1.35 : 1)) return false;
+  return (!g.sneak && hyp(g.vx, g.vz) > 1.5) || (S.kill && (g.hurt > 0 || g.still > S.kill.still || S.finale));
+}
 export function gardenerSees(S, g) {
   const m = S.mon, d = hyp(g.x - m.x, g.z - m.z);
   return d < 38 && S.map.los(g.x, headY(g) + 0.1, g.z, m.x, m.y + 2.3, m.z, S.valves);
@@ -84,7 +91,7 @@ function stepGardener(S, g, dt) {
     g.camped = near;
     if (!near) g.podT -= dt;
     g.free = Math.max(0, g.free - dt * 0.12);
-    if (g.podT <= 0) { g.state = 'out'; emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z }); }
+    if (g.podT <= 0) { g.state = 'out'; g.dead = S.t; emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z }); }
     return;
   }
   if (g.state !== 'free') return;
@@ -130,6 +137,13 @@ function stepGardener(S, g, dt) {
   g.sneak = I.sneak && g.roll <= 0 && g.ground;
   g.sprinting = I.sprint && !g.sneak && ml > 0.3 && !g.tired && g.roll <= 0;
   let sp = g.sneak ? G.sneak : g.sprinting ? G.sprint : G.run;
+  if (g.hurt) {
+    if (!g.sneak) sp *= S.kill.limp;
+    g.healing = S.lamps.some((l) => l.lit && hyp(l.x - g.x, l.z - g.z) < S.kill.healRadius);
+    if (g.healing && (g.heal += dt / S.kill.heal) >= 1) { g.hurt = 0; g.heal = 0; g.healing = false; emit(S, { t: 'healed', id: g.id, x: g.x, y: g.y, z: g.z }); }
+    // рана не ждёт: без света человек истекает кровью
+    else if (!g.healing && (g.hurt -= dt / S.kill.bleed) <= 0) { g.state = 'out'; g.hurt = 0; g.dead = S.t; g.fall = g.yaw; g.vx = g.vz = 0; emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z, bled: true }); return; }
+  }
   if (g.water) sp *= 0.68;
   if (g.boost > 0) sp *= 1.18;
   if (S.salt.some((s) => hyp(s.x - g.x, s.z - g.z) < s.r)) sp *= 0.92;
@@ -143,7 +157,7 @@ function stepGardener(S, g, dt) {
     if (ml > 0.1) g.yaw = turn(g.yaw, Math.atan2(mx, mz), 13 * dt);
   }
   if (g.sprinting) { g.stamina -= G.drain * dt; g.regen = G.regenDelay; if (g.stamina <= 0) { g.stamina = 0; g.tired = true; } }
-  else if ((g.regen -= dt) <= 0) { g.stamina = Math.min(G.stamina, g.stamina + G.regen * dt * (ml < 0.1 ? 1.5 : 1)); if (g.stamina > 28) g.tired = false; }
+  else if ((g.regen -= dt) <= 0) { g.stamina = Math.min(G.stamina, g.stamina + G.regen * dt * (ml < 0.1 ? 1.5 : 1) * (S.finale ? S.kill.tire : 1)); if (g.stamina > 28) g.tired = false; }
 
   // --- прыжок: с запасом на край и на раннее нажатие ---
   g.jbuf = I.jump ? G.buffer : g.jbuf - dt;
@@ -174,11 +188,14 @@ function stepGardener(S, g, dt) {
     const len = g.sprinting ? 2.5 : g.sneak ? 1.2 : 2.0;
     if (g.step > len) {
       g.step = 0;
-      const loud = g.sneak ? 1.2 : g.water ? 15 : g.sprinting ? 17 : 9;
+      const loud = (g.sneak ? 1.2 : g.water ? 15 : g.sprinting ? 17 : 9) * (g.hurt ? 1.25 : 1);
       noise(S, g.x, g.z, loud, g.id);
       emit(S, { t: 'step', id: g.id, x: g.x, y: g.y, z: g.z, loud, water: g.water, grass: M.grassAt(g.x, g.z), room: M.regionAt(g.x, g.z) });
     }
   }
+
+  // --- долго сидеть на месте нельзя: в холоде выдаёт дыхание ---
+  if (S.kill) { if (hyp(g.x - (g.sx ?? -9), g.z - (g.sz ?? -9)) > 4) { g.sx = g.x; g.sz = g.z; g.still = 0; } else if (S.mon.sleep <= 0) { const w = g.still; g.still += dt; if (g.still > S.kill.still && ((g.still / 2.4) | 0) !== ((w / 2.4) | 0)) { noise(S, g.x, g.z, 17, g.id); emit(S, { t: 'breath', id: g.id, x: g.x, y: g.y + 1.4, z: g.z }); } } }
 
   // --- соль ---
   for (const j of S.jars) if (j.on && g.jar < 1 && hyp(j.x - g.x, j.z - g.z) < 1.1 && Math.abs(j.y - g.y) < 1.2) {
@@ -207,10 +224,20 @@ function stunMonster(S, t, by) {
   emit(S, { t: 'stun', x: m.x, y: m.y + 2, z: m.z, by });
 }
 
+// Помощь прицеливания: пальцем попасть труднее, чем мышью. Возвращает угол броска с упреждением.
+export function aimAssist(S, yaw) {
+  const m = S.mon, s = Math.sin(yaw), c = Math.cos(yaw); let b = null, bv = 0.7;
+  for (const g of S.g) if (g.state === 'free') { const dx = g.x - m.x, dz = g.z - m.z, d = hyp(dx, dz); if (d < 8.5) { const v = (dx * s + dz * c) / (d || 1); if (v > bv) { bv = v; b = g; } } }
+  if (!b) return yaw;
+  let e = 0; for (let i = 0; i < 4; i++) e = Math.min(K.wind + K.lungeTime, K.wind + Math.max(0, hyp(b.x + b.vx * e - m.x, b.z + b.vz * e - m.z) - 0.8) / K.lungeSpeed);
+  return Math.atan2(b.x + b.vx * e - m.x, b.z + b.vz * e - m.z);
+}
+
 function stepMonster(S, dt) {
   const m = S.mon, I = m.in, M = S.map;
   m.px = m.x; m.py = m.y; m.pz = m.z; m.pyaw = m.yaw;
   if (m.sleep > 0) { m.sleep -= dt; if (m.sleep <= 0) emit(S, { t: 'wake', x: m.x, y: m.y, z: m.z }); return; }
+  if (S.finale) m.sense = 1;      // последняя минута: чует всех без перерыва
   m.cd = Math.max(0, m.cd - dt); m.rec = Math.max(0, m.rec - dt); m.eat = Math.max(0, m.eat - dt);
   m.tough = Math.max(0, m.tough - dt); m.senseCd = Math.max(0, m.senseCd - dt); m.sense = Math.max(0, m.sense - dt);
 
@@ -254,11 +281,11 @@ function stepMonster(S, dt) {
     m.wind = K.wind; m.lx = Math.sin(I.yaw); m.lz = Math.cos(I.yaw);
     emit(S, { t: 'wind', x: m.x, y: m.y + 2.4, z: m.z });
   }
-  const sp = (m.chasing ? (K.chase + m.heat) * (1 + (K.rush - 1) * m.rush) : K.roam) * (m.bot ? S.diff.speed : 1) * (1 + RULES.fed * (m.fed || 0)) * slow;
+  const sp = (1 + S.tempo) * (m.chasing || S.finale ? (K.chase + m.heat) * (1 + (K.rush - 1) * m.rush) : K.roam) * (m.bot ? S.diff.speed : 1) * (S.kill ? S.kill.speed + S.kill.rage * (m.fed || 0) + (S.finale ? S.kill.fury : 0) : 1 + RULES.fed * (m.fed || 0)) * slow;
   if (m.wind > 0) {
     m.wind -= dt; if (!m.bot && m.wind > 0.03) { m.lx = Math.sin(I.yaw); m.lz = Math.cos(I.yaw); }   // игрок доводит бросок взглядом
     m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); drive(m, 0, 0, m.bot ? 30 : 12, dt);
-    if (m.wind <= 0) { m.wind = 0; m.lunge = K.lungeTime; m.cd = K.lungeCd * (m.bot ? S.diff.cd : 1); if (m.ground) m.vy = 3.6; emit(S, { t: 'lunge', x: m.x, y: m.y + 2, z: m.z }); }
+    if (m.wind <= 0) { m.wind = 0; m.lunge = K.lungeTime; m.cd = K.lungeCd * (m.bot ? S.diff.cd : 1) * (S.kill ? S.kill.cd : 1) * (1 - S.tempo * 1.5); if (m.ground) m.vy = 3.6; emit(S, { t: 'lunge', x: m.x, y: m.y + 2, z: m.z }); }
   } else if (m.lunge > 0) {
     m.lunge -= dt; const v = K.lungeSpeed * Math.max(0.55, slow); m.vx = m.lx * v; m.vz = m.lz * v;
     if (m.lunge <= 0) { m.lunge = 0; m.rec = K.recover; }
@@ -268,7 +295,7 @@ function stepMonster(S, dt) {
     if (ml > 0.1 && m.eat <= 0) m.yaw = turn(m.yaw, Math.atan2(mx, mz), 7.5 * dt);
   }
 
-  if (I.sense && m.senseCd <= 0 && m.stun <= 0) { m.senseCd = K.senseCd; m.sense = K.senseTime; emit(S, { t: 'sense', x: m.x, y: m.y, z: m.z }); }
+  if (I.sense && m.senseCd <= 0 && m.stun <= 0) { m.senseCd = S.kill ? S.kill.senseCd : K.senseCd; m.sense = K.senseTime; emit(S, { t: 'sense', x: m.x, y: m.y, z: m.z }); }
 
   m.vy -= K.gravity * dt;
   m.x += m.vx * dt; m.z += m.vz * dt;
@@ -291,8 +318,12 @@ function stepMonster(S, dt) {
     if (d > K.reach || Math.abs(g.y - m.y) > 1.7) continue;
     if (d > 0.9 && (dx * m.lx + dz * m.lz) / d < 0.1) continue;
     m.lunge = 0; m.rec = 0; m.eat = K.eat; m.vx = m.vz = 0; m.stat.catches++;
+    if (S.kill && S.kill.bleed && !g.hurt && !S.finale) {      // первый удар: ранен, но вырвался; в последнюю минуту смертелен любой
+      m.eat = S.kill.woundEat; g.hurt = 1; g.heal = 0; g.imm = S.kill.woundImm; g.boost = S.kill.woundBoost; g.stamina = Math.max(g.stamina, 55); g.tired = false; g.roll = 0; g.acting = 0;
+      emit(S, { t: 'wound', id: g.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 14, g.id); break;
+    }
     g.pods++; g.vx = g.vy = g.vz = 0; g.roll = 0; g.y = M.ground(g.x, g.z, 0.24, g.y + 0.4); g.free = 0; g.acting = 0; g.sneak = false;
-    const last = g.pods > RULES.podTime.length;
+    const last = !!S.kill || g.pods > RULES.podTime.length; if (last) { g.dead = S.t; g.fall = Math.atan2(m.lx, m.lz); }
     g.state = last ? 'out' : 'pod'; g.podT = g.podMax = last ? 0 : RULES.podTime[g.pods - 1];
     emit(S, { t: 'caught', id: g.id, x: g.x, y: g.y, z: g.z, last });
     if (last) emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z });
@@ -313,7 +344,7 @@ export function step(S, dt = DT) {
   const near = S.noises; if (near.length && S.t - near[0].t > 1.2) S.noises = near.filter((n) => S.t - n.t <= 1.2);
 
   for (const g of S.g) if (g.bot && g.state === 'free') thinkGardener(S, g, dt);
-  if (S.mon.bot) thinkMonster(S, dt);
+  if (S.mon.bot || S.pilot) thinkMonster(S, dt);
   for (const l of S.lamps) l.hands = 0;
   for (const g of S.g) stepGardener(S, g, dt);
   stepMonster(S, dt);
@@ -323,7 +354,7 @@ export function step(S, dt = DT) {
     if (l.hands && !l.lit) {
       l.prog += dt / RULES.lampLight * (l.hands === 1 ? 1 : l.hands === 2 ? 1.5 : 1.75);
       if (l.prog >= 1) {
-        l.lit = true; l.prog = 1; l.smash = 0; l.burn = RULES.lampBurn;
+        l.lit = true; l.prog = 1; l.smash = 0; l.burn = S.kill ? S.kill.lampBurn : RULES.lampBurn;
         for (const g of S.g) if (g.acting > 0 && g.focus?.o === l) g.stat.lamps++;
         emit(S, { t: 'lit', id: l.id, by: l.by, x: l.x, y: l.y + 2.4, z: l.z }); noise(S, l.x, l.z, 34, l.by);
       }
@@ -350,9 +381,16 @@ export function step(S, dt = DT) {
 
   const lit = S.lamps.reduce((a, l) => a + (l.lit ? 1 : 0), 0);
   S.litCount = lit;
-  if (S.mon.sleep <= 0) S.dawn = Math.min(1, S.dawn + dt * (1 + RULES.lampBoost * lit) / RULES.dawn);
+  if (S.mon.sleep <= 0) S.dawn = Math.min(1, S.dawn + (S.kill ? dt / S.kill.time : dt * (1 + RULES.lampBoost * lit) / RULES.dawn) / S.night);
+  if (S.kill && !S.finale && S.dawn >= 1 - S.kill.last / S.kill.time / S.night) { S.finale = true; emit(S, { t: 'finale' }); }
   S.mon.fed = S.g.filter((g) => g.state === 'out').length;
   const alive = S.g.filter((g) => g.state === 'free').length;
+  // Режиссёр: сравнивает, сколько сил осталось у людей, с тем, сколько должно быть к этому часу,
+  // и чуть ускоряет или притормаживает чудовище. Пределы узкие: умелый игрок всё равно решает исход.
+  if (S.mon.sleep <= 0) {
+    const n = RULES.gardeners, force = S.g.reduce((a, g) => a + (g.state === 'free' ? (g.hurt ? 0.6 : 1) : g.state === 'pod' ? 0.45 : 0), 0) / n, plan = Math.max(0, 1 - S.goal * S.dawn ** RULES.arc);
+    S.tempo += (cl((force - plan) * RULES.lead, -RULES.ease, RULES.push) - S.tempo) * Math.min(1, dt * 0.3);
+  }
   if (!alive) finish(S, 'monster'); else if (S.dawn >= 1) finish(S, 'gardeners');
 }
 

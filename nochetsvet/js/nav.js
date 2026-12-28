@@ -58,6 +58,12 @@ export function buildNav(M) {
     return (k > 3 ? SQ : 1) + (rise > K.free ? K.cost : 0);
   };
 
+  // Все переходы между клетками считаются один раз: 8 соседей на клетку, -1 - прохода нет
+  const STEP = [1, -1, W, -W, W + 1, 1 - W, W - 1, -W - 1];
+  const table = (K) => { const t = (K.adj = new Float64Array(N * 8).fill(-1)); for (let i = 0; i < N; i++) if (K.ok[i]) for (let k = 0, x = i % W, z = (i / W) | 0; k < 8; k++) t[i * 8 + k] = move(K, i, x, z, k); };
+  table(small); table(big);
+  const dang = new Float64Array(N);
+
   // danger: функция добавочной цены клетки
   function path(K, x0, z0, x1, z1, danger) {
     const s = nearest(K, x0, z0), e = nearest(K, x1, z1);
@@ -88,15 +94,15 @@ export function buildNav(M) {
       }
       if (shut[i] === stamp) continue;
       shut[i] = stamp;
-      const x = i % W, z = (i / W) | 0;
+      const x = i % W, z = (i / W) | 0, A = K.adj, a0 = i * 8, gi = g[i];
       for (let k = 0; k < 8; k++) {
-        const c = move(K, i, x, z, k);
-        if (c < 0) continue;
-        const X = x + DX[k], Z = z + DZ[k], j = Z * W + X;
-        const t = g[i] + c + (danger ? danger(X + 0.5, Z + 0.5) : 0);
-        if (mark[j] === stamp && t >= g[j]) continue;
+        const c = A[a0 + k]; if (c < 0) continue;
+        const j = i + STEP[k], seen = mark[j] === stamp;
+        if (danger && !seen) dang[j] = danger(x + DX[k] + 0.5, z + DZ[k] + 0.5);
+        const t = gi + c + (danger ? dang[j] : 0);
+        if (seen && t >= g[j]) continue;
         g[j] = t; mark[j] = stamp; from[j] = i;
-        if (n < hk.length - 1) push(t + heur(X, Z), j);
+        if (n < hk.length - 1) push(t + heur(x + DX[k], z + DZ[k]), j);
       }
     }
     return null;
@@ -110,27 +116,24 @@ export function buildNav(M) {
     if (s < 0) return out;
     let a = 0, b = 0; q[b++] = s; out[s] = 0;
     while (a < b) {
-      const i = q[a++], cx = i % W, cz = (i / W) | 0;
+      const i = q[a++], A = K.adj, a0 = i * 8, o = out[i];
       for (let k = 0; k < 8; k++) {
-        if (move(K, i, cx, cz, k) < 0) continue;
-        const j = (cz + DZ[k]) * W + cx + DX[k];
-        if (out[j] < 999) continue;
-        out[j] = out[i] + (k > 3 ? 1.3 : 1); q[b++] = j;
+        if (A[a0 + k] < 0) continue;
+        const j = i + STEP[k]; if (out[j] < 999) continue;
+        out[j] = o + (k > 3 ? 1.3 : 1); q[b++] = j;
       }
     }
     return out;
   }
 
   // Можно ли пройти напрямую без подъёмов
+  const tall = (K, j, base) => !K.ok[j] || cellTop[j] > base + 0.3;
   function straight(K, a, b) {
     const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / 0.3), base = cellTop[(a.z | 0) * W + (a.x | 0)];
     for (let s = 1; s <= n; s++) {
       const x = a.x + (b.x - a.x) * s / n, z = a.z + (b.z - a.z) * s / n, i = (z | 0) * W + (x | 0);
       if (!K.ok[i] || Math.abs(cellTop[i] - base) > 0.05) return false;
-      for (const [ox, oz] of [[0.42, 0], [-0.42, 0], [0, 0.42], [0, -0.42]]) {
-        const j = ((z + oz) | 0) * W + ((x + ox) | 0);
-        if (!K.ok[j] || cellTop[j] > base + 0.3) return false;
-      }
+      const r = (z | 0) * W, c = x | 0; if (tall(K, r + ((x + 0.42) | 0), base) || tall(K, r + ((x - 0.42) | 0), base) || tall(K, ((z + 0.42) | 0) * W + c, base) || tall(K, ((z - 0.42) | 0) * W + c, base)) return false;
     }
     return true;
   }
@@ -139,6 +142,7 @@ export function buildNav(M) {
   for (const K of [small, big]) {
     const f = field(K, M.spawnM.x, M.spawnM.z, new Float32Array(N));
     for (let i = 0; i < N; i++) if (f[i] >= 999) K.ok[i] = 0;
+    table(K);
   }
 
   const spots = [];
