@@ -206,7 +206,7 @@ if(GL)(function(){var b=atob(GL.d),n=GL.n,a=new Uint8Array(n*n*4),i;for(i=0;i<n*
 function plavno(x){x=Math.max(0,Math.min(1,x));return x< .2?x*x/ .32:x> .8?1-(1-x)*(1-x)/ .32:(x- .1)/ .8;}
 function pole(u,zz){
 var w=S.pole&&tGf?plavno((zz-9.5)/3):0;if(w>0)Pg=S.pole();if(!Pg)w=0;var kc=plavno((zz-9.5)/1.3);gl.uniform4f(u.uGs,w?Pg.cs[0]*kc:0,w?Pg.cs[1]*kc:0,w?Pg.li*(1- .44*(S.prok||0)):1,w);if(!w)return;
-gl.uniform4fv(u.uGv,Pg.v);gl.uniform4fv(u.uGz,Pg.z);gl.uniform4fv(u.uGr,Pg.r);gl.uniform4fv(u.uGh,Pg.h);gl.uniform4fv(u.uGp,Pg.p);gl.uniform4fv(u.uGn,Pg.n);gl.uniform4fv(u.uGl,Pg.l);gl.uniform4fv(u.uGk,Pg.k);gl.uniform3f(u.uGp2,Pg.c[0],Pg.c[1],Pg.ys);gl.uniform2f(u.uGe,Pg.ze,T*60%64*1.7);gl.uniform3f(u.uGc,GL.a,GL.b,.5/GL.h);gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,tGf);gl.uniform1i(u.uGf,9);
+gl.uniform4fv(u.uGv,Pg.v);gl.uniform4fv(u.uGz,Pg.z);gl.uniform4fv(u.uGr,Pg.r);gl.uniform4f(u.uGh,st.bs?-99:Pg.h[0],Pg.h[1],Pg.h[2],Pg.h[3]);gl.uniform4fv(u.uGp,Pg.p);gl.uniform4fv(u.uGn,Pg.n);gl.uniform4fv(u.uGl,Pg.l);gl.uniform4fv(u.uGk,Pg.k);gl.uniform3f(u.uGp2,Pg.c[0],Pg.c[1],Pg.ys);gl.uniform2f(u.uGe,Pg.ze,T*60%64*1.7);gl.uniform3f(u.uGc,GL.a,GL.b,.5/GL.h);gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,tGf);gl.uniform1i(u.uGf,9);
 }
 var sl=new Float32Array(12);
 function sloi(M,l0,step,r,px,dop){
@@ -255,7 +255,7 @@ sloi(MU,0,2,(ug+em)/Zn,Zn*px,okB?LN(1+okB*N/3.2* .5)/Math.LN2:-9);dat(u,"uB");
 gl.drawElements(gl.TRIANGLES,nI,gl.UNSIGNED_SHORT,0);if(tu)polozhit(w,h);
 }
 gl.disable(gl.BLEND);
-if(!cel&&drawn&&Sk.nado()){st1=true;mt=Sk.nachat();kadr(mt.w,mt.h);Sk.razmyt();}
+if(!cel&&drawn&& !st.bs&&Sk.nado()){st1=true;mt=Sk.nachat();kadr(mt.w,mt.h);Sk.razmyt();}
 var sla=kar.slab||kar.proc|| !STAT.mera||plot.k<STAT.mera.kmax- .01,dvi= !pok&&(Math.abs(st.v)> .12||STAT.polet),tj= !dvi&& !pok&&(kar.proc||plot.k< .63)&& !STAT.rs15&&(zz>5.94&&zz<6.44||zz>6.9&&zz<8.5);
 var kp=tj?(kos||zz>7.7?6:7):!dvi|| !sla&& !(zz>6.03&&zz<6.43)?8:zz<5.04?8:zz<5.78?3:zz<6.03?6:zz<6.07?5:zz<6.1?4:zz<6.21?2:zz<6.355?1:kos?0:zz<6.6?4:zz<6.84?5:zz<6.93?7:zz<7.1?8:zz<7.78?6:zz<7.95?5:zz<8.05?6:zz<8.24?5:zz<8.3?4:zz<8.5?8:zz<8.66?5:8;
 if(sla&&dvi&&Math.abs(st.v)> .9&&zz>5.93&&zz<8.96)kp=Math.min(kp,5);STAT.km15=0;
@@ -271,7 +271,7 @@ Sk=B5.steklo(S,gl);
 STAT.poseq15=function(z,ex,ey){st.z=poseZ(z);st.v=0;STAT.freeze15=2;st.ex=ex||0;st.ey=ey||0;st.evx=st.evy=0;if(STAT.T15!=null)T=STAT.T15;draw();};
 STAT.nuzhno15=function(){return OCH.map(function(q){return q.st;}).join("")+(sobrano?"+":"-");};
 STAT.v15=function(){var lo=locate(st.z),r="";for(var k=0;k<NW;k++)r+=mirGotov(k)?2:0;return{z:+st.z.toFixed(3),i:lo.i,d0:+lo.d0.toFixed(3),d1:+lo.d1.toFixed(3),v:+st.v.toFixed(3),dir:st.dir,ready:r,k:+kcv.toFixed(2),N:N,pr:sobrano?0:1,gotovo:gotovo&&drawn,k0:plot.k,sv:sv,zag:OCH.filter(function(q){return q.st===3;}).length,err:STAT.manual||STAT.osh15?gl.getError():0};};
-S.put={z:function(){return idx(st.z);},v:function(){return st.v;},dir:function(){return st.dir;},vstat:function(i,v,dir){st.z=poseZ(i);st.v=v;st.dir=dir||1;st.launch=dir<0?0:1;st.mimo=null;st.push=0;st.moved=false;},drawn:function(){return drawn;}};
+S.put={z:function(){return idx(st.z);},v:function(){return st.v;},dir:function(){return st.dir;},vstat:function(i,v,dir){st.z=poseZ(i);st.v=v;st.dir=dir||1;st.launch=dir<0?0:1;st.mimo=null;st.push=0;st.moved=false;st.bs=0;},drawn:function(){return drawn;},kadr:function(i){st.z=poseZ(i);st.v=0;st.bs=1;draw();}};
 function gotovitsya(){
 baking= !gruzit();if(!sobrano){sobrano=sborka();if(lost)return;}if(!sobrano|| !drawn|| !Sk.gotov())return;
 zhdal+=S.pod&& !S.skryt?0:S.dR||0;if(baking&& !(zhdal>4&&mirGotov(5)&&mirGotov(7)&&mirGotov(8))|| !vse(0,4))return;

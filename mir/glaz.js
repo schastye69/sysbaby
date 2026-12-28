@@ -926,7 +926,7 @@ if(drawn&&(S.reduced||STAT.manual))draw();
 S.bind("geo",function(){size();nado=true;if(drawn&&B5.stoit())draw();});S.bind("q",size);
 var rnd=B5.rng(1502),T=0;
 var st={
-born:-1,wake:-1,slow:1,op:0,sraz:0,son:0,otk:0,spat:.02,perv:true,
+born:-1,wake:-1,slow:1,op:0,sraz:0,son:0,otk:0,spat:1.2,perv:false,
 hon:0,hx:0,hy:0,hseen:false,
 gx:0,gy:.9,fx:0,fy:.9,
 sac:false,s0x:0,s0y:0,s1x:0,s1y:0,st0:0,sd:.04,next:0,micro:0,ix:0,iy:.85,idleAt:0,
@@ -963,7 +963,7 @@ var kon=false,k,on=P.has&&(P.touch?P.down||S.t-P.at<1.6:true),rx=P.x-G.hcx,ry=P.
 if(P.touch&&P.down!==fall.dn){fall.dn=P.down;fall.mv=false;}
 if(on&&fall.mv&&dt>0&&rd>1)vr=(rx*(P.x-fall.lx)+ry*(P.y-fall.ly))/dt/rd;fall.mv=on;fall.lx=P.x;fall.ly=P.y;
 fall.push+=(clamp(-vr/(g.hole.s* .5),-60,60)-fall.push)*(1-Math.exp(-dt*14));if(!on)fall.push*=Math.exp(-dt*8);
-if(t-fall.zhd<4&&(fall.i>0||st.op>=1)){fall.zhd= -9;if(!fall.dir){fall.v=0;fall.nz[nx]=0;}fall.dir=1;}
+if(t-fall.zhd<7&&(fall.i>0||st.op>=1)){fall.zhd= -9;if(!fall.dir){fall.v=0;fall.nz[nx]=0;}fall.dir=1;}
 if(fall.push< -22.3&&fall.dir>=0){
 if(fall.p>0){fall.dir= -1;fall.dal=false;}
 else if(fall.i>0&&(fall.i===1||wok(fall.i-1))){fall.i--;fall.p=1;fall.dir= -1;fall.v=0;fall.nz[fall.i]=0;nx=nextOf(fall.i);ready=true;kon=false;}
@@ -998,7 +998,7 @@ if(on){if(!st.hseen||st.hon< .02){st.hx=hx;st.hy=hy;st.hseen=true;}else{var kh=1
 st.hon+=((on?1:0)-st.hon)*(1-Math.exp(-dt/(on? .28:.7)));
 falling(t,dt);
 if(st.wake<0&&all&&STAT.morg&&fall.i===0){st.wake=t;st.sraz=1;if(S.pod){st.fk=1;st.fx=st.fy=0;}st.ix=0;st.iy=0;st.idleAt=t+1.2;}
-if(st.wake<0&&all&&fall.i===0&&fall.fade> .85){if(kam&&kam.t<st.spat){}else if(st.hon> .45&& !S.pod){st.wake=t;st.otk=0;st.slow=st.spat<1? .72:1;}else if(st.son>st.spat&& !S.pod){st.wake=t;st.otk=0;st.slow= .8;}if(st.wake>=0){st.ix=0;st.iy=0;st.idleAt=t+3.5;}}
+if(st.wake<0&&all&&fall.i===0&&fall.fade> .85){if(kam&&kam.t<st.spat){}else if(st.hon> .45&& !S.pod){st.wake=t;st.otk=0;st.slow=1.5;}else if(st.son>st.spat&& !S.pod){st.wake=t;st.otk=0;st.slow=1.5;}if(st.wake>=0){st.ix=0;st.iy=0;st.idleAt=t+3.5;}}
 if(W.__sbGlazOtkryt&&st.wake<0&& !kam){st.wake=t;st.sraz=1;st.fk=1;st.otk=99;st.fx=st.fy=0;st.ix=st.iy=0;st.rp=RPR;st.idleAt=t+1.2;}
 st.op=st.wake<0?0:st.sraz?1:st.perv?sstep(.18,.9,st.otk):opening(st.otk/st.slow);
 if(pz)st.shov=pz.shov||0;
@@ -1152,21 +1152,21 @@ T=STAT.poza15&&STAT.poza15.t!=null?STAT.poza15.t:t;if(lost|| !gl)return;
 gruzit(dt);storozh();
 if(load.bad){lost=true;bezSlov();c.style.display="none";if(lampEl)lampEl.style.removeProperty("--nb-hole");still2d(S,g);S.unframe(loop);return;}
 live(t,dt);
-if(STAT.nodraw|| !prog||load.n<(W.sbBorn.otkryt&& !drawn?LAY.length:2))return;
+if(STAT.nodraw|| !prog||load.n<(drawn?2:LAY.length))return;
 if(S.pod&&drawn&& !nado&& !Sk.dvizh())return;
 nado=false;
 if(S.reduced){if(!stillDone&&load.n>=LAY.length){st.op=1;st.fk=1;draw();stillDone=true;S.unframe(loop);}else if(load.n>=2)draw();return;}
 draw();
 });
 }
-function still2d(S){S.viden=S.gotovo=true;S.emit("viden");}
+function still2d(S){W.sbBorn.snimok();S.viden=S.gotovo=true;S.emit("viden");}
 B5.reg({id:1520,name:"Он тебя видит",idea:"Тёплая темнота закрытых век. Рука приносит свет — веки размыкаются, и глаз ребёнка смотрит на гостя: взгляд идёт за рукой, зрачок отвечает на свет.",start:start});
 })();
 (function(){
 "use strict";
 var B5=window.B5,W=window,D=document,clamp=B5.clamp,smooth=B5.smooth;
 var ZV=3.90;
-var KM= .71;
+var KM= .687;
 function sm5(x){x=clamp(x,0,1);return x*x*x*(x*(6*x-15)+10);}
 B5.kamVid=function(k){
 return{s:Math.exp(Math.log(k.s)*Math.exp(-k.t*k.v0/Math.max(.05,-Math.log(k.s)))),dy:k.dy*(1-sm5(k.t/1.9)),f:1-smooth(k.t/1.5)};
@@ -1201,14 +1201,24 @@ function vPut(v){kto="B";B.skryt=false;B.put.vstat(zA(),v,1);tn= -1;}
 function nazad(){kto="A";B.skryt=true;vidB(0);A.naruzhu(.34);}
 function kVeku(){
 var a=g.hole.s* .5,q=A.gm(),m=Math.min(.98,KM*Math.exp(1.1513*(ZV-4))*(a/62)*(129/q.ppm));
-k0={t:0,s:m,dy:q.ys-(q.y-q.hy)/(q.ppm*m),v0:Math.max(.5,B.put.v()),spat:1.35,ppm:q.ppm};
+k0={t:0,s:m,z0:B.put.z(),zr:B.put.z(),n:0,sh:(function(){var e=D.getElementById("topbar");return e?e.getBoundingClientRect().bottom:0;})(),dy:q.ys-(q.y-q.hy)/(q.ppm*m),v0:Math.max(.5,B.put.v()),spat:1.9,ppm:q.ppm};
 kto="A";tn=0;A.veko(k0);
 }
+function dyry(q,y,rr){
+var X=function(x){return(q.x+(x-q.x)/rr).toFixed(1);},Y=function(v){return(q.hy+(v-q.hy-y)/rr).toFixed(1);},w=innerWidth,h=innerHeight,p="M"+X(0)+" "+Y(k0.sh)+"H"+X(w)+"V"+Y(h)+"H"+X(0)+"Z";
+["#dock","#ctaExplore"].forEach(function(s){var e=D.querySelector(s),b=e&&e.getBoundingClientRect(),c,r,o;if(!b||b.width<8)return;c=getComputedStyle(e);o=function(n){r=Math.min(parseFloat(c["border"+n+"Radius"])||0,b.width/2,b.height/2);return r/rr;};
+var a1=o("TopLeft"),R1=r,a2=o("TopRight"),R2=r,a3=o("BottomRight"),R3=r,a4=o("BottomLeft"),R4=r,u=function(a,x,v){return a?"A"+a.toFixed(1)+" "+a.toFixed(1)+" 0 0 1 "+X(x)+" "+Y(v):"";};
+p+="M"+X(b.left+R1)+" "+Y(b.top)+"H"+X(b.right-R2)+u(a2,b.right,b.top+R2)+"V"+Y(b.bottom-R3)+u(a3,b.right-R3,b.bottom)+"H"+X(b.left+R4)+u(a4,b.left,b.bottom-R4)+"V"+Y(b.top+R1)+u(a1,b.left+R1,b.top)+"Z";});
+return'path(evenodd,"'+p+'")';
+}
 function taet(dR){
-tn+=dR;var k=A.kamera(),c=B.holst.style,o=1-smooth(tn/ .55);
-if(o<= .003|| !k){tn= -1;vidB(0);c.transform="none";B.skryt=true;B.put.vstat(zA(),0,1);return;}
+tn+=dR;var k=A.kamera(),c=B.holst.style,o=1-sm5((tn- .3)/1.6);
+if(o<= .003|| !k){tn= -1;vidB(0);c.transform="none";c.clipPath="none";B.skryt=true;B.put.vstat(zA(),0,1);return;}
 var v=B5.kamVid(k),q=A.gm(),y=q.y-k0.ppm*v.s*(q.ys-v.dy)-q.hy;
-vidB(o);c.transformOrigin=q.x.toFixed(1)+"px "+q.hy.toFixed(1)+"px";c.transform="translate(0,"+y.toFixed(2)+"px) scale("+(v.s/k0.s).toFixed(5)+")";
+var zi=Math.min(9+3.99,k0.z0+Math.log(v.s/k0.s)/1.1513);if(k0.n++===0||k0.n%2&&zi>k0.zr){B.put.kadr(zi);k0.zr=zi;}
+var rr=v.s/k0.s*Math.exp(1.1513*(k0.z0-k0.zr));
+vidB(Math.min(o,.996));c.transformOrigin=q.x.toFixed(1)+"px "+q.hy.toFixed(1)+"px";c.transform="translate(0,"+y.toFixed(2)+"px) scale("+rr.toFixed(5)+")";
+c.clipPath=dyry(q,y,rr);
 }
 B5.VARS[1520].start(A);S.gotovo=false;
 S.frame(function(t,dt){
