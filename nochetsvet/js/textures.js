@@ -1,0 +1,148 @@
+// Материалы считаются на видеокарте при запуске: ни одного скачанного снимка, полное разрешение и мип-уровни.
+import * as THREE from '../vendor/three.min.js';
+
+const NOISE = /* glsl */`
+precision highp float;
+varying vec2 vUv;
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+vec2 h22(vec2 p){ float n=h21(p); return vec2(n,h21(p+n+3.1)); }
+// шум с периодом P: плитка сходится без швов
+float vn(vec2 p,float P){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
+  float a=h21(mod(i,P)),b=h21(mod(i+vec2(1,0),P)),c=h21(mod(i+vec2(0,1),P)),d=h21(mod(i+vec2(1,1),P));
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+float fbm(vec2 u,float P,int o){ float s=0.,a=.5; for(int i=0;i<8;i++){ if(i>=o)break; s+=a*vn(u*P,P); P*=2.; a*=.5; u+=.137; } return s; }
+float ridge(vec2 u,float P,int o){ float s=0.,a=.5; for(int i=0;i<8;i++){ if(i>=o)break; s+=a*(1.-abs(2.*vn(u*P,P)-1.)); P*=2.; a*=.5; u+=.173; } return s; }
+vec3 vor(vec2 u,float P){ vec2 p=u*P,i=floor(p),f=fract(p); float a=9.,b=9.,id=0.;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),o=h22(mod(i+g,P)); float d=length(g+o-f); if(d<a){b=a;a=d;id=h21(mod(i+g,P)+7.);}else if(d<b)b=d; }
+  return vec3(a,b-a,id); }
+float box(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+`;
+
+// Каждый материал: height(u) и surf(u,h) -> цвет и шероховатость
+const M = {
+  // Викторианская плитка: квадраты с ромбами на углах, сколы, вода в швах
+  tile: `
+float cell(vec2 u,out vec2 id,out float dia){ vec2 p=u*4.; id=floor(p); vec2 f=fract(p)-.5; vec2 c=abs(f)-.5; dia=.155-(abs(c.x)+abs(c.y)); return min(min(-c.x,-c.y),abs(dia)*.7); }
+float height(vec2 u){ vec2 id; float dia; float w=(fbm(u,16.,3)-.44)*.02; float e=cell(u+w*.35,id,dia); float k=h21(mod(id,4.)+(dia>0.?9.:0.));
+  float t=smoothstep(.008,.034,e); vec3 v=vor(u+fbm(u,8.,3)*.05,5.); float cr=smoothstep(.0,.022,v.y+step(.45,k)*.2);
+  return t*(.6+k*.12)*mix(.62,1.,cr)+fbm(u,24.,4)*.13+(fbm(u,3.,3)-.5)*.35; }
+vec4 surf(vec2 u,float h){ vec2 id; float dia; float e=cell(u,id,dia); float k=h21(mod(id,4.)); float t=smoothstep(.006,.03,e);
+  vec3 a=mix(vec3(.30,.27,.22),vec3(.20,.20,.18),k); if(mod(id.x+id.y,2.)<.5) a=mix(vec3(.105,.115,.115),vec3(.07,.085,.085),k); if(dia>0.) a=vec3(.17,.055,.035);
+  float d=fbm(u,6.,6); a*=.55+d*.85; a=mix(vec3(.028,.026,.02),a,t); float mo=smoothstep(.52,.72,fbm(u+.3,5.,6)+(1.-t)*.2); a=mix(a,vec3(.035,.052,.018)*(0.6+d),mo*.85);
+  float wet=smoothstep(.56,.42,h); return vec4(a*(1.-.35*wet),mix(mix(.42,.7,d),.07,wet)+mo*.2); }`,
+  // Кирпич с выкрошенным швом, копотью и мхом
+  brick: `
+float br(vec2 u,out vec2 id){ vec2 p=u*vec2(4.,12.); p.x+=.5*mod(floor(p.y),2.); id=mod(floor(p),vec2(4.,12.)); vec2 f=(fract(p)-.5)*vec2(3.,1.); return -box(f,vec2(1.43,.43),.09); }
+float height(vec2 u){ vec2 id; vec2 w=vec2(fbm(u,20.,3),fbm(u+.5,20.,3))-.44; float e=br(u+w*.012,id); float k=h21(id+3.);
+  float t=smoothstep(-.03,.1,e-(fbm(u,14.,4)-.4)*.22); return t*(.55+k*.3)+fbm(u,30.,5)*.24-smoothstep(.62,.78,fbm(u,9.,5))*.25*t; }
+vec4 surf(vec2 u,float h){ vec2 id; vec2 w=vec2(fbm(u,20.,3),fbm(u+.5,20.,3))-.44; float e=br(u+w*.012,id); float k=h21(id+3.),t=smoothstep(-.03,.1,e-(fbm(u,14.,4)-.4)*.22);
+  vec3 a=mix(vec3(.20,.085,.055),vec3(.115,.06,.048),k); a=mix(a,vec3(.27,.14,.09),step(.86,k)); a*=.5+fbm(u,18.,5)*1.1; a=mix(vec3(.105,.1,.088)*(.6+fbm(u,30.,3)*.8),a,t);
+  float soot=smoothstep(.35,.7,fbm(u+.7,3.,5)); a*=mix(1.,.42,soot); float mo=smoothstep(.55,.75,fbm(u+.2,4.,6)+(1.-t)*.16); a=mix(a,vec3(.04,.062,.02),mo*.8); return vec4(a,.86-soot*.2); }`,
+  // Сырая земля с камешками и прелыми листьями
+  soil: `
+float height(vec2 u){ vec3 v=vor(u+fbm(u,8.,3)*.04,22.); vec3 b=vor(u+.31,9.); float st=smoothstep(.36,.12,b.x)*step(.72,b.z); return fbm(u,7.,7)*.7+(1.-v.x)*.16+st*.4+ridge(u,12.,4)*.12; }
+vec4 surf(vec2 u,float h){ vec3 b=vor(u+.31,9.); float st=smoothstep(.36,.16,b.x)*step(.72,b.z),d=fbm(u,9.,6); vec3 a=mix(vec3(.034,.023,.014),vec3(.095,.066,.041),d);
+  vec3 l=vor(u*1.+fbm(u,6.,2)*.08,15.); float lf=step(.66,l.z)*smoothstep(.4,.3,l.x); a=mix(a,mix(vec3(.10,.052,.02),vec3(.055,.045,.02),fract(l.z*9.)),lf*.75); a=mix(a,vec3(.12,.115,.105)*(.6+d),st);
+  float mo=smoothstep(.5,.7,fbm(u+.6,4.,6)); a=mix(a,vec3(.028,.045,.014)*(.7+d),mo*.8); float wet=smoothstep(.5,.34,h); return vec4(a*(1.-.4*wet),mix(.95,.16,wet)); }`,
+  sand: `
+float height(vec2 u){ float w=fbm(u,4.,4)*1.4; return .5+.16*sin((u.y*14.+w*2.2)*6.2831)*(.5+.5*fbm(u+.4,3.,3))+fbm(u,40.,4)*.24+fbm(u,5.,5)*.4; }
+vec4 surf(vec2 u,float h){ float d=fbm(u,12.,6); vec3 a=mix(vec3(.16,.115,.07),vec3(.30,.225,.145),d)*(.62+.4*h); vec3 b=vor(u,17.); a=mix(a,vec3(.12,.1,.085),step(.86,b.z)*smoothstep(.3,.18,b.x)); return vec4(a,.93); }`,
+  // Доски
+  wood: `
+float height(vec2 u){ float p=u.x*6.,i=floor(p),f=fract(p); float k=h21(vec2(i,2.)); float e=smoothstep(0.,.05,min(f,1.-f)); vec2 g=vec2(u.x*1.,u.y+k); float gr=ridge(vec2(g.x*1.,g.y*.125+k),48.,3); return e*(.62+k*.16)+gr*.2+fbm(vec2(u.x,u.y),20.,4)*.12; }
+vec4 surf(vec2 u,float h){ float p=u.x*6.,i=floor(p),f=fract(p); float k=h21(vec2(i,2.)); float e=smoothstep(0.,.05,min(f,1.-f)); float gr=ridge(vec2(u.x,u.y*.125+k),48.,3),d=fbm(u,5.,6);
+  vec3 a=mix(vec3(.085,.055,.034),vec3(.19,.135,.088),k*.6+gr*.4)*(.5+d); a*=mix(.16,1.,e); return vec4(a,mix(.62,.9,d)); }`,
+  // Крашеное железо, из-под краски ржавчина
+  iron: `
+float height(vec2 u){ float r=smoothstep(.47,.6,fbm(u,5.,7)); return .6-r*.14+r*fbm(u,40.,4)*.3+fbm(u,24.,3)*.05; }
+vec4 surf(vec2 u,float h){ float r=smoothstep(.47,.6,fbm(u,5.,7)),d=fbm(u,16.,5); vec3 p=vec3(.05,.072,.064)*(.7+d*.6); vec3 q=mix(vec3(.10,.036,.013),vec3(.23,.095,.034),d); return vec4(mix(p,q,r),mix(.36,.92,r)); }`,
+  // Кора и корни: борозды вдоль, слизь в глубине
+  bark: `
+float height(vec2 u){ vec2 w=vec2(fbm(u,5.,4),fbm(u+.4,5.,4))*.16; float g=ridge(vec2(u.x+w.x,u.y*.25+w.y),9.,5); return pow(g,1.7)*1.1+fbm(u,28.,4)*.22; }
+vec4 surf(vec2 u,float h){ float d=fbm(u,9.,6); vec3 a=mix(vec3(.018,.013,.011),vec3(.115,.082,.06),smoothstep(.25,1.,h))*(.6+d*.8); float mo=smoothstep(.56,.74,fbm(u+.3,4.,6)); a=mix(a,vec3(.04,.058,.02),mo*.6); return vec4(a,mix(.22,.88,smoothstep(.2,.75,h))); }`,
+  // Прорезиненная ткань плаща: складки, потёртости
+  cloth: `
+float height(vec2 u){ return ridge(u+vec2(fbm(u,3.,3),0.)*.12,4.,4)*.7+vn(u*120.,120.)*.05+fbm(u,12.,4)*.3; }
+vec4 surf(vec2 u,float h){ float d=fbm(u,6.,6),w=smoothstep(.5,.75,fbm(u+.4,8.,6)); return vec4(vec3(.62+d*.5)*mix(1.,.5,w*.7),mix(.34,.74,d)); }`,
+  // Мятая вощёная ткань: острые заломы и мелкая рябь складок
+  crease: `
+float height(vec2 u){ vec2 w=vec2(fbm(u,4.,3),fbm(u+.37,4.,3))*.22; vec3 a=vor(u+w,5.),b=vor(u+w*1.4+.21,11.),c=vor(u-w+.6,23.); return a.x*.62+b.x*.34+c.x*.13+ridge(vec2(u.x+w.x,u.y),6.,3)*.34; }
+vec4 surf(vec2 u,float h){ float s=fbm(vec2(u.x,u.y*.25),24.,3),d=fbm(u,5.,6); float wet=smoothstep(.46,.6,d*.7+s*.35); return vec4(vec3(d),mix(.62,.16,wet)); }`,
+  stone: `
+float height(vec2 u){ vec3 v=vor(u+fbm(u,5.,4)*.12,4.); return fbm(u,5.,8)*.9+smoothstep(0.,.09,v.y)*.18+ridge(u,9.,5)*.15; }
+vec4 surf(vec2 u,float h){ float d=fbm(u,8.,7); vec3 a=mix(vec3(.062,.06,.054),vec3(.21,.198,.176),d*h*1.5); float mo=smoothstep(.48,.68,fbm(u+.3,4.,7)); a=mix(a,vec3(.042,.06,.021)*(.6+d),mo*.75); return vec4(a,.88-.3*smoothstep(.5,.3,h)); }`,
+};
+const DEPTH = { tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 3.4, stone: 4.2 };
+
+export function makeTextures(renderer, size = 1024, aniso = 8) {
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
+  const out = {}, prev = renderer.getRenderTarget();
+  const target = (srgb) => {
+    const t = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+    t.texture.anisotropy = aniso; if (srgb) t.texture.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  for (const k in M) {
+    const pass = (main, srgb) => {
+      const t = target(srgb);
+      quad.material = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: NOISE + M[k] + main, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+      renderer.setRenderTarget(t); renderer.render(scene, cam); quad.material.dispose();
+      return t.texture;
+    };
+    const map = pass('void main(){ float h=height(vUv); vec4 s=surf(vUv,h); gl_FragColor=vec4(max(s.rgb,0.),1.); }', true);
+    // нормаль + шероховатость + затенение впадин в одном снимке
+    const nrm = pass(`void main(){ float e=1./${size}.; float h=height(vUv),a=height(vUv+vec2(e,0.)),b=height(vUv+vec2(0.,e)); vec3 n=normalize(vec3((h-a)*${DEPTH[k].toFixed(1)}*24.,(h-b)*${DEPTH[k].toFixed(1)}*24.,8.)); gl_FragColor=vec4(n*.5+.5,1.); }`);
+    const orm = pass('void main(){ float h=height(vUv); vec4 s=surf(vUv,h); gl_FragColor=vec4(smoothstep(-.1,.62,h),clamp(s.a,.04,1.),0.,1.); }');
+    out[k] = { map, normalMap: nrm, orm };
+  }
+  renderer.setRenderTarget(prev);
+  return out;
+}
+
+// Атлас листвы 4x4: рисуется кистью, край сглаживается через alpha-to-coverage
+export const LEAF = { frond: 0, broad: 1, grass: 2, hedge: 3, palm: 4, vine: 5, orchid: 6, dead: 7, seed: 8, reed: 9, ivy: 10, petal: 11 };
+export function makeLeafAtlas(aniso = 8) {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S * 4;
+  const x = c.getContext('2d'); let s = 7;
+  const R = (a = 1, b = 0) => { s = (s * 16807) % 2147483647; return b + (a - b) * (s / 2147483647); };
+  const col = (h, sat, l, a = 1) => `hsla(${h},${sat}%,${l}%,${a})`;
+  const cell = (i, f) => { x.save(); x.beginPath(); x.rect((i % 4) * S + 2, (i >> 2) * S + 2, S - 4, S - 4); x.clip(); x.translate((i % 4) * S + S / 2, ((i >> 2) + 1) * S); f(); x.restore(); };
+  const leaf = (px, py, len, wid, ang, h, sat, l, vein = true) => {
+    x.save(); x.translate(px, py); x.rotate(ang);
+    const g = x.createLinearGradient(-wid, 0, wid, 0); g.addColorStop(0, col(h, sat, l * 0.72)); g.addColorStop(0.5, col(h, sat, l)); g.addColorStop(1, col(h + 6, sat, l * 1.22));
+    x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-wid, -len * 0.3, -wid * 0.8, -len * 0.75, 0, -len); x.bezierCurveTo(wid * 0.8, -len * 0.75, wid, -len * 0.3, 0, 0); x.fill();
+    if (vein) { x.strokeStyle = col(h, sat * 0.7, l * 1.6, 0.55); x.lineWidth = Math.max(1, wid * 0.07); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -len * 0.95); x.stroke(); }
+    x.restore();
+  };
+  cell(LEAF.frond, () => {
+    x.strokeStyle = col(48, 30, 16); x.lineWidth = 7; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -500); x.stroke();
+    for (let i = 0; i < 42; i++) { const t = i / 42, y = -18 - t * 476, l = 215 * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.86)) + 12, dry = R() < 0.14; for (const d of [-1, 1]) leaf(0, y, l * R(1.02, 0.86), 9 + 5 * (1 - t), d * (1.24 - t * 0.5) + R(0.06, -0.06), dry ? 36 : 104 + R(14, -8), dry ? 38 : 34, dry ? 20 : R(21, 13)); }
+  });
+  cell(LEAF.broad, () => {
+    const g = x.createLinearGradient(-180, 0, 180, 0); g.addColorStop(0, col(130, 32, 11)); g.addColorStop(0.5, col(118, 36, 18)); g.addColorStop(1, col(110, 34, 14));
+    x.fillStyle = g; x.beginPath(); x.moveTo(0, -4); x.bezierCurveTo(-230, -90, -215, -350, 0, -506); x.bezierCurveTo(215, -350, 230, -90, 0, -4); x.fill();
+    for (let i = 0; i < 13; i++) { const y = -40 - i * 33; x.strokeStyle = col(95, 28, 27, 0.6); x.lineWidth = 3; for (const d of [-1, 1]) { x.beginPath(); x.moveTo(0, y); x.quadraticCurveTo(d * 90, y - 40, d * 190, y - 85); x.stroke(); } }
+    x.strokeStyle = col(80, 30, 32); x.lineWidth = 9; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -480); x.stroke();
+    x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 16; i++) { const d = R() < 0.5 ? -1 : 1; x.beginPath(); x.ellipse(d * R(165, 60), -R(430, 90), R(26, 8), R(13, 4), d * 0.6, 0, 7); x.fill(); }
+    x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 40; i++) { x.fillStyle = col(34, 45, R(18, 8), 0.4); x.beginPath(); x.arc(R(220, -220), -R(500), R(22, 4), 0, 7); x.fill(); }
+  });
+  const blades = (n, h, sat, l, wid, top) => { for (let i = 0; i < n; i++) { const bx = R(210, -210), t = R(1, 0.55) * top, lean = R(150, -150); const g = x.createLinearGradient(0, 0, 0, -t); g.addColorStop(0, col(h - 10, sat, l * 0.35)); g.addColorStop(0.6, col(h + R(10, -10), sat, l)); g.addColorStop(1, col(h - 28, sat, l * 1.35)); x.fillStyle = g; const w = R(wid, wid * 0.5); x.beginPath(); x.moveTo(bx - w, 0); x.quadraticCurveTo(bx - w * 0.8 + lean * 0.2, -t * 0.6, bx + lean, -t); x.quadraticCurveTo(bx + w + lean * 0.25, -t * 0.55, bx + w, 0); x.fill(); } };
+  cell(LEAF.grass, () => blades(46, 88, 28, 21, 9, 500));
+  cell(LEAF.hedge, () => { for (let i = 0; i < 210; i++) { const a = R(6.28), r = Math.sqrt(R()) * 218; leaf(Math.cos(a) * r, -256 + Math.sin(a) * r, R(62, 34), R(17, 10), R(6.28), 112 + R(20, -14), 30, R(19, 6)); } });
+  cell(LEAF.palm, () => { x.strokeStyle = col(50, 26, 20); x.lineWidth = 8; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -505); x.stroke(); for (let i = 0; i < 58; i++) { const t = i / 58; for (const d of [-1, 1]) leaf(0, -10 - t * 480, (232 * Math.sin(Math.PI * (0.2 + t * 0.72)) + 20) * R(1.05, 0.8), 6, d * (1.02 - t * 0.55) + R(0.1, -0.1), R() < 0.22 ? 40 : 96, 30, R(20, 10), false); } });
+  cell(LEAF.vine, () => { for (let k = 0; k < 4; k++) { let px = R(120, -120), py = -510; x.strokeStyle = col(40, 25, 11); x.lineWidth = 5; for (let i = 0; i < 26; i++) { const nx = px + R(16, -16), ny = py + 19; x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); if (R() < 0.8) leaf(nx, ny, R(52, 26), R(15, 8), R(5, 1.4), 104 + R(18, -34), 30, R(18, 8)); px = nx; py = ny; } } });
+  cell(LEAF.orchid, () => { x.strokeStyle = col(96, 30, 18); x.lineWidth = 6; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(-90, -280, 70, -440); x.stroke(); for (let i = 0; i < 6; i++) leaf(0, -4, R(250, 150), 32, R(1.5, -1.5), 118, 34, R(17, 11)); for (let i = 0; i < 7; i++) { const t = 0.42 + i * 0.09, px = -90 * 2 * t * (1 - t) + 70 * t * t, py = -280 * 2 * t * (1 - t) - 440 * t * t; for (let k = 0; k < 5; k++) leaf(px + 26 * (i % 2 ? 1 : -1), py, 46, 17, k * 1.256 + i, 40, 18, 74); x.fillStyle = col(350, 48, 26); x.beginPath(); x.arc(px + 26 * (i % 2 ? 1 : -1), py, 9, 0, 7); x.fill(); } });
+  cell(LEAF.dead, () => { for (let i = 0; i < 24; i++) leaf(R(200, -200), -R(480, 30), R(90, 50), R(26, 14), R(6.28), 30 + R(10, -10), 40, R(20, 9)); });
+  cell(LEAF.seed, () => { for (let k = 0; k < 9; k++) { const px = -208 + k * 52; x.strokeStyle = col(92, 28, 22); x.lineWidth = 5; x.beginPath(); x.moveTo(px, 0); x.lineTo(px + R(14, -14), -250); x.stroke(); for (let i = 0; i < 9; i++) leaf(px, -60 - i * 26, R(74, 40), 13, (i % 2 ? 1 : -1) * R(1.25, 0.6), 102, 32, R(23, 13)); } });
+  cell(LEAF.reed, () => { blades(24, 70, 26, 22, 8, 500); for (let i = 0; i < 6; i++) { const px = R(170, -170), t = R(470, 330); x.strokeStyle = col(48, 28, 20); x.lineWidth = 5; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, -t); x.stroke(); x.fillStyle = col(24, 42, 13); x.beginPath(); x.ellipse(px, -t + 20, 12, 46, 0, 0, 7); x.fill(); } });
+  cell(LEAF.ivy, () => { for (let i = 0; i < 120; i++) { const px = R(215, -215), py = -R(490, 20); if (Math.abs(px) > 90 + 130 * Math.sin(py * 0.013) ** 2) continue; for (const a of [-0.9, 0, 0.9]) leaf(px, py, 38, 15, a + R(0.5, -0.5), 116 + R(16, -10), 30, R(17, 7)); } });
+  cell(LEAF.petal, () => { const g = x.createLinearGradient(0, 0, 0, -512); g.addColorStop(0, '#b03a4a'); g.addColorStop(0.4, '#5d1022'); g.addColorStop(1, '#16060c'); x.fillStyle = g; x.fillRect(-256, -512, 512, 512); for (let i = 0; i < 46; i++) { x.strokeStyle = `rgba(${R(235, 120) | 0},40,60,${R(0.5, 0.12)})`; x.lineWidth = R(5, 1); let px = R(60, -60), py = 0, dir = px / 60; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 14; k++) { px += dir * 15 + R(13, -13); py -= 38; x.lineTo(px, py); } x.stroke(); } for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(8,2,5,${R(0.5, 0.1)})`; x.beginPath(); x.arc(R(256, -256), -R(512), R(12, 1), 0, 7); x.fill(); } });
+  // цвет под прозрачным краем, иначе по контуру листьев идёт чёрная кайма
+  const d = x.getImageData(0, 0, S * 4, S * 4), p = d.data;
+  for (let i = 0; i < p.length; i += 4) if (p[i + 3] < 8) { p[i] = 26; p[i + 1] = 34; p[i + 2] = 18; }
+  x.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.premultiplyAlpha = false;
+  return t;
+}
+export const leafUV = (i, u, v) => [((i % 4) + 0.01 + u * 0.98) / 4, 1 - ((i >> 2) + 1 - (0.01 + v * 0.98)) / 4];

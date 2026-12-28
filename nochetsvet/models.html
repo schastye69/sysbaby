@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Ночецвет: три чудовища</title>
+<meta name="claude:search" content="Витрина трёхмерных моделей для хоррор-игры «Ночецвет»: Корневая тень, Стеклянница и Могильная моль, к каждому чудовищу свой костюм человека. Модели вращаются пальцем, приближаются щипком и переключаются между спокойствием, охотой и броском. Действие в тёмной ночной оранжерее.">
+<link rel="stylesheet" href="models.css"></head><body>
+<canvas id="view" aria-label="Трёхмерная модель"></canvas>
+<header><h1 id="name">Тень просыпается</h1><p id="about">Леплю модели, это несколько секунд.</p></header>
+<div id="bar"><i></i></div>
+<div id="acts" hidden><button data-a="calm">Спокойно</button><button data-a="hunt">Охота</button><button data-a="lunge">Бросок</button><button data-a="light">Больше света</button></div>
+<div id="dock"><div id="row"><div id="focus" hidden><button data-f="all">Вместе</button><button data-f="monster">Чудовище</button><button data-f="head">Голова</button><button data-f="man">Человек</button></div>
+<output id="fps" hidden></output></div>
+<nav id="sets" aria-label="Комплекты" hidden></nav></div>
+<div id="err" hidden></div>
+<script type="module" src="js/models.js"></script></body></html>
