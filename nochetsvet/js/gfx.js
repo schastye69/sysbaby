@@ -260,6 +260,7 @@ export function surf(mat, o = {}) {
       .replace('#include <roughnessmap_fragment>', 'vec4 ormT=texture2D(roughnessMap,vRoughnessMapUv); float roughnessFactor=roughness*ormT.g; float cav=ormT.r;');
     if (o.color) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + o.color);
     if (o.leaf) s.fragmentShader = s.fragmentShader.replace('float faceDirection', 'float faceDirection').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,.45));');
+    if (o.ownNormal) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '');
     if (o.emit) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + o.emit);
     s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
       { vec3 nW=inverseTransformDirection(normal,viewMatrix);
@@ -277,7 +278,7 @@ export function surf(mat, o = {}) {
       }`);
     if (o.rim) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float rf=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.); outgoingLight+=uSky*rf*${o.rim.toFixed(2)}; }\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => JSON.stringify([o.wind, o.orm, o.leaf, o.rim, o.color, o.emit, o.vert, o.vnorm, o.fhead, o.vhead, o.mute]);
+  mat.customProgramCacheKey = () => JSON.stringify([o.wind, o.orm, o.leaf, o.rim, o.color, o.emit, o.vert, o.vnorm, o.fhead, o.vhead, o.mute, o.ownNormal]);
   return mat;
 }
 

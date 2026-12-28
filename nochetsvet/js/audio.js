@@ -72,6 +72,8 @@ export class Sound {
   }
   steam(o) { const c = this.c, t = c.currentTime, g = this.gain(0), s = this.noise(), ch = this.pool[0]; ch.end = t + 3; this.aim(ch, o.x, o.y, o.z, 1, 1); g.gain.linearRampToValueAtTime(0.7, t + 0.06); g.gain.setTargetAtTime(0, t + 0.9, 0.5); this.chain(s, this.filt('highpass', 1800), g, ch.lp); s.stop(t + 4); }
   say(loud, o) { const V = VOICE[this.voice] || VOICE.wood; if (loud) V[1].forEach(([k, r, v], i) => this.play(k, { ...o, rate: r, v: v * (o.v ?? 1), delay: i * 0.05 })); else { const [k, r, v] = pick(V[0]); this.play(k, { ...o, rate: r, v: v * (o.v ?? 1) }); } }
+  // ладонью по фонарику: глухой хлопок кожи и звяканье корпуса
+  tap() { this.play('cloth', { v: 0.35, rate: 1.7, wet: 0.2 }); this.play('tile', { v: 0.22, rate: 2.3, wet: 0.25 }); }
   step(e, own) {
     const k = e.water ? 'water' : e.grass ? 'leaf' : FLOOR[e.room] || 'tile', l = cl(e.loud / 16, 0.05, 1), o = own ? { wet: 0.22, v: 0.3 * l } : { x: e.x, y: (e.y || 0) + 0.1, z: e.z, v: 1.5 * l, reach: 10 + e.loud * 1.2 };
     if (e.delay) o.delay = e.delay; this.play(k, o); if (e.grass) this.play('soil', { ...o, v: o.v * 0.5 }); if (own) this.play('cloth', { v: 0.02 + 0.07 * l, delay: 0.09, rate: rnd(0.9, 1.3) });

@@ -16,9 +16,8 @@ export function n3(x, y, z) {
   return L(L(L(hash(i, j, k), hash(i + 1, j, k), u), L(hash(i, j + 1, k), hash(i + 1, j + 1, k), u), v), L(L(hash(i, j, k + 1), hash(i + 1, j, k + 1), u), L(hash(i, j + 1, k + 1), hash(i + 1, j + 1, k + 1), u), v), w) * 2 - 1;
 }
 
-// f(x,y,z) -> расстояние; paint(x,y,z,n) -> {цвет, данные}; возвращает geometry
-export const sculpt = (...a) => keep(() => carve(...a));
-function carve(f, lo, hi, cell, paint) {
+// Сама сетка: точки и треугольники на поверхности f = 0
+export function net(f, lo, hi, cell) {
   const nx = Math.ceil((hi[0] - lo[0]) / cell) + 1, ny = Math.ceil((hi[1] - lo[1]) / cell) + 1, nz = Math.ceil((hi[2] - lo[2]) / cell) + 1;
   const v = new Float32Array(nx * ny * nz), id = (i, j, k) => (k * ny + j) * nx + i;
   // грубый проход: далёкие от поверхности блоки не считаем подробно
@@ -46,6 +45,12 @@ function carve(f, lo, hi, cell, paint) {
     if (a !== v[id(i, j + 1, k)] < 0) quad(vi[id(i - 1, j, k - 1)], vi[id(i - 1, j, k)], vi[id(i, j, k)], vi[id(i, j, k - 1)], !a);
     if (a !== v[id(i, j, k + 1)] < 0) quad(vi[id(i - 1, j - 1, k)], vi[id(i, j - 1, k)], vi[id(i, j, k)], vi[id(i - 1, j, k)], !a);
   }
+  return { P, I };
+}
+// f(x,y,z) -> расстояние; paint(x,y,z,n) -> {цвет, данные}; возвращает geometry
+export const sculpt = (...a) => keep(() => carve(...a));
+function carve(f, lo, hi, cell, paint) {
+  const { P, I } = net(f, lo, hi, cell);
   const N = [], C = [], D = [], UV = [], e = cell * 0.5;
   for (let q = 0; q < P.length; q += 3) {
     const x = P[q], y = P[q + 1], z = P[q + 2]; let a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e); const l = Math.hypot(a, b, c) || 1; a /= l; b /= l; c /= l;
@@ -90,11 +95,11 @@ export function lods(g, make) { ALL.push({ g, ix: [g.index], make }); return g; 
 function apply(o) { const n = level + (o.up || 0); if (!o.ix[n]) { const I = o.make(n); o.ix[n] = new (o.g.attributes.position.count > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(I, 1); } o.g.setIndex(o.ix[n]); }
 // вызывается и после постройки новых фигур: сами они рождаются подробными
 export function detail(n = level) { level = n; for (const o of ALL) apply(o); }
-function fold(g, c) {
-  const P = g.attributes.position.array, N = g.attributes.normal.array, n = P.length / 3, src = ALL.find((o) => o.g === g).ix[0].array, cl = new Map(), key = new Array(n), best = new Int32Array(n);
+export function fold(g, c, src = ALL.find((o) => o.g === g).ix[0].array) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, tag = g.userData.tag, n = P.length / 3, cl = new Map(), key = new Array(n), best = new Int32Array(n);
   for (let i = 0; i < n; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N[i * 3], b = N[i * 3 + 1], d = N[i * 3 + 2], A = Math.abs(a), B = Math.abs(b), D = Math.abs(d), side = A > B && A > D ? (a > 0 ? 0 : 1) : B > D ? (b > 0 ? 2 : 3) : d > 0 ? 4 : 5;
-    const k = key[i] = (((Math.floor(x / c) + 512) * 1024 + Math.floor(y / c) + 512) * 1024 + Math.floor(z / c) + 512) * 6 + side; let q = cl.get(k); if (!q) cl.set(k, q = [0, 0, 0, 0, -1, 1e9]); q[0] += x; q[1] += y; q[2] += z; q[3]++;
+    const k = key[i] = (((Math.floor(x / c) + 512) * 1024 + Math.floor(y / c) + 512) * 1024 + Math.floor(z / c) + 512) * 6 + side + (tag ? tag[i] * 6442450944 : 0); let q = cl.get(k); if (!q) cl.set(k, q = [0, 0, 0, 0, -1, 1e9]); q[0] += x; q[1] += y; q[2] += z; q[3]++;
   }
   for (let i = 0; i < n; i++) { const q = cl.get(key[i]), e = (P[i * 3] - q[0] / q[3]) ** 2 + (P[i * 3 + 1] - q[1] / q[3]) ** 2 + (P[i * 3 + 2] - q[2] / q[3]) ** 2; if (e < q[5]) { q[5] = e; q[4] = i; } }
   for (let i = 0; i < n; i++) best[i] = cl.get(key[i])[4];

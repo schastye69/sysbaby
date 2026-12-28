@@ -8,3 +8,9 @@ sand: Forest Ground 04 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a
 stone: Mossy Rock — Rob Tuytel — https://polyhaven.com/a/mossy_rock
 iron: Green Metal Rust — Rob Tuytel — https://polyhaven.com/a/green_metal_rust
 bark: Bark Willow 02 — Charlotte Baglioni — https://polyhaven.com/a/bark_willow_02
+
+В папке own (куски ткани и кожи t-*.webp, из них взяты только рельеф и перепады яркости):
+t-leather: Brown Leather — Rob Tuytel — https://polyhaven.com/a/brown_leather
+t-linen: Rough Linen — colormass, Rico Cilliers — https://polyhaven.com/a/rough_linen
+t-wool: Caban — colormass, Rico Cilliers — https://polyhaven.com/a/caban
+t-knit: Knitted Fleece — colormass, Rico Cilliers — https://polyhaven.com/a/knitted_fleece

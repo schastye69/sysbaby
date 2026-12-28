@@ -13,8 +13,8 @@ import { loadScans } from './scans.js';
 import { makeTextures, makeLeafAtlas } from './textures.js';
 import { buildWorld } from './world.js';
 import { GardenerView } from './gardener.js';
-import { Own } from './hands.js';
-import { ss } from './motion.js';
+import { Own, ownKit } from './hands.js';
+import { ss, Spring } from './motion.js';
 import { SETS, setBy } from './sets.js';
 import { C as SC, bare, Stage } from './stage.js';
 import { Particles, FX, podKit, PodView, lampViews } from './fx.js';
@@ -60,7 +60,7 @@ async function boot() {
   build = async (s) => {
     if (kits[s.key]) return kits[s.key]; const v = [];
     for (const c of CREW) { const mix = new THREE.Color(s.coat).lerp(new THREE.Color(c.coat), 0.4).getHex(); v.push(new GardenerView(gfx.scene, { ...c, coat: mix }, tex, gfx.key === 'high', s.outfit)); v[v.length - 1].root.visible = false; await sleep(); }
-    const m = mould(s.key, () => new s.Monster(gfx.scene, tex, atlas)); m.show(false); await sleep(); return (kits[s.key] = { views: v, m, own: new Own(gfx.scene, s.outfit, tex), pack: [] });
+    const m = mould(s.key, () => new s.Monster(gfx.scene, tex, atlas)); m.show(false); await sleep(); return (kits[s.key] = { views: v, m, own: (await ownKit(s.outfit, gfx.q), new Own(gfx.scene, s.outfit, tex)), pack: [] });
   };
   // стая для «Заражения»: формы и картинки общие с первым, у каждого только свои суставы
   grow = async (n) => { const k = kit; if (k.pack.length >= n) return; while (k.pack.length < n) { const v = mould(set.key, () => new set.Monster(gfx.scene, tex, atlas, true), true); v.show(false); k.pack.push(v); await sleep(); } gfx.adopt(); warm(); };
@@ -263,7 +263,7 @@ let hitD = 3, fear = 0, near = 0, chaseV = 0, hudT = 0, tutorial = 0, toastT = 0
 
 // Глаза. Камера сидит в голове настоящего тела: качку, наклон и приземление она получает от походки, а не от отдельной тряски.
 const eyeP = new THREE.Vector3(), eyeV = new THREE.Vector3(), soft = new THREE.Vector3(), quick = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), TURN = new THREE.Quaternion(0, 1, 0, 0);
-let eyeOf = null, eyeOk = false, turnK = 0;
+let eyeOf = null, eyeOk = false, turnK = 0; const kickP = new Spring(4.6, 0.42), kickR = new Spring(3.4, 0.5);
 const fr = new THREE.Frustum(), ball = new THREE.Sphere();
 const watch = () => { if (me === S.mon) return S.mon; if (me.state === 'out' && !(me.dead && S.t - me.dead < 3.4)) { const f = S.g.filter((g) => g.state !== 'out'); if (f.length) return f[cam.spec % f.length]; } return me; };
 const tall = (v) => (innerWidth >= innerHeight ? v : Math.min(92, 2 * Math.atan(Math.tan(v * PI / 360) * 1.3) * 180 / PI));
@@ -291,12 +291,21 @@ function camera(dt, a) {
   if (!mine || lie) { v3.set(0, 0, 1).applyQuaternion(v.b.head.getWorldQuaternion(qa)); if (!lie) { const ty = Math.atan2(v3.x, v3.z), tp = Math.asin(cl(v3.y, -0.9, 0.9)); if (!eyeOk) { cam.yaw = ty; cam.pitch = tp; } let d = ty - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * k(5); cam.pitch += (tp - cam.pitch) * k(5); yaw = cam.yaw; pitch = cam.pitch; } }
   eyeOk = true; const f = lie ? 1 : 0.55; c.position.set(R.x + soft.x + (quick.x - soft.x) * f + Math.sin(n * 47) * q * 0.12, R.y + soft.y + (quick.y - soft.y) * f + Math.sin(n * 53) * q * 0.12, R.z + soft.z + (quick.z - soft.z) * f);
   if (cam.rk > 0.01) { const s = Math.sin(e * PI); c.position.y = c.position.y * (1 - cam.rk) + cam.rk * (R.y + 1.45 - 0.98 * s); c.position.x = c.position.x * (1 - cam.rk) + R.x * cam.rk; c.position.z = c.position.z * (1 - cam.rk) + R.z * cam.rk; pitch -= nod * 0.55 * Math.cos(e * PI * 0.8); tilt += nod * 0.6 * (cam.rs || 1); } else cam.rs = Math.sin(cam.yaw) * t.vz - Math.cos(cam.yaw) * t.vx > 0 ? -1 : 1;
+  // шаг отдаётся в голову: лёгкий кивок и крен на каждую стопу
+  { const g = v.gait.hit, u = v.gait.run; if (g && mine) { kickP.v -= 0.055 + 0.15 * u; kickR.v += (g === 1 ? 1 : -1) * (0.05 + 0.13 * u); } pitch += kickP.to(0, dt); tilt += kickR.to(0, dt); }
   // не заглядывать в стену, когда прижался к ней
   { const dx = c.position.x - x, dz = c.position.z - z, d = hyp(dx, dz); if (d > 0.34) { c.position.x = x + dx / d * 0.34; c.position.z = z + dz / d * 0.34; } } c.position.y = Math.max(c.position.y, R.y + 0.13);
   tilt += v.b.chest.rotation.z * 0.22 + v.b.hips.rotation.z * 0.2 - v.s.ls.x * 0.05 + Math.sin(n * 37) * q * 0.04;
   if (lie) { qa.multiply(TURN); const w = ss(0, 0.45, t.lie); qb.setFromEuler(new THREE.Euler(cam.pitch, cam.yaw + PI, 0, 'YXZ')); c.quaternion.copy(qb.slerp(qa, w)); } else c.quaternion.setFromEuler(new THREE.Euler(pitch, yaw + PI, tilt, 'YXZ'));
   lens(74 + (t.sprinting ? 5 : 0) - (t.sneak ? 2 : 0) - fear * 2, dt); c.updateMatrixWorld();
-  if (own) { v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = !(t.roll > 0 || (cam.rk > 0.35)); const wall = lie ? 0 : wallAt(x, c.position.y - 0.25, z, yaw); own.update(t, dt, c, yaw, pitch, wall, U.uTime.value, cam.torch ?? 1); }
+  if (own) { v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; const wall = lie ? 0 : wallAt(x, c.position.y - 0.25, z, yaw); own.update(t, dt, c, yaw, pitch, wall, U.uTime.value, cam.torch ?? 1); }
+}
+
+// рядом с чудовищем фонарик изредка гаснет на секунду; рука сама бьёт по нему ладонью, и он оживает
+const dim = { t: 0, cd: 12 };
+function failing(dt, lead) {
+  dim.cd -= dt; if (!lead || lead !== me) { dim.t = 0; return 1; } if (dim.t <= 0 && dim.cd < 0 && near > 0.35 && !lead.sprinting && lead.roll <= 0 && Math.random() < dt * 0.4) { dim.t = 1.5; dim.cd = 24 + Math.random() * 22; } if (dim.t <= 0) return 1;
+  dim.t -= dt; const M = own.m; if (M.kick > 0.9 && !dim.hit) snd.tap?.(); dim.hit = M.kick > 0.9; if (M.tap > 0.72) dim.t = 0; return M.kick > 0.35 ? 1.05 : 0.07 + 0.12 * (Math.sin(dim.t * 61) > 0.72 ? 1 : 0);
 }
 
 // меню: выбранное чудовище стоит на сцене и время от времени чует добычу
@@ -340,7 +349,7 @@ function draw(dt, a) {
   const dn = cl((S.dawn - 0.45) / 0.55, 0, 1), dk = dn * dn; gfx.moon.color.setRGB(0.62 + dk * 0.6, 0.76 - dk * 0.1, 1 - dk * 0.52); gfx.moon.intensity = 1.35 + dk * 3.2; gfx.hemi.intensity = 0.74 + dk * 1.4; gfx.hemi.color.setRGB(0.3 + dk * 0.5, 0.42 + dk * 0.1, 0.62 - dk * 0.1); U.uSky.value.setRGB(0.05 + dk * 0.2, 0.075 + dk * 0.1, 0.115);
   const vu = gfx.mFog.uniforms; vu.uFog.value.setRGB(0.0075 + dk * 0.11, 0.011 + dk * 0.06, 0.0165 + dk * 0.045); vu.uSun.value.setRGB(0.075 + dk * 0.75, 0.112 + dk * 0.36, 0.175 + dk * 0.03); vu.uDens.value = 0.085 - dk * 0.02; gfx.scene.environmentIntensity = 0.9 + dk * 1.5;
   // фонарик в левой руке: луч выходит из него и чуть отстаёт от взгляда
-  const w = cam.who, lead = play && w !== m && w.state === 'free' && own?.on ? w : null; const fl = 0.9 + 0.1 * Math.sin(t * 13) * Math.sin(t * 7.3) - fear * 0.3 * (Math.sin(t * 41) > 0.55 ? 1 : 0); cam.torch = fl;
+  const w = cam.who, lead = play && w !== m && w.state === 'free' && own?.on ? w : null; let fl = 0.9 + 0.1 * Math.sin(t * 13) * Math.sin(t * 7.3) - fear * 0.3 * (Math.sin(t * 41) > 0.55 ? 1 : 0); fl *= failing(dt, lead); cam.torch = fl;
   gfx.own = lead ? views[lead.id].root : null; if (lead) { const v = views[lead.id].root.position, s = Math.sin(cam.yaw), q = Math.cos(cam.yaw), B = own.beam; gfx.hero.position.set(v.x - s * 0.1 + q * 0.75, v.y + 1.95 - (lead.sneak ? 0.35 : 0), v.z - q * 0.1 - s * 0.75); gfx.hero.intensity = 1.9; gfx.torch.position.copy(B.p); gfx.torch.target.position.copy(B.p).addScaledVector(B.d, 9); gfx.torch.target.updateMatrixWorld(); gfx.torch.intensity = (lead.sneak ? 34 : 105) * fl * (lead.roll > 0 ? 0.4 : 1); }
   else { gfx.torch.intensity = 0; gfx.hero.intensity = 0; }
   if (lead) { const B = own.beam; let d = 0.6; while (d < 11 && B.p.y + B.d.y * d > 0.1 && !M.solidAt(B.p.x + B.d.x * d, B.p.y + B.d.y * d, B.p.z + B.d.z * d)) d += 0.3; hitD += (d - hitD) * k(14); const e = Math.max(0.3, hitD - 0.45); lf.hit = d < 11 ? { x: B.p.x + B.d.x * e, z: B.p.z + B.d.z * e, k: gfx.torch.intensity * 0.02 / (1 + e * e * 0.045) } : null; } else lf.hit = null;

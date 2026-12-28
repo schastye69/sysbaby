@@ -143,7 +143,7 @@ export class GardenerView {
   }
   // Свой глазами: тело без головы и рук видно камере, полная фигура остаётся только для теней
   mine(on, kit) {
-    this.own = on; if (on && !this.fp && kit) { this.fp = new THREE.Group(); for (const q of [kit.body, kit.sleeves]) { const f = new THREE.SkinnedMesh(q, this.mat); f.bind(this.lod[0].skeleton, this.lod[0].bindMatrix); f.frustumCulled = false; f.receiveShadow = true; this.fp.add(f); } this.pivot.add(this.fp); }
+    this.own = on; if (on && !this.fp && kit) { this.fp = new THREE.Group(); { const f = new THREE.SkinnedMesh(kit.body, kit.wear); f.bind(this.lod[0].skeleton, this.lod[0].bindMatrix); f.frustumCulled = false; f.receiveShadow = true; this.fp.add(f); } this.pivot.add(this.fp); }
     if (this.fp) this.fp.visible = on; this.lan.visible = true; this.lod[1].userData.only = on; this.lod[1].layers.mask = on ? 4 : 5;
   }
   // куда человек смотрит, когда никто не ведёт его взгляд: рывками, а в погоне через плечо
@@ -164,7 +164,7 @@ export class GardenerView {
     this.x = x; this.z = z; this.y += (yt - this.y) * (Math.abs(yt - this.y) > 0.6 ? 1 : k(g.ground ? 20 : 60));
     // скорость и «отставание» от неё: из отставания рождаются наклон на старте, торможение и вираж
     u.x += (g.vx - u.x) * k(18); u.z += (g.vz - u.z) * k(18); u.lx += (u.x - u.lx) * k(4.6); u.lz += (u.z - u.lz) * k(4.6);
-    const v = Math.hypot(u.x, u.z), sF = Math.sin(F), cF = Math.cos(F), mv = ss(0.25, 1.6, v), rolling = g.roll > 0, ground = g.ground && !rolling, hurt = (P.hurt += ((g.hurt ? 1 : 0) - P.hurt) * k(5)), fear = (P.fear += ((g.fear || 0) - P.fear) * k(4)), sn = (P.sn += ((g.sneak ? 1 : 0) - P.sn) * k(8)), act = (P.act += ((g.acting > 0 ? 1 : 0) - P.act) * k(8)), air = (P.air += ((g.ground ? 0 : 1) - P.air) * k(g.ground ? 16 : 13));
+    const v = Math.hypot(u.x, u.z), sF = Math.sin(F), cF = Math.cos(F), mv = ss(0.25, 1.6, v), duck = this.own && g.roll > 0 ? Math.sin(ss(0, 1, 1 - g.roll / G.rollTime) * PI) : 0, rolling = g.roll > 0 && !this.own, ground = g.ground && !rolling, hurt = (P.hurt += ((g.hurt ? 1 : 0) - P.hurt) * k(5)), fear = (P.fear += ((g.fear || 0) - P.fear) * k(4)), sn = Math.max(duck, P.sn += ((g.sneak ? 1 : 0) - P.sn) * k(8)), act = (P.act += ((g.acting > 0 ? 1 : 0) - P.act) * k(8)), air = (P.air += ((g.ground ? 0 : 1) - P.air) * k(g.ground ? 16 : 13));
     P.ex = cl(P.ex + dt * (v > 7.6 ? 0.16 : v > 4 ? 0.03 : -0.07), 0, 1); const dv = Math.atan2(u.x, u.z), dl = wrap(dv - F); if (mv > 0.3) P.back = Math.cos(dl) < (P.back ? 0.05 : -0.25);
     // таз смотрит туда, куда идут ноги, грудь - туда, куда человек; стоя ноги переступают, когда корпус уже не вывернуть
     let goal = this.hy; if (mv > 0.3) { goal = F + cl(P.back ? wrap(dl + PI) : dl, -1.2, 1.2) * 0.72; P.turning = false; } else { const q = Math.abs(wrap(F - this.hy)); if (q > 0.6) P.turning = true; if (q < 0.07) P.turning = false; if (P.turning) goal = F; }
@@ -177,8 +177,8 @@ export class GardenerView {
     const lagF = (u.x - u.lx) * sF + (u.z - u.lz) * cF, lagS = (u.x - u.lx) * cF - (u.z - u.lz) * sF, leanF = S.lf.to(cl(lagF * 0.062, -0.36, 0.42), dt), leanS = S.ls.to(cl(lagS * 0.058, -0.38, 0.38), dt), dip = cl(S.dip.to(0, dt), -0.44, 0.07);
     this.sf.next -= dt; if (this.sf.next <= 0) { this.sf.next = 2.5 + Math.random() * 4; this.sf.x = (Math.random() < 0.5 ? -1 : 1) * (0.018 + Math.random() * 0.026); } const shift = S.shift.to(this.sf.x * (1 - mv) * (1 - sn * 0.6), dt), limp = hurt * Math.max(0, -Math.cos(mid)) * mv;
     // корпус
-    const down = env.face !== undefined && !g.lie ? ss(-0.45, -1.15, env.pitch || 0) * (1 - run * 0.6) : 0; const trunk = down * 0.06 + 0.045 + run * (0.05 + v * 0.0165) * back + leanF + sn * 0.6 + act * 0.16 + fear * 0.09 + hurt * 0.16 - air * 0.02 - dip * 0.75, py = -c1 * mix(0.085, 0.17, run) * back, pr = cm * mix(0.055, 0.03, run) - shift * 1.2 - limp * 0.09, cy = c1 * mix(0.09, 0.24, run) * back, side = -leanS * (1 - air * 0.5);
-    const H = this.hip; H.set(cm * mix(0.026, 0.01, run) + shift + leanS * 0.4 - limp * 0.02, 0.925 - sn * 0.3 - run * 0.035 - act * 0.05 - fear * 0.03 + dip - limp * 0.045 + (c2 * mix(0.013, -0.036, run)) + breathe * 0.05, leanF * 0.34 - down * 0.13 - sn * 0.15 - act * 0.03 - hurt * 0.02);
+    const down = env.face !== undefined && !g.lie ? ss(-0.45, -1.15, env.pitch || 0) * (1 - run * 0.6) : 0; const trunk = duck * 0.35 + down * 0.06 + 0.045 + run * (0.05 + v * 0.0165) * back + leanF + sn * 0.6 + act * 0.16 + fear * 0.09 + hurt * 0.16 - air * 0.02 - dip * 0.75, py = -c1 * mix(0.085, 0.17, run) * back, pr = cm * mix(0.055, 0.03, run) - shift * 1.2 - limp * 0.09, cy = c1 * mix(0.09, 0.24, run) * back, side = -leanS * (1 - air * 0.5);
+    const H = this.hip; H.set(cm * mix(0.026, 0.01, run) + shift + leanS * 0.4 - limp * 0.02, 0.925 - sn * 0.3 - run * 0.035 - act * 0.05 - fear * 0.03 + dip - limp * 0.045 + (c2 * mix(0.013, -0.036, run)) + breathe * 0.05 - duck * 0.14, leanF * 0.34 - down * 0.13 - sn * 0.15 - act * 0.03 - hurt * 0.02);
     b.hips.rotation.set(trunk * 0.3, py, pr + side * 0.5); b.spine.rotation.set(trunk * 0.37 + breathe * 0.4, -py * 0.55 + (tw + cy) * 0.4, -pr * 0.6 + side * 0.25); b.chest.rotation.set(trunk * 0.33 - breathe, -py * 0.45 + (tw + cy) * 0.42, -pr * 0.35 + side * 0.25 - hurt * 0.07);
     const qH = b.hips.quaternion, T = this.T || (this.T = [new V(), new V()]), N = this.N || (this.N = [0, 0]), sy = Math.sin(hy), ch = Math.cos(hy);
     // стопы: из мира в пространство тела; в воздухе ноги поджаты, к земле вытягиваются
