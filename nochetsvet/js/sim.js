@@ -12,25 +12,27 @@ let shared = null;
 export function world() { return (shared ||= (() => { const map = buildMap(); return { map, nav: buildNav(map) }; })()); }
 
 // pilot: 'monster' - чудовищем управляет бот, но по правилам и с реакцией живого игрока (нужно для проверки баланса)
-export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false, mode = 'kill', pilot = null } = {}) {
+// names - кто из людей вышел в ночь, если за чудовище жребий поставил одного из них
+// S.mons - все чудовища, S.mon - то, о котором сейчас речь: для человека ближайшее, для чудовища оно само, между тактами - своё или ближайшее к игроку
+export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false, mode = 'kill', pilot = null, names = null, first = '' } = {}) {
   const { map, nav } = world();
-  const R = rng(seed);
+  const R = rng(seed), mi = { dawn: 0, kill: 1, plague: 2 }[mode], claw = role === 'monster' || pilot;
   const S = {
-    mode, tempo: 0, goal: DIFF[difficulty].goal[mode === 'kill' ? 1 : 0][role === 'monster' || pilot ? 1 : 0], night: role === 'monster' || pilot ? DIFF[difficulty].night[mode === 'kill' ? 1 : 0] : 1, kill: mode === 'kill' ? MODES.kill : null, pilot, crew: role === 'monster' || pilot ? DIFF[difficulty].crew : DIFF.normal.crew,
+    mode, tempo: 0, goal: DIFF[difficulty].goal[mi][claw ? 1 : 0], night: claw ? DIFF[difficulty].night[mi] : 1, kill: mi ? MODES[mode] : null, pilot, crew: claw ? DIFF[difficulty].crew : DIFF.normal.crew, kin: claw ? DIFF.normal : DIFF[difficulty], born: role, pack: mode === 'plague' ? [] : null,
     t: 0, map, nav, R, diff: pilot ? PILOT : DIFF[difficulty], events: [], noises: [], over: null,
     dawn: 0, role, human: pilot ? 100 : bots ? -1 : role === 'monster' ? 100 : 0,
     lamps: map.lamps.map((l) => ({ ...l, lit: false, prog: 0, smash: 0, cool: 0, by: 0, burn: 0 })),
     valves: map.valves.map((v) => ({ ...v, steam: 0, cd: 0, prog: 0 })),
-    jars: [], shots: [], salt: [], blood: [], g: [], mon: null,
+    jars: [], shots: [], salt: [], blood: [], g: [], mon: null, mons: [],
   };
   // В матче живут 7 точек с солью из 14: заучить их наизусть нельзя
-  const order = map.jars.map((j) => ({ j, k: R() })).sort((a, b) => a.k - b.k).slice(0, mode === 'kill' ? MODES.kill.jars : 7);
+  const order = map.jars.map((j) => ({ j, k: R() })).sort((a, b) => a.k - b.k).slice(0, mi ? MODES[mode].jars : 7);
   S.jars = order.map(({ j }) => ({ ...j, on: true, t: 0 }));
 
   for (let i = 0; i < RULES.gardeners; i++) {
     const p = map.spawnG[i], c = CREW[i];
     S.g.push({
-      id: i, name: c.name, look: c, bot: S.human !== i, state: 'free',
+      id: i, name: names?.[i] || c.name, look: c, bot: S.human !== i, state: 'free',
       x: p.x, y: 0, z: p.z, px: p.x, py: 0, pz: p.z, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pyaw: Math.PI,
       ground: true, coyote: 0, jbuf: 0, stamina: G.stamina, regen: 0, tired: false, sneak: false, sprinting: false,
       roll: 0, rollCd: 0, rx: 0, rz: 0, ifr: 0, imm: 0, boost: 0, jar: i % 8 === 0 ? 1 : 0, throwCd: 0,
@@ -38,16 +40,30 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
       stat: { lamps: 0, saves: 0, stuns: 0, rolls: 0 }, in: blankInput(), brain: null,
     });
   }
-  S.mon = {
-    id: 100, bot: S.human !== 100, leap: K.lungeSpeed, x: map.spawnM.x, y: 0, z: map.spawnM.z, px: map.spawnM.x, py: 0, pz: map.spawnM.z,
-    vx: 0, vy: 0, vz: 0, yaw: 0, pyaw: 0, ground: true, sleep: RULES.grace, wind: 0, lunge: 0, lx: 0, lz: 1, cd: 0, rec: 0,
-    stun: 0, tough: 0, eat: 0, heat: 0, chasing: false, slow: 1, senseCd: 4, sense: 0, act: 0, focus: null, target: -1, step: 0,
-    stat: { catches: 0, smashes: 0 }, in: blankInput(), brain: null,
-  };
+  S.mon = beast(S, { id: 100, bot: S.human !== 100, x: map.spawnM.x, z: map.spawnM.z, px: map.spawnM.x, pz: map.spawnM.z, name: first });
+  S.mons.push(S.mon);
   for (const g of S.g) g.brain = gardenerBrain(S, g);
-  S.mon.brain = monsterBrain(S);
   S.monField = new Float32Array(map.W * map.H).fill(999);
   return S;
+}
+
+const beast = (S, o) => ({
+  leap: K.lungeSpeed, y: 0, py: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pyaw: 0, ground: true, sleep: RULES.grace, wind: 0, lunge: 0, lx: 0, lz: 1, cd: 0, rec: 0, kin: 1,
+  stun: 0, tough: 0, eat: 0, heat: 0, chasing: false, slow: 1, senseCd: 4, sense: 0, act: 0, focus: null, target: -1, step: 0,
+  stat: { catches: 0, smashes: 0 }, in: blankInput(), brain: monsterBrain(S), ...o,
+});
+// Какое из чудовищ сейчас важнее для человека: ближайшее, но замахнувшееся важнее ослеплённого
+export function closest(S, g) {
+  if (S.mons.length < 2) return S.mon; let b = S.mon, bv = 1e9;
+  for (const m of S.mons) { const v = hyp(m.x - g.x, m.z - g.z) + (m.stun > 0 ? 4 : 0) + (m.sleep > 0 ? 6 : 0) - (m.wind > 0 || m.lunge > 0 ? 3 : 0); if (v < bv) { bv = v; b = m; } }
+  return b;
+}
+// Укушенный встаёт. В узком лазу чудовищу не поместиться, тогда оно поднимается рядом
+function rise(S, g) {
+  const N = S.nav, i = (g.z | 0) * S.map.W + (g.x | 0), c = N.big.ok[i] ? -1 : N.nearest(N.big, g.x, g.z), x = c < 0 ? g.x : (c % S.map.W) + 0.5, z = c < 0 ? g.z : ((c / S.map.W) | 0) + 0.5, y = S.map.ground(x, z, 0.45, g.y + K.step), yaw = g.yaw;
+  const m = beast(S, { id: 101 + g.id, from: g.id, name: g.name, bot: S.human !== g.id, x, y, z, px: x, py: y, pz: z, yaw, pyaw: yaw, sleep: S.kill.rise, kin: S.kill.kin, senseCd: 2 });
+  g.state = 'out'; S.mons.push(m); if (!m.bot) { S.human = m.id; S.role = 'monster'; }
+  emit(S, { t: 'turned', id: g.id, m: m.id, x, y, z }); noise(S, x, z, 20, m.id);
 }
 
 export const emit = (S, e) => S.events.push(e);
@@ -157,7 +173,7 @@ function stepGardener(S, g, dt) {
     drive(g, mx * sp, mz * sp, g.ground ? (ml > 0.05 ? G.accel : G.friction) : G.airAccel, dt);
     if (!g.bot) g.yaw = I.yaw; else if (ml > 0.1) g.yaw = turn(g.yaw, Math.atan2(mx, mz), 13 * dt);   // игрок видит из глаз: корпус смотрит туда же, ноги идут куда угодно
   }
-  if (g.sprinting) { g.stamina -= G.drain * dt * (g.bot ? 1 + K.hand.hunger.tire * (S.mon.hunger || 0) : 1); g.regen = G.regenDelay; if (g.stamina <= 0) { g.stamina = 0; g.tired = true; } }
+  if (g.sprinting) { g.stamina -= G.drain * dt * (g.lone ? S.kill.lone : 1) * (g.bot ? 1 + K.hand.hunger.tire * (S.mon.hunger || 0) : 1); g.regen = G.regenDelay; if (g.stamina <= 0) { g.stamina = 0; g.tired = true; } }
   else if ((g.regen -= dt) <= 0) { g.stamina = Math.min(G.stamina, g.stamina + G.regen * dt * (ml < 0.1 ? 1.5 : 1) * (S.finale ? S.kill.tire : 1)); if (g.stamina > 28) g.tired = false; }
 
   // --- прыжок: с запасом на край и на раннее нажатие ---
@@ -218,11 +234,11 @@ export function turn(a, b, m) {
 
 function stunMonster(S, t, by) {
   const m = S.mon;
-  if (m.stun > 0 || m.tough > 0) { emit(S, { t: 'shrug', x: m.x, y: m.y + 2, z: m.z }); return; }
+  if (m.stun > 0 || m.tough > 0) { emit(S, { t: 'shrug', m: m.id, x: m.x, y: m.y + 2, z: m.z }); return; }
   m.tough = K.stunImmune * (m.bot || S.pilot ? 1 : S.diff.paw[3]);
   m.stun = t; m.lunge = 0; m.wind = 0; m.heat = 0; m.vx *= 0.2; m.vz *= 0.2;
   if (by >= 0) S.g[by].stat.stuns++;
-  emit(S, { t: 'stun', x: m.x, y: m.y + 2, z: m.z, by });
+  emit(S, { t: 'stun', m: m.id, x: m.x, y: m.y + 2, z: m.z, by });
 }
 
 // Помощь прицеливания: пальцем попасть труднее, чем мышью. Возвращает угол броска с упреждением.
@@ -250,9 +266,9 @@ export function aimAssist(S, yaw, b = markOf(S, yaw)) {
 }
 
 function stepMonster(S, dt) {
-  const m = S.mon, I = m.in, M = S.map;
+  const m = S.mon, I = m.in, M = S.map, D = m.from === undefined ? S.diff : S.kin;
   m.px = m.x; m.py = m.y; m.pz = m.z; m.pyaw = m.yaw;
-  if (m.sleep > 0) { m.sleep -= dt; if (m.sleep <= 0) emit(S, { t: 'wake', x: m.x, y: m.y, z: m.z }); return; }
+  if (m.sleep > 0) { m.sleep -= dt; if (m.sleep <= 0) emit(S, { t: 'wake', m: m.id, x: m.x, y: m.y, z: m.z }); return; }
   if (S.finale) m.sense = 1;      // последняя минута: чует всех без перерыва
   m.cd = Math.max(0, m.cd - dt); m.rec = Math.max(0, m.rec - dt); m.eat = Math.max(0, m.eat - dt);
   m.tough = Math.max(0, m.tough - dt); m.senseCd = Math.max(0, m.senseCd - dt); m.sense = Math.max(0, m.sense - dt);
@@ -266,11 +282,11 @@ function stepMonster(S, dt) {
   for (const g of S.g) if (g.state === 'free') { const d = hyp(g.x - m.x, g.z - m.z); if (d < 28 && d < prey && canSee(S, g)) { seen = true; prey = d; } }
   m.rush = seen && prey > (m.bot || S.pilot ? K.rushFrom : K.hand.rushFrom) ? Math.min(1, (m.rush || 0) + dt * 1.5) : Math.max(0, (m.rush || 0) - dt * 2.5);
   if (m.bot) seen = seen && m.brain.mode === 'chase';
-  if (seen !== m.chasing) { m.calm = (m.calm || 0) + dt; if (seen || m.calm > 1.6) { m.chasing = seen; m.calm = 0; emit(S, { t: seen ? 'hunt' : 'lose', x: m.x, y: m.y + 2.5, z: m.z }); } } else m.calm = 0;
+  if (seen !== m.chasing) { m.calm = (m.calm || 0) + dt; if (seen || m.calm > 1.6) { m.chasing = seen; m.calm = 0; emit(S, { t: seen ? 'hunt' : 'lose', m: m.id, x: m.x, y: m.y + 2.5, z: m.z }); } } else m.calm = 0;
   m.heat = m.chasing ? Math.min(K.rampMax, m.heat + K.ramp * dt) : Math.max(0, m.heat - dt * 0.4);
 
   let slow = 1;
-  for (const l of S.lamps) if (l.lit && hyp(l.x - m.x, l.z - m.z) < RULES.lampAura) slow = Math.min(slow, 0.86);
+  for (const l of S.lamps) if (l.lit && hyp(l.x - m.x, l.z - m.z) < RULES.lampAura) slow = Math.min(slow, S.kill?.glare || 0.86);
   for (const s of S.salt) if (hyp(s.x - m.x, s.z - m.z) < s.r) slow = Math.min(slow, 0.5);
   if (inSteam(S, m.x, m.z)) slow = Math.min(slow, 0.45);
   if (M.water(m.x, m.z) && m.y < 0.15) slow = Math.min(slow, 0.85);
@@ -299,13 +315,13 @@ function stepMonster(S, dt) {
   if (m.cd <= 0 && m.stun <= 0 && m.eat <= 0 && m.lunge <= 0 && m.wind <= 0 && !busy && (m.buf > 0 || (hand && I.hold && inLeap(S, I.yaw)))) {
     const y = hand ? aimAssist(S, I.yaw, m.aim = markOf(S, I.yaw)) : I.yaw; m.buf = 0; m.close = null; m.cl = 2.3;
     m.wind = K.wind; m.lx = Math.sin(y); m.lz = Math.cos(y);
-    emit(S, { t: 'wind', x: m.x, y: m.y + 2.4, z: m.z });
+    emit(S, { t: 'wind', m: m.id, x: m.x, y: m.y + 2.4, z: m.z });
   }
-  const sp = (1 + S.tempo) * (m.chasing || S.finale ? (K.chase + m.heat) * (1 + ((hand ? H.rush : K.rush) - 1) * m.rush) : hand ? H.roam : K.roam) * (m.bot ? S.diff.speed : hand ? S.diff.paw[0] * (1 + H.hunger.speed * hg) : 1) * (S.kill ? S.kill.speed + S.kill.rage * (m.fed || 0) + (S.finale ? S.kill.fury : 0) + (m.rage > 0 ? S.kill.haste - 1 : 0) : 1 + RULES.fed * (m.fed || 0)) * slow;
+  const sp = (1 + S.tempo) * (m.chasing || S.finale ? (K.chase + m.heat) * (1 + ((hand ? H.rush : K.rush) - 1) * m.rush) : hand ? H.roam : K.roam) * m.kin * (m.bot ? D.speed : hand ? S.diff.paw[0] * (1 + H.hunger.speed * hg) : 1) * (S.kill ? S.kill.speed + S.kill.rage * (m.fed || 0) + (S.finale ? S.kill.fury : 0) + (m.rage > 0 ? S.kill.haste - 1 : 0) : 1 + RULES.fed * (m.fed || 0)) * slow;
   if (m.wind > 0) {
     m.wind -= dt; if (!m.bot && m.wind > 0.03) { const y = hand ? aimAssist(S, m.aim?.state === 'free' ? m.yaw : I.yaw, m.aim?.state === 'free' ? m.aim : undefined) : I.yaw; m.lx = Math.sin(y); m.lz = Math.cos(y); }   // игрок доводит бросок взглядом
     m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); drive(m, 0, 0, m.bot ? 30 : 12, dt);
-    if (m.wind <= 0) { m.wind = 0; m.lunge = K.lungeTime; m.leap = hand && m.aim?.state === 'free' ? cl(leapFor(S, m.aim, 0), K.lungeSpeed, H.leap) : K.lungeSpeed; m.cd = (m.rage > 0 ? S.kill.frenzyCd + K.lungeTime : K.lungeCd) * (m.bot ? S.diff.cd : hand ? S.diff.paw[1] : 1) * (S.kill ? S.kill.cd : 1) * (1 - S.tempo * 1.5); if (m.ground) m.vy = 3.6; emit(S, { t: 'lunge', x: m.x, y: m.y + 2, z: m.z }); }
+    if (m.wind <= 0) { m.wind = 0; m.lunge = K.lungeTime; m.leap = hand && m.aim?.state === 'free' ? cl(leapFor(S, m.aim, 0), K.lungeSpeed, H.leap) : K.lungeSpeed; m.cd = (m.rage > 0 ? S.kill.frenzyCd + K.lungeTime : K.lungeCd) / m.kin * (m.bot ? D.cd : hand ? S.diff.paw[1] : 1) * (S.kill ? S.kill.cd : 1) * (1 - S.tempo * 1.5); if (m.ground) m.vy = 3.6; emit(S, { t: 'lunge', m: m.id, x: m.x, y: m.y + 2, z: m.z }); }
   } else if (m.lunge > 0) {
     // доводка в полёте: рывок в сторону не спасает, а кувырок сбивает захват
     if (hand && m.aim) { const g = m.aim; if (g.state !== 'free' || g.ifr > 0) m.aim = null; else { const t = Math.min(0.2, hyp(g.x - m.x, g.z - m.z) / m.leap), y = turn(Math.atan2(m.lx, m.lz), Math.atan2(g.x + g.vx * t - m.x, g.z + g.vz * t - m.z), H.home * S.diff.paw[5] * (1 + H.hunger.home * hg) * dt); m.lx = Math.sin(y); m.lz = Math.cos(y); m.yaw = turn(m.yaw, y, 14 * dt); } }
@@ -321,7 +337,7 @@ function stepMonster(S, dt) {
     if (m.eat <= 0) { if (!m.bot && !S.pilot) m.yaw = turn(m.yaw, I.yaw, 12 * dt); else if (ml > 0.1) m.yaw = turn(m.yaw, Math.atan2(mx, mz), 7.5 * dt); }
   }
 
-  if (I.sense && m.senseCd <= 0 && m.stun <= 0) { m.senseCd = (S.kill ? S.kill.senseCd : K.senseCd) * (hand ? S.diff.paw[2] * cl(1 - S.tempo * 2.5, 0.45, 1.1) : 1); m.sense = K.senseTime; emit(S, { t: 'sense', x: m.x, y: m.y, z: m.z }); }
+  if (I.sense && m.senseCd <= 0 && m.stun <= 0) { m.senseCd = (S.kill ? S.kill.senseCd : K.senseCd) * (hand ? S.diff.paw[2] * cl(1 - S.tempo * 2.5, 0.45, 1.1) : 1); m.sense = K.senseTime; emit(S, { t: 'sense', m: m.id, x: m.x, y: m.y, z: m.z }); }
 
   m.vy -= K.gravity * dt;
   m.x += m.vx * dt; m.z += m.vz * dt;
@@ -335,7 +351,7 @@ function stepMonster(S, dt) {
   else { m.y += m.vy * dt; if (m.y <= gy) { m.y = gy; m.vy = 0; m.ground = true; } else m.ground = m.y - gy < 0.05; }
 
   const v = hyp(m.vx, m.vz); m.step += v * dt;
-  if (m.step > 1.9) { m.step = 0; emit(S, { t: 'mstep', x: m.x, y: m.y, z: m.z, v }); }
+  if (m.step > 1.9) { m.step = 0; emit(S, { t: 'mstep', m: m.id, x: m.x, y: m.y, z: m.z, v }); }
 
   // --- поимка ---
   if (m.lunge > 0 || m.rec > K.recover - 0.05) for (const g of S.g) {
@@ -346,14 +362,18 @@ function stepMonster(S, dt) {
     m.lunge = 0; m.rec = 0; m.eat = K.eat; m.vx = m.vz = 0; m.close = null; m.fedAt = S.t; m.stat.catches++;
     if (S.kill && S.kill.bleed && !g.hurt && !S.finale && !(m.rage > 0)) {      // первый удар: ранен, но вырвался; в раже и в последнюю минуту смертелен любой
       m.eat = S.kill.woundEat; g.hurt = 1; g.heal = 0; g.imm = S.kill.woundImm; g.boost = S.kill.woundBoost; g.stamina = Math.max(g.stamina, 55); g.tired = false; g.roll = 0; g.acting = 0;
-      emit(S, { t: 'wound', id: g.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 14, g.id); break;
+      emit(S, { t: 'wound', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 14, g.id); break;
+    }
+    if (S.kill?.plague) {      // укус: человек падает и через несколько секунд встаёт заодно с чудовищем
+      m.eat = S.kill.bite; g.state = 'turn'; g.turnT = S.kill.turn; g.dead = S.t; g.fall = Math.atan2(m.lx, m.lz); g.by = m.id; g.vx = g.vy = g.vz = 0; g.roll = 0; g.acting = 0; g.sneak = false; g.y = M.ground(g.x, g.z, 0.24, g.y + 0.4);
+      emit(S, { t: 'caught', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z, bite: true }); noise(S, g.x, g.z, 16, g.id); break;
     }
     g.pods++; g.vx = g.vy = g.vz = 0; g.roll = 0; g.y = M.ground(g.x, g.z, 0.24, g.y + 0.4); g.free = 0; g.acting = 0; g.sneak = false;
     const last = !!S.kill || g.pods > RULES.podTime.length; if (last) { g.dead = S.t; g.fall = Math.atan2(m.lx, m.lz); }
     g.state = last ? 'out' : 'pod'; g.podT = g.podMax = last ? 0 : RULES.podTime[g.pods - 1];
-    emit(S, { t: 'caught', id: g.id, x: g.x, y: g.y, z: g.z, last });
+    emit(S, { t: 'caught', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z, last });
     if (last) emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z });
-    if (S.kill) { m.row = m.rage > 0 ? (m.row || 1) + 1 : 1; m.stat.row = Math.max(m.stat.row || 0, m.row); m.rage = S.kill.frenzy + K.eat; m.cd = Math.min(m.cd, K.eat + S.kill.frenzyCd); emit(S, { t: 'rage', x: m.x, y: m.y + 2.4, z: m.z, n: m.row }); }   // раж: убийство даёт несколько секунд, когда смертелен каждый удар
+    if (S.kill) { m.row = m.rage > 0 ? (m.row || 1) + 1 : 1; m.stat.row = Math.max(m.stat.row || 0, m.row); m.rage = S.kill.frenzy + K.eat; m.cd = Math.min(m.cd, K.eat + S.kill.frenzyCd); emit(S, { t: 'rage', m: m.id, x: m.x, y: m.y + 2.4, z: m.z, n: m.row }); }   // раж: убийство даёт несколько секунд, когда смертелен каждый удар
     break;
   }
 }
@@ -370,11 +390,13 @@ export function step(S, dt = DT) {
   S.t += dt;
   const near = S.noises; if (near.length && S.t - near[0].t > 1.2) S.noises = near.filter((n) => S.t - n.t <= 1.2);
 
-  for (const g of S.g) if (g.bot && g.state === 'free') thinkGardener(S, g, dt);
-  if (S.mon.bot || S.pilot) thinkMonster(S, dt);
+  const all = S.mons, one = all[0];
+  for (const g of S.g) if (g.bot && g.state === 'free') { S.mon = closest(S, g); thinkGardener(S, g, dt); }
+  for (const m of all) if (m.bot || S.pilot) { S.mon = m; thinkMonster(S, dt); }
   for (const l of S.lamps) l.hands = 0;
-  for (const g of S.g) stepGardener(S, g, dt);
-  stepMonster(S, dt);
+  for (const g of S.g) { S.mon = closest(S, g); stepGardener(S, g, dt); }
+  for (const m of all) { S.mon = m; stepMonster(S, dt); }
+  for (const g of S.g) if (g.state === 'turn' && (g.turnT -= dt) <= 0) rise(S, g);
 
   for (const l of S.lamps) {
     l.cool = Math.max(0, l.cool - dt); l.smash = Math.max(0, l.smash - dt * 0.25);
@@ -396,8 +418,8 @@ export function step(S, dt = DT) {
   S.salt = S.salt.filter((s) => s.t > 0);
   for (const s of S.shots) {
     s.t += dt; s.vy -= 16 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-    const m = S.mon, gy = S.map.ground(s.x, s.z, 0.1, s.y + 0.4);
-    if (hyp(s.x - m.x, s.z - m.z) < 1.35 && s.y > m.y - 0.2 && s.y < m.y + 3.6) { s.dead = true; breakJar(S, s, true); }
+    const m = all.find((m) => hyp(s.x - m.x, s.z - m.z) < 1.35 && s.y > m.y - 0.2 && s.y < m.y + 3.6), gy = S.map.ground(s.x, s.z, 0.1, s.y + 0.4);
+    if (m) { S.mon = m; s.dead = true; breakJar(S, s, true); }
     else if (s.y <= gy + 0.05 || s.t > 4) { s.dead = true; s.y = gy + 0.1; breakJar(S, s, false); }
     else {
       const p = { x: s.x, z: s.z };
@@ -408,16 +430,18 @@ export function step(S, dt = DT) {
 
   const lit = S.lamps.reduce((a, l) => a + (l.lit ? 1 : 0), 0);
   S.litCount = lit;
-  if (S.mon.sleep <= 0) S.dawn = Math.min(1, S.dawn + (S.kill ? dt / S.kill.time : dt * (1 + RULES.lampBoost * lit) / RULES.dawn) / S.night);
+  if (one.sleep <= 0) S.dawn = Math.min(1, S.dawn + (S.kill ? dt * (1 + (S.kill.boost || 0) * lit) / S.kill.time : dt * (1 + RULES.lampBoost * lit) / RULES.dawn) / S.night);
   if (S.kill && !S.finale && S.dawn >= 1 - S.kill.last / S.kill.time / S.night) { S.finale = true; emit(S, { t: 'finale' }); }
-  S.mon.fed = S.g.filter((g) => g.state === 'out').length;
-  const alive = S.g.filter((g) => g.state === 'free').length;
+  one.fed = S.g.filter((g) => g.state === 'out').length;
+  const left = S.g.filter((g) => g.state === 'free'), alive = left.length;
+  if (S.kill?.plague && alive === 1 && !left[0].lone) { const g = left[0]; g.lone = true; g.stamina = G.stamina; g.tired = false; emit(S, { t: 'lone', id: g.id, x: g.x, y: g.y, z: g.z }); }
   // Режиссёр: сравнивает, сколько сил осталось у людей, с тем, сколько должно быть к этому часу,
   // и чуть ускоряет или притормаживает чудовище. Пределы узкие: умелый игрок всё равно решает исход.
-  if (S.mon.sleep <= 0) {
+  if (one.sleep <= 0) {
     const n = RULES.gardeners, force = S.g.reduce((a, g) => a + (g.state === 'free' ? (g.hurt ? 0.6 : 1) : g.state === 'pod' ? 0.45 : 0), 0) / n, plan = Math.max(0, 1 - S.goal * S.dawn ** RULES.arc);
-    S.tempo += (cl((force - plan) * RULES.lead, -RULES.ease, S.mon.bot || S.pilot ? RULES.push : RULES.pushHand) - S.tempo) * Math.min(1, dt * 0.3);
+    S.tempo += (cl((force - plan) * RULES.lead, -RULES.ease, one.bot || S.pilot ? RULES.push : RULES.pushHand) - S.tempo) * Math.min(1, dt * 0.3);
   }
+  S.mon = S.human >= 100 ? all.find((m) => m.id === S.human) : S.human >= 0 && S.g[S.human].state === 'turn' ? all.find((m) => m.id === S.g[S.human].by) : closest(S, S.human >= 0 ? S.g[S.human] : one);
   if (!alive) finish(S, 'monster'); else if (S.dawn >= 1) finish(S, 'gardeners');
 }
 

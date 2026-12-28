@@ -17,7 +17,8 @@ export function n3(x, y, z) {
 }
 
 // f(x,y,z) -> расстояние; paint(x,y,z,n) -> {цвет, данные}; возвращает geometry
-export function sculpt(f, lo, hi, cell, paint) {
+export const sculpt = (...a) => keep(() => carve(...a));
+function carve(f, lo, hi, cell, paint) {
   const nx = Math.ceil((hi[0] - lo[0]) / cell) + 1, ny = Math.ceil((hi[1] - lo[1]) / cell) + 1, nz = Math.ceil((hi[2] - lo[2]) / cell) + 1;
   const v = new Float32Array(nx * ny * nz), id = (i, j, k) => (k * ny + j) * nx + i;
   // грубый проход: далёкие от поверхности блоки не считаем подробно
@@ -59,19 +60,34 @@ export function sculpt(f, lo, hi, cell, paint) {
 // Облегчённые сетки. Вершины остаются на месте, меняется только список треугольников: соседние вершины одной стороны
 // стягиваются к одной. Поэтому переход между наборами графики стоит миллисекунды и не требует второй модели.
 const ALL = []; let level = 0;
+// Стая одинаковых чудовищ. Первое лепится целиком, и форма запоминает всё тяжёлое, что построил его конструктор: сетки, картинки, списки.
+// Остальные проходят тот же конструктор, но берут готовое по порядку. Вершины на видеокарте общие, а сетка у них на ступень проще (lite)
+const TAPE = {}; let tape = null, at = 0, thin = false;
+export function mould(key, make, lite = false) { tape = TAPE[key] ||= { full: [], lite: [] }; at = 0; thin = lite; try { return make(); } finally { tape = null; } }
+export function keep(make) {
+  if (!tape) return make(); const T = tape, i = at++;
+  if (thin && i < T.full.length) return (T.lite[i] ??= T.full[i]?.isBufferGeometry ? twin(T.full[i]) : T.full[i]);
+  if (i >= T.full.length) { tape = null; T.full[i] = make(); tape = T; } return T.full[i];
+}
+function twin(g) {
+  const t = g.isInstancedBufferGeometry ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), o = ALL.find((q) => q.g === g); for (const k in g.attributes) t.setAttribute(k, g.attributes[k]);
+  t.setIndex(g.index); if (g.isInstancedBufferGeometry) t.instanceCount = g.instanceCount; t.userData.full = g; if (o) { const q = { g: t, ix: o.ix, make: o.make, up: 1 }; ALL.push(q); apply(q); } return t;
+}
 export const NEAR = { m: 13 };   // ближе этого человек рисуется подробной сеткой; задаёт набор графики
-const FOLD = [0, 1.75, 2.7];
+const FOLD = [0, 1.75, 2.7, 4.19];
 export function easy(g, cell) { ALL.push({ g, ix: [g.index], make: (n) => fold(g, cell * FOLD[n]) }); return g; }
 // сетка «ряды на кольца» (щупальца, лапы): прореживается по рядам, форму ей даёт видеокарта
 export function easyGrid(g, tubes) {
   ALL.push({ g, ix: [g.index], make: (n) => {
-    const I = []; for (const [b, seg, rad] of tubes) {
-      const s = Math.max(4, Math.round(seg / [0, 1.6, 2.2][n])), r = Math.min(rad, Math.max(3, Math.round(rad / [0, 1.35, 1.9][n]))), at = (i, j) => b + Math.round(i * seg / s) * (rad + 1) + Math.round(j * rad / r);
+    const I = []; for (const [b, seg, rad] of n > 2 && tubes.length > 100 ? tubes.filter((_, i) => i % 2) : tubes) {   // волосы дальних чудовищ вдвое реже
+      const s = Math.max(4, Math.round(seg / [0, 1.6, 2.2, 3.1][n])), r = Math.min(rad, Math.max(3, Math.round(rad / [0, 1.35, 1.9, 2.3][n]))), at = (i, j) => b + Math.round(i * seg / s) * (rad + 1) + Math.round(j * rad / r);
       for (let i = 0; i < s; i++) for (let j = 0; j < r; j++) { const q = at(i, j), w = at(i + 1, j), e = at(i, j + 1), z = at(i + 1, j + 1); I.push(q, w, e, e, w, z); }
     } return I;
   } }); return g;
 }
-function apply(o) { if (!o.ix[level]) { const I = o.make(level); o.ix[level] = new (o.g.attributes.position.count > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(I, 1); } o.g.setIndex(o.ix[level]); }
+// своя сетка, которая сама знает, как себя проредить
+export function lods(g, make) { ALL.push({ g, ix: [g.index], make }); return g; }
+function apply(o) { const n = level + (o.up || 0); if (!o.ix[n]) { const I = o.make(n); o.ix[n] = new (o.g.attributes.position.count > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(I, 1); } o.g.setIndex(o.ix[n]); }
 // вызывается и после постройки новых фигур: сами они рождаются подробными
 export function detail(n = level) { level = n; for (const o of ALL) apply(o); }
 function fold(g, c) {

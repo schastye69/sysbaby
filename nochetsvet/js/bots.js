@@ -19,7 +19,7 @@ export function gardenerBrain(S, g) {
 
 function setPath(S, b, g, x, z, avoid) {
   const k = b.know;
-  const danger = avoid && k ? (cx, cz) => { const d = hyp(cx - k.x, cz - k.z); return d < 11 ? (11 - d) * 0.9 : 0; } : null;
+  const A = b.all, danger = avoid && A?.length > 1 ? (cx, cz) => { let v = 0; for (const q of A) { const d = hyp(cx - q.x, cz - q.z); if (d < 11) v += (11 - d) * 0.9; } return v; } : avoid && k ? (cx, cz) => { const d = hyp(cx - k.x, cz - k.z); return d < 11 ? (11 - d) * 0.9 : 0; } : null;
   b.path = S.nav.path(S.nav.small, g.x, g.z, x, z, danger); b.pi = 0; b.repath = S.t;
   b.goal = { x, z };
 }
@@ -42,7 +42,7 @@ function follow(S, g, b, I) {
 }
 
 function pickFlee(S, g, b) {
-  const N = S.nav, k = b.know, own = N.field(N.small, g.x, g.z, TMP.a), his = N.field(N.big, k.x, k.z, TMP.b);
+  const N = S.nav, k = b.know, own = N.field(N.small, g.x, g.z, TMP.a), his = N.field(N.big, k.x, k.z, TMP.b, b.all);
   let best = null, bs = -1e9;
   const seen = gardenerSees(S, g);
   const test = (s, hide) => {
@@ -82,13 +82,23 @@ export function thinkGardener(S, g, dt) {
 
   b.think -= dt;
   if (b.think <= 0) { b.think = 0.18 + S.R() * 0.06; decide(S, g, b); }
-  act(S, g, b, I, dt, md);
+  act(S, g, b, I, dt, hyp(S.mon.x - g.x, S.mon.z - g.z));
+}
+
+// Стая. Каждый кричит, где видит чудовище, и по этим крикам человек решает, от кого уходить. Тело укушенного тоже опасно: оно сейчас встанет
+function rumour(S, g, b) {
+  const was = S.mon; let k = null, kv = 1e9;
+  for (const q of S.mons) { S.mon = q; const d = hyp(q.x - g.x, q.z - g.z), sure = d < 9 || gardenerSees(S, g); if (sure || q.sleep > 0) q.spot = { x: q.x, z: q.z, vx: q.vx, vz: q.vz, t: S.t }; q.mine = sure; }
+  b.all = []; for (const q of S.mons) if (q.spot && S.t - q.spot.t < 4 && hyp(q.spot.x - g.x, q.spot.z - g.z) < 36) { const p = q.spot, d = hyp(p.x - g.x, p.z - g.z), v = d - (q.chasing && (g.x - p.x) * p.vx + (g.z - p.z) * p.vz > 0 ? 7 : 0) + (q.stun > 0 ? 5 : 0); b.all.push(p); if (v < kv) { kv = v; k = q; } }
+  for (const o of S.g) if (o.state === 'turn' && hyp(o.x - g.x, o.z - g.z) < 30) b.all.push({ x: o.x, z: o.z });
+  S.mon = k || was; b.know = k ? { ...k.spot, sure: k.mine } : null;
 }
 
 function decide(S, g, b) {
+  const pack = S.pack && S.mons.length + S.g.filter((o) => o.state === 'turn').length > 1; if (pack) rumour(S, g, b);
   const m = S.mon, md = hyp(m.x - g.x, m.z - g.z);
   // --- что я знаю о цветке ---
-  if (m.sleep > 0) b.know = { x: m.x, z: m.z, t: S.t, vx: 0, vz: 0 };
+  if (pack); else if (m.sleep > 0) b.know = { x: m.x, z: m.z, t: S.t, vx: 0, vz: 0 };
   else if (gardenerSees(S, g) || md < 9) b.know = { x: m.x, z: m.z, t: S.t, vx: m.vx, vz: m.vz, sure: true };
   else for (const o of S.g) if (o !== g && o.state === 'free' && o.brain.know?.sure && o.brain.know.t > S.t - 0.4 && (!b.know || b.know.t < S.t - 1.5) && hyp(o.x - g.x, o.z - g.z) < 34) b.know = { ...o.brain.know, sure: false };
   if (b.know && S.t - b.know.t > 9) b.know = null;
@@ -144,7 +154,7 @@ function decide(S, g, b) {
 
 // Режим «Выживание»: держаться подальше, лечиться у света, запастись солью, не сбиваться в кучу
 function survive(S, g, b, k, age, kd) {
-  const far = (o) => (k && age < 8 ? hyp(k.x - o.x, k.z - o.z) : 30), free = S.g.filter((q) => q.state === 'free' && q !== g);
+  const far = (o) => (b.all?.length ? Math.min(...b.all.map((q) => hyp(q.x - o.x, q.z - o.z))) : k && age < 8 ? hyp(k.x - o.x, k.z - o.z) : 30), free = S.g.filter((q) => q.state === 'free' && q !== g);
   b.pod = -1;
   if (g.hurt) {
     let c = null, cv = -1e9; for (const l of S.lamps) if (l.lit ? l.burn > 6 : l.cool < 2) { const d = hyp(l.x - g.x, l.z - g.z), v = (l.lit ? 26 : 8 + l.prog * 10) - d * 0.6 - Math.max(0, 17 - far(l)) * 2.2 + (b.lamp === l.id ? 5 : 0); if (v > cv) { cv = v; c = l; } }
@@ -154,6 +164,8 @@ function survive(S, g, b, k, age, kd) {
   if (g.jar < 1) { let j = null, jv = 22 + b.skill * 14; for (const q of S.jars) if (q.on) { const d = hyp(q.x - g.x, q.z - g.z) + Math.max(0, 14 - far(q)) * 2; if (d < jv) { jv = d; j = q; } } if (j) { go(S, g, b, 'jar', j.x, j.z, 0.3); return; } }
   // раненым рядом нужен свет: зажечь, пока чудовище далеко
   if (free.some((q) => q.hurt)) { let c = null, cv = 0; for (const l of S.lamps) if (!l.lit && l.cool < 2) { const d = hyp(l.x - g.x, l.z - g.z), team = free.filter((q) => q.brain?.lamp === l.id).length, v = 20 + b.brave * 14 - d - team * 14 - Math.max(0, 24 - far(l)) * 2; if (v > cv) { cv = v; c = l; } } if (c && kd > 20) { b.lamp = c.id; go(S, g, b, 'lamp', c.x, c.z, 2.0, c); return; } }
+  // «Заражение»: горящая лампа торопит утро и вяжет чудовищам ноги, но выдаёт того, кто её зажёг. За неё берутся смелые, когда рядом чисто
+  if (S.pack && kd > 18 && S.litCount < 3 && b.brave > 0.45) { let c = null, cv = 0; for (const l of S.lamps) if (!l.lit && l.cool < 1) { const d = hyp(l.x - g.x, l.z - g.z), team = free.filter((q) => q.brain?.lamp === l.id).length, v = 14 + b.brave * 22 + l.prog * 12 - d - team * 16 - Math.max(0, 24 - far(l)) * 2 + (b.obj === l ? 5 : 0); if (v > cv) { cv = v; c = l; } } if (c) { b.lamp = c.id; go(S, g, b, 'lamp', c.x, c.z, 2.0, c); return; } }
   // затаиться: место в траве или за углом, подальше от чудовища и от других
   if (b.mode === 'lurk' && b.goal && S.t < b.until && !(k && age < 3 && kd < 13 && !S.map.grassAt(g.x, g.z))) return;
   let best = null, bs = -1e9; const test = (s, w) => { const d = hyp(s.x - g.x, s.z - g.z); if (d > 40) return; let v = w - d * 0.45 + Math.min(34, far(s)) * 1.1 + S.R() * 14; for (const o of free) if (hyp(o.x - s.x, o.z - s.z) < 6) v -= 9; if (v > bs) { bs = v; best = s; } };
@@ -223,7 +235,7 @@ export function monsterBrain(S) {
 }
 
 export function thinkMonster(S, dt) {
-  const m = S.mon, b = m.brain, I = m.in, D = S.diff;
+  const m = S.mon, b = m.brain, I = m.in, D = m.from === undefined ? S.diff : S.kin, pack = S.mons.length > 1;
   I.lunge = I.act = I.sense = false;
   if (m.sleep > 0 || m.stun > 0 || m.eat > 0) { I.mx = I.mz = 0; return; }
 
@@ -237,12 +249,12 @@ export function thinkMonster(S, dt) {
     a = vis ? Math.min(1, a + dt / D.react * (d < 8 ? 2 : d < 18 ? 1 : 0.55) * (g.sneak ? 0.55 : 1)) : Math.max(0, a - dt * 0.7);
     b.see[g.id] = a;
     if (vis && a >= 1 && !(b.tired[g.id] > S.t && d > 5)) {
-      const s = d - (b.target === g.id ? 5 : 0) + (g.imm > 0 ? 9 : 0) + (g.jar ? 1.5 : 0) - (g.stamina < 25 ? 3 : 0) - (g.acting > 0 ? 3 : 0);
+      const s = d - (b.target === g.id ? 5 : 0) + (g.imm > 0 ? 9 : 0) + (g.jar ? 1.5 : 0) - (g.stamina < 25 ? 3 : 0) - (g.acting > 0 ? 3 : 0) + (pack ? rivals(S, m, g, d) * 7 : 0);
       if (s < bs) { bs = s; best = g; }
     }
   }
   if (best) {
-    if (b.mode !== 'chase' || b.target !== best.id) b.since = S.t;
+    if (b.mode !== 'chase' || b.target !== best.id) { b.since = S.t; if (pack) call(S, m, best); }
     // погоня затянулась: этот слишком ловок, есть добыча проще
     else if (S.t - b.since > 13) { b.tired[best.id] = S.t + 9; b.since = S.t; }
     b.mode = 'chase'; b.target = best.id; m.target = best.id;
@@ -259,6 +271,7 @@ export function thinkMonster(S, dt) {
     if (n.t <= b.heard) continue;
     const d = hyp(n.x - m.x, n.z - m.z), r = n.r * D.hear;
     if (d < r) {
+      if (pack && (n.id > 100 || S.mons.filter((o) => o !== m && o.sleep <= 0 && hyp(n.x - o.x, n.z - o.z) < d).length > 1)) continue;   // на шум идут двое ближайших, остальные ищут дальше
       const loud = 1 - d / r;
       if (b.mode === 'patrol' || b.mode === 'smash' || loud > 0.35) {
         if (b.mode === 'smash' && d > 9) continue;
@@ -269,7 +282,7 @@ export function thinkMonster(S, dt) {
   }
 
   if (S.finale && b.mode !== 'chase' && !(S.t < b.scent)) {
-    b.scent = S.t + 0.6; let c = null, cd = 1e9; for (const g of S.g) if (g.state === 'free') { const d = hyp(g.x - m.x, g.z - m.z) - (g.hurt ? 8 : 0) + (b.tired[g.id] > S.t ? 25 : 0); if (d < cd) { cd = d; c = g; } }
+    b.scent = S.t + 0.6; let c = null, cd = 1e9; for (const g of S.g) if (g.state === 'free') { const d = hyp(g.x - m.x, g.z - m.z) - (g.hurt ? 8 : 0) + (b.tired[g.id] > S.t ? 25 : 0) + (pack ? rivals(S, m, g, hyp(g.x - m.x, g.z - m.z)) * 14 : 0); if (d < cd) { cd = d; c = g; } }
     if (c) { b.mode = 'hunt'; b.search = 1; route(S, b, c.x, c.z); }
   }
   b.think -= dt;
@@ -277,7 +290,7 @@ export function thinkMonster(S, dt) {
 
   if (b.mode === 'chase') {
     const t = S.g[b.target], d = hyp(t.x - m.x, t.z - m.z);
-    if (S.nav.straight(S.nav.big, m, t)) { b.path = null; const k = Math.min(0.5, d / 24) * D.aim; to(I, m, t.x + t.vx * k, t.z + t.vz * k); }
+    if (S.nav.straight(S.nav.big, m, t)) { b.path = null; const k = pack && d > 6 && rivals(S, m, t, d) ? Math.min(1.5, d / 9) : Math.min(0.5, d / 24) * D.aim; to(I, m, t.x + t.vx * k, t.z + t.vz * k); }
     else walk(S, m, b, I);
     if (S.pilot && m.wind > 0) I.yaw = aimAssist(S, Math.atan2(t.x - m.x, t.z - m.z));
     if (d < (S.pilot ? 5.2 : 7.4) && m.cd <= 0 && Math.abs(t.y - m.y) < 1.6 && t.imm <= 0) {
@@ -323,13 +336,21 @@ export function thinkMonster(S, dt) {
   }
 }
 
+// Сколько чудовищ уже гонит этого человека и ближе к нему: второй не бежит след в след, а срезает путь или берёт другого
+const rivals = (S, m, g, d) => { let n = 0; for (const o of S.mons) if (o !== m && o.brain.target === g.id && o.brain.mode === 'chase' && hyp(o.x - g.x, o.z - g.z) < d) n++; return n; };
+// Зов: двое ближайших без добычи идут туда, где человек окажется через полторы секунды
+function call(S, m, g) {
+  const L = S.mons.filter((o) => o !== m && o.bot && o.sleep <= 0 && o.stun <= 0 && o.eat <= 0 && o.brain.mode !== 'chase' && !(S.t < o.brain.busy) && hyp(o.x - g.x, o.z - g.z) < S.kill.pack).sort((p, q) => hyp(p.x - g.x, p.z - g.z) - hyp(q.x - g.x, q.z - g.z)).slice(0, 2);
+  L.forEach((o, i) => { const e = 1.5 + i * 0.8, s = i ? 6 : -6, l = hyp(g.vx, g.vz) || 1; o.brain.mode = 'hunt'; o.brain.search = 1.5; o.brain.busy = S.t + 2.5; o.brain.heard = S.t; route(S, o.brain, g.x + g.vx * e - g.vz / l * s, g.z + g.vz * e + g.vx / l * s, o); });
+}
+
 function clearDash(S, m, x, z) {
   const d = hyp(x - m.x, z - m.z), n = Math.ceil(d / 0.5);
   for (let i = 1; i <= n; i++) if (S.nav.cellTop[cellOf(m.x + (x - m.x) * i / n, m.z + (z - m.z) * i / n)] > m.y + 1.3) return false;
   return true;
 }
 function to(I, m, x, z) { const dx = x - m.x, dz = z - m.z, d = hyp(dx, dz) || 1; I.mx = dx / d; I.mz = dz / d; I.yaw = Math.atan2(dx, dz); }
-function route(S, b, x, z) { const m = S.mon; b.path = S.nav.path(S.nav.big, m.x, m.z, Math.max(3, Math.min(100, x)), Math.max(3, Math.min(76, z))); b.pi = 0; b.repath = S.t; }
+function route(S, b, x, z, m = S.mon) { b.to = { x, z }; b.path = S.nav.path(S.nav.big, m.x, m.z, Math.max(3, Math.min(100, x)), Math.max(3, Math.min(76, z))); b.pi = 0; b.repath = S.t; }
 
 function walk(S, m, b, I) {
   if (!b.path || b.pi >= b.path.length) { I.mx = I.mz = 0; return true; }
@@ -365,8 +386,8 @@ function plan(S, m, b) {
     }
     if (S.kill) {      // прочёсывает карту: где давно не был и где можно спрятаться
       c = null; cv = -1e9;
-      for (let i = (S.R() * 3) | 0; i < S.nav.spots.length; i += 3) { const q = S.nav.spots[i], d = hyp(q.x - m.x, q.z - m.z), old = Math.min(70, S.t - (b.seenAt?.[i] ?? -30)), v = old - d * 0.7 + S.R() * 18 + (S.map.grassAt(q.x, q.z) ? 10 : 0); if (d > 6 && v > cv) { cv = v; c = { x: q.x, z: q.z, id: 0 }; } }
-      b.seenAt ||= []; S.nav.spots.forEach((q, i) => { if (hyp(q.x - m.x, q.z - m.z) < 9) b.seenAt[i] = S.t; });
+      for (let i = (S.R() * 3) | 0; i < S.nav.spots.length; i += 3) { const q = S.nav.spots[i], d = hyp(q.x - m.x, q.z - m.z), old = Math.min(70, S.t - (b.seenAt?.[i] ?? -30)), v = old - d * 0.7 + S.R() * 18 + (S.map.grassAt(q.x, q.z) ? 10 : 0) - (S.mons.length > 1 && S.mons.some((o) => o !== m && ((o.brain.to && hyp(o.brain.to.x - q.x, o.brain.to.z - q.z) < 12) || hyp(o.x - q.x, o.z - q.z) < 10)) ? 40 : 0); if (d > 6 && v > cv) { cv = v; c = { x: q.x, z: q.z, id: 0 }; } }
+      b.seenAt ||= S.pack || []; S.nav.spots.forEach((q, i) => { if (hyp(q.x - m.x, q.z - m.z) < 9) b.seenAt[i] = S.t; });
     }
     if (c) { b.skip[c.id] = S.t; route(S, b, c.x, c.z); }
   }

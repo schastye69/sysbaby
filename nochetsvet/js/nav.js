@@ -108,13 +108,14 @@ export function buildNav(M) {
     return null;
   }
 
-  // Поле расстояний от точки
+  // Поле расстояний от точки; more - ещё точки, тогда расстояние считается до ближайшей
   const q = new Int32Array(N);
-  function field(K, x, z, out) {
+  function field(K, x, z, out, more) {
     out.fill(999);
     const s = nearest(K, x, z);
     if (s < 0) return out;
     let a = 0, b = 0; q[b++] = s; out[s] = 0;
+    if (more) for (const p of more) { const i = nearest(K, p.x, p.z); if (i >= 0 && out[i]) { out[i] = 0; q[b++] = i; } }
     while (a < b) {
       const i = q[a++], A = K.adj, a0 = i * 8, o = out[i];
       for (let k = 0; k < 8; k++) {

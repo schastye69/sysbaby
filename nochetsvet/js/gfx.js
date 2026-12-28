@@ -407,8 +407,13 @@ export class Gfx {
     vu.uTorchP.value.copy(this.torch.position); vu.uTorchD.value.copy(this.torch.target.position).sub(this.torch.position).normalize(); vu.uTorch.value = this.torch.intensity * 0.0062;
     vu.uMaw.value.copy(this.maw.position); vu.uMawI.value = this.maw.intensity * 0.05; // в лёгких наборах туман считается через кадр, в очередь с тенью: он мягкий, отставания на 1/60 с не видно
     if (!this.fogOff && (all || !this.q.geo || this.frame < 5 || (this.sh.n & 1))) { this.blit(this.mFog, this.tFog); this.mSum.uniforms.t.value = this.tFog.texture; this.blit(this.mSum, this.tSum); } LGT.uFx.value = this.tSum.texture;
-    r.setRenderTarget(this.tMain); r.render(sc, c);
-    let src = this.tMain; const dn = this.dn, up = this.up, d = this.mDown.uniforms, p = this.mUp.uniforms;
+    r.setRenderTarget(this.tMain); r.render(sc, c); this.post();
+  }
+  // отдельная сцена без тумана и теней карты, но с той же плёнкой: рулетка
+  show(sc, c) { this.r.info.reset(); this.r.setRenderTarget(this.tMain); this.r.render(sc, c); this.post(); }
+  // свечение, резкость, цвет
+  post() {
+    const r = this.r; let src = this.tMain; const dn = this.dn, up = this.up, d = this.mDown.uniforms, p = this.mUp.uniforms;
     for (let i = 0; i < dn.length; i++) { d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.first.value = i ? 0 : 1; this.blit(this.mDown, dn[i]); src = dn[i]; }
     for (let i = up.length - 1; i >= 0; i--) { p.t.value = src.texture; p.px.value.set(1 / src.width, 1 / src.height); p.b.value = dn[i].texture; this.blit(this.mUp, up[i]); src = up[i]; }
     const o = this.mOut.uniforms, f = this.fx; o.tC.value = this.tMain.texture; o.tB.value = src.texture; o.px.value.set(1 / this.size[0], 1 / this.size[1]);
