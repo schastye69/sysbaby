@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { surf, U } from './gfx.js';
 import { LEAF, leafUV } from './textures.js';
-import { smin, cap, ell, n3, sculpt } from './sculpt.js';
+import { smin, cap, ell, n3, sculpt, easyGrid } from './sculpt.js';
 import { life, floor } from './beasts.js';
 import { Crawl, cl, mix, ss } from './motion.js';
 
@@ -52,8 +52,8 @@ export class ShadeView {
 
     // щупальца
     this.data = new Float32Array(NT * NP * 4); this.pts = new THREE.DataTexture(this.data, NP, NT, THREE.RGBAFormat, THREE.FloatType); this.pts.minFilter = this.pts.magFilter = THREE.NearestFilter;
-    const P = [], UV = [], I = [], T = []; for (let r = 0; r < NT; r++) { const seg = r < SKIRT ? 20 : r < SKIRT + ARMS ? 26 : 12, rad = r < SKIRT + ARMS ? 9 : 6; const b = T.length / 3; for (let i = 0; i <= seg; i++) for (let j = 0; j <= rad; j++) { T.push(r, i / seg, j / rad * PI * 2); P.push(0, 0, 0); UV.push(j / rad * 2, i / seg * 3 + r * 0.37); if (i < seg && j < rad) { const q = b + i * (rad + 1) + j; I.push(q, q + rad + 1, q + 1, q + 1, q + rad + 1, q + rad + 2); } } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 3)); g.setIndex(I);
+    const P = [], UV = [], I = [], T = [], GR = []; for (let r = 0; r < NT; r++) { const seg = r < SKIRT ? 20 : r < SKIRT + ARMS ? 26 : 12, rad = r < SKIRT + ARMS ? 9 : 6; const b = T.length / 3; GR.push([b, seg, rad]); for (let i = 0; i <= seg; i++) for (let j = 0; j <= rad; j++) { T.push(r, i / seg, j / rad * PI * 2); P.push(0, 0, 0); UV.push(j / rad * 2, i / seg * 3 + r * 0.37); if (i < seg && j < rad) { const q = b + i * (rad + 1) + j; I.push(q, q + rad + 1, q + 1, q + 1, q + rad + 1, q + rad + 2); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 3)); g.setIndex(I); easyGrid(g, GR);
     const matT = surf(new THREE.MeshStandardMaterial({ ...base }), { uniforms: { ...uni, uPts: { value: this.pts } }, vhead: CURVE, vnorm: 'vec3 tP,tN; tube(tP,tN); objectNormal=tN; vT=aT.y; vK=aT.x;', vert: 'transformed=tP;', fhead: smoke + 'varying float vT; varying float vK;\n', color: edge, emit: 'totalEmissiveRadiance+=vec3(1.,.015,.03)*smoothstep(.93,1.,sn(vWP*5.+vK))*(uHeat*.35+.01);', rim: 0.35 });
     this.limbs = new THREE.Mesh(g, matT); this.limbs.frustumCulled = false; this.limbs.castShadow = true;
     const dm = new THREE.MeshDepthMaterial(); dm.onBeforeCompile = (s) => { s.uniforms.uPts = { value: this.pts }; s.vertexShader = CURVE + s.vertexShader.replace('#include <begin_vertex>', 'vec3 tP,tN; tube(tP,tN); vec3 transformed=tP;'); }; this.limbs.customDepthMaterial = dm; scene.add(this.limbs);

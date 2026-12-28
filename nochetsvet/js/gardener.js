@@ -1,7 +1,7 @@
 // Садовник: человек в прорезиненном плаще. Под капюшоном нет лица - только темнота.
 import * as THREE from '../vendor/three.min.js';
 import { surf } from './gfx.js';
-import { smin, cap, ell, n3, sculpt } from './sculpt.js';
+import { smin, cap, ell, n3, sculpt, NEAR } from './sculpt.js';
 import { GARDENER as G } from './config.js';
 import { winter, bee } from './outfits.js';
 import { Spring, Limb, Gait, cl, mix, ss, wrap } from './motion.js';
@@ -129,7 +129,7 @@ export class GardenerView {
     this.uni = null;
     const bones = [], by = {}; for (const n of NAMES) { const b = new THREE.Bone(), [p, x, y, z] = RIG[n]; b.position.set(x, y, z); if (p) { const q = RIG[p]; b.position.sub(new V(q[1], q[2], q[3])); by[p].add(b); } by[n] = b; bones.push(b); }
     this.b = by; this.root = new THREE.Group(); this.pivot = new THREE.Group(); this.root.add(this.pivot); this.pivot.add(by.hips); this.pivot.updateMatrixWorld(true);
-    const skel = new THREE.Skeleton(bones); this.lod = [K.near, K.far].map((g, i) => { const m = new THREE.SkinnedMesh(g, this.mat); m.bind(skel); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.visible = !i; this.pivot.add(m); return m; });
+    const skel = new THREE.Skeleton(bones); this.lod = [K.near, K.far].map((g, i) => { const m = new THREE.SkinnedMesh(g, this.mat); m.bind(skel); m.castShadow = !!i; m.receiveShadow = true; m.frustumCulled = false; m.visible = !i; this.pivot.add(m); return m; });
     // фонарь на поясе
     const L = K.lantern, iron = GardenerView.iron ||= surf(new THREE.MeshStandardMaterial({ color: 0x2a2118, metalness: 0.85, roughness: 0.42 }), {});
     this.lan = new THREE.Group(); for (const g of [L.base, L.top, L.wire]) this.lan.add(new THREE.Mesh(g, iron)); this.flame = new THREE.Mesh(L.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.2, 0.36) })); this.lan.add(this.flame); this.lan.position.set(0.21, -0.19, 0.04); by.hips.add(this.lan);
@@ -218,7 +218,7 @@ export class GardenerView {
     // фонарь качается на своей пружине
     this.swv += (-this.sway * 90 - this.swv * 5 + (Math.sin(TAU * 2 * ph) * 15 * mv + leanF * 60)) * dt; this.sway = cl(this.sway + this.swv * dt, -0.9, 0.9); this.lan.rotation.set(this.sway - trunk * 0.3, 0, this.sway * 0.4 - side);
     const fl = (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3)) * (g.lie ? Math.max(0.03, 1 - g.lie / 7) * (Math.sin(t * 31) > 0.4 ? 0.5 : 1) : 1); this.flame.material.color.setRGB(3 * fl, 1.2 * fl, 0.34 * fl);
-    if (this.own) { this.lod[0].visible = false; this.lod[1].visible = true; return; } const near = cam.position.distanceTo(R.position) < 13; this.lod[0].visible = near; this.lod[1].visible = !near;
+    this.lod[1].visible = true; if (this.own) { this.lod[0].visible = false; return; } const near = cam.position.distanceTo(R.position) < NEAR.m; this.lod[0].visible = near; { const f = this.lod[1]; if (f.userData.only !== near) { f.userData.only = near; f.layers.mask = near ? 4 : 5; } }   // тень всегда от простой сетки: разницы не видно, а вершин вчетверо меньше
   }
   // кувырок через плечо: руки принимают пол, спина круглая, ноги догоняют
   tuck(r, dir) {

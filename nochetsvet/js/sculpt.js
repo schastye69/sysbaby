@@ -53,5 +53,35 @@ export function sculpt(f, lo, hi, cell, paint) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(D, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I);
-  return g;
+  return easy(g, cell);
+}
+
+// Облегчённые сетки. Вершины остаются на месте, меняется только список треугольников: соседние вершины одной стороны
+// стягиваются к одной. Поэтому переход между наборами графики стоит миллисекунды и не требует второй модели.
+const ALL = []; let level = 0;
+export const NEAR = { m: 13 };   // ближе этого человек рисуется подробной сеткой; задаёт набор графики
+const FOLD = [0, 1.75, 2.7];
+export function easy(g, cell) { ALL.push({ g, ix: [g.index], make: (n) => fold(g, cell * FOLD[n]) }); return g; }
+// сетка «ряды на кольца» (щупальца, лапы): прореживается по рядам, форму ей даёт видеокарта
+export function easyGrid(g, tubes) {
+  ALL.push({ g, ix: [g.index], make: (n) => {
+    const I = []; for (const [b, seg, rad] of tubes) {
+      const s = Math.max(4, Math.round(seg / [0, 1.6, 2.2][n])), r = Math.min(rad, Math.max(3, Math.round(rad / [0, 1.35, 1.9][n]))), at = (i, j) => b + Math.round(i * seg / s) * (rad + 1) + Math.round(j * rad / r);
+      for (let i = 0; i < s; i++) for (let j = 0; j < r; j++) { const q = at(i, j), w = at(i + 1, j), e = at(i, j + 1), z = at(i + 1, j + 1); I.push(q, w, e, e, w, z); }
+    } return I;
+  } }); return g;
+}
+function apply(o) { if (!o.ix[level]) { const I = o.make(level); o.ix[level] = new (o.g.attributes.position.count > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(I, 1); } o.g.setIndex(o.ix[level]); }
+// вызывается и после постройки новых фигур: сами они рождаются подробными
+export function detail(n = level) { level = n; for (const o of ALL) apply(o); }
+function fold(g, c) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, n = P.length / 3, src = ALL.find((o) => o.g === g).ix[0].array, cl = new Map(), key = new Array(n), best = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N[i * 3], b = N[i * 3 + 1], d = N[i * 3 + 2], A = Math.abs(a), B = Math.abs(b), D = Math.abs(d), side = A > B && A > D ? (a > 0 ? 0 : 1) : B > D ? (b > 0 ? 2 : 3) : d > 0 ? 4 : 5;
+    const k = key[i] = (((Math.floor(x / c) + 512) * 1024 + Math.floor(y / c) + 512) * 1024 + Math.floor(z / c) + 512) * 6 + side; let q = cl.get(k); if (!q) cl.set(k, q = [0, 0, 0, 0, -1, 1e9]); q[0] += x; q[1] += y; q[2] += z; q[3]++;
+  }
+  for (let i = 0; i < n; i++) { const q = cl.get(key[i]), e = (P[i * 3] - q[0] / q[3]) ** 2 + (P[i * 3 + 1] - q[1] / q[3]) ** 2 + (P[i * 3 + 2] - q[2] / q[3]) ** 2; if (e < q[5]) { q[5] = e; q[4] = i; } }
+  for (let i = 0; i < n; i++) best[i] = cl.get(key[i])[4];
+  const I = []; for (let i = 0; i < src.length; i += 3) { const a = best[src[i]], b = best[src[i + 1]], d = best[src[i + 2]]; if (a !== b && b !== d && d !== a) I.push(a, b, d); }
+  return I;
 }

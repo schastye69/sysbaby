@@ -2,7 +2,7 @@
 // щупальца, выросшие из его спины. Тело вылеплено в sculpt.js, щупальца - Tubes из beasts.js.
 import * as THREE from '../vendor/three.min.js';
 import { surf, U } from './gfx.js';
-import { smin, cap, ell, n3, sculpt } from './sculpt.js';
+import { smin, cap, ell, n3, sculpt, easyGrid } from './sculpt.js';
 import { Beast, Tubes, NOISE, floor } from './beasts.js';
 import { Crawl } from './motion.js';
 
@@ -87,7 +87,7 @@ export class ChildView extends Beast {
     { const P = [], N = [], I = [], C = [], n = 9; for (let c = 0; c < 78; c++) { let a = R() * PI * 2, h = 0.2 + R() * 0.8; const fr = Math.sin(a) > 0.45; if (fr && c % 3) a += PI; const c0 = new V(Math.cos(a) * Math.sqrt(1 - h * h), h, Math.sin(a) * Math.sqrt(1 - h * h) - 0.12), len = (0.2 + R() * 0.24) * (Math.sin(a) > 0.45 ? 0.8 : 1), tip = (R() - 0.5) * 0.05;
       for (let s = 0; s < 8; s++) { const d = c0.clone().add(new V(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(0.2)).normalize(), p = new V(0, 0.15, -0.01).addScaledVector(d, 0.2); while (skull(p.x, p.y, p.z) > 0.002) p.addScaledVector(d, -0.002); const dir = d.clone().multiplyScalar(0.35).add(new V(d.x * 0.5, -0.1, d.z * 0.5)), l = len * (0.7 + R() * 0.5), b = P.length / 3, w = 0.0009 + R() * R() * 0.0024, ph = R() * 9; let q = p.clone();
         for (let i = 0; i <= n; i++) { const e = i / n; const nx = new V(q.x, 0, q.z + 0.01).normalize(), sd = new V(0, 1, 0).cross(nx).normalize(), ww = w * (1 - e * 0.85); for (const g of [-1, 1]) { P.push(q.x + sd.x * ww * g, q.y, q.z + sd.z * ww * g); N.push(nx.x + sd.x * g * 0.5, 0.25, nx.z + sd.z * g * 0.5); C.push(e * e); } if (i < n) { const v = b + i * 2; I.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); } dir.lerp(new V(Math.sin(ph + e * 7) * 0.12 + tip * e * 3, -1, Math.cos(ph * 2 + e * 5) * 0.1), 0.42).normalize(); q = q.clone().addScaledVector(dir, l / n); for (let k = 0; k < 14; k++) { const f = skull(q.x, q.y, q.z); if (f > 0.004) break; const o = new V(q.x, (q.y - 0.12) * 0.3, q.z + 0.005).normalize(); q.addScaledVector(o, 0.0035); } } } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I); this.hv = { value: new V() };
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I); easyGrid(g, Array.from({ length: 78 * 8 }, (_, r) => [r * (n + 1) * 2, n, 1])); this.hv = { value: new V() };
       mesh(g, surf(new THREE.MeshStandardMaterial({ color: 0x070505, roughness: 0.5, side: THREE.DoubleSide, envMapIntensity: 0.35 }), { uniforms: { ...uni, uHV: this.hv }, vhead: 'attribute float aH; uniform vec3 uHV;\n', vert: 'transformed+=uHV*aH;', rim: 0.12 }), this.hd).castShadow = false; }
 
     // руки и ноги

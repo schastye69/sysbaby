@@ -3,13 +3,16 @@
 import * as THREE from '../vendor/three.min.js';
 import { W, H, R as ROOM, DOME, T } from './map.js';
 import { Shadows } from './shadow.js';
+import { detail, NEAR } from './sculpt.js';
 import { frostTexture, puffTexture } from './scenery.js';
 
 // Настроено под планшеты: у чипов Apple сглаживание почти бесплатно, а полноэкранные проходы - нет
+// geo - насколько прорежены сетки фигур (0 - полные), near - с какого расстояния человек рисуется подробно, m
 export const QUALITY = {
-  low:    { name: 'Скорость', dpr: 1,    msaa: 2, lod: [0, 12, 12], fog: 44, shadow: 2048, dyn: 512,  torch: 0,    far: 30, leafFar: 20, aniso: 2, foliage: 0.5,  tex: 512,  bloom: 3 },
-  medium: { name: 'Баланс',   dpr: 1.35, msaa: 2, lod: [11, 17, 17], fog: 56, shadow: 3072, dyn: 768,  torch: 768,  far: 38, leafFar: 27, aniso: 4, foliage: 0.75, tex: 1024, bloom: 4 },
-  high:   { name: 'Красота',  dpr: 1.8,  msaa: 4, lod: [20, 25, 28], fog: 84, shadow: 4096, dyn: 1024, torch: 1024, far: 48, leafFar: 36, aniso: 8, foliage: 1,    tex: 1024, bloom: 4 },
+  turbo:  { name: 'Турбо',    dpr: 1,    msaa: 2, lod: [0, 6, 0],    fog: 32, shadow: 2048, dyn: 384,  torch: 0,    far: 25, leafFar: 14, aniso: 1, foliage: 0.32, tex: 512,  bloom: 2, geo: 2, near: 2.5 },
+  low:    { name: 'Скорость', dpr: 1,    msaa: 2, lod: [0, 12, 12], fog: 44, shadow: 2048, dyn: 512,  torch: 0,    far: 30, leafFar: 20, aniso: 2, foliage: 0.5,  tex: 512,  bloom: 3, geo: 1, near: 5 },
+  medium: { name: 'Баланс',   dpr: 1.35, msaa: 2, lod: [11, 17, 17], fog: 56, shadow: 3072, dyn: 768,  torch: 768,  far: 38, leafFar: 27, aniso: 4, foliage: 0.75, tex: 1024, bloom: 4, geo: 0, near: 9 },
+  high:   { name: 'Красота',  dpr: 1.8,  msaa: 4, lod: [20, 25, 28], fog: 84, shadow: 4096, dyn: 1024, torch: 1024, far: 48, leafFar: 36, aniso: 8, foliage: 1,    tex: 1024, bloom: 4, geo: 0, near: 13 },
 };
 
 export const MOON_DIR = new THREE.Vector3(-0.42, 0.8, -0.38).normalize();
@@ -201,7 +204,7 @@ export function worldMaterial(o) {
         nl=dot(N,uMD); if(nl>0.){ float sh=shMoon(vP,N0,vd); if(sh>0.){ vec3 c=uMC*(nl*sh); D+=c; SPEC(uMD,c) } }
         { vec3 q=uTP-vP; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD)); nl=dot(N,L); if(cn>0.&&nl>0.){ vec3 c=uTC*(cn*(.45+1.1*cn*cn)*nl*shTorch(vP,N0)*win(d,24.)/max(d*sqrt(d),.62)); D+=c; SPEC(L,c) } }
         // пятно под ногами и длинная тень от ближней лампы: люди и чудовище считаются столбиками, без карты теней
-        float blo=1., ls=1.; if(vd<26.){ vec2 lq=uPP[2].xz-vP.xz; float ll=dot(lq,lq)+.01, lf0=uPC[2].r>.02?smoothstep(210.,50.,ll):0.;
+        float blo=1., ls=1.; if(vd<min(26.,2.+LD*2.)){ vec2 lq=uPP[2].xz-vP.xz; float ll=dot(lq,lq)+.01, lf0=uPC[2].r>.02?smoothstep(210.,50.,ll):0.;
           for(int i=0;i<5;i++){ float bw=uBl[i].w; if(bw<=0.) break; vec3 q=uBl[i].xyz-vP; float d2=dot(q,q)+.02; blo*=1.-clamp(max(dot(N0,q),0.)*bw/(d2*sqrt(d2)),0.,.8);
             if(lf0>0.){ float t=clamp(dot(q.xz,lq)/ll,0.,1.), e=length(q.xz-lq*t), big=step(.5,bw), h=(uPP[2].y-vP.y)*t-q.y, rw=mix(.3,.62,big)*(1.-.28*max(h,0.)/mix(1.,1.7,big)); ls*=1.-lf0*smoothstep(rw+.1+t*.5*sqrt(ll)*.12,rw*.45,e)*smoothstep(mix(1.45,2.5,big),mix(1.1,1.9,big),h)*smoothstep(0.,.04,t); } } }
         for(int i=0;i<3;i++){ vec3 q=uPP[i].xyz-vP; float d2=dot(q,q),r=uPP[i].w; if(d2<r*r){ float d=sqrt(d2); vec3 L=q/d; nl=dot(N,L); if(nl>0.){ vec3 c=uPC[i]*(nl*win(d,r)/max(pow(d,1.62),.01)*(i==2?ls:1.)); D+=c; SPEC(L,c) } } }
@@ -212,7 +215,7 @@ export function worldMaterial(o) {
         vec4 k=ro*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); float a4=min(k.x*k.x,exp2(-9.28*nv))*k.x+k.y; vec2 ab=vec2(-1.04,1.04)*a4+k.zw;
         vec3 amb=mix(uHG,uHS,N.y*.5+.5)*.3183+envAmb(N.y)*uEI*${(o.env || 0.9).toFixed(2)}, evs=envAmb(R.y); float ew=smoothstep(uLod.z,uLod.z*.7,vd); if(ew>0.) evs=mix(evs,textureLod(uEnv,R,uEL*ro*(2.-ro)).rgb,ew);
         vec3 col=dc*(D*.3183+amb*occ+lf.rgb*(fall*.3183*k1*mix(.5,1.,cav)*(.35+.65*blo)))+S*f0*.3183+evs*(uEI*${(o.env || 0.9).toFixed(2)}*occ*occ)*(f0*ab.x+ab.y);
-        float gl=(1.-ro)*(1.-ro); if(gl>.02){ float fr=.045+.7*pow(1.-nv,4.); col+=textureLod(uLF,(vP.xz+R.xz*3.4)/uMap,0.).rgb*(fall*gl*fr)*${o.metal ? `mix(vec3(1.),alb*3.,${o.metal.toFixed(2)})` : '1.'}; }
+        float gl=(1.-ro)*(1.-ro); if(gl>.02&&vd<LD*2.5){ float fr=.045+.7*pow(1.-nv,4.); col+=textureLod(uLF,(vP.xz+R.xz*3.4)/uMap,0.).rgb*(fall*gl*fr)*${o.metal ? `mix(vec3(1.),alb*3.,${o.metal.toFixed(2)})` : '1.'}; }
         vec4 ff=fogF(); gl_FragColor=vec4(col*ff.a+ff.rgb,1.); }` }); wm.userData.fx = 1; return wm;
 }
 
@@ -313,7 +316,8 @@ export class Gfx {
     const b = gl.createRenderbuffer(), f = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 2, gl.R11F_G11F_B10F, 8, 8); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, b);
     const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE && !gl.getError(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); gl.deleteFramebuffer(f); gl.deleteRenderbuffer(b); return ok;
   }
-  setQuality(k) { const was = this.q; this.q = QUALITY[k]; this.scale = 1; this.dispose(); this.setup(); this.size = [0, 0]; this.sh.resize(this.q); if (was.shadow !== this.q.shadow && this.sh.map) this.sh.bake(this.q.shadow); this.density(); }
+  shapes() { detail(this.q.geo); NEAR.m = this.q.near; this.scene.traverse((o) => { if (o.userData.fur) o.geometry.instanceCount = o.userData.fur / (this.q.geo === 2 ? 2 : 1); }); }
+  setQuality(k) { const was = this.q; this.q = QUALITY[k]; this.scale = 1; this.dispose(); this.setup(); this.size = [0, 0]; this.sh.resize(this.q); if (was.shadow !== this.q.shadow && this.sh.map) this.sh.bake(this.q.shadow); this.density(); this.shapes(); }
   // Густота травы меняется на ходу: лишние кустики просто не рисуются
   density() { for (const im of this.thin) im.count = Math.max(1, Math.round(im.userData.all * this.q.foliage)); }
   dispose() { for (const t of this.targets || []) t.dispose(); this.targets = []; }
@@ -384,7 +388,7 @@ export class Gfx {
     const { x, z } = this.cam.position, a = this.q.far, b = this.q.leafFar; for (const [o, s, leaf] of this.far) o.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (leaf ? b : a);
   }
   // После добавления чего угодно в сцену: туман в материалы, тени для подвижного
-  adopt() { this.scene.traverse((o) => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) fogged(m); }); this.sh.scan(this.scene); if (!this.sh.map) { this.scene.updateMatrixWorld(); this.sh.bake(this.q.shadow); this.density(); } }
+  adopt() { this.scene.traverse((o) => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) fogged(m); }); this.sh.scan(this.scene); this.shapes(); if (!this.sh.map) { this.scene.updateMatrixWorld(); this.sh.bake(this.q.shadow); this.density(); } }
   // Собрать все программы и отправить на видеокарту все текстуры до начала игры, чтобы не было рывков при первом появлении
   warm() {
     const was = []; this.scene.traverse((o) => { if (!o.isLight) { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } });
@@ -401,7 +405,8 @@ export class Gfx {
     this.sh.update(sc, this.focus, this.torch, this.own, all); this.lights();
     const vu = this.mFog.uniforms; vu.uInv.value.copy(c.matrixWorld).multiply(c.projectionMatrixInverse); vu.uCam.value.copy(c.position); c.getWorldDirection(vu.uFwd.value);
     vu.uTorchP.value.copy(this.torch.position); vu.uTorchD.value.copy(this.torch.target.position).sub(this.torch.position).normalize(); vu.uTorch.value = this.torch.intensity * 0.0062;
-    vu.uMaw.value.copy(this.maw.position); vu.uMawI.value = this.maw.intensity * 0.05; this.blit(this.mFog, this.tFog); this.mSum.uniforms.t.value = this.tFog.texture; this.blit(this.mSum, this.tSum); LGT.uFx.value = this.tSum.texture;
+    vu.uMaw.value.copy(this.maw.position); vu.uMawI.value = this.maw.intensity * 0.05; // в лёгких наборах туман считается через кадр, в очередь с тенью: он мягкий, отставания на 1/60 с не видно
+    if (!this.fogOff && (all || !this.q.geo || this.frame < 5 || (this.sh.n & 1))) { this.blit(this.mFog, this.tFog); this.mSum.uniforms.t.value = this.tFog.texture; this.blit(this.mSum, this.tSum); } LGT.uFx.value = this.tSum.texture;
     r.setRenderTarget(this.tMain); r.render(sc, c);
     let src = this.tMain; const dn = this.dn, up = this.up, d = this.mDown.uniforms, p = this.mUp.uniforms;
     for (let i = 0; i < dn.length; i++) { d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.first.value = i ? 0 : 1; this.blit(this.mDown, dn[i]); src = dn[i]; }
@@ -414,11 +419,12 @@ export class Gfx {
 
 // Держит частоту кадров. Плавность важнее чёткости: при просадке разрешение падает сразу,
 // а вверх возвращается осторожно и с каждой неудачей реже. Найденный уровень запоминается.
+// Если разрешение упало на треть, а кадр не ускорился, дело не в точках: резкость возвращается, а набор становится проще.
 const STEPS = [1, 0.88, 0.78, 0.69, 0.61, 0.54, 0.47];
 // Во сколько раз дешевле кадр на этом шаге: часть работы от разрешения не зависит
 const cost = (i) => 0.3 + 0.7 * STEPS[i] ** 2;
 export class Governor {
-  constructor(gfx, { drop, rise, step }, saved = 1) { this.g = gfx; this.a = []; this.fps = 60; this.drop = drop; this.rise = rise; this.onStep = step; this.on = true; this.best = 16.7; this.good = 0; this.wait = 8; this.skip = 30; this.tried = false; this.low = 0; this.top = 0; this.set(saved); }
+  constructor(gfx, { drop, rise, step }, saved = 1) { this.g = gfx; this.a = []; this.fps = 0; this.drop = drop; this.rise = rise; this.onStep = step; this.on = true; this.best = 16.7; this.good = 0; this.wait = 8; this.skip = 30; this.tried = false; this.low = 0; this.top = 0; this.ref = null; this.hold = 0; this.set(saved); }
   set(i) { this.i = Math.max(0, Math.min(STEPS.length - 1, i)); this.g.scale = STEPS[this.i]; this.skip = 8; this.a.length = 0; this.onStep?.(this.i); }
   // Шаг разрешения под измеренное время кадра: запас нужен на погоню, частицы и нагрев
   fit(ms, budget = 11) { let i = 0; while (i < STEPS.length - 1 && ms * cost(i) > budget) i++; this.set(i); return ms * cost(i) <= budget * 1.15; }
@@ -430,11 +436,16 @@ export class Governor {
     this.best = Math.min(this.best, Math.max(6.9, s[3])); if (!this.on) return;
     // экран 120 Гц: держим 120, пока не слишком мутно, ниже этого порога довольствуемся ровными 60
     const fast = this.best < 10 && this.i < 4, goal = fast ? 8.34 : 16.7;
+    if (this.hold > 0) { this.hold -= avg * 0.03; return; }
     if (mid > goal * 1.08 || slow > goal * 1.7) {
+      const r = this.ref, px = STEPS[this.i] ** 2;
+      if (r && mid < r.mid * 0.9) this.ref = null;
+      else if (r && px < r.px * 0.68) { this.ref = null; this.good = this.top = this.low = 0; if (this.drop?.(r.i) !== true) { this.set(r.i); this.hold = 20; } return; }
+      this.ref ||= { mid, px, i: this.i };
       this.good = this.top = 0; if (this.tried) { this.wait = Math.min(240, this.wait * 2.5); this.tried = false; }
-      if (this.i < STEPS.length - 1) this.set(this.i + (mid > goal * 1.7 ? 2 : 1)); else if (++this.low > 2) { this.low = 0; this.drop?.(); }
+      if (this.i < STEPS.length - 1) this.set(this.i + (mid > goal * 1.7 ? 2 : 1)); else if (++this.low > 2) { this.low = 0; this.drop?.(1); }
     } else {
-      this.low = 0; const t = avg * 30 / 1000; this.good += t; if (this.tried && this.good > 3) this.tried = false;
+      this.low = 0; this.ref = null; const t = avg * 30 / 1000; this.good += t; if (this.tried && this.good > 3) this.tried = false;
       if (this.good > this.wait && this.i > 0) { this.good = 0; this.tried = true; this.set(this.i - 1); }
       if (this.i === 0 && (this.top += t) > 25) { this.top = 0; this.rise?.(); }     // запас есть давно: пробуем набор богаче
     }

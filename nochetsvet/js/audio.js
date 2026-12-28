@@ -89,6 +89,9 @@ export class Sound {
       case 'wind': P('inh', { v: mon ? 0.5 : 2.6, rate: 0.5 }); break;
       case 'lunge': P('lunge', { v: mon ? 0.7 : 2.6 }); break;
       case 'caught': case 'wound': P('tear', { v: own || mon ? 0.8 : 2.6, ...far }); if (!own) P('cry', { v: 3.2, delay: 0.05, ...far }); else { this.play('exh', { v: 0.7, rate: 1.5 }); this.play('heart', { v: 1, delay: 0.2 }); } break;
+      // раж: рёв слышно по всей оранжерее, и с каждой жертвой подряд он ниже
+      case 'rage': this.say(1, mon ? { v: 1, wet: 0.7 } : { ...at, v: 3.4, ...far }); this.play('slab', mon ? { v: 0.5, wet: 0.6, rate: 1.25 - 0.1 * Math.min(4, e.n) } : { ...at, v: 2, ...far }); break;
+      case 'near': if (own) { this.play('lunge', { v: 0.55, rate: 1.5 }); this.play('inh', { v: 0.6, rate: 1.7, delay: 0.12 }); this.play('heart', { v: 0.9, delay: 0.1 }); } break;
       case 'healed': if (own) this.play('exh', { v: 0.4, rate: 0.85 }); break;
       case 'breath': P('inh', { v: own ? 0.35 : 1.5 }); P('exh', { v: own ? 0.35 : 1.5, delay: 0.65 }); break;
       case 'finale': this.toll(1); this.toll(1, 3.4); this.toll(1, 6.8); this.say(1, { v: 0.5, wet: 1, lp: 900, delay: 1 }); break;

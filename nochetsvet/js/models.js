@@ -1,7 +1,7 @@
 // Витрина: три комплекта в настоящей сцене игры, тем же светом и теми же материалами.
 import * as THREE from '../vendor/three.min.js';
 import { world } from './sim.js';
-import { Gfx, Governor, Lightfield, U, makeEnv } from './gfx.js';
+import { Gfx, Governor, QUALITY, Lightfield, U, makeEnv } from './gfx.js';
 import { loadScans } from './scans.js';
 import { makeTextures, makeLeafAtlas } from './textures.js';
 import { buildWorld } from './world.js';
@@ -13,7 +13,7 @@ const $ = (i) => document.getElementById(i), nap = () => new Promise((r) => setT
 let gfx, gov, lf, wv, set = 0, act = 'calm', bright = false, last = 0, frozen = false; const kits = [], O = { yaw: 0.3, pitch: 0.03, dist: 5.4, idle: 0, f: 'all', v: [0, 1.45, 0], d: 1 };
 let stage, make;
 async function boot() {
-  const bar = (p) => { $('bar').firstChild.style.width = p + '%'; }; gfx = new Gfx($('view'), gfx0()); gfx.key = gfx0(); gov = new Governor(gfx, {}); gov.on = !url.has('fixed'); fit(); bar(8); await nap();
+  const bar = (p) => { $('bar').firstChild.style.width = p + '%'; }; gfx = new Gfx($('view'), gfx0()); gfx.key = gfx0(); gov = new Governor(gfx, { drop: (i) => { const O = Object.keys(QUALITY), k = O.indexOf(gfx.key); if (k < 1 || url.has('q')) return false; gfx.setQuality(gfx.key = O[k - 1]); gov.set(i); fit(); return true; } }); gov.on = !url.has('fixed'); fit(); bar(8); await nap();
   const M = world().map, tex = makeTextures(gfx.r, gfx.q.tex, 8, await loadScans(gfx.q.tex, 8)); bar(24); await nap(); const atlas = makeLeafAtlas(8); bar(34); await nap();
   lf = new Lightfield(M); U.uLF.value = lf.tex; lf.lamp(C.x - 4.4, C.z + 3.6, 14, [2.5, 1.32, 0.5]); wv = buildWorld(gfx, M, tex, atlas, lf, bare); stage = new Stage(gfx, lf, wv); lf.update(true); bar(58); await nap();
   gfx.scene.environment = makeEnv(gfx.r);
@@ -30,7 +30,7 @@ const VIEW = { all: [0, 1.42, 0, 5.4], monster: [0.7, 1.72, -0.35, 3.5], head: [
 function focus(f, now) { O.f = f; O.dist = VIEW[f][3]; if (now) { O.v = VIEW[f].slice(0, 3); O.d = O.dist; } for (const b of $('focus').children) b.setAttribute('aria-pressed', b.dataset.f === f); }
 function orbit() { const v = $('view'), P = new Map(); let pd = 0; v.addEventListener('pointerdown', (e) => { P.set(e.pointerId, [e.clientX, e.clientY]); v.setPointerCapture(e.pointerId); O.idle = 0; }); v.addEventListener('pointermove', (e) => { const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) { O.yaw -= dx * 0.006; O.pitch = Math.max(-0.12, Math.min(0.9, O.pitch + dy * 0.004)); } else { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) O.dist = Math.max(1.1, Math.min(10, O.dist * pd / d)); pd = d; } O.idle = 0; }); const u = (e) => { P.delete(e.pointerId); pd = 0; }; v.addEventListener('pointerup', u); v.addEventListener('pointercancel', u); v.addEventListener('wheel', (e) => { O.dist = Math.max(1.1, Math.min(10, O.dist * (1 + e.deltaY * 0.001))); O.idle = 0; }, { passive: true }); addEventListener('resize', fit); }
 let shown = 0;
-function loop(now) { requestAnimationFrame(loop); const ms = now - last; last = now; if (frozen || document.hidden) return; draw(Math.min(0.05, ms / 1000)); gov.tick(ms); if ((shown += ms) > 700) { shown = 0; $('fps').textContent = Math.round(gov.fps) + ' кадров/с, ' + gfx.size.join('×'); } }
+function loop(now) { requestAnimationFrame(loop); const ms = now - last; last = now; if (frozen || document.hidden) return; draw(Math.min(0.05, ms / 1000)); gov.tick(ms); if ((shown += ms) > 700) { shown = 0; $('fps').textContent = (gov.fps ? Math.round(gov.fps) + ' кадров/с, ' : 'Считаем кадры, ') + gfx.size.join('×') + ', ' + QUALITY[gfx.key].name; } }
 // камера не заходит за колонны и стены
 function clear(x, z, d) { const M = world().map, s = Math.sin(O.yaw), c = Math.cos(O.yaw); for (let q = 1; q < d; q += 0.1) { const px = x + s * q, pz = z + c * q; if (M.opaque(px, pz, 1.4) || M.discs.some((k) => k.top > 1 && Math.hypot(px - k.x, pz - k.z) < k.r + 0.35)) return Math.max(1, q - 0.25); } return d; }
 function draw(dt) {

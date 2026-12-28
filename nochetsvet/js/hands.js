@@ -1,7 +1,7 @@
 // Свои руки и тело, какими их видно из глаз: перчатки с суставами, рукава, куртка, ноги, фонарик, банка соли, нож.
 import * as THREE from '../vendor/three.min.js';
 import { surf } from './gfx.js';
-import { smin, cap, ell, n3, sculpt } from './sculpt.js';
+import { smin, cap, ell, n3, sculpt, easy } from './sculpt.js';
 import { OUTFITS, skin } from './gardener.js';
 import { Spring, cl, mix, ss } from './motion.js';
 
@@ -49,12 +49,12 @@ function glove(kind) {
   }
   g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); return g;
 }
-function mirror(g0) {
-  const g = g0.clone(); for (const k of ['position', 'normal']) { const a = g.attributes[k]; for (let i = 0; i < a.count; i++) a.setX(i, -a.getX(i)); } const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const q = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = q; } return g;
+function mirror(g0, cell) {
+  const g = g0.clone(); for (const k of ['position', 'normal']) { const a = g.attributes[k]; for (let i = 0; i < a.count; i++) a.setX(i, -a.getX(i)); } const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const q = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = q; } return easy(g, cell);
 }
-function join(a, b) {
+function join(a, b, cell) {
   const g = new THREE.BufferGeometry(); for (const k in a.attributes) { const p = a.attributes[k], q = b.attributes[k], m = new p.array.constructor(p.array.length + q.array.length); m.set(p.array); m.set(q.array, p.array.length); g.setAttribute(k, new THREE.BufferAttribute(m, p.itemSize, p.normalized)); }
-  const n = a.attributes.position.count, I = new Uint32Array(a.index.count + b.index.count); I.set(a.index.array); for (let i = 0; i < b.index.count; i++) I[a.index.count + i] = b.index.array[i] + n; g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
+  const n = a.attributes.position.count, I = new Uint32Array(a.index.count + b.index.count); I.set(a.index.array); for (let i = 0; i < b.index.count; i++) I[a.index.count + i] = b.index.array[i] + n; g.setIndex(new THREE.BufferAttribute(I, 1)); return easy(g, cell);
 }
 const kits = {};
 export function ownKit(outfit) {
@@ -62,10 +62,10 @@ export function ownKit(outfit) {
   // тело: без головы и рук; рукава: до запястья, вдвое подробнее
   const body = skin(sculpt((x, y, z) => max(s.f(x, y, z), y - 1.465, -arm(x, y, z)), [-0.33, -0.02, -0.33], [0.33, 1.49, 0.3], 0.0128, s.paint));
   const pt = (x, y, z, ...q) => { const c = (x - 0.478) * wd[0] + (y - 0.998) * wd[1] + (z - 0.026) * wd[2]; if (outfit === 'bee') { const a = Math.atan2(z - 0.026, x - 0.478 + (y - 0.998) * 0.66), e = c + 0.125 + sin(a * 4) * 0.003, n = 0.8 + 0.3 * n3(x * 26, y * 26, z * 26) + 0.25 * n3(x * 90, y * 90, z * 90), st = 1 - 0.55 * exp(-((e / 0.0035) ** 2)); if (e > 0) return [0.15 * n * st, 0.092 * n * st, 0.052 * n * st, 0.58, 0, 0]; const w = n * st * (1 - 0.35 * max(0, n3(x * 7, y * 7, z * 7))); return [0.36 * w, 0.325 * w, 0.265 * w, 0.95, 0, 0]; } if (c < -0.034) return s.paint(x, y, z, ...q); const n = 0.8 + 0.3 * n3(x * 40, y * 40, z * 40) + 0.2 * n3(x * 120, y * 120, z * 120), inn = cap(x, y, z, [0.44, 1.055, 0.015], [0.51, 0.95, 0.035], 0, 0) < 0.052 ? 0.35 : 1; return outfit === 'rain' ? [0.6 * n * inn, 0.57 * n * inn, 0.54 * n * inn, 0.52, 1, 0] : outfit === 'winter' ? [0.12 * n * inn, 0.092 * n * inn, 0.07 * n * inn, 0.97, 0, 0] : [0.13 * n * inn, 0.085 * n * inn, 0.05 * n * inn, 0.6, 0, 0]; };
-  const sl = (x, y, z) => { const c = (x - 0.478) * wd[0] + (y - 0.998) * wd[1] + (z - 0.026) * wd[2], an = Math.atan2(z - 0.026, x - 0.478 + (y - 0.998) * 0.66), rw = { rain: 0.0605, winter: 0.071, bee: 0.066 }[outfit]; let d = max(s.f(x, y, z), 0.2 - x, arm(x, y, z) - 0.01, c + 0.012); const r = cap(x, y, z, [0.44, 1.055, 0.015], [0.51, 0.95, 0.035], 0, 0); d = smin(d, max(abs(r - rw + 0.0045 + sin(an * 5) * 0.0016) - 0.0042, abs(c + 0.018) - 0.021), 0.012); d = Math.min(d, hypot(r - rw + 0.001, c - 0.0005) - 0.0052); return max(d, 0.046 - r > 0 && c > -0.05 ? 0.046 - r : -1); }, left = skin(sculpt(sl, [0.17, 0.95, -0.14], [0.52, 1.52, 0.14], 0.0076, pt)), right = mirror(left), si = right.attributes.skinIndex.array;
+  const sl = (x, y, z) => { const c = (x - 0.478) * wd[0] + (y - 0.998) * wd[1] + (z - 0.026) * wd[2], an = Math.atan2(z - 0.026, x - 0.478 + (y - 0.998) * 0.66), rw = { rain: 0.0605, winter: 0.071, bee: 0.066 }[outfit]; let d = max(s.f(x, y, z), 0.2 - x, arm(x, y, z) - 0.01, c + 0.012); const r = cap(x, y, z, [0.44, 1.055, 0.015], [0.51, 0.95, 0.035], 0, 0); d = smin(d, max(abs(r - rw + 0.0045 + sin(an * 5) * 0.0016) - 0.0042, abs(c + 0.018) - 0.021), 0.012); d = Math.min(d, hypot(r - rw + 0.001, c - 0.0005) - 0.0052); return max(d, 0.046 - r > 0 && c > -0.05 ? 0.046 - r : -1); }, left = skin(sculpt(sl, [0.17, 0.95, -0.14], [0.52, 1.52, 0.14], 0.0076, pt)), right = mirror(left, 0.0076), si = right.attributes.skinIndex.array;
   const swap = [0, 1, 2, 3, 7, 8, 9, 4, 5, 6, 13, 14, 15, 10, 11, 12]; for (let i = 0; i < si.length; i++) si[i] = swap[si[i]];
   for (const g of [body, left, right]) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4.5, uv.getY(i) * 4.5); }
-  const L = glove(outfit); return (kits[outfit] = { body, sleeves: join(left, right), gloves: [L, mirror(L)] });
+  const L = glove(outfit); return (kits[outfit] = { body, sleeves: join(left, right, 0.0076), gloves: [L, mirror(L, 0.0031)] });
 }
 
 // позы пальцев: сгибы трёх фаланг у четырёх пальцев и у большого

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ночецвет</title>
-<meta name="claude:search" content="Трёхмерная игра-хоррор в прятки и погоню для планшета и iPad. Восемь садовников в ночной оранжерее, одно чудовище. Режим «Рассвет»: зажечь лампы и приблизить утро. Режим «Выживание»: чудовище должно убить всех, люди должны дожить. Четыре концепции чудовищ на выбор, одна карта, умные боты, можно играть за любую сторону. Бег, прыжки, кувырки, сенсорное управление.">
+<meta name="claude:search" content="Трёхмерная игра-хоррор от первого лица для планшета. Восемь человек в зимней ночной оранжерее, одно чудовище. Чудовище должно убить всех до утра, люди должны дожить. Можно играть за любую сторону, остальными управляют боты. Четыре чудовища на выбор, три сложности.">
 <meta name="theme-color" content="#050607">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
@@ -52,14 +52,15 @@
 <section id="panel" hidden aria-label="Пауза и настройки">
   <div><h2 id="pTitle">Пауза</h2><p id="pText"></p><dl id="pStat"></dl><canvas id="plan" width="312" height="240" aria-label="План оранжереи" hidden></canvas>
   <div id="opts">
-    <label>Графика<select id="oQ"><option value="auto">Сама подстроится</option><option value="low">Скорость</option><option value="medium">Баланс</option><option value="high">Красота</option></select></label>
+    <label>Графика<select id="oQ"><option value="auto">Сама подстроится</option><option value="turbo">Турбо</option><option value="low">Скорость</option><option value="medium">Баланс</option><option value="high">Красота</option></select></label>
     <label>Яркость<input id="oL" type="range" min="0.6" max="1.8" step="0.05"></label>
     <label>Чувствительность<input id="oS" type="range" min="0.4" max="2" step="0.05"></label>
     <label>Громкость<input id="oV" type="range" min="0" max="1" step="0.05"></label>
     <label class="row"><input id="oH" type="checkbox">Подсказки на экране: карта, метки, список</label>
     <label class="row"><input id="oF" type="checkbox">Показывать кадры в секунду</label>
   </div>
-  <div class="acts"><button id="pGo">Продолжить</button><button id="pNew" class="quiet">Начать заново</button><button id="pMenu" class="quiet">В меню</button></div></div>
+  <p id="pProbe" hidden></p>
+  <div class="acts"><button id="pGo">Продолжить</button><button id="pTest" class="quiet">Проверить скорость</button><button id="pNew" class="quiet">Начать заново</button><button id="pMenu" class="quiet">В меню</button></div></div>
 </section>
 <div id="err" hidden></div>
 <script type="module" src="js/main.js"></script>

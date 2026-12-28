@@ -61,7 +61,7 @@ body:not(.help) :is(#sky,#crew,#mini,#stam){display:none}body:not(.help) #touch 
 #bA{right:calc(22px + var(--r));bottom:calc(24px + var(--b));width:calc(var(--u)*1.28);height:calc(var(--u)*1.28)}#bB{right:calc(var(--u)*1.52 + 22px + var(--r));bottom:calc(16px + var(--b))}#bC{right:calc(16px + var(--r));bottom:calc(var(--u)*1.55 + 24px + var(--b))}#bD{right:calc(var(--u)*2.66 + 22px + var(--r));bottom:calc(16px + var(--b))}
 #bAct{right:calc(var(--u)*1.28 + 24px + var(--r));bottom:calc(var(--u)*1.2 + 24px + var(--b));width:calc(var(--u)*1.12);height:calc(var(--u)*1.12);background:rgba(255,184,92,.24);box-shadow:inset 0 0 0 2px var(--sun)}
 .last #phase{color:#ff6a70;font-weight:650}.last #arcFill{stroke:var(--red)}.last #sun{fill:var(--red)}
-.evil #bA{background:rgba(150,18,36,.62);box-shadow:inset 0 0 0 2px #ff5563}
+.evil #bA{background:rgba(150,18,36,.62);box-shadow:inset 0 0 0 2px #ff5563}body #touch #bA.hot{opacity:1!important;background:rgba(214,24,48,.92);box-shadow:inset 0 0 0 3px #ffd0c8;transform:scale(1.08)}
 
 #panel{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,4,5,.76);overflow:auto;touch-action:pan-y;padding:20px}
 #panel>div{width:min(540px,100%);display:grid;gap:18px}#panel h2{font-size:clamp(38px,6vw,60px);line-height:1}#pText{font-size:18px;color:#d2cdbf}
@@ -77,3 +77,5 @@ select{font:inherit;color:var(--ink);background:#171d1e;border:0;border-radius:1
 @media (max-height:760px){#sets span{min-height:46px;padding:4px 6px}#who{min-height:0;font-size:14px}}
 #dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;opacity:.32;box-shadow:0 0 3px #000}
 @media(max-height:600px){#hint{max-width:34vw;font-size:15px}}
+#pProbe{margin:0;font-size:15px;line-height:1.45;color:#cfcabb;white-space:pre-line;user-select:text;-webkit-user-select:text;max-width:64ch}
+@media(max-height:480px) and (orientation:landscape){#sets{grid-template-columns:repeat(4,minmax(0,1fr))!important}#sets b{font-size:13px}#sets span{min-height:44px;padding:4px}#how{font-size:13px;line-height:1.35;min-height:0}#setup{gap:7px}#go{min-height:50px;position:sticky;bottom:0}}
