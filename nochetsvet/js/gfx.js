@@ -201,7 +201,7 @@ export function worldMaterial(o) {
         vec3 om=texture2D(orm,vUv).rgb; float cav=om.r, ro=${o.dull ? 'max(om.g,.62)' : 'om.g'}; vec3 N0=normalize(vN),N=N0;
         // запущенность: крупные разводы ломают повтор плитки, по стенам подтёки, у пола чернота и плесень, на верхних гранях иней
         ${w ? 'float g1=wn(vP.xz*.42);' : ''}
-        ${o.blend ? '' : `if(vd<LD*1.9){ float gk=smoothstep(LD*1.9,LD*1.2,vd), g0=${w ? 'g1' : 'textureLod(uPf,vP.xz*.06+vP.y*vec2(.05,.071),0.).r'}; alb*=mix(1.,.5+.95*g0,gk);
+        ${o.blend ? '' : `float gd=uLod.x<.5?1.2:1.7; if(vd<LD*gd){ float gk=smoothstep(LD*gd,LD*gd*.6,vd), g0=${w ? 'g1' : 'textureLod(uPf,vP.xz*.06+vP.y*vec2(.05,.071),0.).r'}; alb*=mix(1.,.5+.95*g0,gk);
           if(abs(N0.y)<.35){ float hx=vP.x+vP.z, st=smoothstep(.56,.84,textureLod(uPf,vec2(hx*.31,vP.y*.018+.3),0.).r)*gk; alb*=1.-.58*st; ro=mix(ro,.3,st*.6); float bs=smoothstep(.75,.0,vP.y+(g0-.5)*.9)*gk; alb=mix(alb,vec3(.012,.016,.009),bs*.7); }
           else if(N0.y>.6&&vP.y>.2){ float fr=smoothstep(.4,.66,textureLod(uPf,vP.xz*.47,0.).r)*gk; alb=mix(alb,vec3(.19,.225,.28),fr*${o.metal ? '.62' : '.5'}); ro=mix(ro,.62,fr); } }`}
         ${w ? `float wt=g1*.62+wn(vP.xz*1.7+vP.y)*.38; wt=smoothstep(${w[0]},${w[1]},wt); alb*=mix(1.,${w[2]},wt); ro=mix(ro,.07,wt);` : ''}
