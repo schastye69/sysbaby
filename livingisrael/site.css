@@ -214,8 +214,10 @@ html{font-size:17.5px;line-height:1.58}
 #telo .stihi{grid-template-columns:1fr 1fr;gap:6vh 6vw}
 #telo .stihi .stih{font-size:28px}
 #telo .niz{font-size:19px}
-}.shr{--lit:Literata,Georgia,serif;--for:Forum,serif}@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}
-}#telo #proba-vh{position:absolute;visibility:hidden;width:1px;height:100vh;height:100lvh;top:0;pointer-events:none}
+}.shr{--lit:Literata,Georgia,serif;--for:Forum,serif}.stoit *,.stoit *::before{transition:none!important}
+.dvizh{display:none}@media(prefers-reduced-motion:reduce){.dvizh{display:inline-block}}#telo .podval .dvizh{background:none;border:0;padding:6px 0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:.25em;cursor:pointer}.dvizh[aria-pressed=true] .d0,.dvizh[aria-pressed=false] .d1{display:none}
+#kino{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity .12s linear .42s;pointer-events:none}.kinozal #kino{opacity:1;transition:opacity 0s}#kino video{position:absolute;display:block;max-width:none;object-fit:fill}#proba-stroka{position:fixed;left:0;right:0;bottom:0;z-index:99;padding:6px 10px;background:rgba(4,16,24,.88);color:#e6dccb;font:12px/1.35 sans-serif;overflow-wrap:anywhere}
+#telo #proba-vh{position:absolute;visibility:hidden;width:1px;height:100vh;height:100lvh;top:0;pointer-events:none}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{background:#04141d}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-width:none;overflow-x:clip;touch-action:pan-y pinch-zoom}
@@ -225,7 +227,7 @@ body{color:#f6ecd9;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webk
 #proba-vh{position:absolute;top:0;height:100vh;height:100lvh;width:1px;visibility:hidden}
 #okno{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;overflow:hidden;z-index:0;background-color:#04141d;background-image:var(--fi,none);background-position:var(--fp,center);background-size:var(--fs,cover);background-repeat:no-repeat}
 #voda{position:absolute;left:0;top:0;transform-origin:0 100%;opacity:0;transition:opacity .4s}
-.gotovo #voda{opacity:1}
+.gotovo:not(.kinozal) #voda{opacity:1}
 #put{position:relative;z-index:1;height:calc(var(--vh,100vh)*11.9)}
 /* слова и меню показываются один раз, уже на своих местах и своим шрифтом */
 .js .shapka>*,.js #put .pervyj{transition:opacity .35s}.js:not(.mera) .shapka>*,.js:not(.mera) #put .pervyj{opacity:0}.js:not(.mera) .menu a{transition:none}
