@@ -1,7 +1,7 @@
 // Ядро матча: физика, правила, события. Ничего не знает о графике и звуке.
 import { seize, stepGrip, haul, letGo, maul } from './grip.js';
 import { canRoll, floor, stepDown, stepFlung, within } from './hurl.js';
-import { offer, enter, stepHide, evict, spied, covers } from './cover.js';
+import { offer, enter, stepHide, evict, spied, covers, lair } from './cover.js';
 import { RULES, GARDENER as G, MONSTER as K, GATE, GRAB, DIFF, PILOT, MODES, CREW, NAMES, BITES, DT } from './config.js';
 import { buildMap, rng, DOME } from './map.js';
 import { buildEstate } from './estate.js';
@@ -382,13 +382,15 @@ function stepMonster(S, dt) {
   let f = null;
   for (const l of S.lamps) if ((l.lit || l.prog > 0.15) && hyp(l.x - m.x, l.z - m.z) < 2.9 && Math.abs(l.y - m.y) < 1.2) f = l;
   const shutter = S.doors.length && !m.grab && m.stun <= 0 ? facing(S, m) : null; m.gate = shutter; if (shutter) f = shutter;
+  // живой человек за чудовище обыскивает укрытия сам: стоит у шкафа или стола и держит кнопку
+  if (!f && S.kill && S.gear && !m.bot && !S.pilot && !m.grab && m.stun <= 0) f = m.act > 0 && m.focus?.k === 'lair' ? m.focus : lair(S, m, I.yaw);
   m.focus = f;
   m.numb = Math.max(0, (m.numb || 0) - dt); const busy = I.act && f && !m.grab && m.stun <= 0 && m.lunge <= 0 && m.wind <= 0 && m.eat <= 0;
-  m.act = busy ? m.act + dt : 0;
+  m.act = busy ? m.act + dt : 0; if (!m.bot && !S.pilot) { const on = busy && f.k === 'lair'; m.stoop = cl((m.stoop || 0) + (on ? 4.6 : -3) * dt, 0, 1); if (!on) m.pry = Math.max(0, (m.pry || 0) - dt * 3); }
   if (busy) {
     ml = mx = mz = 0; m.yaw = turn(m.yaw, Math.atan2(f.x - m.x, f.z - m.z), 8 * dt);
-    if (shutter) { if (tear(S, m, f, dt)) { m.rec = 0.25; m.tail = false; } } else f.smash += dt / RULES.lampSmash;
-    if (!shutter && f.smash >= 1) {
+    if (f.k === 'lair') pry(S, m, f, dt); else if (shutter) { if (tear(S, m, f, dt)) { m.rec = 0.25; m.tail = false; } } else f.smash += dt / RULES.lampSmash;
+    if (!shutter && f.k !== 'lair' && f.smash >= 1) {
       f.lit = false; f.prog = 0; f.smash = 0; f.cool = RULES.lampCool; m.stat.smashes++; m.rec = 0.4;
       emit(S, { t: 'smash', id: f.id, x: f.x, y: f.y + 2.4, z: f.z });
     }
@@ -466,6 +468,12 @@ function stepMonster(S, dt) {
 }
 
 // Чем кончается укус или удар: раной, заражением или смертью
+// обыск: наклоняется, открывает или заглядывает. Кто внутри - того тянет наружу, пусто - потерял время
+function pry(S, m, f, dt) {
+  const was = m.pry || 0; m.pry = was + dt / K.hand.pry; if (was < 0.12 && m.pry >= 0.12) { emit(S, { t: 'sniff', m: m.id, x: m.x, y: 1.2, z: m.z, k: f.c.k }); noise(S, f.x, f.z, 9, m.id); }
+  if (m.pry < 1) return; m.pry = 0; m.act = 0; (m.looked ||= {})[f.c.id] = S.t; const g = S.g.find((o) => o.hid?.c === f.c && prey(o) && o.imm <= 0 && hyp(o.x - m.x, o.z - m.z) < 3.2);
+  emit(S, { t: 'pry', m: m.id, k: f.c.k, c: f.c.id, x: f.x, y: 0.8, z: f.z, got: g ? g.id : -1 }); if (g) { m.stat.catches++; m.fedAt = S.t; seize(S, m, g, 'hide'); } else m.rec = 0.15;
+}
 function strike(S, m, g) {
   const M = S.map; {
     if (S.kill && S.kill.bleed && !g.hurt && !S.finale && !(m.rage > 0) && !m.starved && !g.grip?.done && !(g.down > 0)) {      // первый удар: ранен, но вырвался; в раже, в последнюю минуту и у изголодавшегося чудовища смертелен любой

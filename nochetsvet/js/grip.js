@@ -92,9 +92,10 @@ export function stepGrip(S, m, dt, bite) {
   h.fx = fx; h.fz = fz; h.fight += (Math.min(1, hyp(fx, fz)) - h.fight) * Math.min(1, dt * 6); h.tug = Math.max(0, h.tug - dt); h.slack = Math.max(0, h.slack - dt * 1.4); g.arms = !K.arms || h.slip > h.str * 0.38 ? 1 : 0;
 
   // ---- середина тела тянется за лапой, как груз на пружине
-  const D = (lying ? 1.5 : B.D * (h.k === 'arm' ? 1.12 : 1)) * (1 - (lying ? 0.3 : 0.42) * h.tuck), off = (h.k === 'arm' ? 0.42 * h.side : head ? 0.34 * h.side : h.k === 'leg' || h.k === 'waist' ? 0.12 * h.side : 0) * (1 - h.tuck), near = h.ph === 'bite' ? ss(0.1, 0.9, h.pt / h.wind) * Math.min(0.22, B.D - 0.68) : 0, hop = h.k === 'leg' ? 0.02 : 0;
+  const own = head && !m.bot && !S.pilot;   // у живого игрока схваченный за голову висит на вытянутой лапе: видно и его, и куда бросать
+  const D = (lying ? 1.5 : B.D * (h.k === 'arm' ? 1.12 : 1) + (own ? 0.62 : 0)) * (1 - (lying ? 0.3 : 0.42) * h.tuck), off = (h.k === 'arm' ? 0.42 * h.side : head ? 0.34 * h.side : h.k === 'leg' || h.k === 'waist' ? 0.12 * h.side : 0) * (1 - h.tuck), near = h.ph === 'bite' ? ss(0.1, 0.9, h.pt / h.wind) * Math.min(0.22, B.D - 0.68) : 0, hop = h.k === 'leg' ? 0.02 : 0;
   h.raise = (h.raise || 0) + ((h.maul && h.ph === 'bite' ? MAUL[h.maul.k].lift : 0) - (h.raise || 0)) * Math.min(1, dt * 7);
-  let tx, tz, ty = lying ? fl + LIE : m.y + mix(0.95, B.H + K.y + hop + h.lift + h.raise, up);
+  let tx, tz, ty = lying ? fl + LIE : m.y + mix(0.95, own ? Math.max(0.97, B.maw[1] - 0.95) + h.lift : B.H + K.y + hop + h.lift + h.raise, up);
   if (lying) { let ax = h.c[0] - m.x, az = h.c[2] - m.z, l = hyp(ax, az) || 1; const q = Math.min(l, D); tx = m.x + ax / l * q; tz = m.z + az / l * q; }   // волочится следом, куда тянут
   else { tx = m.x + sy * (D - near) + cy * off; tz = m.z + cy * (D - near) - sy * off; }
   const w = (lying ? 9 : 14) * (0.45 + 0.55 * up), z = lying ? 0.9 : 0.42, ox = h.v[0], oz = h.v[2]; const soft = (i, to) => { const a = (to - h.c[i]) * w * w - 2 * z * w * (h.v[i] - (i === 1 ? 0 : i ? m.vz : m.vx)); h.v[i] += a * dt; h.c[i] += h.v[i] * dt; }; soft(0, tx); soft(1, ty); soft(2, tz);

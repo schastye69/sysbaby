@@ -63,7 +63,7 @@ export const life = {
   // где глаза: по прошлому кадру тела, сглажено, чтобы рывки туловища не мотали картинку
   sight(out, m, a, dt, t, cam) {
     if (!this.own) this.fp(true); const L = (p, q) => p + (q - p) * a, E = this.eye, x = L(m.px, m.x), z = L(m.pz, m.z), y = this.y + (L(m.py, m.y) - this.y) * (1 - Math.exp(-dt * 16)); if (!E.ok) E.cur.copy(E.off); const k = 1 - Math.exp(-dt * 9), ky = 1 - Math.exp(-dt * 7); E.cur.x += (E.off.x - E.cur.x) * k; E.cur.z += (E.off.z - E.cur.z) * k; E.cur.y += (E.off.y - E.cur.y) * ky;
-    const d = hyp(E.cur.x, E.cur.z), q = d > 0.62 ? 0.62 / d : 1; out.set(x + E.cur.x * q, y + E.cur.y, z + E.cur.z * q); E.p.copy(out); E.see(cam, dt); cam.tilt = -this.bank * 0.28 + (this.foot ? this.foot.roll.x * 0.5 : 0) + this.stun * Math.sin(t * 34) * 0.05;
+    const d = hyp(E.cur.x, E.cur.z), q = d > 0.62 ? 0.62 / d : 1; this.low2 = (this.low2 || 0) + ((m.focus?.k === 'lair' && m.act > 0 ? (m.focus.c.k === 'lock' ? 0.12 : 1) : 0) - (this.low2 || 0)) * (1 - Math.exp(-dt * 6)); out.set(x + E.cur.x * q, y + Math.max(0.55, E.cur.y - this.low2 * 1.15), z + E.cur.z * q); E.p.copy(out); E.see(cam, dt); cam.tilt = -this.bank * 0.28 + (this.foot ? this.foot.roll.x * 0.5 : 0) + this.stun * Math.sin(t * 34) * 0.05;
   },
   // своё свечение светит из-за головы, чтобы не заливать собственные лапы
   lamp() { const E = this.eye; this.maw.copy(E.p).addScaledVector(E.F, -0.25); this.maw.y += 0.75; },
@@ -86,7 +86,8 @@ export const life = {
     if (wd > 0.02) { x += wd * 0.3; y += wd * 0.42; z -= wd * 0.22; f = 5; } if (rc > 0.02) { x -= rc * (S.x - 0.13); y += rc * 0.12; z += rc * S.r; f = 8; }
     if (sn < -0.02) { x -= sn * 0.34; y -= sn * 0.52; z += sn * 0.34; f = 8; } else if (sn > 0.02) { x += (0.04 - x) * sn; y += (0.02 - y) * sn; z += S.r * 1.05 * sn; f = 13; } if (m.eat > 0) { const q = Math.sin(t * 9 + i * 2.2); x = 0.24 + q * 0.03; y = S.y + 0.02 + q * 0.09; z = S.z * 0.86 - q * 0.05; f = 4; } if (m.act > 0) { const q = Math.sin(t * 11 + i * PI); x = 0.2; y = S.y + 0.3 + q * 0.3; z = S.z + 0.16 - q * 0.12; f = 6; }
     if (this.stun > 0.3) { x = 0.13 + Math.sin(t * 37 + i) * 0.02; y = -0.1 + Math.sin(t * 29 + i * 2) * 0.025; z = S.z * 0.62; f = 5; }
-    const D = this.rm - (S.tip || 0.2); if (m.act > 0 && m.gate) { const q = (t * 1.7 + i * 0.5) % 1, up = q < 0.35 ? ss(0, 0.35, q) : 1 - ss(0.35, 1, q); x = 0.24 + 0.1 * up; y = S.y * 0.55 + 0.42 * up; z = Math.max(S.z * 0.35, D) + 0.05 - 0.16 * Math.sin(Math.min(1, q / 0.35) * PI) * (q < 0.35 ? 1 : 0); f = 9; } else if (z > D) { const w = Math.min(1, (z - D) * 2.5); z = Math.max(S.z * 0.34, D); y += w * 0.12; x += w * 0.05; } return this.eye.hand(i, dt, x * s, y, z, f, out);
+    const D = this.rm - (S.tip || 0.2); if (m.act > 0 && m.focus?.k === 'lair') { const q = Math.min(1, (m.pry || 0) * 1.25), lk = m.focus.c.k === 'lock'; x = (lk ? 0.12 : 0.24) + q * (lk ? 0.34 : 0.04); y = lk ? -0.16 + Math.sin(t * 13 + i * PI) * 0.02 : -0.3 + Math.sin(t * 5 + i * 2) * 0.05; z = lk ? Math.max(S.z * 0.4, Math.min(S.z, D)) - q * 0.12 : S.z + 0.1 + q * 0.2; f = 7; }
+    else if (m.act > 0 && m.gate) { const q = (t * 1.7 + i * 0.5) % 1, up = q < 0.35 ? ss(0, 0.35, q) : 1 - ss(0.35, 1, q); x = 0.24 + 0.1 * up; y = S.y * 0.55 + 0.42 * up; z = Math.max(S.z * 0.35, D) + 0.05 - 0.16 * Math.sin(Math.min(1, q / 0.35) * PI) * (q < 0.35 ? 1 : 0); f = 9; } else if (z > D) { const w = Math.min(1, (z - D) * 2.5); z = Math.max(S.z * 0.34, D); y += w * 0.12; x += w * 0.05; } return this.eye.hand(i, dt, x * s, y, z, f, out);
   },
 };
 

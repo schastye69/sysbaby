@@ -101,6 +101,14 @@ export function stepHide(S, g, dt) {
   if (I.light && g.torch) { g.torch.on = !g.torch.on; S.emit({ t: 'click', id: g.id, on: g.torch.on, x: g.x, y: 0.5, z: g.z }); }
 }
 
+// Укрытие под рукой у чудовища: стоит вплотную и смотрит на него. Только что проверенные не предлагает
+export function lair(S, m, yaw) {
+  let b = null, bs = 1e9; const s = Math.sin(yaw), c = Math.cos(yaw); for (const q of covers(S.map, S.nav)) {
+    if (Math.abs(q.x - m.x) > 7 || Math.abs(q.z - m.z) > 7 || S.t - (m.looked?.[q.id] ?? -99) < 7) continue;
+    for (const a of q.at) { const x = a.x - a.nx * 0.75, z = a.z - a.nz * 0.75, dx = x - m.x, dz = z - m.z, d = hyp(dx, dz) || 1, dot = (dx * s + dz * c) / d; if (dot < 0.45 || !reach(S.map, q, a, m)) continue; const v = d - dot * 1.5; if (v < bs) { bs = v; b = { k: 'lair', c: q, a, x, z }; } }
+  } return b;
+}
+
 // Видно ли того, кто спрятался. eye - на какой высоте глаза чудовища: пригнулось - видит под столом
 export function spied(S, m, g) {
   const h = g.hid, c = h.c, M = S.map, e = edge(c, m.x, m.z), d = hyp(g.x - m.x, g.z - m.z), eye = m.y + 2.6 - 1.9 * (m.stoop || 0), lit = S.lamps.some((l) => l.lit && hyp(l.x - g.x, l.z - g.z) < 6), on = g.torch?.on, see = (y) => M.los(m.x, eye, m.z, e.x + (m.x - e.x) / (e.d || 1) * 0.1, y, e.z + (m.z - e.z) / (e.d || 1) * 0.1, S.valves);

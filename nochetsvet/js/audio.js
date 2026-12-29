@@ -155,6 +155,7 @@ export class Sound {
       case 'drop': P('click', { v: own ? 0.5 : 1.2, rate: 0.7 }); P('bolt', { v: own ? 0.4 : 1.3 }); this.play('slats', { x: e.x, y: 2, z: e.z, v: 2.2, reach: 60, delay: 0.04 }); break;
       case 'shut': this.play('steel', { x: e.x, y: 0.4, z: e.z, v: 3.6, ...far }); this.play('slab', { x: e.x, y: 0.3, z: e.z, v: 0.9, rate: 1.5, ...far }); break;
       case 'lift': P('click', { v: own ? 0.4 : 0.8, rate: 0.8 }); this.play('motor', { x: e.x, y: 2.8, z: e.z, v: 1, reach: 45 }); this.play('slats', { x: e.x, y: 1.5, z: e.z, v: 0.7, rate: 0.6, reach: 40, delay: 0.1 }); break;
+      case 'pry': if (e.k === 'lock' || e.k === 'crate') { this.play('bolt', { x: e.x, y: 1.2, z: e.z, v: 1.1, rate: 0.9 }); this.play('creak', { x: e.x, y: 1.4, z: e.z, v: 0.9, rate: 1.1, delay: 0.05 }); } else this.play('drag', { x: e.x, y: 0.5, z: e.z, v: 0.9, rate: 1.2 }); break;
       case 'latch': this.play('bolt', { x: e.x, y: 2.9, z: e.z, v: 1, reach: 40 }); break;
       case 'rend': this.play('rend', { x: e.x, y: 1, z: e.z, v: mon ? 1.6 : 2.9, reach: 80 }); if (e.k < 0.02) this.play('steel', { x: e.x, y: 1.2, z: e.z, v: 1.6, rate: 1.25, reach: 80 }); this.set2(LIMB, (k, o) => this.play(k, { ...(mon ? { wet: 0.3 } : { x: e.x, y: 1.6, z: e.z }), ...o }), mon ? 0.4 : 1.3); break;
       case 'ripped': this.play('rend', { x: e.x, y: 1, z: e.z, v: 3, rate: 0.7, ...far }); this.play('steel', { x: e.x, y: 2.2, z: e.z, v: 3, rate: 0.85, delay: 0.12, ...far }); this.play('slats', { x: e.x, y: 2, z: e.z, v: 2, rate: 1.3, reach: 60 }); break;
