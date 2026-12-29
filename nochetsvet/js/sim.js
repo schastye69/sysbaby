@@ -3,11 +3,12 @@ import { RULES, GARDENER as G, MONSTER as K, DIFF, PILOT, MODES, CREW, NAMES, BI
 import { buildMap, rng, DOME } from './map.js';
 import { buildEstate } from './estate.js';
 import { buildNav } from './nav.js';
+import { KINDS, body, scatter, seek, take, drop, spill, stepItems, shards } from './items.js';
 import { thinkGardener, thinkMonster, gardenerBrain, monsterBrain } from './bots.js';
 
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hyp = Math.hypot;
-export const blankInput = () => ({ mx: 0, mz: 0, sprint: false, sneak: false, jump: false, roll: false, act: false, throw: false, lunge: false, sense: false, yaw: 0, pitch: 0 });
+export const blankInput = () => ({ mx: 0, mz: 0, sprint: false, sneak: false, jump: false, roll: false, act: false, throw: false, put: 0, light: false, lunge: false, sense: false, yaw: 0, pitch: 0 });
 
 // Две карты: оранжерея для «Выживания» и усадьба вокруг неё для «Заражения». Каждая считается один раз
 const shared = {}; let now = false;
@@ -16,6 +17,7 @@ export function world(big = now) { return (shared[big ? 'big' : 'small'] ||= (()
 
 // pilot: 'monster' - чудовищем управляет бот, но по правилам и с реакцией живого игрока (нужно для проверки баланса)
 // bite - ночь начинают девять человек, и один из них уже укушен: чудовище встанет из него. host - кто именно, без него решает семя ночи, шанс у всех равный
+// gear - есть ли в матче настоящие вещи: они нужны только живому игроку, ночи одних ботов от них не меняются
 // S.mons - все чудовища, S.mon - то, о котором сейчас речь: для человека ближайшее, для чудовища оно само, между тактами - своё или ближайшее к игроку
 export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false, mode = 'kill', pilot = null, bite = false, host = null, big = false } = {}) {
   const { map, nav } = world(big), RULE = big ? { ...MODES.estate, time: MODES.estate.nights[difficulty] } : MODES[mode];
@@ -27,11 +29,12 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
     dawn: 0, role, human: pilot ? 100 : bots ? -1 : role === 'monster' ? 100 : 0,
     lamps: map.lamps.map((l) => { const on = big && l.id < map.core.lamps.length; return { ...l, lit: on, prog: on ? 1 : 0, smash: 0, cool: 0, by: 0, burn: on ? 1e9 : 0 }; }),   // в усадьбе оранжерея горит с начала ночи
     valves: map.valves.map((v) => ({ ...v, steam: 0, cd: 0, prog: 0 })),
-    jars: [], shots: [], salt: [], blood: [], g: [], mon: null, mons: [],
+    jars: [], shots: [], salt: [], blood: [], g: [], mon: null, mons: [], gear: !bots, items: [], shards: [], respawn: RULES.jarRespawn,
   };
   // В матче живут 7 точек с солью из 14: заучить их наизусть нельзя
   const order = map.jars.map((j) => ({ j, k: R() })).sort((a, b) => a.k - b.k).slice(0, mi ? RULE.jars : 7);
   S.jars = order.map(({ j }) => ({ ...j, on: true, t: 0 }));
+  if (S.gear) { S.Ri = rng(seed ^ 0x2f6e2b1); S.emit = (e) => emit(S, e); S.noise = (x, z, r, id, bait) => { noise(S, x, z, r, id); if (bait) S.noises[S.noises.length - 1].bait = true; }; S.burst = (b) => breakJar(S, { x: b.x, y: b.y, z: b.z, by: b.by ?? -2 }, false, true); }
 
   // люди стоят вразброс посреди теплицы, кто к кому боком: у каждого есть кого осмотреть
   const spin = bite ? R() * 6.283 : 0, place = (i) => { const a = spin + (i + R() * 0.5 - 0.25) * 6.283 / crowd, r = 2.5 + R() * 1.9; return { x: 51.4 + Math.sin(a) * r * 1.2, z: 66.4 + Math.cos(a) * r, yaw: a + Math.PI + (R() - 0.5) * 2.6 }; };
@@ -48,6 +51,9 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
       stat: { lamps: 0, saves: 0, stuns: 0, rolls: 0 }, in: blankInput(), brain: null,
     });
   }
+  // живой игрок входит с пустыми руками: его банка достаётся соседу
+  if (S.gear && !S.pilot && role === 'gardener') { const g = S.g[0]; if (g.jar) { g.jar = 0; const o = S.g.filter((q) => q !== g && !q.jar).sort((a, b) => hyp(a.x - g.x, a.z - g.z) - hyp(b.x - g.x, b.z - g.z))[0]; if (o) o.jar = 1; } g.torch = g.hold = g.grab = null; }
+  if (S.gear) scatter(S, seed);
   S.mon = beast(S, { id: 100, bot: S.human !== 100, x: map.spawnM.x, z: map.spawnM.z, px: map.spawnM.x, pz: map.spawnM.z, ...(bite ? { hid: true, sleep: 1e9 } : {}) });
   S.mons.push(S.mon);
   if (bite) for (const i of ill) { const g = S.g[i]; g.host = true; infect(S, g, S.kill.hatch, !!S.pack && R() < 0.6); }
@@ -109,6 +115,8 @@ export function canSee(S, g) {
   if (g.sneak && d > 3.4 && S.map.grassAt(g.x, g.z)) return false;
   return S.map.los(m.x, m.y + 2.6, m.z, g.x, headY(g), g.z, S.valves);
 }
+// Темнота прячет живого игрока: без света его замечают медленнее и не так далеко. Боты живут по прежним правилам
+export const dark = (S, g) => S.gear && !g.bot && !g.torch?.on && !S.lamps.some((l) => l.lit && hyp(l.x - g.x, l.z - g.z) < 7) && !S.camps.some((c) => c.lit && hyp(c.x - g.x, c.z - g.z) < 7);
 // Кого выдаёт «Слух»: тех, кто движется; в «Выживании» ещё раненых, а под конец всех
 export function heard(S, g) {
   if (!prey(g) || hyp(g.x - S.mon.x, g.z - S.mon.z) > K.senseRadius * (S.kill ? S.kill.ear || 1.35 : 1)) return false;
@@ -154,8 +162,15 @@ function stepGardener(S, g, dt) {
   for (const o of S.g) if (o.state === 'pod') { const d = hyp(o.x - g.x, o.z - g.z); if (d < 2.3 && d - 2 < fd) { fd = d - 2; f = { k: 'pod', o }; } }
   for (const l of S.lamps) if (!l.lit && l.cool <= 0) { const d = hyp(l.x - g.x, l.z - g.z); if (d < 2.4 && Math.abs(g.y - l.y) < 1 && d < fd) { fd = d; f = { k: 'lamp', o: l }; } }
   for (const v of S.valves) if (v.cd <= 0) { const d = hyp(v.x - g.x, v.z - g.z); if (d < 2.4 && d < fd) { fd = d; f = { k: 'valve', o: v }; } }
+  const real = S.gear && !g.bot; if (real) {   // вещь, на которую человек смотрит, важнее того, что просто рядом
+    const q = seek(S, g, I); if (q && !g.grab && !(g.acting > 0) && (!f || q.dot > 0.93)) f = q;
+    if (!I.act) g.wait = false; else if (f?.k === 'item' && !g.wait && !g.grab && g.roll <= 0) { g.wait = true; g.grab = { t: 0, x: f.o.x, y: f.o.y, z: f.o.z, f, hand: KINDS[f.kind].hand, got: false }; }
+    if (g.grab) { const q = g.grab; q.t += dt; if (!q.got) { q.x = q.f.o.x; q.y = q.f.o.y; q.z = q.f.o.z; if (q.t >= 0.27) { q.got = true; const it = hyp(q.x - g.x, q.z - g.z) < 2.1 ? take(S, g, q.f) : null; q.it = it; if (it) g.found ||= S.t; if (it) emit(S, { t: 'pickup', id: g.id, k: it.k, x: q.x, y: q.y, z: q.z }); } } if (q.t >= 0.6) g.grab = null; else { mx *= 0.45; mz *= 0.45; } }
+    if (I.light && g.torch) { g.torch.on = !g.torch.on; emit(S, { t: 'click', id: g.id, on: g.torch.on, x: g.x, y: g.y + 1.2, z: g.z }); }
+    if (I.put && !g.grab) { const it = I.put === 1 ? g.torch : g.hold; if (it) drop(S, g, it, I.put === 1 ? 5.4 : 2.2, I.look ?? I.yaw, cl(I.lookP ?? I.pitch, -1.1, 0.8)); }
+  }
   g.focus = f;
-  const busy = I.act && f && g.ground && g.roll <= 0;
+  const busy = I.act && f && f.k !== 'item' && !(real && g.wait) && g.ground && g.roll <= 0;
   g.acting = busy ? g.acting + dt : 0;
   if (busy) {
     ml = 0; mx = mz = 0;
@@ -246,11 +261,13 @@ function stepGardener(S, g, dt) {
   if (S.kill) { if (hyp(g.x - (g.sx ?? -9), g.z - (g.sz ?? -9)) > 4) { g.sx = g.x; g.sz = g.z; g.still = 0; } else if (S.mon.sleep <= 0) { const w = g.still; g.still += dt; if (g.still > S.kill.still && ((g.still / 2.4) | 0) !== ((w / 2.4) | 0)) { noise(S, g.x, g.z, 17, g.id); emit(S, { t: 'breath', id: g.id, x: g.x, y: g.y + 1.4, z: g.z }); } } }
 
   // --- соль ---
-  for (const j of S.jars) if (j.on && g.jar < 1 && hyp(j.x - g.x, j.z - g.z) < 1.1 && Math.abs(j.y - g.y) < 1.2) {
+  if (!real) for (const j of S.jars) if (j.on && g.jar < 1 && hyp(j.x - g.x, j.z - g.z) < 1.1 && Math.abs(j.y - g.y) < 1.2) {
     j.on = false; j.t = RULES.jarRespawn; g.jar = 1; emit(S, { t: 'pickup', id: g.id, x: j.x, y: j.y, z: j.z });
   }
+  if (S.gear && !real && g.jar < 1) for (const b of S.items) if (b.k === 'salt' && b.held < 0 && b.rest && hyp(b.x - g.x, b.z - g.z) < 1.1 && Math.abs(b.y - g.y) < 1.2) { b.gone = true; g.jar = 1; emit(S, { t: 'pickup', id: g.id, k: 'salt', x: b.x, y: b.y, z: b.z }); break; }
+  if (I.throw && real && g.hold?.k === 'pot' && g.throwCd <= 0 && !busy) { g.throwCd = 0.6; drop(S, g, g.hold, 15, I.yaw, cl(I.pitch + 0.06, -0.9, 0.9)); emit(S, { t: 'throw', id: g.id, x: g.x, y: g.y + 1.5, z: g.z }); }
   if (I.throw && g.jar > 0 && g.throwCd <= 0 && !busy) {
-    g.jar--; g.throwCd = 0.6;
+    g.jar--; g.throwCd = 0.6; if (g.hold) { g.hold.gone = true; g.hold = null; }
     const p = cl(I.pitch, -0.9, 0.9), c = Math.cos(p), sx = Math.sin(I.yaw), sz = Math.cos(I.yaw);
     S.shots.push({ x: g.x + sx * 0.5, y: g.y + 1.5, z: g.z + sz * 0.5, vx: sx * c * 18 + g.vx * 0.3, vy: Math.sin(p) * 18 + 2.6, vz: sz * c * 18 + g.vz * 0.3, by: g.id, t: 0 });
     g.yaw = I.yaw; emit(S, { t: 'throw', id: g.id, x: g.x, y: g.y + 1.5, z: g.z });
@@ -393,7 +410,7 @@ function stepMonster(S, dt) {
     m.lunge = 0; m.rec = 0; m.eat = K.eat; m.vx = m.vz = 0; m.close = null; m.fedAt = S.t; m.stat.catches++;
     if (S.kill && S.kill.bleed && !g.hurt && !S.finale && !(m.rage > 0)) {      // первый удар: ранен, но вырвался; в раже и в последнюю минуту смертелен любой
       m.eat = S.kill.woundEat; g.hurt = 1; g.heal = 0; g.imm = S.kill.woundImm; g.boost = S.kill.woundBoost; g.stamina = Math.max(g.stamina, 55); g.tired = false; g.roll = 0; g.acting = 0;
-      emit(S, { t: 'wound', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 14, g.id); break;
+      emit(S, { t: 'wound', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 14, g.id); if (g.torch && S.Ri() < 0.5) drop(S, g, g.torch, 4, Math.atan2(m.lx, m.lz) + S.Ri() - 0.5, 0.3); break;   // удар может выбить фонарик из руки
     }
     if (S.kill?.plague && S.bite) {      // укус: человек вырвался, но он уже заражён. Ходить ему осталось недолго
       m.eat = S.kill.bite; g.by = m.id; infect(S, g, S.kill.brew, true); g.boost = 1.6; g.roll = 0; g.acting = 0; g.stamina = Math.max(g.stamina, 60); g.tired = false;
@@ -413,10 +430,11 @@ function stepMonster(S, dt) {
   }
 }
 
-function breakJar(S, s, direct) {
+function breakJar(S, s, direct, done) {
   const y = S.map.ground(s.x, s.z, 0.1, s.y + 0.6);
   S.salt.push({ x: s.x, y, z: s.z, r: RULES.saltRadius, t: RULES.saltTime });
   emit(S, { t: 'jar', x: s.x, y: s.y, z: s.z, direct }); noise(S, s.x, s.z, 22, s.by);
+  if (S.gear && !done) shards(S, { ...s, k: 'salt' });
   if (direct) stunMonster(S, K.stun, s.by);
 }
 
@@ -451,7 +469,9 @@ export function step(S, dt = DT) {
     } else l.prog = Math.max(0, l.prog - dt * 0.025);
   }
   for (const v of S.valves) { v.steam = Math.max(0, v.steam - dt); v.cd = Math.max(0, v.cd - dt); v.prog = Math.max(0, v.prog - dt * 0.5); }
-  for (const j of S.jars) if (!j.on && (j.t -= dt) <= 0) j.on = true;
+  // новая банка не появляется у игрока на глазах
+  for (const j of S.jars) if (!j.on && (j.t -= dt) <= 0 && !(S.gear && S.human >= 0 && S.human < 100 && hyp(j.x - S.g[S.human].x, j.z - S.g[S.human].z) < 26)) j.on = true;
+  if (S.gear) { for (const g of S.g) if (g.state !== 'free' && (g.jar > 0 || g.torch || g.hold)) spill(S, g); stepItems(S, dt); }
   for (const s of S.salt) s.t -= dt;
   S.salt = S.salt.filter((s) => s.t > 0);
   for (const s of S.shots) {

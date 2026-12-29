@@ -43,6 +43,8 @@ export async function buildLand(gfx, M, tex, atlas, lf, nap) {
     }
     for (const [x, z] of M.firs) for (let j = Math.floor(z); j <= z + 1; j++) for (let i = Math.floor(x); i <= x + 1; i++) hi[j * (W + 1) + i] = Math.max(hi[j * (W + 1) + i], 0.13);
   }
+  // высота снега в любой точке: на него ложатся брошенные вещи
+  M.skin = (x, z) => { const i = Math.min(W - 1, Math.max(0, x | 0)), j = Math.min(H - 1, Math.max(0, z | 0)), a = x - i, b = z - j, q = j * (W + 1) + i, A = hi[q], X = hi[q + 1], Z2 = hi[q + W + 1]; return a + b < 1 ? A + (X - A) * a + (Z2 - A) * b : hi[q + W + 2] + (Z2 - hi[q + W + 2]) * (1 - a) + (X - hi[q + W + 2]) * (1 - b); };
   const B = new Batch(), kinds = { drift: [], ice: [], soil: [], wood: [] };
   for (let cz = 0; cz < H; cz += CH) for (let cx = 0; cx < W; cx += CH) {
     const p = [], n = [], u = [], c = [], ix = { drift: [], ice: [], soil: [] }, L = CH + 1, at = (i, j) => hi[Math.min(H, Math.max(0, j)) * (W + 1) + Math.min(W, Math.max(0, i))];

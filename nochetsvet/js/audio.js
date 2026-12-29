@@ -78,6 +78,12 @@ export class Sound {
     const k = e.water ? 'water' : e.grass ? 'leaf' : { ice: 'tile' }[FLOOR[e.room]] || FLOOR[e.room] || 'tile', l = cl(e.loud / 16, 0.05, 1), o = own ? { wet: 0.22, v: 0.3 * l } : { x: e.x, y: (e.y || 0) + 0.1, z: e.z, v: 1.5 * l, reach: 10 + e.loud * 1.2 };
     if (e.delay) o.delay = e.delay; this.play(k, o); if (e.grass) this.play('soil', { ...o, v: o.v * 0.5 }); if (own) this.play('cloth', { v: 0.02 + 0.07 * l, delay: 0.09, rate: rnd(0.9, 1.3) });
   }
+  // вещь ударилась: звучит и она сама, и то, обо что ударилась. Снег и земля почти всё съедают
+  knock(e) {
+    const v = cl((e.v - 0.5) / 6) ** 0.8, o = { x: e.x, y: e.y, z: e.z, reach: 9 + v * 40 }, f = e.wood ? 'wood' : FLOOR[e.room] || 'tile', soft = !e.side && !e.wood && (f === 'snow' || f === 'soil'), b = { torch: 'can', pot: 'clay' }[e.k] || 'chink';
+    if (e.water) { this.play('water', { ...o, v: 0.3 + v, rate: 1.4 }); return; }
+    this.play(b, { ...o, v: (0.12 + 1.25 * v) * (soft ? 0.16 : 1), rate: 1.06 - 0.12 * v }); if (e.side) this.play(KIND[e.room] === 'glass' || KIND[e.room] === 'dome' ? 'tick' : 'tile', { ...o, v: 0.7 * v, rate: 0.8 }); else this.play({ ice: 'tile' }[f] || f, { ...o, v: (soft ? 0.9 : 0.55) * v + 0.04, rate: soft ? 1.1 : 1.35 });
+  }
   event(e, me) {
     if (!this.on) return; const own = e.id === me && me !== undefined, at = e.x !== undefined && !own ? { x: e.x, y: (e.y || 0) + 1, z: e.z } : {}, P = (k, o) => this.play(k, { ...at, wet: own ? 0.3 : 1, ...o }), mon = e.m === undefined ? me >= 100 : e.m === me, far = { reach: 90 };
     switch (e.t) {
@@ -111,7 +117,13 @@ export class Sound {
       case 'lit': P('lunge', { v: 1.5, rate: 1.7, ...far }); P('tick', { v: 1.4, ...far }); for (let i = 0; i < 4; i++) P('tick', { v: 0.7, delay: 0.3 + i * rnd(0.25, 0.6), rate: 1.4 }); break;
       case 'fade': P('exh', { v: 1.2, rate: 1.8 }); P('tick', { v: 0.8, delay: 0.3 }); break;
       case 'smash': P('smash', { v: 3.4, ...far }); break;
-      case 'pickup': P('tick', { v: own ? 0.16 : 0.5, rate: 0.75 }); P('cloth', { v: own ? 0.14 : 0.5 }); break;
+      case 'pickup': P({ torch: 'can', pot: 'clay' }[e.k] || 'chink', { v: own ? 0.13 : 0.4, rate: 0.85, delay: e.k ? 0.02 : 0 }); P('cloth', { v: own ? 0.14 : 0.5 }); break;
+      case 'click': P('click', { v: own ? 0.3 : 0.9, rate: e.on ? 1.05 : 0.92 }); break;
+      case 'drop': P('cloth', { v: own ? 0.16 + Math.min(0.2, (e.v || 0) * 0.02) : 0.6, rate: 1.25 }); break;
+      case 'kick': P('cloth', { v: 0.3 }); break;
+      case 'plop': this.play('water', { ...at, y: 0, v: 0.5 + Math.min(1, (e.v || 1) * 0.18), rate: 1.25 }); this.play('drip', { ...at, y: 0, v: 0.5, delay: 0.12 }); break;
+      case 'crash': { const o = { ...at, y: e.y, reach: 60 }; if (e.k === 'pot') { this.play('crock', { ...o, v: 2 }); this.play('land', { ...o, v: 0.5 }); } else { this.play('smash', { ...o, v: 1.5, rate: 1.35 }); this.play('snow', { ...o, v: 1.2, delay: 0.08 }); } break; }
+      case 'knock': this.knock(e); break;
       case 'throw': P('cloth', { v: own ? 0.35 : 1, rate: 1.4 }); if (own) this.play('exh', { v: 0.2, rate: 1.9 }); break;
       case 'jar': P('smash', { v: 2, rate: 1.35, reach: 70 }); P('snow', { v: 1.4, delay: 0.08 }); break;
       case 'stun': this.say(1, mon ? { v: 0.8, wet: 0.5 } : { ...at, v: 2.8, ...far }); P('snow', { v: 1.4, rate: 1.5 }); break;

@@ -165,7 +165,7 @@ export class GardenerView {
     this.x = x; this.z = z; this.y += (yt - this.y) * (Math.abs(yt - this.y) > 0.6 ? 1 : k(g.ground ? 20 : 60));
     // скорость и «отставание» от неё: из отставания рождаются наклон на старте, торможение и вираж
     u.x += (g.vx - u.x) * k(18); u.z += (g.vz - u.z) * k(18); u.lx += (u.x - u.lx) * k(4.6); u.lz += (u.z - u.lz) * k(4.6);
-    const v = Math.hypot(u.x, u.z), sF = Math.sin(F), cF = Math.cos(F), mv = ss(0.25, 1.6, v), duck = this.own && g.roll > 0 ? Math.sin(ss(0, 1, 1 - g.roll / G.rollTime) * PI) : 0, rolling = g.roll > 0 && !this.own, ground = g.ground && !rolling, hurt = (P.hurt += ((g.hurt ? 1 : 0) - P.hurt) * k(5)), fear = (P.fear += ((g.fear || 0) - P.fear) * k(4)), sn = Math.max(duck, P.sn += ((g.sneak ? 1 : 0) - P.sn) * k(8)), act = (P.act += ((g.acting > 0 ? 1 : 0) - P.act) * k(8)), air = (P.air += ((g.ground ? 0 : 1) - P.air) * k(g.ground ? 16 : 13));
+    const v = Math.hypot(u.x, u.z), sF = Math.sin(F), cF = Math.cos(F), mv = ss(0.25, 1.6, v), duck = this.own && g.roll > 0 ? Math.sin(ss(0, 1, 1 - g.roll / G.rollTime) * PI) : 0, rolling = g.roll > 0 && !this.own, ground = g.ground && !rolling, hurt = (P.hurt += ((g.hurt ? 1 : 0) - P.hurt) * k(5)), fear = (P.fear += ((g.fear || 0) - P.fear) * k(4)), low = g.grab && g.grab.t < 0.3 ? cl((0.95 - (g.grab.y - g.y)) * 1.5, 0, 1.35) : 0, sn = Math.max(duck, P.sn += (Math.max(g.sneak ? 1 : 0, low) - P.sn) * k(low ? 11 : 8)), act = (P.act += ((g.acting > 0 ? 1 : 0) - P.act) * k(8)), air = (P.air += ((g.ground ? 0 : 1) - P.air) * k(g.ground ? 16 : 13));
     P.ex = cl(P.ex + dt * (v > 7.6 ? 0.16 : v > 4 ? 0.03 : -0.07), 0, 1); const dv = Math.atan2(u.x, u.z), dl = wrap(dv - F); if (mv > 0.3) P.back = Math.cos(dl) < (P.back ? 0.05 : -0.25);
     // таз смотрит туда, куда идут ноги, грудь - туда, куда человек; стоя ноги переступают, когда корпус уже не вывернуть
     let goal = this.hy; if (mv > 0.3) { goal = F + cl(P.back ? wrap(dl + PI) : dl, -1.2, 1.2) * 0.72; P.turning = false; } else { const q = Math.abs(wrap(F - this.hy)); if (q > 0.6) P.turning = true; if (q < 0.07) P.turning = false; if (P.turning) goal = F; }
@@ -204,7 +204,7 @@ export class GardenerView {
     // бросок банки: замах уже был, видно хлёст и проводку
     P.thr = g.throwCd > 0.02 ? 1 - g.throwCd / 0.6 : 0; if (P.thr > 0) { const e = P.thr, w = 1 - ss(0.6, 1, e), h = ss(0, 0.32, e); b.armR.rotation.x = mix(b.armR.rotation.x, mix(-2.75, -0.35, h), w); b.armR.rotation.z = mix(b.armR.rotation.z, 0.35 + h * 0.4, w); b.foreR.rotation.x = mix(b.foreR.rotation.x, mix(-1.5, -0.2, ss(0, 0.22, e)), w); }
     // руки по делу: лампа, вентиль, кокон, прижатая рана
-    const f0 = g.focus; if (act > 0.02 && f0) this.job = f0; for (let i = 0; i < 2; i++) this.hold[i].w = 0;
+    const f0 = g.focus; if (act > 0.02 && f0 && f0.k !== 'item') this.job = f0; for (let i = 0; i < 2; i++) this.hold[i].w = 0;
     if (act > 0.02 && this.job) {
       const J = this.job, ob = J.o, dx = ob.x - x, dz = ob.z - z, d = Math.hypot(dx, dz) || 1, r = Math.min(d - (J.k === 'pod' ? 0.55 : 0.12), 0.47), lx = (dx * ch - dz * sy) / d, lz = (dx * sy + dz * ch) / d, h = J.k === 'valve' ? cl((ob.y ?? 1) + 0.15 - this.y, 0.7, 1.4) : J.k === 'pod' ? 1.1 : 1.22;
       for (let i = 0; i < 2; i++) { const g1 = i ? -1 : 1, q = t * (J.k === 'pod' ? 8.5 : J.k === 'valve' ? 5 : 4.2), hd = this.hold[i]; const wv = J.k === 'pod' ? (i ? Math.sin(q) * 0.09 : 0.02) : Math.sin(q + i * PI) * 0.1, wh = J.k === 'pod' ? (i ? Math.cos(q * 0.5) * 0.12 - 0.05 : 0.17) : Math.cos(q + i * PI) * 0.1; hd.t.set(lx * r + lz * (0.12 * g1 + wv), h + wh, lz * r - lx * (0.12 * g1 + wv)); hd.w = act; }
@@ -219,7 +219,7 @@ export class GardenerView {
     if (g.lie) this.fall(g.lie); if (g.fit > 0) this.fit(g.fit, t);
     // фонарь качается на своей пружине
     this.swv += (-this.sway * 90 - this.swv * 5 + (Math.sin(TAU * 2 * ph) * 15 * mv + leanF * 60)) * dt; this.sway = cl(this.sway + this.swv * dt, -0.9, 0.9); this.lan.rotation.set(this.sway - trunk * 0.3, 0, this.sway * 0.4 - side);
-    const fl = (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3)) * (g.lie ? Math.max(0.03, 1 - g.lie / 7) * (Math.sin(t * 31) > 0.4 ? 0.5 : 1) : 1); this.flame.material.color.setRGB(3 * fl, 1.2 * fl, 0.34 * fl); if (!this.own) this.lan.visible = this.gone.value < 0.55;
+    const fl = (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3)) * (g.lie ? Math.max(0.03, 1 - g.lie / 7) * (Math.sin(t * 31) > 0.4 ? 0.5 : 1) : 1); this.flame.material.color.setRGB(3 * fl, 1.2 * fl, 0.34 * fl); this.lan.visible = this.own ? !!g.bot : this.gone.value < 0.55;
     this.lod[1].visible = true; if (this.own) { this.lod[0].visible = false; return; } const near = cam.position.distanceTo(R.position) < NEAR.m; this.lod[0].visible = near; { const f = this.lod[1]; if (f.userData.only !== near) { f.userData.only = near; f.layers.mask = near ? 4 : 5; } }   // тень всегда от простой сетки: разницы не видно, а вершин вчетверо меньше
   }
   // кувырок через плечо: руки принимают пол, спина круглая, ноги догоняют

@@ -1,7 +1,7 @@
 // Мозги ботов. Садовники видят и слышат только то, что доступно с их места, и делятся
 // новостями голосом. Цветок не знает, где вы: он смотрит, слушает и предугадывает.
 import { RULES, GARDENER as G, MONSTER as K } from './config.js';
-import { canSee, gardenerSees, emit, aimAssist, heard, prey, shows, headY, noise, frostAt } from './sim.js';
+import { canSee, gardenerSees, emit, aimAssist, heard, prey, shows, headY, noise, frostAt, dark } from './sim.js';
 
 const hyp = Math.hypot;
 const cellOf = (S, x, z) => (z | 0) * S.map.W + (x | 0);
@@ -297,9 +297,9 @@ export function thinkMonster(S, dt) {
   let best = null, bs = 1e9;
   for (const g of S.g) {
     const d = hyp(g.x - m.x, g.z - m.z), dot = ((g.x - m.x) * fx + (g.z - m.z) * fz) / (d || 1);
-    const vis = prey(g) && (dot > 0.25 || d < 5 || (b.target === g.id && dot > -0.3)) && canSee(S, g);
+    const vis = prey(g) && (dot > 0.25 || d < 5 || (b.target === g.id && dot > -0.3)) && canSee(S, g) && !(d > 20 && dark(S, g));
     let a = b.see[g.id] || 0;
-    a = vis ? Math.min(1, a + dt / D.react * (d < 8 ? 2 : d < 18 ? 1 : 0.55) * (g.sneak ? 0.55 : 1)) : Math.max(0, a - dt * 0.7);
+    a = vis ? Math.min(1, a + dt / D.react * (d < 8 ? 2 : d < 18 ? 1 : 0.55) * (g.sneak ? 0.55 : 1) * (dark(S, g) ? 0.6 : 1)) : Math.max(0, a - dt * 0.7);
     b.see[g.id] = a;
     if (vis && a >= 1 && !(b.tired[g.id] > S.t && d > 5) && !(S.big && S.t - m.fedAt < S.kill.sated && d > 4)) {
       const s = d - (b.target === g.id ? 5 : 0) + (g.imm > 0 ? 9 : 0) + (g.jar ? 1.5 : 0) - (g.stamina < 25 ? 3 : 0) - (g.acting > 0 ? 3 : 0) + (pack ? rivals(S, m, g, d) * 7 : 0);
@@ -320,17 +320,20 @@ export function thinkMonster(S, dt) {
     route(S, b, l.x + l.vx * e, l.z + l.vz * e);
   }
 
+  // --- в него попали: идёт туда, откуда прилетело ---
+  if (m.struck > S.t - 0.05 && b.mode !== 'chase') { const g = S.g[m.struckBy]; m.struck = 0; if (g) { b.mode = 'hunt'; b.search = D.search; b.heard = S.t; route(S, b, g.x, g.z); } }
   // --- слух ---
   if (b.mode !== 'chase') for (const n of S.noises) {
     if (n.t <= b.heard || (n.id >= 0 && n.id < 100 && S.g[n.id].bit)) continue;
-    const d = hyp(n.x - m.x, n.z - m.z), r = n.r * D.hear;
+    // брошенная вещь обманывает, но не бесконечно: с каждым разом чудовище верит стуку меньше
+    if (n.bait && S.t - (b.foolT || 0) > 40) b.fool = 0; const d = hyp(n.x - m.x, n.z - m.z), r = n.r * D.hear * (n.bait ? 0.72 ** (b.fool || 0) : 1);
     if (d < r) {
       if (pack && (n.id > 100 || S.mons.filter((o) => o !== m && o.sleep <= 0 && hyp(n.x - o.x, n.z - o.z) < d).length > 1)) continue;   // на шум идут двое ближайших, остальные ищут дальше
       const loud = 1 - d / r;
       if (b.mode === 'patrol' || b.mode === 'smash' || loud > 0.35) {
         if (b.mode === 'smash' && d > 9) continue;
         const e = (1 - loud) * 5 / D.hear;
-        b.heard = n.t; b.mode = 'hunt'; b.search = D.search * (S.kill ? 0.45 : 0.7); route(S, b, n.x + (S.R() - 0.5) * e, n.z + (S.R() - 0.5) * e);
+        if (n.bait) { b.fool = (b.fool || 0) + 1; b.foolT = S.t; } b.heard = n.t; b.mode = 'hunt'; b.search = D.search * (S.kill ? 0.45 : 0.7); route(S, b, n.x + (S.R() - 0.5) * e, n.z + (S.R() - 0.5) * e);
       }
     }
   }
