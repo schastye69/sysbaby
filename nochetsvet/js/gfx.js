@@ -95,6 +95,7 @@ export class Lightfield {
 
 // Общие для всех материалов значения
 export const U = {
+  uCut: { value: new THREE.Vector4(0, 0, 0, -1) },   // ящик, в котором сидит человек: x, z, полуширина и высота сплошной крышки, которую на это время убирает настоящая (nook.js); высота < 0 - убирать нечего
   uLF: { value: null }, uMap: { value: new THREE.Vector2(104, 80) }, uTime: { value: 0 }, uDawn: { value: 0 },
   uPush: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 1)) }, uSky: { value: new THREE.Color(0.1, 0.14, 0.2) }, uCore: { value: new THREE.Vector4(0, 0, 1, 1) }, uFrost: { value: 1e6 },   // стены оранжереи и на сколько метров от них ещё нет мороза
   uWood: { value: 30 },   // до какого расстояния видны ели
@@ -193,8 +194,8 @@ export function leafMaterial(atlas, far = LGT.uFar) {
 let dots; const noise64 = () => { if (!dots) { const d = new Uint8Array(4096); let s = 9; for (let i = 0; i < 4096; i++) { s = (s * 16807) % 2147483647; d[i] = s >> 8; } dots = new THREE.DataTexture(d, 64, 64, THREE.RedFormat, THREE.UnsignedByteType); dots.wrapS = dots.wrapT = THREE.RepeatWrapping; dots.minFilter = dots.magFilter = THREE.LinearFilter; dots.unpackAlignment = 1; dots.needsUpdate = true; } return dots; };
 export function worldMaterial(o) {
   o.orm.anisotropy = 1; o.normalMap.anisotropy = Math.min(2, o.normalMap.anisotropy);
-  const w = o.wet, wm = new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, ...(o.blend ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {}), uniforms: { map: { value: o.map }, orm: { value: o.orm }, nrm: { value: o.normalMap }, uNz: { value: noise64() }, uPf: { value: puffTexture() }, uLF: U.uLF, uMap: U.uMap, ...LGT },
-    vertexShader: 'varying vec2 vUv; varying vec3 vP,vN; varying float vC,vS; void main(){ vUv=uv; vC=color.r; vS=color.g; vN=mat3(modelMatrix)*normal; vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+  const w = o.wet, wm = new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, ...(o.blend ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {}), uniforms: { map: { value: o.map }, orm: { value: o.orm }, nrm: { value: o.normalMap }, uNz: { value: noise64() }, uPf: { value: puffTexture() }, uLF: U.uLF, uMap: U.uMap, uCut: U.uCut, ...LGT },
+    vertexShader: 'uniform vec4 uCut; varying vec2 vUv; varying vec3 vP,vN; varying float vC,vS; void main(){ vUv=uv; vC=color.r; vS=color.g; vN=mat3(modelMatrix)*normal; vec4 p=modelMatrix*vec4(position,1.); if(uCut.w>0.&&normal.y>.5&&abs(p.y-uCut.w)<.006&&max(abs(p.x-uCut.x),abs(p.z-uCut.y))<uCut.z) p.xyz=vec3(uCut.x,uCut.w-.5,uCut.y); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
     fragmentShader: `precision highp float;
       uniform sampler2D map,orm,nrm,uLF; uniform vec2 uMap; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG; uniform float uEL,uEI; uniform vec2 uTK; uniform vec4 uBl[5]; ${SHADOW} ${FOGF} uniform vec4 uPP[3]; uniform vec3 uPC[3]; uniform samplerCube uEnv;
       varying vec2 vUv; varying vec3 vP,vN; varying float vC,vS;

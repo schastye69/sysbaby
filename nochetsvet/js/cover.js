@@ -63,7 +63,8 @@ export function stepHide(S, g, dt) {
   // выйти можно всегда: кнопкой или рывком
   if (h.t > 0.25 && (I.tap || I.jump || I.roll)) return leave(S, g, f, I.jump || I.roll);
   h.peek += ((!K.lid ? 0 : ml > 0.35 && mx * sy + mz * cy > 0.2 ? 1 : 0) - h.peek) * Math.min(1, dt * 3.2); h.eye = K.eye + h.peek * (h.k === 'crate' ? 0.46 : h.k === 'hay' ? 0.5 : 0.12); if (h.peek > 0.5 && !h.lift) { h.lift = true; S.emit({ t: 'lid', k: h.k, id: g.id, x: g.x, y: c.h, z: g.z }); S.noise(g.x, g.z, 3, g.id); } if (h.peek < 0.15) h.lift = false;
-  if (!K.lid && ml > 0.2) { const p = room(c, g.x + mx * 0.55 * dt, g.z + mz * 0.55 * dt), d = hyp(p.x - g.x, p.z - g.z); g.x = p.x; g.z = p.z; h.crawl += d; if (h.crawl > 0.42) { h.crawl = 0; S.noise(g.x, g.z, h.hush ? 2 : 3.6, g.id); S.emit({ t: 'creep', id: g.id, x: g.x, y: 0.3, z: g.z, k: h.k }); } }
+  if (!K.lid && ml > 0.2) { const pl = Math.sin(Math.PI * h.crawl / 0.42), sp = 0.55 * (0.55 + 1.26818 * pl * pl) * dt, p = room(c, g.x + mx * sp, g.z + mz * sp),   // рывок и пауза: тело идёт, пока рука тянет; в среднем те же 0,55 м/с
+    d = hyp(p.x - g.x, p.z - g.z); g.x = p.x; g.z = p.z; h.crawl += d; if (h.crawl > 0.42) { h.crawl = 0; S.noise(g.x, g.z, h.hush ? 2 : 3.6, g.id); S.emit({ t: 'creep', id: g.id, x: g.x, y: 0.3, z: g.z, k: h.k }); } }
   // дыхание: пока держишь - тихо, но воздуха хватает секунд на девять
   h.hush = !!I.sneak && h.gasp <= 0 && h.air > 0; h.gasp = Math.max(0, h.gasp - dt); h.air = cl(h.air + (h.hush ? -dt / 9 : dt / 5));
   if (h.hush && h.air <= 0) { h.gasp = 3; h.hush = false; S.noise(g.x, g.z, 8, g.id); S.emit({ t: 'gasp', id: g.id, x: g.x, y: 0.5, z: g.z }); }

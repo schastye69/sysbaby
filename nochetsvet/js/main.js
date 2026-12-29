@@ -347,14 +347,20 @@ function heldCam(t, v, dt, a, q, n) {
   v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; own.update(t, dt, c, cam.yaw, cam.pitch, 0, U.uTime.value, cam.torch ?? 1, 0); void mine;
   if (away) { v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = false; for (const o of v.cap || []) o.visible = false; }   // пока взгляд догоняет голову, своё тело не рисуется: изнутри плеча видна изнанка
 }
-// Глаза того, кто спрятался
+// Глаза того, кто спрятался. cr - что тело добавляет голове: крен и толчки, когда он ползёт
+const CR0 = { roll: 0, y: 0, pitch: 0 };
 function hideCam(t, v, dt, a, q, n, x, z) {
   const c = gfx.cam, h = t.hid, k = (s) => 1 - Math.exp(-dt * s); if (own.view !== v) own.attach(v); if (!own.on) own.show(true); if (cam.ey === undefined) cam.ey = eyeOk ? c.position.y : h.eye; cam.ey += (h.eye - cam.ey) * k(h.ph === 'on' ? 9 : 22); eyeOk = true; cam.grip = null; const prone = h.k === 'table' || h.k === 'boat', on = h.ph === 'on' ? 1 : 0, w = cl((1.6 - cam.ey) / 0.9, 0, 1);
   cam.pitch = cl(cam.pitch, -1.32 + 0.5 * w, 1.15 - (prone ? 0.75 : 0.45) * w); const br = Math.sin(n * (2.4 + h.fear * 1.6)) * (h.hush ? 0.001 : 0.006 + 0.006 * h.fear) + (h.gasp > 0 ? Math.sin(n * 9) * 0.012 * h.gasp / 3 : 0), dip = on ? 0 : Math.sin(cl(h.t / h.T, 0, 1) * PI);
-  const fw = h.k === 'hay' ? 0.5 * h.peek : h.k === 'crate' ? 0.06 * h.peek : 0; c.position.set(x + Math.sin(n * 47) * q * 0.04 + Math.sin(h.k === 'hay' ? h.out : cam.yaw) * fw, cam.ey + br, z + Math.cos(h.k === 'hay' ? h.out : cam.yaw) * fw); soft.copy(c.position).sub(v3.set(x, 0, z)); quick.copy(soft); c.quaternion.setFromEuler(e1.set(cam.pitch - dip * 0.3 + br * 0.5, cam.yaw + PI, (prone ? 0.07 : 0.02) * w + dip * 0.12 + Math.sin(n * 0.7) * 0.012, 'YXZ')); lens(74 - 6 * w, dt); c.updateMatrixWorld();
-  stow(v, t, a, dt, cam.yaw, c.position.x, c.position.y - br, c.position.z); v.root.updateMatrixWorld(true); v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; own.update(t, dt, c, cam.yaw, cam.pitch, 0, U.uTime.value, cam.torch ?? 1, 0);
+  const fw = h.k === 'hay' ? 0.5 * h.peek : h.k === 'crate' ? 0.06 * h.peek : 0, cr = v.st?.h === h ? v.st.cam : CR0; c.position.set(x + Math.sin(n * 47) * q * 0.04 + Math.sin(h.k === 'hay' ? h.out : cam.yaw) * fw, cam.ey + br + cr.y, z + Math.cos(h.k === 'hay' ? h.out : cam.yaw) * fw); soft.copy(c.position).sub(v3.set(x, 0, z)); quick.copy(soft); c.quaternion.setFromEuler(e1.set(cam.pitch - dip * 0.3 + br * 0.5 + cr.pitch, cam.yaw + PI, (prone ? 0.07 : 0.02) * w + dip * 0.12 + Math.sin(n * 0.7) * 0.012 + cr.roll, 'YXZ')); lens(74 - 6 * w, dt); c.updateMatrixWorld();
+  stow(v, t, a, dt, cam.yaw, c.position.x, c.position.y - br, c.position.z, cam.pitch); v.root.updateMatrixWorld(true); v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; own.update(t, dt, c, cam.yaw, cam.pitch, 0, U.uTime.value, cam.torch ?? 1, 0);
 }
 
+// Чужой человек в укрытии: то же тело, что видит он сам, только со стороны. За закрытой крышкой его не видно, там он и не рисуется
+function hidden(v, g, a, dt, show) {
+  const h = g.hid; if (HIDES[h.k].lid && h.ph === 'on' && h.peek < 0.02 && h.k !== 'hay') show = false; v.root.visible = show; if (!show) { v.fresh = true; v.eh = null; return; } v.ey = v.eh === h ? v.ey + (h.eye - v.ey) * (1 - Math.exp(-dt * (h.ph === 'on' ? 9 : 22))) : h.eye; v.eh = h;
+  stow(v, g, a, dt, g.in.look ?? g.yaw, g.px + (g.x - g.px) * a, v.ey, g.pz + (g.z - g.pz) * a, g.in.lookP || 0); v.shown(gfx.cam);
+}
 // рядом с чудовищем фонарик изредка гаснет на секунду; рука сама бьёт по нему ладонью, и он оживает
 const dim = { t: 0, cd: 12 };
 function failing(dt, lead) {
@@ -377,8 +383,8 @@ function draw(dt, a) {
   const vis = (x, z, d = Math.min(46, gfx.q.far + 14)) => hyp(x - cam.x, z - cam.z) < d;
   // кого тень видит, слышит или чует
   roles(play ? watch() : null); shade = viewOf(m); S.g.forEach((g, i) => { if (S.big && !cast[i]) return; const o = many ? closest(S, g) : m, turn = g.state === 'turn'; g.foe = o; g.lie = S.kill && g.dead && !g.risen ? S.t - g.dead + 0.001 : 0; g.fit = turn ? ss(0.7, 1.9, g.lie) * ss(0, 0.25, g.turnT) : 0; if (cast[i]) cast[i].gone.value = turn ? 1 - ss(0, 1.5, g.turnT) : 0; const md = hyp(g.x - o.x, g.z - o.z); g.fear = g.state === 'held' ? 1 : g.state !== 'free' ? 0 : md < 11 && o.sleep <= 0 ? 1 - md / 11 : g.bot && S.bite && g.brain.know ? cl(1.1 - hyp(g.brain.know.x - g.x, g.brain.know.z - g.z) / 14, 0, 0.8) : 0; if (o.hid) { const q = g.brain.obj; g.foe = q?.look && g.brain.gaze !== undefined ? { x: q.x, z: q.z, sleep: 0, chasing: false, low: true } : o; } if (g.start) g.fear = Math.max(g.fear, 1 - (S.t - g.start) / 1.6); });
-  camera(dt, a); c.updateMatrixWorld(); nook.update(cam.who?.hid, cam.yaw, dt, t);
-  cast.forEach((v, i) => { const g = S.g[i]; if (!g || !v) return; let show = (g.state === 'free' || g.state === 'held' || g.lie > 0) && vis(g.x, g.z); if (g !== cam.who || cam.eat && !g.dead) v.update(g, a, dt, c, show && g !== cam.who, { m: g.foe }); else if (g.state === 'pod') v.root.visible = false; if (S.big) return; pods[i].update(g, dt, t); pods[i].inside(g === cam.who); if (cam.eat && g === me) pods[i].g.visible = false; });
+  camera(dt, a); c.updateMatrixWorld(); nook.update(cam.who?.hid, cam.yaw, dt, t, cam.who);
+  cast.forEach((v, i) => { const g = S.g[i]; if (!g || !v) return; let show = (g.state === 'free' || g.state === 'held' || g.lie > 0) && vis(g.x, g.z); if (g !== cam.who || cam.eat && !g.dead) { if (g.hid && g.state === 'free' && g !== cam.who) hidden(v, g, a, dt, show); else v.update(g, a, dt, c, show && g !== cam.who, { m: g.foe }); } else if (g.state === 'pod') v.root.visible = false; if (S.big) return; pods[i].update(g, dt, t); pods[i].inside(g === cam.who); if (cam.eat && g === me) pods[i].g.visible = false; });
   // чудовища: из стаи рисуются и двигают суставами только те, кто в кадре и не съеден туманом
   if (many) fr.setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
   const cut = many ? S.mons.map((o) => hyp(o.x - cam.x, o.z - cam.z)).sort((p, q) => p - q)[Math.min(2, S.mons.length - 1)] : 99;
@@ -491,11 +497,12 @@ function marks() {
 }
 const TUTK = { gardener: [['Найдите фонарик. Посмотрите на вещь вблизи и нажмите «Взять»', () => me.torch || me.found || S.t > 80], ['Нажмите на вещь, чтобы пользоваться. Подержите, чтобы выбросить', () => S.t > 95 || (me.found && S.t - me.found > 9)], ['Держитесь подальше от чудовища и не стойте на месте', () => S.t > 60], ['Спрятаться можно под верстаком и в ящике. Подойдите вплотную', () => learn.hid > 0 || S.t > 80], ['Зажгите лампу заранее: у неё лечат раны', () => me.stat.lamps > 0 || S.t > 100], ['Соль ослепляет. Бросьте банку, когда догоняют. Стук горшка уводит чудовище', () => me.stat.stuns > 0 || S.t > 170]], monster: [['Слух покажет тех, кто бежит, и всех раненых', () => me.senseCd > 0], ['Кнопка броска загорится, когда жертва рядом. Её можно держать', () => me.stat.catches > 0], ['Раненый оставляет кровь. Идите по следу и добейте', () => S.g.some((g) => g.state === 'out') || S.t > 150]] };
 const TUTP = { gardener: [['Найдите фонарик. Посмотрите на вещь вблизи и нажмите «Взять»', () => me.torch || me.found || S.t > 80], ['Нажмите на вещь, чтобы пользоваться. Подержите, чтобы выбросить', () => S.t > 95 || (me.found && S.t - me.found > 9)], ['Не подпускайте чудовище: хватит одного укуса', () => S.t > 60], ['Спрятаться можно под верстаком, в ящике, в сене и под лодкой', () => learn.hid > 0 || S.t > 78], ['Мороз идёт от краёв. Уходите к оранжерее, у огня и ламп тепло', () => S.t > 95], ['Соль ослепляет. Бросьте банку, когда догоняют. Стук горшка уводит чудовище', () => me.stat.stuns > 0 || S.t > 150]], monster: [['Слух покажет тех, кто бежит', () => me.senseCd > 0], ['Кнопка броска загорится, когда человек рядом. Её можно держать', () => me.stat.catches > 0], ['Укушенный скоро встанет и поможет. Успейте заразить всех до конца времени', () => me.stat.catches > 2 || S.t > 130]] };
+const did = { peek: false, crawl: false };
 function hints() {
   const e = $('hint'), h = me.grip, w = me.hid; let s = '', first = false;
   // хват и укрытие объясняются первые два раза, дальше человек знает сам
   if (h && !S.over) { first = learn.grip <= 2; s = h.ph === 'pull' ? 'Рывок: цепляйтесь' : h.ph === 'bite' ? (me.arms && h.fend < 2 ? 'Рывок: оттолкните пасть' : '') : me.arms && me.hold?.k === 'salt' ? 'Рука свободна. Бросьте соль' : 'Раскачивайтесь стиком. Рвитесь в размахе'; }
-  else if (w && !S.over) { first = learn.hid <= 2; s = w.gasp > 0 ? 'Воздух кончился' : w.fear > 0.35 ? '«Не дышать»: затаитесь' : HIDES[w.k].lid ? 'Стик вперёд: выглянуть' : 'Стик: ползти'; }
+  else if (w && !S.over) { first = learn.hid <= 2; const lid = HIDES[w.k].lid, kk = lid ? 'peek' : 'crawl'; if (!did[kk] && w.ph === 'on' && (lid ? w.peek > 0.6 : w.crawl > 0.2)) did[kk] = true; s = w.gasp > 0 ? 'Воздух кончился' : w.fear > 0.35 ? '«Не дышать»: затаитесь' : did[kk] ? '' : lid ? 'Стик вперёд: выглянуть' : 'Стик: ползти'; }   // выглянул или пополз - подсказка своё сделала и больше не висит
   else if (me.grab && !S.over) { first = learn.prey <= 2; s = 'Несите, кусайте или швырните'; }
   else if (me.state === 'pod') s = me.camped ? `Чудовище рядом, сон отступает: ${Math.ceil(me.podT)} с` : `До сна ${Math.ceil(me.podT)} с`; else if (me.state === 'out') s = S.kill ? `Живых: ${S.g.filter(prey).length}. Смотрите за ними` : 'Вы уснули. Смотрите за остальными';
   else if (S.kill && !S.over && me.hurt) s = me.healing ? `Рана затягивается: ${Math.round(me.heal * 100)}%` : `${S.lamps.some((l) => l.lit) ? 'К горящей лампе' : 'Зажгите лампу'}: осталось ${Math.ceil(me.hurt * S.kill.bleed)} с`;
