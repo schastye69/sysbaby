@@ -141,7 +141,7 @@ if (process.argv[1]?.endsWith('gardener.mjs')) {
       for (const e of S.events) {
         if (e.t === 'turned') { a.rise ||= S.t; if (e.id === 0 && S.human >= 100 && !beast) beast = human(S, who, 30, rnd, pull); }
         if (e.id === 0) { if (e.t === 'near') a.near++; if (e.t === 'slipped') a.slip++; if (e.t === 'wound') a.wound++; if (e.t === 'healed') a.healed++; if (e.t === 'seize') a.held++; if (e.t === 'hide') a.hides++; if (e.t === 'out') { a.dead = S.t; a.cause = e.bled ? 'истёк' : 'убит'; } if (e.t === 'caught' && e.bite) { a.bit = S.t; a.cause = 'укушен'; } if (e.t === 'froze') { a.bit = S.t; a.cause = 'замёрз'; } }
-        if (e.t === 'stun' && e.by === 0) a.stun++; if (e.t === 'drop' && e.id === 0) a.doors++; if (e.t === 'hurl') { a.hurls++; if (e.id === 0) a.headed++; } if (e.t === 'bowl') { a.bowls++; if (e.id === 0 || e.of === 0) a.down++; }
+        if (e.t === 'stun' && e.by === 0) a.stun++; if (e.t === 'slam' && e.id === 0) a.doors++; if (e.t === 'hurl') { a.hurls++; if (e.id === 0) a.headed++; } if (e.t === 'bowl') { a.bowls++; if (e.id === 0 || e.of === 0) a.down++; }
       } S.events.length = 0;
       // --- напряжение: пока игрок жив и не укушен, а хоть одно чудовище уже встало
       const mine = kept(g) && !a.bit; if (mine && a.rise) {

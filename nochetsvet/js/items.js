@@ -46,6 +46,8 @@ function touch(M, b, i, x, y, z, r) {
     let sx = b.x < x0 ? x0 - b.x : b.x > x1 ? b.x - x1 : -1, sz = b.z < z0 ? z0 - b.z : b.z > z1 ? b.z - z1 : -1; if (sx > 0 && ty !== T.FENCE && solid(tx + (b.x < x0 ? -1 : 1), tz)) sx = -1; if (sz > 0 && ty !== T.FENCE && solid(tx, tz + (b.z < z0 ? -1 : 1))) sz = -1; if (sx < 0 && sz < 0) continue;
     if (sx > sz) { const s = b.x < x0 ? -1 : 1; C.push([i, s, 0, 0, s < 0 ? x + r - x0 : x1 - x + r]); } else { const s = b.z < z0 ? -1 : 1; C.push([i, 0, 0, s, s < 0 ? z + r - z0 : z1 - z + r]); }
   }
+  // опущенная штора: вещь ударяется о полотно и отскакивает на ту сторону, с которой прилетела
+  const D = M.gate?.[(z | 0) * W + (x | 0)]; if (D && D.y < y) { const X = D.ax === 'x', a = X ? z - D.z : x - D.x, s = (X ? b.z - D.z : b.x - D.x) < 0 ? -1 : 1, q = 0.05 + r - a * s; if (q > 0 && q < 0.6) C.push([i, X ? 0 : s, 0, X ? s : 0, q]); }
   const L = x > 0 && z > 0 && x < W && z < M.H ? M.buckets[(z | 0) * W + (x | 0)] : null;
   if (L) for (const d of L) {
     const h = d.kind === 'lamp' ? 99 : d.top, q = BALL[d.kind] ?? d.r; if (y - r >= h) continue; let ax = x - d.x, az = z - d.z, l = hyp(ax, az); if (l >= q + r) continue;

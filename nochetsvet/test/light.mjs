@@ -7,7 +7,7 @@ const p = await (await b.newContext({ viewport: { width: 640, height: 440 }, has
 // худший случай: первый кадр ночи помечен временем раньше нажатия, как бывает на планшете под нагрузкой
 await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); let late = 3; window.requestAnimationFrame = (f) => raf((t) => f(window.__game?.mode === 'play' && late-- > 0 ? t - 700 : t)); });
 await p.goto(`${url}?role=${role}`); await p.waitForFunction(() => window.__game && !document.getElementById('go').disabled, null, { timeout: 60000 });
-await p.locator(`#fMode label:nth-of-type(${kind === 'plague' ? 2 : 1})`).tap(); await p.locator('#go').tap(); await p.waitForFunction(() => __game.mode === 'play', null, { timeout: 30000 });
+if (await p.locator('#fMode').isVisible()) await p.locator(`#fMode label:nth-of-type(${kind === 'plague' ? 2 : 1})`).tap(); await p.locator('#go').tap(); await p.waitForFunction(() => __game.mode === 'play', null, { timeout: 30000 });
 let bad = 0;
 for (let i = 0; i < 4; i++) {
   await p.waitForTimeout(3000); const shot = (await p.screenshot({ clip: { x: 130, y: 110, width: 330, height: 220 } })).toString('base64');

@@ -22,7 +22,7 @@ export function button(S, g, r = D.hand) {
 export const ready = (d) => (d.st === 'up' && d.cd <= 0) || (d.st === 'down' && d.tear < 0.02);
 export function press(S, g, d) {
   if (!ready(d)) return false; const up = d.st === 'up'; d.by = g.id; d.hot = 1; d.uses++;
-  if (up) { d.st = 'fall'; d.v = D.push; S.emit({ t: 'drop', d: d.id, id: g.id, x: d.x, y: 2.6, z: d.z }); if (g.stat) g.stat.doors = (g.stat.doors || 0) + 1; } else { d.st = 'lift'; S.emit({ t: 'lift', d: d.id, id: g.id, x: d.x, y: 2.6, z: d.z }); S.noise(d.x, d.z, 12, g.id); }
+  if (up) { d.st = 'fall'; d.v = D.push; S.emit({ t: 'slam', d: d.id, id: g.id, x: d.x, y: 2.6, z: d.z }); if (g.stat) g.stat.doors = (g.stat.doors || 0) + 1; } else { d.st = 'lift'; S.emit({ t: 'lift', d: d.id, id: g.id, x: d.x, y: 2.6, z: d.z }); S.noise(d.x, d.z, 12, g.id); }
   return true;
 }
 // Штора, перед которой стоит чудовище и которую ему надо отодрать

@@ -152,7 +152,7 @@ export class Sound {
       case 'shift': P('cloth', { v: own ? 0.4 : 1, rate: 0.9 }); this.set2(LIMB, P, own ? 0.4 : 1.1, 0.06); break;
       case 'maw': this.set2(MAW, (k, o) => this.play(k, { ...(mon ? { wet: 0.3 } : { x: e.x, y: e.y, z: e.z }), ...o }), mon ? 0.5 : 1.9); break;
       // больница: штора падает, рвётся, поднимается; лапа тянется к голове, бросает, тела сталкиваются
-      case 'drop': P('click', { v: own ? 0.5 : 1.2, rate: 0.7 }); P('bolt', { v: own ? 0.4 : 1.3 }); this.play('slats', { x: e.x, y: 2, z: e.z, v: 2.2, reach: 60, delay: 0.04 }); break;
+      case 'slam': P('click', { v: own ? 0.5 : 1.2, rate: 0.7 }); P('bolt', { v: own ? 0.4 : 1.3 }); this.play('slats', { x: e.x, y: 2, z: e.z, v: 2.2, reach: 60, delay: 0.04 }); break;
       case 'shut': this.play('steel', { x: e.x, y: 0.4, z: e.z, v: 3.6, ...far }); this.play('slab', { x: e.x, y: 0.3, z: e.z, v: 0.9, rate: 1.5, ...far }); break;
       case 'lift': P('click', { v: own ? 0.4 : 0.8, rate: 0.8 }); this.play('motor', { x: e.x, y: 2.8, z: e.z, v: 1, reach: 45 }); this.play('slats', { x: e.x, y: 1.5, z: e.z, v: 0.7, rate: 0.6, reach: 40, delay: 0.1 }); break;
       case 'pry': if (e.k === 'lock' || e.k === 'crate') { this.play('bolt', { x: e.x, y: 1.2, z: e.z, v: 1.1, rate: 0.9 }); this.play('creak', { x: e.x, y: 1.4, z: e.z, v: 0.9, rate: 1.1, delay: 0.05 }); } else this.play('drag', { x: e.x, y: 0.5, z: e.z, v: 0.9, rate: 1.2 }); break;
