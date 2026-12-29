@@ -601,7 +601,7 @@ window.SNIMKI={"h1.webp": "img/h1.webp", "h3.webp": "img/h3.webp", "h2.webp": "i
 window.STR={"ru": {"today": "Сегодня", "tomorrow": "Завтра", "copied": "IBAN скопирован", "copyfail": "Не получилось скопировать — выделите номер вручную", "next": "Ближайшее"}, "en": {"today": "Today", "tomorrow": "Tomorrow", "copied": "IBAN copied", "copyfail": "Copying failed — please select the number", "next": "Next"}, "et": {"today": "Täna", "tomorrow": "Homme", "copied": "IBAN kopeeritud", "copyfail": "Kopeerimine ei õnnestunud — vali number käsitsi", "next": "Järgmine"}};
 (function () {
 "use strict";
-  var W = window, D = document, H = D.documentElement, $ = function (q, r) { return (r || D).querySelector(q); }, $$ = function (q, r) { return [].slice.call((r || D).querySelectorAll(q)); }, tiho = { get matches() { return H.classList.contains("stoit"); } }, YZ = "ru";
+  var W = window, D = document, H = D.documentElement, $ = function (q, r) { return (r || D).querySelector(q); }, $$ = function (q, r) { return [].slice.call((r || D).querySelectorAll(q)); }, tiho = { get matches() { return H.classList.contains("stoit"); } }, YZ = "et";
   var gl_ = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, vid = function (e) { return e.getClientRects().length > 0; };
 
   /* ── ближайшее собрание по времени Таллинна ── */
@@ -627,7 +627,7 @@ window.STR={"ru": {"today": "Сегодня", "tomorrow": "Завтра", "copie
   addEventListener("scroll", function () { clearTimeout(yt); yt = setTimeout(yakor, 160); }, { passive: true });
   addEventListener("resize", function () { if (H.clientWidth === sh_) return; sh_ = H.clientWidth; if (scrollY < N2.dno() - innerHeight * .4) return; clearTimeout(yt); vernut(); });
   function yazyk(k, pervyj) {
-    var sp = scrollY < N2.dno() - innerHeight * .4; if (!pervyj && !sp) yakor(); if (pervyj) sh_ = H.clientWidth; YZ = k; H.lang = k; H.dataset.yaz = k; $$("button[data-yaz]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.yaz === k); }); blizh(); N2.yazyk();
+    var sp = scrollY < N2.dno() - innerHeight * .4; if (!pervyj && !sp) yakor(); if (pervyj) sh_ = H.clientWidth; YZ = k; H.lang = k; H.dataset.yaz = k; $$("button[data-yaz]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.yaz === k); }); $$("[data-pod]").forEach(function (e) { e.setAttribute(e.dataset.pod, e.dataset[k]); }); blizh(); N2.yazyk();
     if (!pervyj && !sp) vernut();
   }
   $$("button[data-yaz]").forEach(function (b) { b.addEventListener("click", function () { if (b.dataset.yaz === YZ) return; var a = D.elementFromPoint(innerWidth * .6, innerHeight * .5), s = a && a.closest("section,article,footer"), d = s ? s.getBoundingClientRect().top : 0, m = $("#main"); m.style.opacity = 0; setTimeout(function () { yazyk(b.dataset.yaz); if (s) scrollBy(0, s.getBoundingClientRect().top - d); m.style.opacity = 1; }, tiho.matches ? 0 : 180); }); });
@@ -668,7 +668,7 @@ window.STR={"ru": {"today": "Сегодня", "tomorrow": "Завтра", "copie
     if (ok) return da(); try { navigator.clipboard.writeText(v).then(da, net); } catch (e) { net(); } });
 
 
-  mn.style.transition = tiho.matches ? "none" : "opacity .22s"; yazyk("ru", 1); setInterval(blizh, 60000); shapka(); pelena();
+  mn.style.transition = tiho.matches ? "none" : "opacity .22s"; yazyk("et", 1); setInterval(blizh, 60000); shapka(); pelena();
   D.fonts.ready.then(function () { N2.yazyk(); });
   if (location.hash.length > 1) setTimeout(function () { kuda(decodeURIComponent(location.hash.slice(1))); }, 400); W.STRANICA = { yazyk: yazyk, kuda: kuda };
 })();
