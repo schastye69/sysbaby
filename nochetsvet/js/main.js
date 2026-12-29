@@ -22,7 +22,7 @@ import { SETS, setBy } from './sets.js';
 import { bare, Stage } from './stage.js';
 import { Particles, FX, podKit, PodView, lampViews } from './fx.js';
 import { Sound } from './audio.js';
-import { gaze, stow } from './hold.js';
+import { crateHead, gaze, lidStep, stow } from './hold.js';
 import { Nook } from './nook.js';
 import { HIDES } from './cover.js';
 
@@ -348,18 +348,19 @@ function heldCam(t, v, dt, a, q, n) {
   if (away) { v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = false; for (const o of v.cap || []) o.visible = false; }   // пока взгляд догоняет голову, своё тело не рисуется: изнутри плеча видна изнанка
 }
 // Глаза того, кто спрятался. cr - что тело добавляет голове: крен и толчки, когда он ползёт
-const CR0 = { roll: 0, y: 0, pitch: 0 };
+const CR0 = { roll: 0, y: 0, pitch: 0 }, CLIMB = { roll: 0, y: 0, pitch: 0 };
 function hideCam(t, v, dt, a, q, n, x, z) {
-  const c = gfx.cam, h = t.hid, k = (s) => 1 - Math.exp(-dt * s); if (own.view !== v) own.attach(v); if (!own.on) own.show(true); if (cam.ey === undefined) cam.ey = eyeOk ? c.position.y : h.eye; cam.ey += (h.eye - cam.ey) * k(h.ph === 'on' ? 9 : 22); eyeOk = true; cam.grip = null; const prone = h.k === 'table' || h.k === 'boat', on = h.ph === 'on' ? 1 : 0, w = cl((1.6 - cam.ey) / 0.9, 0, 1);
-  cam.pitch = cl(cam.pitch, -1.32 + 0.5 * w, 1.15 - (prone ? 0.75 : 0.45) * w); const br = Math.sin(n * (2.4 + h.fear * 1.6)) * (h.hush ? 0.001 : 0.006 + 0.006 * h.fear) + (h.gasp > 0 ? Math.sin(n * 9) * 0.012 * h.gasp / 3 : 0), dip = on ? 0 : Math.sin(cl(h.t / h.T, 0, 1) * PI);
-  const fw = h.k === 'hay' ? 0.5 * h.peek : h.k === 'crate' ? 0.06 * h.peek : 0, cr = v.st?.h === h ? v.st.cam : CR0; c.position.set(x + Math.sin(n * 47) * q * 0.04 + Math.sin(h.k === 'hay' ? h.out : cam.yaw) * fw, cam.ey + br + cr.y, z + Math.cos(h.k === 'hay' ? h.out : cam.yaw) * fw); soft.copy(c.position).sub(v3.set(x, 0, z)); quick.copy(soft); c.quaternion.setFromEuler(e1.set(cam.pitch - dip * 0.3 + br * 0.5 + cr.pitch, cam.yaw + PI, (prone ? 0.07 : 0.02) * w + dip * 0.12 + Math.sin(n * 0.7) * 0.012 + cr.roll, 'YXZ')); lens(74 - 6 * w, dt); c.updateMatrixWorld();
-  stow(v, t, a, dt, cam.yaw, c.position.x, c.position.y - br, c.position.z, cam.pitch); v.root.updateMatrixWorld(true); v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; own.update(t, dt, c, cam.yaw, cam.pitch, 0, U.uTime.value, cam.torch ?? 1, 0);
+  const c = gfx.cam, h = t.hid, k = (s) => 1 - Math.exp(-dt * s), climb = h.k === 'crate' && h.ph !== 'on'; if (own.view !== v) own.attach(v); if (!own.on) own.show(true); if (cam.ey === undefined) cam.ey = eyeOk ? c.position.y : h.eye; cam.ey += (h.eye - cam.ey) * k(h.ph === 'on' ? 9 : 22); eyeOk = true; cam.grip = null; if (climb && h.t / h.T < 0.4) { const y = Math.atan2(h.n[0], h.n[1]) + (h.ph === 'in' ? PI : 0) - cam.yaw; cam.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * k(8); }   // к крышке поворачиваются лицом
+  const prone = h.k === 'table' || h.k === 'boat', on = h.ph === 'on' ? 1 : 0, w = cl((1.6 - cam.ey) / 0.9, 0, 1);
+  cam.pitch = cl(cam.pitch, -1.32 + 0.5 * w, 1.15 - (prone ? 0.75 : 0.45) * w); const br = Math.sin(n * (2.4 + h.fear * 1.6)) * (h.hush ? 0.001 : 0.006 + 0.006 * h.fear) + (h.gasp > 0 ? Math.sin(n * 9) * 0.012 * h.gasp / 3 : 0), dip = on || climb ? 0 : Math.sin(cl(h.t / h.T, 0, 1) * PI);
+  const fw = h.k === 'hay' ? 0.5 * h.peek : h.k === 'crate' ? 0.06 * h.peek : 0, cr = climb ? crateHead(h, cam.pitch, CLIMB) : v.st?.h === h ? v.st.cam : CR0; c.position.set(x + Math.sin(n * 47) * q * 0.04 + Math.sin(h.k === 'hay' ? h.out : cam.yaw) * fw, cam.ey + br + cr.y, z + Math.cos(h.k === 'hay' ? h.out : cam.yaw) * fw); soft.copy(c.position).sub(v3.set(x, 0, z)); quick.copy(soft); c.quaternion.setFromEuler(e1.set(cam.pitch - dip * 0.3 + br * 0.5 + cr.pitch, cam.yaw + PI, (prone ? 0.07 : 0.02) * w + dip * 0.12 + Math.sin(n * 0.7) * 0.012 + cr.roll, 'YXZ')); lens(74 - 6 * w, dt); c.updateMatrixWorld();
+  stow(v, t, a, dt, cam.yaw, c.position.x, c.position.y - br, c.position.z, cam.pitch + (climb ? cr.pitch : 0)); v.root.updateMatrixWorld(true); v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; own.update(t, dt, c, cam.yaw, cam.pitch, 0, U.uTime.value, cam.torch ?? 1, 0);
 }
 
 // Чужой человек в укрытии: то же тело, что видит он сам, только со стороны. За закрытой крышкой его не видно, там он и не рисуется
 function hidden(v, g, a, dt, show) {
   const h = g.hid; if (HIDES[h.k].lid && h.ph === 'on' && h.peek < 0.02 && h.k !== 'hay') show = false; v.root.visible = show; if (!show) { v.fresh = true; v.eh = null; return; } v.ey = v.eh === h ? v.ey + (h.eye - v.ey) * (1 - Math.exp(-dt * (h.ph === 'on' ? 9 : 22))) : h.eye; v.eh = h;
-  stow(v, g, a, dt, g.in.look ?? g.yaw, g.px + (g.x - g.px) * a, v.ey, g.pz + (g.z - g.pz) * a, g.in.lookP || 0); v.shown(gfx.cam);
+  stow(v, g, a, dt, g.in.look ?? g.yaw, g.px + (g.x - g.px) * a, v.ey, g.pz + (g.z - g.pz) * a, h.k === 'crate' && h.ph !== 'on' ? crateHead(h, 0, CLIMB).pitch : g.in.lookP || 0, true); v.shown(gfx.cam);
 }
 // рядом с чудовищем фонарик изредка гаснет на секунду; рука сама бьёт по нему ладонью, и он оживает
 const dim = { t: 0, cd: 12 };
@@ -383,7 +384,7 @@ function draw(dt, a) {
   const vis = (x, z, d = Math.min(46, gfx.q.far + 14)) => hyp(x - cam.x, z - cam.z) < d;
   // кого тень видит, слышит или чует
   roles(play ? watch() : null); shade = viewOf(m); S.g.forEach((g, i) => { if (S.big && !cast[i]) return; const o = many ? closest(S, g) : m, turn = g.state === 'turn'; g.foe = o; g.lie = S.kill && g.dead && !g.risen ? S.t - g.dead + 0.001 : 0; g.fit = turn ? ss(0.7, 1.9, g.lie) * ss(0, 0.25, g.turnT) : 0; if (cast[i]) cast[i].gone.value = turn ? 1 - ss(0, 1.5, g.turnT) : 0; const md = hyp(g.x - o.x, g.z - o.z); g.fear = g.state === 'held' ? 1 : g.state !== 'free' ? 0 : md < 11 && o.sleep <= 0 ? 1 - md / 11 : g.bot && S.bite && g.brain.know ? cl(1.1 - hyp(g.brain.know.x - g.x, g.brain.know.z - g.z) / 14, 0, 0.8) : 0; if (o.hid) { const q = g.brain.obj; g.foe = q?.look && g.brain.gaze !== undefined ? { x: q.x, z: q.z, sleep: 0, chasing: false, low: true } : o; } if (g.start) g.fear = Math.max(g.fear, 1 - (S.t - g.start) / 1.6); });
-  camera(dt, a); c.updateMatrixWorld(); nook.update(cam.who?.hid, cam.yaw, dt, t, cam.who);
+  lidStep(S.kill ? S.g : [], cam.who, cam.yaw, dt); camera(dt, a); c.updateMatrixWorld(); nook.update(cam.who?.hid, dt, t);
   cast.forEach((v, i) => { const g = S.g[i]; if (!g || !v) return; let show = (g.state === 'free' || g.state === 'held' || g.lie > 0) && vis(g.x, g.z); if (g !== cam.who || cam.eat && !g.dead) { if (g.hid && g.state === 'free' && g !== cam.who) hidden(v, g, a, dt, show); else v.update(g, a, dt, c, show && g !== cam.who, { m: g.foe }); } else if (g.state === 'pod') v.root.visible = false; if (S.big) return; pods[i].update(g, dt, t); pods[i].inside(g === cam.who); if (cam.eat && g === me) pods[i].g.visible = false; });
   // чудовища: из стаи рисуются и двигают суставами только те, кто в кадре и не съеден туманом
   if (many) fr.setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));

@@ -6,9 +6,21 @@ const hyp = Math.hypot, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), s
 // eye - где глаза, in/out - сколько лезть туда и обратно, loud - насколько это слышно, lid - закрыт ли человек со всех сторон
 export const HIDES = {
   table: { eye: 0.49, lie: 0.3, in: 0.8, out: 0.62, loud: 3.5, lid: false, name: 'Под верстак' },
-  crate: { eye: 0.66, lie: 0.05, in: 1.05, out: 0.8, loud: 9, lid: true, name: 'В ящик' },
+  crate: { eye: 0.66, lie: 0.05, in: 1.7, out: 1.15, loud: 9, lid: true, name: 'В ящик' },
   boat: { eye: 0.17, lie: 0.05, in: 1.25, out: 0.95, loud: 10, lid: true, name: 'Под лодку' },
   hay: { eye: 0.72, lie: 0.1, in: 1.1, out: 0.7, loud: 6, lid: true, name: 'В сено' },
+};
+// плавный путь через опорные точки: в строке доля движения и значения, j - которое из них
+export function way(T, s, j = 1) {
+  const n = T.length - 1; if (s <= T[0][0]) return T[0][j]; if (s >= T[n][0]) return T[n][j]; let i = 0; while (s > T[i + 1][0]) i++; const a = T[i], b = T[i + 1], h = b[0] - a[0], u = (s - a[0]) / h, d = (b[j] - a[j]) / h;
+  // наклон в точке: ноль на переломе, иначе среднее соседних - путь не выскакивает за опорные значения
+  const tan = (k) => { if (k <= 0 || k >= n) return 0; const p = (T[k][j] - T[k - 1][j]) / (T[k][0] - T[k - 1][0]), q = (T[k + 1][j] - T[k][j]) / (T[k + 1][0] - T[k][0]); return p * q <= 0 ? 0 : 2 * p * q / (p + q); }, m0 = tan(i), m1 = tan(i + 1);
+  return a[j] + u * h * m0 + u * u * h * (3 * d - 2 * m0 - m1) + u * u * u * h * (m0 + m1 - 2 * d);
+}
+// Ящик. Подойти вплотную, поднять крышку, перелезть через стенку, присесть и закрыть за собой. Доля, расстояние глаз от середины ящика, их высота, высота ног
+export const CRATE = {
+  in: [[0, 0.7, 1.6, 0], [0.08, 0.66, 1.5, 0], [0.16, 0.65, 1.48, 0], [0.28, 0.6, 1.5, 0], [0.38, 0.56, 1.5, 0.02], [0.5, 0.38, 1.6, 0.35], [0.62, 0.12, 1.42, 0.3], [0.7, 0.02, 1.3, 0.12], [0.78, 0, 1.14, 0.05], [0.86, 0, 0.92, 0.05], [0.94, 0, 0.74, 0.05], [1, 0, 0.66, 0.05]],
+  out: [[0, 0, 0.66, 0.05], [0.1, 0, 0.7, 0.05], [0.24, 0, 1, 0.05], [0.36, 0.04, 1.38, 0.08], [0.5, 0.32, 1.6, 0.35], [0.62, 0.66, 1.58, 0.2], [0.74, 0.88, 1.5, 0], [0.87, 0.99, 1.56, 0], [1, 1.01, 1.6, 0]],
 };
 export function covers(M, nav) {
   if (M.covers) return M.covers; const { W, H } = M, L = [], seen = new Uint8Array(W * H), ok = nav.small.ok, floor = (x, z) => x > 0 && z > 0 && x < W && z < H && ok[(z | 0) * W + (x | 0)] && M.top[(z | 0) * W + (x | 0)] < 0.05 && !M.water(x, z), add = (c) => { c.id = L.length; L.push(c); };
@@ -41,11 +53,11 @@ export function offer(S, g, yaw) {
   let b = null, bs = 1.05; const s = Math.sin(yaw), c = Math.cos(yaw); for (const q of covers(S.map, S.nav)) { if (Math.abs(q.x - g.x) > 6 || Math.abs(q.z - g.z) > 6) continue; const e = edge(q, g.x, g.z); if (e.d > 0.95 || g.y > 0.3) continue; const dx = (q.k === 'table' ? e.x : q.x) - g.x, dz = (q.k === 'table' ? e.z : q.z) - g.z, dot = (dx * s + dz * c) / (hyp(dx, dz) || 1); if (dot < 0.62) continue; const v = e.d + (1 - dot); if (v < bs) { bs = v; b = q; } } return b;
 }
 export function enter(S, g, c) {
-  const K = HIDES[c.k], p = room(c, g.x, g.z), e = edge(c, g.x, g.z); g.hid = { c, k: c.k, ph: 'in', t: 0, T: K.in, a: [g.x, g.y, g.z], b: [p.x, K.lie, p.z], out: Math.atan2(g.x - e.x, g.z - e.z), eye: 1.6, peek: 0, air: 1, gasp: 0, puff: 1.2, hush: false, crawl: 0, near: 99, fear: 0 };
+  const K = HIDES[c.k], p = room(c, g.x, g.z), e = edge(c, g.x, g.z); g.hid = { c, k: c.k, ph: 'in', t: 0, T: K.in, a: [g.x, g.y, g.z], b: [p.x, K.lie, p.z], out: Math.atan2(g.x - e.x, g.z - e.z), eye: 1.6, peek: 0, air: 1, gasp: 0, puff: 1.2, hush: false, crawl: 0, near: 99, fear: 0 }; if (c.k === 'crate') { const q = exit(c, g.x, g.z); g.hid.n = [q.nx, q.nz]; }
   g.vx = g.vy = g.vz = 0; g.roll = 0; g.acting = 0; g.grab = null; g.sneak = false; S.noise(g.x, g.z, K.loud, g.id); S.emit({ t: 'hide', k: c.k, id: g.id, x: g.x, y: 0.4, z: g.z, room: S.map.regionAt(g.x, g.z) });
 }
 export function leave(S, g, yaw, fast) {
-  const h = g.hid, K = HIDES[h.k], a = exit(h.c, g.x, g.z, yaw); h.ph = 'out'; h.t = 0; h.T = K.out * (fast ? 0.75 : 1); h.a = [g.x, g.y, g.z]; h.b = [a.x + a.nx * 0.06, 0, a.z + a.nz * 0.06]; h.peek = 0; S.noise(g.x, g.z, K.loud * (fast ? 1.6 : 1), g.id); S.emit({ t: 'unhide', k: h.k, id: g.id, x: g.x, y: 0.4, z: g.z, fast, room: S.map.regionAt(g.x, g.z) });
+  const h = g.hid, K = HIDES[h.k], a = exit(h.c, g.x, g.z, yaw); h.ph = 'out'; h.t = 0; h.T = K.out * (fast ? 0.75 : 1); h.a = [g.x, g.y, g.z]; h.b = [a.x + a.nx * 0.06, 0, a.z + a.nz * 0.06]; h.n = [a.nx, a.nz]; h.peek = 0; S.noise(g.x, g.z, K.loud * (fast ? 1.6 : 1), g.id); S.emit({ t: 'unhide', k: h.k, id: g.id, x: g.x, y: 0.4, z: g.z, fast, room: S.map.regionAt(g.x, g.z) });
 }
 // без промедления: человек падает или превращается прямо там, где сидел
 export function evict(S, g) { const h = g.hid; if (!h) return; const a = exit(h.c, g.x, g.z); g.hid = null; g.x = a.x + a.nx * 0.06; g.z = a.z + a.nz * 0.06; g.y = 0; }
@@ -55,8 +67,8 @@ export function stepHide(S, g, dt) {
   const h = g.hid, c = h.c, K = HIDES[h.k], I = g.in, M = S.map; h.t += dt; g.vx = g.vz = g.vy = 0; g.ground = true; g.focus = null; g.acting = 0; g.sprinting = false; const near = Math.min(...S.mons.filter((m) => !m.hid && m.sleep <= 0).map((m) => hyp(m.x - g.x, m.z - g.z)), 99); h.near = near;
   if (h.ph !== 'on') {
     const s = cl(h.t / h.T), k = ss(s), up = h.ph === 'in' ? 1 - s : s; g.x = h.a[0] + (h.b[0] - h.a[0]) * k; g.z = h.a[2] + (h.b[2] - h.a[2]) * k;
-    // в ящик лезут через край, под верстак - понизу
-    const over = h.k === 'crate' ? Math.sin(s * Math.PI) * 0.75 : 0; g.y = h.a[1] + (h.b[1] - h.a[1]) * k + over; const lo = h.k === 'crate' ? 1.05 : K.eye; h.eye = up > 0.5 ? lo + (1.6 - lo) * ss((up - 0.35) / 0.65) : K.eye + (lo - K.eye) * ss(up / 0.5) + (up > 0 ? (1.6 - lo) * ss((up - 0.35) / 0.65) : 0); h.eye = Math.max(K.eye, h.eye); g.sneak = true;
+    g.y = h.a[1] + (h.b[1] - h.a[1]) * k; const lo = K.eye; h.eye = up > 0.5 ? lo + (1.6 - lo) * ss((up - 0.35) / 0.65) : K.eye + (lo - K.eye) * ss(up / 0.5) + (up > 0 ? (1.6 - lo) * ss((up - 0.35) / 0.65) : 0); h.eye = Math.max(K.eye, h.eye); g.sneak = true;
+    if (h.k === 'crate') { const W = CRATE[h.ph], d = way(W, s, 1), w = h.ph === 'in' ? ss(s / 0.13) : ss(s / 0.1); g.x = h.a[0] + (c.x + h.n[0] * d - h.a[0]) * w; g.z = h.a[2] + (c.z + h.n[1] * d - h.a[2]) * w; h.eye = way(W, s, 2); g.y = h.a[1] * (1 - w) + way(W, s, 3) * w; }
     if (s >= 1) { if (h.ph === 'out') { g.hid = null; g.y = 0; g.sneak = false; return; } h.ph = 'on'; h.t = 0; h.eye = K.eye; } return;
   }
   g.sneak = true; const f = I.look ?? I.yaw, sy = Math.sin(f), cy = Math.cos(f); let mx = I.mx, mz = I.mz; const ml = Math.min(1, hyp(mx, mz));

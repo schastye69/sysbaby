@@ -29,22 +29,15 @@ export class Nook {
       const S = new THREE.SphereGeometry(0.72, 30, 20), id = S.index.array, p = S.attributes.position, J = []; for (let i = 0; i < id.length; i += 3) { const z = (p.getZ(id[i]) + p.getZ(id[i + 1]) + p.getZ(id[i + 2])) / 2.16, y = (p.getY(id[i]) + p.getY(id[i + 1]) + p.getY(id[i + 2])) / 2.16; if (!(z > 0.62 && Math.abs(y) < 0.42)) J.push(id[i], id[i + 1], id[i + 2]); } S.setIndex(J); { const uv = S.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 7, uv.getY(i) * 4); } this.hay.add(mesh(S, surf(new THREE.MeshStandardMaterial({ map: tex.straw?.map || W?.map || null, color: 0x4a3a20, roughness: 1, side: THREE.BackSide }), {}))); }
     this.kinds = { crate: this.crate, boat: this.boat, hay: this.hay }; for (const k in this.kinds) this.root.add(this.kinds[k]); this.open = 0; this.hide();
   }
-  hide() { for (const k in this.kinds) this.kinds[k].visible = false; this.k = this.h = null; LID.on = false; LID.ang = 0; U.uCut.value.w = -1; }
+  hide() { for (const k in this.kinds) this.kinds[k].visible = false; this.k = this.h = null; LID.on = false; LID.h = LID.who = null; LID.ang = LID.w = 0; U.uCut.value.w = -1; }
   // настоящая крышка встаёт на место сплошной: ту на это время убирает материал мира, так что крышка у ящика одна
-  set() { const L = LID, sx = Math.sin(L.side), cz = Math.cos(L.side); this.crate.position.set(L.x, 0, L.z); this.lid.position.set(-sx * HL, 0.958, -cz * HL); this.lid.rotation.set(-L.ang, L.side, 0); U.uCut.value.set(L.x, L.z, 0.47, 0.98); L.on = true; }
+  set() { const L = LID, sx = Math.sin(L.side), cz = Math.cos(L.side); this.crate.position.set(L.x, 0, L.z); this.lid.position.set(-sx * HL, 0.958, -cz * HL); this.lid.rotation.set(-L.ang, L.side, 0); U.uCut.value.set(L.x, L.z, 0.47, 0.98); }
   all(v) { for (const k in this.kinds) this.kinds[k].visible = v; }
-  // h - укрытие человека, чьими глазами смотрим; yaw - куда он смотрит; who - он сам
-  update(h, yaw, dt, t, who) {
-    const k = (s) => 1 - Math.exp(-dt * s), L = LID, q = (a) => Math.round(a / (PI / 2)) * PI / 2;
-    if (!h && this.k === 'crate') {   // человек уже снаружи, а крышка ещё не легла; когда его выдёргивают когтями, она распахнута настежь в сторону чудовища
-      const gr = who?.grip, pull = !!gr && gr.from === 'hide' && gr.cover === 'crate' && gr.ph === 'pull'; if (pull && L.ang < 0.2 && Math.hypot(who.x - L.x, who.z - L.z) > 0.05) L.side = q(Math.atan2(who.x - L.x, who.z - L.z));
-      L.ang += ((pull ? 1.25 : 0) - L.ang) * k(pull ? 18 : 10); if (pull || L.ang > 0.012) { this.set(); return; }
-    }
-    const o = h && this.kinds[h.k]; if (!o) { if (this.k) this.hide(); return; } if (this.k !== h.k || this.h !== h) { this.hide(); this.k = h.k; this.h = h; this.ph = null; o.visible = true; this.open = h.ph === 'in' ? 1 : 0; } const c = h.c, to = h.ph === 'on' ? h.peek : h.ph === 'in' ? 1 - ss(0.55, 1, h.t / h.T) : ss(0, 0.3, h.t / h.T); this.open += (to - this.open) * k(12);
-    if (h.k === 'crate') {   // крышку откидывают от себя, перелезают через стенку и опускают за собой; выглядывая, приподнимают её край головой с той стороны, куда смотрят
-      const s = h.t / h.T, io = h.ph === 'in'; let a; L.x = c.x; L.z = c.z; if (h.ph === 'on') { if (L.ang < 0.04) L.side = q(yaw); a = h.peek * 0.62; } else { if (this.ph !== h.ph && L.ang < 0.1) L.side = q(Math.atan2((h.a[0] - h.b[0]) * (io ? 1 : -1), (h.a[2] - h.b[2]) * (io ? 1 : -1))); a = 1.05 * ss(0, 0.22, s) * (1 - ss(io ? 0.6 : 0.7, 0.97, s)); }
-      this.ph = h.ph; L.ang += (a - L.ang) * k(h.ph === 'on' ? 12 : 30); this.set(); }
-    else if (h.k === 'boat') { o.position.set(c.x, 0, c.z); o.rotation.y = c.yaw || 0; }
-    else { o.position.set(h.b[0], 0.72, h.b[2]); if (h.ph === 'out') o.position.set(h.a[0], 0.72, h.a[2]); o.rotation.y = h.out; const w = 1 + this.open * 0.25; this.straw.scale.set(w, w, 1); this.straw.rotation.z = Math.sin(t * 1.1) * 0.004; }
+  // h - укрытие человека, чьими глазами смотрим. Ящик с живой крышкой показан и тогда, когда в него лезет другой: угол считает hold.js
+  update(h, dt, t) {
+    const k = (s) => 1 - Math.exp(-dt * s), live = LID.on; this.crate.visible = live; if (live) this.set(); else U.uCut.value.w = -1;
+    const o = h && this.kinds[h.k]; if (this.h !== h) { for (const n of ['boat', 'hay']) this.kinds[n].visible = false; this.h = h || null; this.k = o ? h.k : null; this.open = h?.ph === 'in' ? 1 : 0; } if (!o || h.k === 'crate') return; o.visible = true; const c = h.c;
+    if (h.k === 'boat') { o.position.set(c.x, 0, c.z); o.rotation.y = c.yaw || 0; return; }
+    this.open += ((h.ph === 'on' ? h.peek : h.ph === 'in' ? 1 - ss(0.55, 1, h.t / h.T) : ss(0, 0.3, h.t / h.T)) - this.open) * k(12); o.position.set(h.b[0], 0.72, h.b[2]); if (h.ph === 'out') o.position.set(h.a[0], 0.72, h.a[2]); o.rotation.y = h.out; const w = 1 + this.open * 0.25; this.straw.scale.set(w, w, 1); this.straw.rotation.z = Math.sin(t * 1.1) * 0.004;
   }
 }

@@ -22,7 +22,7 @@ const WIND = { wood: [['creak', 1.9, 0.9], ['leaf', 0.9, 0.6]], glass: [['shard'
 // Записи вместо синтеза. Имя набора (любой ключ из samples.js: ain, aout, broot, cry, grunt...) -> файлы рядом с игрой, например { ain: ['sounds/ain-1.m4a', 'sounds/ain-2.m4a'] }.
 // Набор подменяется целиком, когда все его файлы загрузились; не загрузились - остаётся синтез. bed_wind, bed_press и bed_flame - петли вместо ветра, гула погони и огня лампы
 export const PACK = {};
-const SLIDE = { table: [['cloth', 0.9, 1], ['drag', 1.5, 0.45]], crate: [['planks', 1, 1], ['cloth', 1, 0.9], ['thump', 1.3, 0.4]], boat: [['drag', 1.1, 0.8], ['planks', 0.8, 0.6], ['snow', 0.8, 0.7]], hay: [['straw', 1, 1.2], ['straw', 0.8, 1], ['cloth', 1, 0.6]] };
+const SLIDE = { table: [['cloth', 0.9, 1], ['drag', 1.5, 0.45]], crate: [['creak', 1.1, 0.7, 0.12], ['thump', 1.5, 0.35, 0.64], ['cloth', 1, 0.9, 0.72], ['planks', 1, 0.7, 1], ['thump', 1.2, 0.45, 1.6]], uncrate: [['creak', 1.25, 0.6, 0.08], ['cloth', 1, 0.9, 0.38], ['thump', 1.4, 0.3, 0.7], ['planks', 0.9, 1, 1.18], ['thump', 1.05, 0.7, 1.2]], boat: [['drag', 1.1, 0.8], ['planks', 0.8, 0.6], ['snow', 0.8, 0.7]], hay: [['straw', 1, 1.2], ['straw', 0.8, 1], ['cloth', 1, 0.6]] };
 
 export class Sound {
   constructor() { this.on = false; this.vol = 0.9; this.voice = 'wood'; this.raw = {}; this.bank = {}; this.ear = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0 }; this.wall = null; this.hush = 0; this.box = 0; this.cryT = -99; this.hole = 0; this.held = 0; this.debt = 0; }
@@ -155,7 +155,7 @@ export class Sound {
       case 'toss': P('lunge', { v: own ? 0.6 : 1.8, rate: 1.3 }); P('grunt', { v: own ? 0.8 : 1.6, rate: 1.2, delay: 0.08 }); break;
       case 'letgo': P('cloth', { v: own ? 0.4 : 1.1 }); break;
       case 'thud': { const v = cl(e.v / 5, 0.15, 1), g = KIND[e.room] === 'glass' || KIND[e.room] === 'dome'; P('thump', { v: v * (own ? 0.9 : 2.6) }); P(g ? 'tile' : 'planks', { v: v * (own ? 0.4 : 1.2), rate: 0.8 }); P('grunt', { v: v * (own ? 0.8 : 1.6), delay: 0.04, rate: 0.95 }); break; }
-      case 'hide': case 'unhide': { const v = (own ? 0.42 : 1.3) * (e.fast ? 1.3 : 1); (SLIDE[e.k] || SLIDE.table).forEach(([k, r, w], i) => P(k, { v: v * w, rate: r * (e.fast ? 1.2 : 1), delay: i * 0.16 })); break; }
+      case 'hide': case 'unhide': { const v = (own ? 0.42 : 1.3) * (e.fast ? 1.3 : 1); ((e.t === 'unhide' && SLIDE['un' + e.k]) || SLIDE[e.k] || SLIDE.table).forEach(([k, r, w, d], i) => P(k, { v: v * w, rate: r * (e.fast ? 1.2 : 1), delay: (d ?? i * 0.16) * (e.fast ? 0.78 : 1) })); break; }
       case 'lid': P(e.k === 'hay' ? 'straw' : 'creak', { v: own ? 0.22 : 0.8, rate: e.k === 'hay' ? 0.8 : 1.25 }); break;
       case 'creep': P('cloth', { v: own ? 0.2 : 0.6, rate: 0.8 }); P('drag', { v: own ? 0.1 : 0.4, rate: 1.7 }); break;
       // воздух кончился: это слышно и самому, и чудовищу. Свой - громче обычного дыхания, но тише шагов чудовища рядом
