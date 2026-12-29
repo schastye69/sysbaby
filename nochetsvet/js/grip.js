@@ -43,7 +43,7 @@ export function choose(S, m, g, from) {
 }
 
 export function seize(S, m, g, from) {
-  const B = anat(S), low = g.down > 0, k = from === 'head' ? 'head' : choose(S, m, g, low ? 'hide' : from), live = !g.bot, D = S.diff, r = S.R, near = live || !m.bot || S.g.some((o) => !o.bot && hyp(o.x - g.x, o.z - g.z) < 26), dx = g.x - m.x, dz = g.z - m.z, side = dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw) >= 0 ? 1 : -1;
+  const B = anat(S), low = g.down > 0, k = from === 'head' ? 'head' : choose(S, m, g, low ? 'hide' : from), live = !g.bot, D = S.diff, r = S.R, near = live || !m.bot || S.g.some((o) => !o.bot && hyp(o.x - g.x, o.z - g.z) < 26), dx = g.x - m.x, dz = g.z - m.z, side = k === 'head' && m.reachS ? m.reachS : dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw) >= 0 ? 1 : -1;
   const h = m.grab = g.grip = { m: m.id, g: g.id, k, side, from: from || '', ph: from === 'hide' ? 'pull' : 'seize', t: 0, pt: 0, c: [g.x, g.y + (g.hid ? 0.3 : 0.95), g.z], v: [g.vx, g.vy, g.vz], yaw: g.yaw, p: 0, r: 0, vp: 0, vr: 0, sx: 0, sz: 0, lift: 0, slip: 0, slack: 0, snag: 0, fight: 0, fx: 0, fz: 0, tug: 0, fend: 0, bite: 0, shone: false, tight: 0,
     str: B.force * (0.88 + 0.26 * r()) * (1 + 0.16 * (g.grabs || 0)) * (g.hurt ? 1.12 : 1) * (live ? D.grip ?? 1 : 1.25), live, near,
     stay: live ? (2.3 + r() * 2.3) * (D.stay ?? 1) : near ? 0.35 + r() * 1.1 : 0.05, wind: live ? 0.85 : near ? 0.42 : 0.3, shift: 0, flip: from === 'hide' ? -1 : 1, px: g.x, py: g.y + 0.95, pz: g.z, pyaw: g.yaw, pp: 0, pr: 0 };
@@ -80,7 +80,7 @@ export function stepGrip(S, m, dt, bite) {
     if (live && S.gear && I.throw && g.hold?.k === 'salt') { I.throw = false; S.smack(m, g, g.hold); }
     if (h.pt >= h.T) { phase(S, h, 'seize'); h.t = 0; h.vp = h.vr = h.sx = h.sz = 0; h.pb = h.p; } I.light = I.throw = false; I.put = 0; g.x = h.c[0]; g.z = h.c[2]; g.y = 0; g.vx = h.v[0]; g.vz = h.v[2]; g.vy = 0; g.yaw = h.yaw; return;
   }
-  const head = h.k === 'head', wa = head && h.ph === 'hurl' ? h.side * (h.pt < Z.heave * 0.7 ? 1.15 * ss(0, 0.7, h.pt / Z.heave) : 1.15 - 1.5 * ss(0.7, 1, h.pt / Z.heave)) : 0, sy = Math.sin(m.yaw + wa), cy = Math.cos(m.yaw + wa), up = ss(0, head ? 0.35 : 0.6, h.t), lying = h.k === 'drag', fl = M.ground(h.c[0], h.c[2], 0.2, lying ? h.c[1] + 0.25 : Math.max(m.y + 0.36, h.c[1] - 0.82)), shut = !M.arm(m.x, m.y + 1.25, m.z, h.c[0], lying ? m.y + 1.25 : Math.max(h.c[1], m.y + 1), h.c[2]);
+  const head = h.k === 'head', wa = h.wa = head && h.ph === 'hurl' ? h.side * (h.pt < Z.heave * 0.7 ? 1.15 * ss(0, 0.7, h.pt / Z.heave) : 1.15 - 1.5 * ss(0.7, 1, h.pt / Z.heave)) : 0, sy = Math.sin(m.yaw + wa), cy = Math.cos(m.yaw + wa), up = ss(0, head ? 0.35 : 0.6, h.t), lying = h.k === 'drag', fl = M.ground(h.c[0], h.c[2], 0.2, lying ? h.c[1] + 0.25 : Math.max(m.y + 0.36, h.c[1] - 0.82)), shut = !M.arm(m.x, m.y + 1.25, m.z, h.c[0], lying ? m.y + 1.25 : Math.max(h.c[1], m.y + 1), h.c[2]);
   // между лапой и ношей угол стены: прижимает к себе, а того, кого волок, поднимает на руки
   const vm = hyp(m.vx, m.vz), soon = !shut && vm > 1.5 && !lying && !M.arm(m.x + m.vx * 0.2, m.y + 1.25, m.z + m.vz * 0.2, h.c[0] + h.v[0] * 0.2, Math.max(h.c[1], m.y + 1), h.c[2] + h.v[2] * 0.2);
   h.tuck = cl((h.tuck || 0) + (shut || soon ? dt * 9 : h.snag > 0.4 ? dt * 5 : -dt * 1.6)); h.post = shut; if (shut && lying) { h.shut = (h.shut || 0) + dt; if (h.shut > 0.12) { h.k = 'chest'; h.shift = 0; h.t = Math.min(h.t, 0.25); phase(S, h, 'shift'); K = GRIPS.chest; S.emit({ t: 'shift', id: g.id, m: m.id, x: h.c[0], y: h.c[1], z: h.c[2] }); } }

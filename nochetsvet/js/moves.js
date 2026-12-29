@@ -9,7 +9,7 @@ const BONES = ['hips', 'spine', 'chest', 'head', 'armL', 'foreL', 'handL', 'armR
 function turn(v, an, dir, hc, roll = 0) { const P = v.pivot; P.quaternion.setFromAxisAngle(Y, dir).multiply(q1.setFromAxisAngle(X, an)); if (roll) P.quaternion.multiply(q1.setFromAxisAngle(Z, roll)); P.position.copy(HIP).applyQuaternion(P.quaternion).negate(); P.position.y += hc; }
 
 // Прыжок рыбкой и кувырок через плечо. Доля пути, поворот тела, высота таза, собранность, вытянутость
-const DIVE = [[0, 0, 0.93, 0, 0], [0.07, 0.42, 0.84, 0.3, 0.25], [0.2, 1.2, 0.84, 0, 1], [0.38, 1.62, 0.7, 0, 1], [0.5, 2.05, 0.56, 0.2, 0.75], [0.6, 2.95, 0.4, 0.95, 0.1], [0.74, 4.5, 0.33, 1, 0], [0.87, 5.6, 0.45, 0.85, 0], [1, 6.2832, 0.9, 0.1, 0]];
+const DIVE = [[0, 0, 0.93, 0, 0], [0.07, 0.42, 0.84, 0.3, 0.25], [0.2, 1.2, 0.78, 0, 1], [0.38, 1.62, 0.64, 0, 1], [0.5, 2.05, 0.56, 0.2, 0.75], [0.6, 2.95, 0.4, 0.95, 0.1], [0.74, 4.5, 0.33, 1, 0], [0.87, 5.6, 0.45, 0.85, 0], [1, 6.2832, 0.9, 0.1, 0]];
 export function dive(v, r, dir, t) {
   const b = v.b, an = way(DIVE, r, 1), hc = way(DIVE, r, 2), tk = way(DIVE, r, 3), st = way(DIVE, r, 4), sh = Math.sin(cl((r - 0.5) / 0.42, 0, 1) * PI), land = ss(0.42, 0.5, r) * (1 - ss(0.56, 0.66, r)), fl = Math.sin(t * 19) * 0.06 * st;
   turn(v, an, dir, hc, sh * 0.42); b.hips.position.set(0, 0.93, 0); b.hips.rotation.set(0.2 * tk, 0, 0); b.spine.rotation.set(0.75 * tk - 0.1 * st, 0.14 * sh, 0); b.chest.rotation.set(0.68 * tk - 0.16 * st, 0.18 * sh, 0); b.head.rotation.set(0.75 * tk - 0.55 * st, 0.4 * sh, 0);

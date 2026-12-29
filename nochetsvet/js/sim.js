@@ -396,7 +396,7 @@ function stepMonster(S, dt) {
 
   // --- хват за голову: своя кнопка, свой замах, промах стоит дорого ---
   m.clutchCd = Math.max(0, (m.clutchCd || 0) - dt); m.gbuf = I.grab ? 0.3 : Math.max(0, (m.gbuf || 0) - dt);
-  if (S.kill && m.gbuf > 0 && !m.grab && m.clutchCd <= 0 && m.stun <= 0 && m.eat <= 0 && m.rec <= 0 && !(m.numb > 0) && m.lunge <= 0 && m.wind <= 0 && !(m.reach > 0) && !busy) { m.gbuf = 0; I.grab = false; const w = m.bot && !S.pilot && S.g[m.brain.target] && !S.g[m.brain.target].bot ? GRAB.live * S.diff.live.wind / 0.45 : GRAB.wind; m.reach = m.reachT = w; emit(S, { t: 'reach', m: m.id, x: m.x, y: m.y + 2.2, z: m.z }); }
+  if (S.kill && m.gbuf > 0 && !m.grab && m.clutchCd <= 0 && m.stun <= 0 && m.eat <= 0 && m.rec <= 0 && !(m.numb > 0) && m.lunge <= 0 && m.wind <= 0 && !(m.reach > 0) && !busy) { m.gbuf = 0; I.grab = false; const w = m.bot && !S.pilot && S.g[m.brain.target] && !S.g[m.brain.target].bot ? GRAB.live * S.diff.live.wind / 0.45 : GRAB.wind; m.reach = m.reachT = w; m.reachS = (S.Ri || S.R)() < 0.5 ? 1 : -1; emit(S, { t: 'reach', m: m.id, x: m.x, y: m.y + 2.2, z: m.z }); }
   if (m.reach > 0) {
     if (m.stun > 0) m.reach = 0; else if ((m.reach -= dt) <= 0) {
       m.reach = 0; const g = within(S, m, m.bot || S.pilot ? m.yaw : I.yaw);
