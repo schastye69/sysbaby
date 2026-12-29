@@ -39,7 +39,7 @@ export function seize(S, m, g, from) {
     str: B.force * (0.88 + 0.26 * r()) * (1 + 0.16 * (g.grabs || 0)) * (g.hurt ? 1.12 : 1) * (live ? D.grip ?? 1 : 1.25), live, near,
     stay: live ? (2.3 + r() * 2.3) * (D.stay ?? 1) : near ? 0.35 + r() * 1.1 : 0.05, wind: live ? 0.85 : near ? 0.42 : 0.3, shift: 0, flip: from === 'hide' ? -1 : 1, px: g.x, py: g.y + 0.95, pz: g.z, pyaw: g.yaw, pp: 0, pr: 0 };
   if (g.hid) { const c = g.hid.c; let b = c.at[0], bs = 1e9; for (const a of c.at) { const d = hyp(a.x - m.x, a.z - m.z) + hyp(a.x - g.x, a.z - g.z) * 0.6; if (d < bs) { bs = d; b = a; } } h.from0 = h.c.slice(); h.exit = [b.x + b.nx * 0.1, b.z + b.nz * 0.1]; h.T = 0.6; h.p = K0[k] ?? 0; h.cling = 0; h.cover = c.k; if (g.torch?.on && r() < 0.5) g.torch.on = false; }
-  h.shift = live && B.next[k] && B.next[k] !== k ? h.stay * (0.4 + 0.25 * r()) : B.next[k] && B.next[k] !== k ? 0.01 : 0;
+  h.shift = live && B.next[k] && B.next[k] !== k ? h.stay * (0.4 + 0.25 * r()) : near && B.next[k] && B.next[k] !== k && r() < 0.35 ? 0.01 : 0;   // вдали от игрока перехвата никто не видит: он только отнимал у чудовища секунду
   g.grabs = (g.grabs || 0) + 1; g.state = 'held'; g.hid = null; g.roll = 0; g.acting = 0; g.sneak = false; g.grab = null; g.stat.held = (g.stat.held || 0) + 1; m.lunge = m.wind = m.rec = 0; m.close = null; m.vx *= 0.35; m.vz *= 0.35;
   if (S.gear && live && from !== 'hide') { if (g.torch && S.Ri() < (GRIPS[k].arms ? 0.45 : 0.25)) drop(S, g, g.torch, 3.2, g.yaw + S.Ri() - 0.5, 0.35); }
   S.emit({ t: 'seize', id: g.id, m: m.id, k, x: g.x, y: g.y, z: g.z }); S.noise(g.x, g.z, 14, g.id); return h;

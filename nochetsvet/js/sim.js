@@ -441,11 +441,11 @@ function strike(S, m, g) {
       emit(S, { t: 'wound', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 14, g.id); if (g.torch && S.Ri() < 0.5) drop(S, g, g.torch, 4, Math.atan2(m.lx, m.lz) + S.Ri() - 0.5, 0.3); return;   // удар может выбить фонарик из руки
     }
     if (S.kill?.plague && S.bite) {      // укус: человек вырвался, но он уже заражён. Ходить ему осталось недолго
-      m.eat = g.grip ? Math.max(0.35, S.kill.bite - 0.7) : S.kill.bite; g.by = m.id; infect(S, g, S.kill.brew, true); g.boost = 1.6; g.roll = 0; g.acting = 0; g.stamina = Math.max(g.stamina, 60); g.tired = false;
+      m.eat = g.grip ? (g.grip.near ? 0.35 : 0.05) : S.kill.bite; g.by = m.id; infect(S, g, S.kill.brew, true); g.boost = 1.6; g.roll = 0; g.acting = 0; g.stamina = Math.max(g.stamina, 60); g.tired = false;
       emit(S, { t: 'caught', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z, bite: true, soft: true }); noise(S, g.x, g.z, 16, g.id); return;
     }
     if (S.kill?.plague) {      // укус: человек падает и через несколько секунд встаёт заодно с чудовищем
-      m.eat = g.grip ? Math.max(0.35, S.kill.bite - 0.7) : S.kill.bite; g.state = 'turn'; g.turnT = S.kill.turn; g.dead = S.t; g.fall = Math.atan2(m.lx, m.lz); g.by = m.id; g.vx = g.vy = g.vz = 0; g.roll = 0; g.acting = 0; g.sneak = false; g.y = M.ground(g.x, g.z, 0.24, g.y + 0.4);
+      m.eat = g.grip ? (g.grip.near ? 0.35 : 0.05) : S.kill.bite; g.state = 'turn'; g.turnT = S.kill.turn; g.dead = S.t; g.fall = Math.atan2(m.lx, m.lz); g.by = m.id; g.vx = g.vy = g.vz = 0; g.roll = 0; g.acting = 0; g.sneak = false; g.y = M.ground(g.x, g.z, 0.24, g.y + 0.4);
       emit(S, { t: 'caught', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z, bite: true }); noise(S, g.x, g.z, 16, g.id); return;
     }
     if (S.kill && g.grip) { m.eat = 0.45; }
