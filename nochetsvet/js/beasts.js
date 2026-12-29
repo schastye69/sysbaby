@@ -25,7 +25,7 @@ export class Tubes {
 }
 
 export const floor = (x, z, y) => world().map.ground(x, z, 0.05, y + 0.6);
-const SN = new V(), AX = new V(), HD = new V(), YU = new V(0, 1, 0), GLASS = { x: 0.38, y: -0.5, z: 0.95, r: 0.8 }, MOTH = { x: 0.32, y: -0.44, z: 0.8, r: 0.7 };
+const SN = new V(), AX = new V(), HD = new V(), YU = new V(0, 1, 0), GLASS = { x: 0.38, y: -0.5, z: 0.95, r: 0.8, tip: 0.34 }, MOTH = { x: 0.32, y: -0.44, z: 0.8, r: 0.7, tip: 0.24 };
 // Общие повадки всех чудовищ: вес, инерция, взгляд раньше тела, руки на пружинах, вид из собственных глаз
 export const life = {
   born() { this.vel = new V(); this.sp1 = { lean: new Spring(2.1, 0.55), bank: new Spring(1.9, 0.5), twist: new Spring(2.0, 0.62), head: new Spring(4.2, 0.7), rise: new Spring(1.6, 0.5), dang: new Spring(1.35, 0.24), dangs: new Spring(1.35, 0.24) }; this.chest = null; this.eye = new Eyes(); this.own = false; this.face = []; this.hs = [0, 1].map(() => [0, 1, 2].map(() => new Spring(3, 0.62))); this.hset = false; this.shift = new V(); this.bank = 0; this.twist = 0; this.sn = this.sw = 0; this.snS = 1; },
@@ -74,12 +74,19 @@ export const life = {
   // тень на полу дают только ближние из стаи: дальних в ней всё равно не разобрать
   cast(on) { if (this.dark === on) return; this.dark = on; for (const r of [this.root, ...(this.extra || [this.limbs])]) r.traverse((o) => { if (o.castShadow) o.layers[on ? 'enable' : 'disable'](2); }); },
   // куда деть руки перед глазами: спокойно, охота, замах, бросок, еда, удар по лампе, соль в морду
+  // сколько места перед глазами: до стены, мебели или опущенной шторы. Лапы не уходят в сталь и кирпич, а упираются в них
+  room(m) {
+    const p = this.eye.p, F = this.eye.F, M = world()?.map; let D = 9; if (!M) return D; const d = m.gate; if (d && d.y < p.y - 0.3) { const X = d.ax === 'x', a = X ? d.z - p.z : d.x - p.x, f = X ? F.z : F.x; if (a * f > 0) D = Math.min(D, Math.abs(a / f)); }
+    for (let q = 0.3; q < 1.9 && q < D; q += 0.2) if (M.solidAt(p.x + F.x * q, p.y + F.y * q, p.z + F.z * q)) { D = q; break; } return D;
+  },
   paw(i, dt, m, t, S, out) {
+    if (!i || this.rm === undefined) this.rm = this.room(m);
     const s = i ? 1 : -1, H = ss(0.25, 0.85, this.heat.value), rc = Math.max(0, this.reach), wd = Math.max(0, -this.reach), sp = Math.min(1, hyp(this.vel.x, this.vel.z) / 6), sw = Math.sin(this.phase * 1.35 + i * PI), look = ss(-0.3, -1, this.eye.pitch), br = Math.sin(t * 1.5 + i * 0.7); const sn = (s < 0) === (this.snS > 0) ? this.sn : 0; let x = S.x, y = S.y, z = S.z, f = 2.6;
     x += H * 0.05 + sw * 0.03 * sp; y += H * 0.16 + br * 0.012 + Math.abs(sw) * 0.05 * sp - look * 0.06; z += H * 0.12 + sw * 0.17 * sp;
     if (wd > 0.02) { x += wd * 0.3; y += wd * 0.42; z -= wd * 0.22; f = 5; } if (rc > 0.02) { x -= rc * (S.x - 0.13); y += rc * 0.12; z += rc * S.r; f = 8; }
     if (sn < -0.02) { x -= sn * 0.34; y -= sn * 0.52; z += sn * 0.34; f = 8; } else if (sn > 0.02) { x += (0.04 - x) * sn; y += (0.02 - y) * sn; z += S.r * 1.05 * sn; f = 13; } if (m.eat > 0) { const q = Math.sin(t * 9 + i * 2.2); x = 0.24 + q * 0.03; y = S.y + 0.02 + q * 0.09; z = S.z * 0.86 - q * 0.05; f = 4; } if (m.act > 0) { const q = Math.sin(t * 11 + i * PI); x = 0.2; y = S.y + 0.3 + q * 0.3; z = S.z + 0.16 - q * 0.12; f = 6; }
-    if (this.stun > 0.3) { x = 0.13 + Math.sin(t * 37 + i) * 0.02; y = -0.1 + Math.sin(t * 29 + i * 2) * 0.025; z = S.z * 0.62; f = 5; } return this.eye.hand(i, dt, x * s, y, z, f, out);
+    if (this.stun > 0.3) { x = 0.13 + Math.sin(t * 37 + i) * 0.02; y = -0.1 + Math.sin(t * 29 + i * 2) * 0.025; z = S.z * 0.62; f = 5; }
+    const D = this.rm - (S.tip || 0.2); if (m.act > 0 && m.gate) { const q = (t * 1.7 + i * 0.5) % 1, up = q < 0.35 ? ss(0, 0.35, q) : 1 - ss(0.35, 1, q); x = 0.24 + 0.1 * up; y = S.y * 0.55 + 0.42 * up; z = Math.max(S.z * 0.35, D) + 0.05 - 0.16 * Math.sin(Math.min(1, q / 0.35) * PI) * (q < 0.35 ? 1 : 0); f = 9; } else if (z > D) { const w = Math.min(1, (z - D) * 2.5); z = Math.max(S.z * 0.34, D); y += w * 0.12; x += w * 0.05; } return this.eye.hand(i, dt, x * s, y, z, f, out);
   },
 };
 

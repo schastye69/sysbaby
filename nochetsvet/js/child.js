@@ -169,4 +169,4 @@ export class ChildView extends Beast {
   }
 }
 const B1 = new V(), B2 = new V(), B3 = new V(), B4 = new V(), B5 = new V(), ZZ = new V(0, 0, 1), QB = new THREE.Quaternion(), CR = [0, 0, 0, 0.037, 0.033, 0.028, 0.021, 0.006], L3 = (a, b, w) => a + (b - a) * w;
-const XA = new V(1, 0, 0), ZA = new V(0, 0, 1), KID = { x: 0.2, y: -0.2, z: 0.36, r: 0.18 };
+const XA = new V(1, 0, 0), ZA = new V(0, 0, 1), KID = { x: 0.2, y: -0.2, z: 0.36, r: 0.18, tip: 0.08 };

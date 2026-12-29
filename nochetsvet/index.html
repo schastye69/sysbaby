@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ночецвет</title>
-<meta name="claude:search" content="Трёхмерная игра-хоррор от первого лица для планшета, зимняя ночь и старая оранжерея. «Выживание»: девять человек, один уже укушен и станет чудовищем, которое убивает. «Заражение»: большая усадьба, пятьдесят участников, пятеро укушены с начала, мороз гонит всех к последней тёплой оранжерее, на всё отведено время. Остальными управляют боты. Четыре чудовища на выбор, три сложности.">
+<meta name="claude:search" content="Трёхмерная игра-хоррор от первого лица для планшета: зимняя ночь, заброшенная больница. Девять человек, один уже укушен и станет чудовищем, которое убивает всех. Длинные коридоры, два десятка разных комнат, стальные шторы на дверях падают сверху по кнопке, прятаться можно в шкафах и под столами. Прыжок с кувырком, захват за голову и бросок в другого человека, четыре чудовища на выбор.">
 <meta name="theme-color" content="#050607">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
@@ -19,13 +19,13 @@
   <button class="tb" id="bB"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="bRing" cx="50" cy="50" r="46" pathLength="100"/></svg><span></span></button>
   <button class="tb two" id="bC"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle class="ring" cx="50" cy="50" r="46" pathLength="100"/></svg><span></span></button>
   <button class="tb two" id="bT"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle class="ring" cx="50" cy="50" r="46" pathLength="100"/></svg><span></span></button>
-  <button class="tb" id="bD"><span></span></button>
+  <button class="tb" id="bD"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="dRing" cx="50" cy="50" r="46" pathLength="100"/></svg><span></span></button>
 </div>
 
 <div id="hud" hidden>
   <div id="sky"><svg viewBox="0 0 320 74" aria-hidden="true"><path id="arcBack" d="M16 54A257 257 0 0 1 304 54"/><path id="arcFill" d="M16 54A257 257 0 0 1 304 54" pathLength="100"/><g id="ticks"></g><circle id="sun" r="7"/></svg><p id="phase">Глубокая ночь</p></div>
-  <ul id="crew" aria-label="Садовники"></ul>
-  <div id="corner"><canvas id="mini" width="312" height="240" aria-label="План оранжереи"></canvas><button id="pause" aria-label="Пауза"><i></i><i></i></button></div>
+  <ul id="crew" aria-label="Люди"></ul>
+  <div id="corner"><canvas id="mini" width="312" height="240" aria-label="План здания"></canvas><button id="pause" aria-label="Пауза"><i></i><i></i></button></div>
   <div id="marks"></div>
   <i id="dot"></i>
   <div id="count" role="timer"><p><b id="cT">5:00</b><i>до рассвета</i></p><p><b><span id="cN">8</span><small id="cM">из 8</small></b><i id="cW">выживших</i></p></div>
@@ -37,7 +37,7 @@
 </div>
 
 <main id="menu">
-  <div class="title"><h1>Ночецвет</h1><p>Зимняя ночь, старая оранжерея. Среди тех, кто вошёл, есть уже укушенный.</p></div>
+  <div class="title"><h1>Ночецвет</h1><p>Зимняя ночь, заброшенная больница. Среди тех, кто вошёл, есть уже укушенный.</p></div>
   <form id="setup">
     <fieldset id="fMode"><legend>Режим</legend>
       <label><input type="radio" name="kind" id="kind-k" value="kill" checked><span><b>Выживание</b></span></label>
@@ -48,12 +48,12 @@
       <label><input type="radio" name="diff" id="diff-e" value="easy"><span><b>Спокойная</b></span></label>
       <label><input type="radio" name="diff" id="diff-n" value="normal" checked><span><b>Обычная</b></span></label>
       <label><input type="radio" name="diff" id="diff-h" value="hard"><span><b>Морозная</b></span></label></fieldset>
-    <button id="go" type="submit" disabled><span id="goText">Оранжерея просыпается</span><i id="bar"></i></button>
+    <button id="go" type="submit" disabled><span id="goText">Больница просыпается</span><i id="bar"></i></button>
   </form>
 </main>
 
 <section id="panel" hidden aria-label="Пауза и настройки">
-  <div><h2 id="pTitle">Пауза</h2><p id="pText"></p><dl id="pStat"></dl><canvas id="plan" width="312" height="240" aria-label="План оранжереи" hidden></canvas>
+  <div><h2 id="pTitle">Пауза</h2><p id="pText"></p><dl id="pStat"></dl><canvas id="plan" width="312" height="240" aria-label="План здания" hidden></canvas>
   <div id="opts">
     <label>Графика<select id="oQ"><option value="auto">Сама подстроится</option><option value="turbo">Турбо</option><option value="low">Скорость</option><option value="medium">Баланс</option><option value="high">Красота</option></select></label>
     <label>Яркость<input id="oL" type="range" min="0.6" max="1.8" step="0.05"></label>

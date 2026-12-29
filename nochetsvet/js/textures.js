@@ -110,7 +110,7 @@ vec4 surf(vec2 u,float h){ float d=fbm(u,6.,6),l=vn2(u,vec2(5.,240.)); vec3 a=mi
   // Полотно шторы: стальные ламели, краска стёрта по гребням, ржавчина из стыков
   slat: `
 float height(vec2 u){ float f=fract(u.y*40.); float r=sqrt(max(0.,1.-pow(abs(f-.5)*2.,2.6))); return r*.55+fbm(u,36.,4)*.08-smoothstep(.62,.7,fbm(u+.2,9.,6))*.05; }
-vec4 surf(vec2 u,float h){ float f=fract(u.y*40.),d=fbm(u,13.,6),j=smoothstep(.16,.0,min(f,1.-f)); vec3 a=mix(vec3(.085,.1,.092),vec3(.15,.16,.148),d); float w=smoothstep(.75,1.,1.-abs(f-.5)*2.)*smoothstep(.4,.6,fbm(u+.6,17.,5)); a=mix(a,vec3(.22,.22,.21),w*.55); float r=smoothstep(.46,.66,fbm(vec2(u.x*2.,u.y)+.1,7.,7)+j*.16); a=mix(a,mix(vec3(.10,.04,.016),vec3(.21,.09,.032),d),r*.85); a*=1.-j*.8; return vec4(a,mix(.38,.86,r)); }`,
+vec4 surf(vec2 u,float h){ float f=fract(u.y*40.),d=fbm(u,13.,6),j=smoothstep(.16,.0,min(f,1.-f)); vec3 a=mix(vec3(.052,.062,.058),vec3(.098,.106,.098),d); float w=smoothstep(.75,1.,1.-abs(f-.5)*2.)*smoothstep(.4,.6,fbm(u+.6,17.,5)); a=mix(a,vec3(.15,.15,.142),w*.45); float r=smoothstep(.48,.72,fbm(vec2(u.x*2.,u.y)+.1,7.,7)*.8+fbm(u,26.,3)*.2+j*.14); a=mix(a,mix(vec3(.048,.022,.012),vec3(.105,.05,.026),d),r*.8); a*=1.-j*.8; return vec4(a,mix(.38,.86,r)); }`,
 };
 const DEPTH = { tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 2.6, stone: 4.2, oil: 2.4, lime: 2.2, glaze: 2, metl: 1.8, enamel: 1.3, steel: 0.7, slat: 5 };
 

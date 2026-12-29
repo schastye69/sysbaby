@@ -472,16 +472,21 @@ function peer(S, m, b, I, dt) {
 function grapple(S, m, b, I, t, d) {
   b.pair = false;
   if (!S.kill || (m.clutchCd || 0) > 0 || m.grab || m.reach > 0 || d > 5.5 || t.ifr > 0 || t.imm > 0 || t.down > 0 || t.flung) return;
-  const pair = S.g.some((o) => o !== t && prey(o) && !o.hid && hyp(o.x - m.x, o.z - m.z) < GRAB.range + 2 && S.map.arm(m.x, 1.6, m.z, o.x, o.y + 1.1, o.z)); b.pair = pair; if (d < GRAB.reach + 0.35 && S.R() < (pair ? 0.35 : 0.05)) I.grab = true;
+  const pair = S.g.some((o) => o !== t && prey(o) && !o.hid && hyp(o.x - m.x, o.z - m.z) < GRAB.range + 2 && S.map.arm(m.x, 1.6, m.z, o.x, o.y + 1.1, o.z));
+  if (b.gp?.g !== t || S.t - b.gp.t > 2.5 || pair !== b.gp.pair) b.gp = { g: t, t: S.t, pair, on: S.R() < (pair ? 0.85 : other(S, m, t) ? 0.22 : 0.05) }; b.pair = b.gp.on;   // решает один раз на подход, а не каждый такт
+  const f = hyp(m.vx, m.vz) || 1, ahead = ((t.x - m.x) * m.vx + (t.z - m.z) * m.vz) / f / (d || 1), gain = f - (t.vx * m.vx + t.vz * m.vz) / f;
+  if (b.gp.on && ahead > 0.7 && d - gain * GRAB.wind * 1.3 < GRAB.reach - 0.25 && d < GRAB.reach + 1.4) I.grab = true;
 }
-// держит за голову: разворачивается к следующему и швыряет, когда тот на линии
+// кого ещё оно чует неподалёку: к нему и понесёт того, кого держит за голову
+function other(S, m, g, far = GRAB.carry) { let o = null, bd = far; for (const q of S.g) if (q !== g && prey(q) && !q.hid) { const d = hyp(q.x - m.x, q.z - m.z); if (d < bd) { bd = d; o = q; } } return o; }
+// держит за голову: разворачивается к следующему и швыряет, когда тот на линии. Никого не видно, но кто-то близко - несёт ношу туда
 function brandish(S, m, b, I, h) {
   let o = null, bd = 1e9; for (const q of S.g) if (q.id !== h.g && prey(q) && !q.hid) { const d = hyp(q.x - m.x, q.z - m.z); if (d < 18 && d < bd && S.map.arm(m.x, 1.6, m.z, q.x, q.y + 1.1, q.z)) { bd = d; o = q; } }
-  if (o) { const k = Math.min(0.5, bd / GRAB.speed); to(I, m, o.x + o.vx * k, o.z + o.vz * k); h.go = h.t > (h.live ? 1.1 : 0.5) && target(S, m, m.yaw, 0.94) === o && bd < 9; } else { I.mx = I.mz = 0; h.go = h.t > (h.live ? 1.6 : 0.8); }
+  if (o) { const k = Math.min(0.5, bd / GRAB.speed); to(I, m, o.x + o.vx * k, o.z + o.vz * k); h.go = h.t > (h.live ? 1.1 : 0.4) && target(S, m, m.yaw, 0.94) === o && bd < 10.5; } else if ((o = other(S, m, S.g[h.g])) && (h.t < 1 || b.near === o)) { b.near = o; if (!b.path || S.t - b.repath > 0.35) route(S, b, o.x, o.z, m); walk(S, m, b, I); h.go = false; } else { I.mx = I.mz = 0; h.go = h.t > (h.live ? 1.6 : 0.8); }
 }
 // ---- с добычей в лапах: прочь от света и от людей, туда, где никто не помешает
 function carry(S, m, b, I) {
-  const h = m.grab, g = S.g[h.g]; b.mode = 'hunt'; b.search = h.k === 'head' ? 2 : 0.5; b.target = m.target = -1; if (h.k === 'head') { b.last = { x: g.x, z: g.z, vx: 0, vz: 0, t: S.t }; b.path = null; return brandish(S, m, b, I, h); } if (h.ph !== 'hold' && h.ph !== 'shift') { I.mx = I.mz = 0; return; }
+  const h = m.grab, g = S.g[h.g]; b.mode = 'hunt'; b.search = h.k === 'head' ? 2 : 0.5; b.target = m.target = -1; if (h.k === 'head') { b.last = { x: g.x, z: g.z, vx: 0, vz: 0, t: S.t }; return brandish(S, m, b, I, h); } if (h.ph !== 'hold' && h.ph !== 'shift') { I.mx = I.mz = 0; return; }
   if (!h.path) { h.path = true; let c = null, bs = -1e9; const R = S.Ri, L = S.nav.spots; for (let i = (R() * 3) | 0; i < L.length; i += 3) { const q = L[i], d = hyp(q.x - m.x, q.z - m.z); if (d < 6 || d > 20) continue; let v = R() * 5 - Math.abs(d - 12) * 0.5; for (const l of S.lamps) if (l.lit) v -= Math.max(0, 11 - hyp(l.x - q.x, l.z - q.z)); for (const o of S.g) if (o !== g && o.state === 'free') v -= Math.max(0, 7 - hyp(o.x - q.x, o.z - q.z)) * 0.8; if (v > bs) { bs = v; c = q; } } b.path = null; if (c) route(S, b, c.x, c.z, m); }
   if (b.path) walk(S, m, b, I); else I.mx = I.mz = 0;
 }

@@ -134,7 +134,7 @@ export function stepGrip(S, m, dt, bite) {
   const J = m.in, hand = !m.bot && !S.pilot;
   if (h.done && h.ph === 'hold') { if (h.pt > h.stay) { gape(S, m, g, h); } }
   else if (head) {
-    if (h.ph === 'seize') { if (h.pt > 0.22) phase(S, h, 'hold'); } else if (h.ph === 'hold') { if ((hand ? J.grab || J.lunge : h.go) || h.pt > Z.hold) { J.grab = J.lunge = false; phase(S, h, 'hurl'); S.emit({ t: 'heave', id: g.id, m: m.id, x: m.x, y: m.y + 2, z: m.z }); } } else if (h.pt >= Z.heave) return release(S, m);
+    if (h.ph === 'seize') { if (h.pt > 0.22) phase(S, h, 'hold'); } else if (h.ph === 'hold') { if ((hand ? J.grab || J.lunge : h.go) || h.pt > (m.bot && !S.pilot ? Z.lug : Z.hold)) { J.grab = J.lunge = false; phase(S, h, 'hurl'); S.emit({ t: 'heave', id: g.id, m: m.id, x: m.x, y: m.y + 2, z: m.z }); } } else if (h.pt >= Z.heave) return release(S, m);
   }
   else if (h.ph === 'seize') { if (h.pt > (hand ? 0.2 : h.live ? 0.42 : 0.3)) phase(S, h, 'hold'); }
   else if (h.ph === 'hold') {

@@ -387,7 +387,7 @@ function stepMonster(S, dt) {
   m.act = busy ? m.act + dt : 0;
   if (busy) {
     ml = mx = mz = 0; m.yaw = turn(m.yaw, Math.atan2(f.x - m.x, f.z - m.z), 8 * dt);
-    if (shutter) { if (tear(S, m, f, dt)) m.rec = 0.25; } else f.smash += dt / RULES.lampSmash;
+    if (shutter) { if (tear(S, m, f, dt)) { m.rec = 0.25; m.tail = false; } } else f.smash += dt / RULES.lampSmash;
     if (!shutter && f.smash >= 1) {
       f.lit = false; f.prog = 0; f.smash = 0; f.cool = RULES.lampCool; m.stat.smashes++; m.rec = 0.4;
       emit(S, { t: 'smash', id: f.id, x: f.x, y: f.y + 2.4, z: f.z });
@@ -398,9 +398,10 @@ function stepMonster(S, dt) {
   m.clutchCd = Math.max(0, (m.clutchCd || 0) - dt); m.gbuf = I.grab ? 0.3 : Math.max(0, (m.gbuf || 0) - dt);
   if (S.kill && m.gbuf > 0 && !m.grab && m.clutchCd <= 0 && m.stun <= 0 && m.eat <= 0 && m.rec <= 0 && !(m.numb > 0) && m.lunge <= 0 && m.wind <= 0 && !(m.reach > 0) && !busy) { m.gbuf = 0; I.grab = false; const w = m.bot && !S.pilot && S.g[m.brain.target] && !S.g[m.brain.target].bot ? GRAB.live * S.diff.live.wind / 0.45 : GRAB.wind; m.reach = m.reachT = w; m.reachS = (S.Ri || S.R)() < 0.5 ? 1 : -1; emit(S, { t: 'reach', m: m.id, x: m.x, y: m.y + 2.2, z: m.z }); }
   if (m.reach > 0) {
+    { const q = m.mark = within(S, m, m.bot || S.pilot ? m.yaw : I.yaw, 1.2), d = q ? hyp(q.x - m.x, q.z - m.z) : 9; m.pace = d < 1.4 ? 0.75 : GRAB.surge; if (q && (m.bot || S.pilot)) { const y = Math.atan2(q.x - m.x, q.z - m.z); m.yaw = turn(m.yaw, y, 16 * dt); mx = Math.sin(y); mz = Math.cos(y); ml = 1; } }   // тянется к голове и не проскакивает мимо
     if (m.stun > 0) m.reach = 0; else if ((m.reach -= dt) <= 0) {
       m.reach = 0; const g = within(S, m, m.bot || S.pilot ? m.yaw : I.yaw);
-      if (g) { m.fedAt = S.t; m.eat = 0; m.close = null; m.stat.grabs = (m.stat.grabs || 0) + 1; seize(S, m, g, 'head'); } else { m.clutchCd = GRAB.miss; m.rec = 0.4; emit(S, { t: 'swipe', m: m.id, x: m.x, y: m.y + 1.8, z: m.z }); }
+      if (g) { m.fedAt = S.t; m.eat = 0; m.close = null; m.stat.grabs = (m.stat.grabs || 0) + 1; seize(S, m, g, 'head'); if (m.brain) m.brain.path = m.brain.near = null; } else { m.clutchCd = GRAB.miss; m.rec = 0.4; m.tail = false; emit(S, { t: 'swipe', m: m.id, x: m.x, y: m.y + 1.8, z: m.z }); }
     }
   }
 
@@ -425,13 +426,13 @@ function stepMonster(S, dt) {
     for (const g of S.g) if (prey(g)) { const d = hyp(g.x - m.x, g.z - m.z); if (d < m.cl) { m.cl = d; m.close = g; } }
     m.lunge -= dt; const v = m.leap * Math.max(0.55, slow); m.vx = m.lx * v; m.vz = m.lz * v;
     if (m.lunge <= 0) {
-      m.lunge = 0; m.rec = K.recover * (m.rage > 0 ? 0.5 : 1); const g = m.close;
+      m.lunge = 0; m.rec = K.recover * (m.rage > 0 ? 0.5 : 1); m.tail = true; const g = m.close;
       if (g && prey(g) && g.imm <= 0) { g.stamina = Math.min(G.stamina, g.stamina + 22); g.tired = false; g.stat.near = (g.stat.near || 0) + 1; emit(S, { t: 'near', id: g.id, x: g.x, y: g.y, z: g.z }); }   // на волосок: страх придаёт сил
     }
   } else {
-    const k = m.eat > 0 ? 0 : (m.rec > 0 ? 0.4 : m.numb > 0 ? 0.25 : m.reach > 0 ? GRAB.surge : 1) * haul(S, m);
+    const k = m.eat > 0 ? 0 : (m.rec > 0 ? 0.4 : m.numb > 0 ? 0.25 : m.reach > 0 ? m.pace : 1) * haul(S, m);
     drive(m, mx * sp * k, mz * sp * k, K.accel, dt);
-    if (m.eat <= 0) { if (!m.bot && !S.pilot) m.yaw = turn(m.yaw, I.yaw, (m.grab ? 4.2 : 12) * dt); else if (ml > 0.1) m.yaw = turn(m.yaw, Math.atan2(mx, mz), (m.grab ? 3.6 : 7.5) * dt); }
+    if (m.eat <= 0) { if (!m.bot && !S.pilot) m.yaw = turn(m.yaw, I.yaw, (m.grab ? 4.2 : 12) * dt); else if (ml > 0.1) m.yaw = turn(m.yaw, Math.atan2(mx, mz), (m.grab ? (m.grab.k === 'head' ? 6 : 3.6) : 7.5) * dt); }
   }
 
   if (I.sense && !m.grab && m.senseCd <= 0 && m.stun <= 0) { m.senseCd = (S.kill ? S.kill.senseCd : K.senseCd) * (hand ? S.diff.paw[2] * cl(1 - S.tempo * 2.5, 0.45, 1.1) : 1); m.sense = K.senseTime; emit(S, { t: 'sense', m: m.id, x: m.x, y: m.y, z: m.z }); }
@@ -452,8 +453,8 @@ function stepMonster(S, dt) {
   if (m.step > 1.9) { m.step = 0; emit(S, { t: 'mstep', m: m.id, x: m.x, y: m.y, z: m.z, v }); }
 
   // --- поимка ---
-  if (!m.grab && (m.lunge > 0 || m.rec > K.recover - 0.05)) for (const g of S.g) {
-    if (!prey(g) || g.ifr > 0 || g.imm > 0 || g.hid?.ph === 'on') continue;
+  if (!m.grab && (m.lunge > 0 || (m.tail && m.rec > K.recover - 0.05))) for (const g of S.g) {
+    if (!prey(g) || g.ifr > 0 || g.imm > 0 || g.flung || g.hid?.ph === 'on') continue;
     const dx = g.x - m.x, dz = g.z - m.z, d = hyp(dx, dz);
     if (d > K.reach + (hand ? H.reach * S.diff.paw[5] + H.hunger.reach * hg : 0) || Math.abs(g.y - m.y) > 1.7) continue;
     if (d > 0.9 && (dx * m.lx + dz * m.lz) / d < 0.1) continue;

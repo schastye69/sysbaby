@@ -49,7 +49,7 @@ export const GATE = { up: 2.95, man: 1.7, low: 0.85, beast: 2.05, thick: 0.1, pu
 // Захват за голову. surge - во сколько раз быстрее шаг с вытянутой лапой; reach и cone - докуда и насколько вбок достаёт лапа, wind - замах, live - замах бота на живого человека, hold - сколько держит, haul - доля шага с ношей, heave - размах перед броском,
 // speed и g - с какой скоростью и по какой дуге летит ноша, alone - если бросить не в кого, range и aim - куда целит, hit - с какого расстояния сбивает, rec - сколько чудовище приходит в себя,
 // down - сколько лежат оба, lone - сколько лежит один, wake - с какой доли этого времени можно уйти кувырком, cd - перезарядка, miss - после промаха
-export const GRAB = { reach: 2.2, surge: 1.4, cone: 0.35, wind: 0.24, live: 0.42, hold: 4, haul: 0.8, heave: 0.32, speed: 14.5, g: 11, alone: 8, range: 11, aim: 0.55, hit: 0.95, rec: 0.55, down: 2.2, lone: 1.5, wake: 0.5, cd: 14, miss: 3.5 };
+export const GRAB = { reach: 2.2, surge: 1.4, cone: 0.35, wind: 0.24, live: 0.42, hold: 4, lug: 5, carry: 24, haul: 0.86, heave: 0.32, speed: 14.5, g: 11, alone: 8, skid: 0.34, range: 11, aim: 0.55, hit: 1.05, home: 1.6, rec: 0.55, down: 2.2, lone: 1.5, wake: 0.5, cd: 14, miss: 3.5 };
 
 export const MONSTER = {
   r: 0.8, step: 1.3,

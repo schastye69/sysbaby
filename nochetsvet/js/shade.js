@@ -148,5 +148,5 @@ export class ShadeView {
     this.puff.forEach((p, i) => { p.t += dt * (0.62 + (i % 5) * 0.1); if (p.t >= 1) { p.t -= 1; const h = Math.random(), an = Math.random() * 6.28, r = 0.18 + Math.random() * 0.36; p.x = x + Math.cos(an) * r; p.z = z + Math.sin(an) * r; p.y = this.y + 0.25 + h * 2.35 * rise; p.vx = m.vx * 0.22 + (Math.random() - 0.5) * 0.7; p.vz = m.vz * 0.22 + (Math.random() - 0.5) * 0.7; p.s = 0.42 + Math.random() * 0.5; } p.x += p.vx * dt; p.z += p.vz * dt; p.y += dt * 0.42; this.sp.setXYZW(i, p.x, p.y, p.z, p.s * (0.7 + p.t * 1.3)); this.sa.setXY(i, Math.sin(Math.min(1, p.t * 1.05) * PI) * (0.25 + 0.75 * this.wake), p.r + p.t * 0.9); }); this.sp.needsUpdate = this.sa.needsUpdate = true;
   }
 }
-const VA = new V(), VB = new V(), VC = new V(), ZZ = new V(0, 0, 1), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), L2 = (a, b, t) => a + (b - a) * t, UP = new V(0, 1, 0), OWN = { x: 0.36, y: -0.5, z: 0.92, r: 0.75 };
+const VA = new V(), VB = new V(), VC = new V(), ZZ = new V(0, 0, 1), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), L2 = (a, b, t) => a + (b - a) * t, UP = new V(0, 1, 0), OWN = { x: 0.36, y: -0.5, z: 0.92, r: 0.75, tip: 0.26 };
 Object.assign(ShadeView.prototype, life, { show: ShadeView.prototype.show });
