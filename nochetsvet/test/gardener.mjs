@@ -3,7 +3,7 @@
 // Заодно меряет напряжение ночи: сколько времени чудовище рядом, сколько пустых отрезков, сколько раз игрок был на волоске и когда решился исход.
 import { prey, kept, headY, frostAt } from '../js/sim.js';
 import { covers, edge, offer } from '../js/cover.js';
-import { seek } from '../js/items.js';
+import { seek } from '../js/items.js'; import { GRIPS } from '../js/grip.js';
 import { MONSTER as K, GARDENER as G } from '../js/config.js';
 const hyp = Math.hypot, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), cl = (v, a, b) => Math.max(a, Math.min(b, v));
 // lag - отставание глаз и пальца, с; fov - полуугол зрения, рад; far - откуда замечает глазами, ear - откуда слышит и понимает, где оно, м; err - ошибка направления на слух и броска, рад;
@@ -32,7 +32,8 @@ export function gardener(S, who = 'средний', fps = 30, rnd = Math.random)
     if (q.ph === 'pull') { I.mx = I.mz = 0; if (q.tug <= 0 && q.cling < 2 && g.stamina > 12 && S.t > h.mash) { h.mash = S.t + H.lag + 0.1 + rnd() * 0.2; if (rnd() < 0.4 + 0.6 * H.tug) h.fire.jump = true; } }
     else {
       // стик качает тело: умелый попадает в такт, неумелый дёргает как придётся
-      h.swing += dt * (rnd() < H.tug ? 1 : 0.55); const good = rnd() < 0.3 + 0.7 * H.tug, x = good ? -Math.sign(q.vr || 1) : Math.sin(h.swing * 5.3), y = good ? Math.sign(q.vp || 1) : Math.cos(h.swing * 3.1); I.mx = u * y - w * x; I.mz = w * y + u * x;
+      h.swing += dt * (rnd() < H.tug ? 1 : 0.55); const good = rnd() < 0.3 + 0.7 * H.tug, wx = GRIPS[q.k].weak === 'x', x = good ? (wx ? -Math.sign(q.vr || 1) : 0) : Math.sin(h.swing * 5.3), y = good ? (wx ? 0 : Math.sign(q.vp || 1)) : Math.cos(h.swing * 3.1);   // хват слаб в одну сторону, туда и раскачивают: сторону называет подсказка на экране
+      I.mx = u * y - w * x; I.mz = w * y + u * x;
       const hot = q.tug <= 0 && g.stamina > 9 && (q.ph === 'bite' ? q.bite > 0.42 && g.arms && q.fend < 2 : q.ph !== 'seize' && q.ph !== 'shake' && q.amp > 0.5);
       if (hot && S.t > h.mash) { h.mash = S.t + H.lag + 0.08; if (rnd() < (q.ph === 'bite' ? H.fend : H.tug)) h.fire.jump = true; } else if (!hot && q.tug <= 0 && g.stamina > 9 && S.t > h.mash && rnd() < dt * 2.2 * (1 - H.tug)) { h.mash = S.t + 0.35; h.fire.jump = true; }   // жмёт наугад
       if (g.arms && g.hold?.k === 'salt' && q.ph !== 'seize' && rnd() < dt * 3 * H.salt) h.fire.throw = true;

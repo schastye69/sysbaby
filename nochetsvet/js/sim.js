@@ -311,7 +311,7 @@ function stunMonster(S, t, by) {
 // Помощь прицеливания: пальцем попасть труднее, чем мышью. Возвращает угол броска с упреждением.
 // Ближняя цель важнее той, что точнее по центру; прозрачных стен для него нет
 export function markOf(S, yaw, range = K.hand.range, cone = K.hand.cone) {
-  const m = S.mon, s = Math.sin(yaw), c = Math.cos(yaw); let b = null, bv = 1e9;
+  const m = S.mon, s = Math.sin(yaw), c = Math.cos(yaw), hg = Math.min(1, m.hunger || 0), hs = K.hand.hunger; let b = null, bv = 1e9; range *= 1 + hs.range * hg; cone -= hs.cone * hg;   // голодное чудовище игрока само держит добычу в прицеле дальше и шире
   for (const g of S.g) if (prey(g)) { const dx = g.x - m.x, dz = g.z - m.z, d = hyp(dx, dz); if (d < range && Math.abs(g.y - m.y) < 2.2) { const v = (dx * s + dz * c) / (d || 1); if (v > cone || d < 1.3) { const q = d + (1 - v) * 9 + (g.imm > 0 ? 6 : 0) - (g.hurt ? 1.5 : 0); if (q < bv && canSee(S, g)) { bv = q; b = g; } } } }
   return b;
 }

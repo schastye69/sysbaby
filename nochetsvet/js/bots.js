@@ -472,6 +472,8 @@ function plan(S, m, b) {
   }
   if (l && !S.finale && (b.mode === 'patrol' || (b.mode === 'hunt' && l.lit && (S.litCount > 1 || lv > 34))) && lv > 6) { b.mode = 'smash'; b.lamp = l; route(S, b, l.x, l.z); return; }
   if (b.mode === 'smash' && (!b.path || S.t - b.repath > 2.5)) route(S, b, b.lamp.x, b.lamp.z);
+  // затишье перешло порог: чудовище бросает прежний обход и выбирает место заново, а не доходит сперва до дальнего угла
+  if (b.mode === 'patrol' && S.kill && S.lull > RULES.live.lull && b.pulled !== S.human && !S.finale && closest(S, S.g[S.human]) === m) { b.pulled = S.human; b.path = null; } else if (!S.lull) b.pulled = null;
   if (b.mode === 'patrol' && (!b.path || b.pi >= b.path.length)) {
     // обход: где давно не был и где есть что охранять
     let c = null, cv = -1e9;

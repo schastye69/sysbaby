@@ -100,11 +100,12 @@ export function stepGrip(S, m, dt, bite) {
   // ---- держит или нет
   const A = hyp(h.sx, h.sz) , amp = hyp(A, hyp(h.vr, h.vp) / K.w), al = amp > 0.01 ? (K.weak === 'x' ? hyp(h.sx, h.vr / K.w) : hyp(h.sz, h.vp / K.w)) / amp : 0, slack = h.ph === 'shift' ? 2.1 : h.ph === 'seize' ? 0.4 : h.ph === 'bite' ? 0.5 : h.ph === 'shake' ? 0.15 : 1 + h.slack; h.amp = amp; h.loose = slack;
   if (live) {
-    h.slip += Math.max(0, amp - 0.34) * (0.4 + 0.6 * al) * slack * st * 0.42 * dt * (h.fight > 0.2 ? 1 : 0.2); h.slip = Math.max(0, h.slip - dt * (h.fight > 0.2 ? 0.015 : 0.07));
+    const eff = m.bot && !S.pilot && !g.bot ? RULES.live.slip : 1;
+    h.slip += eff * Math.max(0, amp - 0.34) * (0.4 + 0.6 * al) * slack * st * 0.42 * dt * (h.fight > 0.2 ? 1 : 0.2); h.slip = Math.max(0, h.slip - dt * (h.fight > 0.2 ? 0.015 : 0.07));
     if (tug && h.tug <= 0) {   // рывок: в размахе и на слабине помогает, наугад только выматывает
       h.tug = 0.62; const late = h.ph === 'bite' && h.pt > h.wind * 0.42;
       if (late && g.arms && h.fend < 2 && g.stamina > 14) { h.fend++; g.stamina -= 22; const ok = S.R() < 0.86 - 0.34 * (h.fend - 1); if (ok) { phase(S, h, 'hold'); h.stay = 1.1 + S.R() * 1.2; h.shift = 0; h.slack = 0.8; h.bite = 0; m.numb = 0.35; h.vp += 2.2; S.emit({ t: 'fend', id: g.id, m: m.id, x: h.c[0], y: h.c[1] + 0.5, z: h.c[2] }); } }
-      else { const good = amp > 0.5; g.stamina = Math.max(0, g.stamina - (good ? 9 : 13)); if (good) h.slip += 0.17 * cl(amp, 0, 1) * (0.5 + 0.5 * al) * slack * st; else h.slip = Math.max(0, h.slip - 0.04); const q = good ? 1.7 : 0.7; h.vr += Math.sign(h.vr || fx || 1) * q * (K.weak === 'x' ? 1 : 0.3); h.vp += Math.sign(h.vp || fz || 1) * q * (K.weak === 'z' ? 1 : 0.3); S.emit({ t: 'tug', id: g.id, m: m.id, good, x: h.c[0], y: h.c[1], z: h.c[2] }); }
+      else { const good = amp > 0.5; g.stamina = Math.max(0, g.stamina - (good ? 9 : 13)); if (good) h.slip += eff * 0.17 * cl(amp, 0, 1) * (0.5 + 0.5 * al) * slack * st; else h.slip = Math.max(0, h.slip - 0.04); const q = good ? 1.7 : 0.7; h.vr += Math.sign(h.vr || fx || 1) * q * (K.weak === 'x' ? 1 : 0.3); h.vp += Math.sign(h.vp || fz || 1) * q * (K.weak === 'z' ? 1 : 0.3); S.emit({ t: 'tug', id: g.id, m: m.id, good, x: h.c[0], y: h.c[1], z: h.c[2] }); }
     }
     if (S.gear && g.arms) {   // свободная рука пускает в ход то, что держит
       if (I.throw && g.hold && h.ph !== 'seize') { I.throw = false; const it = g.hold; if (it.k === 'salt') { S.smack(m, g, it); return; } it.gone = true; g.hold = null; S.emit({ t: 'crash', k: it.k, x: m.x + sy * 0.4, y: m.y + B.maw[1], z: m.z + cy * 0.4, v: 7 }); h.slip += 0.42; h.slack = 1; m.numb = 0.5; if (h.ph === 'bite') { phase(S, h, 'hold'); h.stay = 1; } }

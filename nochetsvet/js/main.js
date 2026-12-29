@@ -22,6 +22,7 @@ import { SETS, setBy } from './sets.js';
 import { bare, Stage } from './stage.js';
 import { Particles, FX, podKit, PodView, lampViews } from './fx.js';
 import { Sound } from './audio.js';
+import { GRIPS } from './grip.js';
 import { crateHead, gaze, lidStep, stow } from './hold.js';
 import { Nook } from './nook.js';
 import { HIDES } from './cover.js';
@@ -502,7 +503,7 @@ const did = { peek: false, crawl: false };
 function hints() {
   const e = $('hint'), h = me.grip, w = me.hid; let s = '', first = false;
   // хват и укрытие объясняются первые два раза, дальше человек знает сам
-  if (h && !S.over) { first = learn.grip <= 2; s = h.ph === 'pull' ? 'Рывок: цепляйтесь' : h.ph === 'bite' ? (me.arms && h.fend < 2 ? 'Рывок: оттолкните пасть' : '') : me.arms && me.hold?.k === 'salt' ? 'Рука свободна. Бросьте соль' : 'Раскачивайтесь стиком. Рвитесь в размахе'; }
+  if (h && !S.over) { first = learn.grip <= 2; s = h.ph === 'pull' ? 'Рывок: цепляйтесь' : h.ph === 'bite' ? (me.arms && h.fend < 2 ? 'Рывок: оттолкните пасть' : '') : me.arms && me.hold?.k === 'salt' ? 'Рука свободна. Бросьте соль' : `Раскачивайтесь ${GRIPS[h.k].weak === 'z' ? 'вперёд и назад' : 'влево и вправо'}. Рвитесь в размахе`; }
   else if (w && !S.over) { first = learn.hid <= 2; const lid = HIDES[w.k].lid, kk = lid ? 'peek' : 'crawl'; if (!did[kk] && w.ph === 'on' && (lid ? w.peek > 0.6 : w.crawl > 0.2)) did[kk] = true; s = w.gasp > 0 ? 'Воздух кончился' : w.fear > 0.35 ? '«Не дышать»: затаитесь' : did[kk] ? '' : lid ? 'Стик вперёд: выглянуть' : 'Стик: ползти'; }   // выглянул или пополз - подсказка своё сделала и больше не висит
   else if (me.grab && !S.over) { first = learn.prey <= 2; s = 'Несите, кусайте или швырните'; }
   else if (me.state === 'pod') s = me.camped ? `Чудовище рядом, сон отступает: ${Math.ceil(me.podT)} с` : `До сна ${Math.ceil(me.podT)} с`; else if (me.state === 'out') s = S.kill ? `Живых: ${S.g.filter(prey).length}. Смотрите за ними` : 'Вы уснули. Смотрите за остальными';
