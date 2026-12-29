@@ -407,7 +407,7 @@ export function thinkMonster(S, dt) {
 }
 
 // Затишье у живого человека затянулось. Усадьба велика, дорога съедает секунды, поэтому там порог ниже
-const lulled = (S) => (S.lull || 0) > (S.big ? RULES.live.lullBig : RULES.live.lull);
+const lulled = (S) => !(S.t < S.calm) && (S.lull || 0) > (S.big ? RULES.live.lullBig + RULES.live.herd * Math.max(0, S.mons.length - S.kill.hosts) : RULES.live.lull);
 // Кого послать в затишье: ближайшее к живому человеку чудовище из тех, что никого не гонят, не несут и не едят
 function idle(S) { const g = S.g[S.human]; let c = null, cd = 1e9; for (const m of S.mons) { const k = m.brain.mode; if (!m.bot || m.hid || m.sleep > 0 || m.stun > 0 || m.eat > 0 || m.grab || k === 'chase' || k === 'inspect') continue; const d = hyp(m.x - g.x, m.z - g.z); if (d < cd) { cd = d; c = m; } } return c; }
 // Чудовище, которое в затишье повернуло к живому человеку
@@ -462,7 +462,7 @@ function walk(S, m, b, I) {
   if (b.pi >= p.length) { I.mx = I.mz = 0; return true; }
   let t = b.pi;
   for (let k = Math.min(p.length - 1, b.pi + 9); k > b.pi; k -= 2) if (S.nav.straight(S.nav.big, m, p[k])) { t = k; break; }
-  if (m.grab || b.mode === 'inspect') b.pi = t;   // срезал по прямой - пропущенные точки уже позади
+  if (S.gear || m.grab || b.mode === 'inspect') b.pi = t;   // срезал по прямой - пропущенные точки уже позади. Иначе за углом оно видит их снова, возвращается и мечется на месте
   to(I, m, p[t].x, p[t].z);
   return false;
 }

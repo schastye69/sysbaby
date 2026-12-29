@@ -50,7 +50,7 @@ export function seize(S, m, g, from) {
 export function letGo(S, m, how, v = null) {
   const h = m.grab; if (!h) return; const g = S.g[h.g], M = S.map; m.grab = null; g.grip = null; const o = { x: h.c[0], z: h.c[2] }; g.y = Math.max(M.ground(o.x, o.z, 0.2, h.c[1] + 0.2), h.c[1] - 0.95); for (let i = 0; i < 6; i++) if (!M.collide(o, G.r, g.y + G.step)) break;
   g.x = o.x; g.z = o.z; g.yaw = h.yaw; g.ground = false; if (g.state === 'held') g.state = 'free'; else { g.y = M.ground(o.x, o.z, 0.24, g.y + 0.4); g.vx = g.vy = g.vz = 0; g.hang = h.c[1]; S.emit({ t: how === 'drop' ? 'letgo' : how, id: g.id, m: m.id, x: g.x, y: g.y, z: g.z }); return; } g.vx = v ? v[0] : h.v[0] * 0.5; g.vy = v ? v[1] : 0; g.vz = v ? v[2] : h.v[2] * 0.5; g.roll = 0; g.daze = how === 'toss' ? 0.75 : how === 'drop' ? 0.5 : 0.12; g.dazeF = how; if (how === 'drop' && h.live && m.bot && !S.pilot) g.imm = Math.max(g.imm, RULES.live.drop);
-  if (how === 'free') { g.imm = Math.max(g.imm, 1.5); g.boost = 1.7; g.stamina = Math.max(g.stamina, 34); g.tired = false; g.stat.escapes = (g.stat.escapes || 0) + 1; m.rec = 0; m.eat = 0; m.numb = 1.15; m.cd = Math.max(m.cd, 1.6); }
+  if (how === 'free') { g.imm = Math.max(g.imm, 1.5); g.boost = 1.7; g.stamina = Math.max(g.stamina, 34); g.tired = false; g.stat.escapes = (g.stat.escapes || 0) + 1; m.rec = 0; m.eat = 0; m.numb = 1.15; m.cd = Math.max(m.cd, 1.6); if (S.big && !g.bot && m.bot && !S.pilot) { S.calm = S.t + RULES.live.rest; (m.brain.spare ||= {})[g.id] = S.t + S.diff.live.spare; } }
   S.emit({ t: how === 'free' ? 'slipped' : how === 'drop' ? 'letgo' : how, id: g.id, m: m.id, x: g.x, y: g.y, z: g.z });
 }
 
@@ -100,7 +100,7 @@ export function stepGrip(S, m, dt, bite) {
   // ---- держит или нет
   const A = hyp(h.sx, h.sz) , amp = hyp(A, hyp(h.vr, h.vp) / K.w), al = amp > 0.01 ? (K.weak === 'x' ? hyp(h.sx, h.vr / K.w) : hyp(h.sz, h.vp / K.w)) / amp : 0, slack = h.ph === 'shift' ? 2.1 : h.ph === 'seize' ? 0.4 : h.ph === 'bite' ? 0.5 : h.ph === 'shake' ? 0.15 : 1 + h.slack; h.amp = amp; h.loose = slack;
   if (live) {
-    const eff = m.bot && !S.pilot && !g.bot ? RULES.live.slip : 1;
+    const eff = m.bot && !S.pilot && !g.bot ? S.big ? RULES.live.slipBig : RULES.live.slip : 1;
     h.slip += eff * Math.max(0, amp - 0.34) * (0.4 + 0.6 * al) * slack * st * 0.42 * dt * (h.fight > 0.2 ? 1 : 0.2); h.slip = Math.max(0, h.slip - dt * (h.fight > 0.2 ? 0.015 : 0.07));
     if (tug && h.tug <= 0) {   // рывок: в размахе и на слабине помогает, наугад только выматывает
       h.tug = 0.62; const late = h.ph === 'bite' && h.pt > h.wind * 0.42;
