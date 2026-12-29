@@ -3,7 +3,7 @@ import { SR, synth } from './samples.js';
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + (b - a) * Math.random(), pick = (L) => L[(Math.random() * L.length) | 0];
 // Комнаты: длина эха, задержка первого отражения, яркость, доля эха, звон металла
 const HALL = { dome: [3, 0.03, 0.62, 0.5, 0], glass: [1.5, 0.009, 0.7, 0.34, 0], brick: [0.8, 0.006, 0.3, 0.3, 0], iron: [2.1, 0.012, 0.42, 0.42, 1], snow: [0.3, 0.05, 0.2, 0.07, 0] };
-const KIND = ['snow', 'glass', 'glass', 'glass', 'dome', 'glass', 'brick', 'iron', 'glass', 'dome', 'glass'], FLOOR = ['snow', 'soil', 'tile', 'soil', 'tile', 'soil', 'wood', 'tile', 'tile', 'tile', 'tile'];
+const KIND = ['snow', 'glass', 'glass', 'glass', 'dome', 'glass', 'brick', 'iron', 'glass', 'dome', 'glass', 'snow', 'brick', 'glass', 'snow', 'iron'], FLOOR = ['snow', 'soil', 'tile', 'soil', 'tile', 'soil', 'wood', 'tile', 'tile', 'tile', 'tile', 'snow', 'wood', 'soil', 'ice', 'soil'];   // с одиннадцатой - усадьба: двор, дом, теплица, лёд, сарай
 const VOICE = {   // [тихий голос, вой]: образец, высота, громкость
   wood: [[['creak', 0.55, 0.5], ['creak', 0.8, 0.4], ['drag', 0.6, 0.5]], [['creak', 0.42, 1], ['cry', 0.34, 0.8], ['land', 0.6, 0.7]]],
   glass: [[['tick', 1, 0.45], ['shard', 1, 0.35], ['shard', 0.7, 0.35]], [['smash', 0.55, 0.8], ['shard', 0.45, 0.8], ['cry', 0.62, 0.5]]],
@@ -75,7 +75,7 @@ export class Sound {
   // ладонью по фонарику: глухой хлопок кожи и звяканье корпуса
   tap() { this.play('cloth', { v: 0.35, rate: 1.7, wet: 0.2 }); this.play('tile', { v: 0.22, rate: 2.3, wet: 0.25 }); }
   step(e, own) {
-    const k = e.water ? 'water' : e.grass ? 'leaf' : FLOOR[e.room] || 'tile', l = cl(e.loud / 16, 0.05, 1), o = own ? { wet: 0.22, v: 0.3 * l } : { x: e.x, y: (e.y || 0) + 0.1, z: e.z, v: 1.5 * l, reach: 10 + e.loud * 1.2 };
+    const k = e.water ? 'water' : e.grass ? 'leaf' : { ice: 'tile' }[FLOOR[e.room]] || FLOOR[e.room] || 'tile', l = cl(e.loud / 16, 0.05, 1), o = own ? { wet: 0.22, v: 0.3 * l } : { x: e.x, y: (e.y || 0) + 0.1, z: e.z, v: 1.5 * l, reach: 10 + e.loud * 1.2 };
     if (e.delay) o.delay = e.delay; this.play(k, o); if (e.grass) this.play('soil', { ...o, v: o.v * 0.5 }); if (own) this.play('cloth', { v: 0.02 + 0.07 * l, delay: 0.09, rate: rnd(0.9, 1.3) });
   }
   event(e, me) {
@@ -102,6 +102,9 @@ export class Sound {
       case 'rage': this.say(1, mon ? { v: 1, wet: 0.7 } : { ...at, v: 3.4, ...far }); this.play('slab', mon ? { v: 0.5, wet: 0.6, rate: 1.25 - 0.1 * Math.min(4, e.n) } : { ...at, v: 2, ...far }); break;
       case 'near': if (own) { this.play('lunge', { v: 0.55, rate: 1.5 }); this.play('inh', { v: 0.6, rate: 1.7, delay: 0.12 }); this.play('heart', { v: 0.9, delay: 0.1 }); } break;
       case 'healed': if (own) this.play('exh', { v: 0.4, rate: 0.85 }); break;
+      case 'cold': if (own) { P('inh', { v: 0.5, rate: 1.3 }); P('exh', { v: 0.45, rate: 1.2, delay: 0.5 }); } break;
+      case 'froze': P('exh', { v: own ? 0.7 : 1.8, rate: 0.5 }); P('land', { v: own ? 0.4 : 1.4, delay: 0.4, rate: 0.8 }); break;
+      case 'out0': P('exh', { v: 1.6, rate: 1.4 }); P('snow', { v: 1.2, delay: 0.1 }); break;
       case 'breath': P('inh', { v: own ? 0.35 : 1.5 }); P('exh', { v: own ? 0.35 : 1.5, delay: 0.65 }); break;
       case 'finale': this.toll(1); this.toll(1, 3.4); this.toll(1, 6.8); this.say(1, { v: 0.5, wet: 1, lp: 900, delay: 1 }); break;
       case 'out': P('exh', { v: own ? 0.5 : 1.6, rate: 0.6 }); P('land', { v: own ? 0.4 : 1.4, delay: 0.5, rate: 0.8 }); break;
@@ -118,15 +121,15 @@ export class Sound {
     }
   }
   // старый колокол на башне за оранжереей
-  toll(v, delay = 0) { this.play('bellv', { x: 52, y: 26, z: -30, v: v * 9, reach: 400, wet: 1.4, delay }); }
+  toll(v, delay = 0) { this.play('bellv', { x: this.bell?.x ?? 52, y: 26, z: this.bell?.z ?? -30, v: v * 9, reach: 400, wet: 1.4, delay }); }
   // каждый кадр: где ухо, что с телом, где чудовище
   frame(dt, o) {
     if (!this.on) return; const c = this.c, t = c.currentTime, e = this.ear, L = c.listener, cp = Math.cos(e.pitch), fx = Math.sin(e.yaw) * cp, fy = -Math.sin(e.pitch), fz = Math.cos(e.yaw) * cp;
     if (L.positionX) { const q = (n, v) => n.setTargetAtTime(v, t, 0.015); q(L.positionX, e.x); q(L.positionY, e.y); q(L.positionZ, e.z); q(L.forwardX, fx); q(L.forwardY, fy); q(L.forwardZ, fz); if (!this.up) { this.up = 1; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; } } else { L.setPosition(e.x, e.y, e.z); L.setOrientation(fx, fy, fz, 0, 1, 0); }
     this.hall(KIND[o.room] || 'glass');
     // тишина перед тем, как оно придёт: ветер стихает
-    this.hush += (cl(o.near * 1.7 - o.chase + (o.quiet || 0)) - this.hush) * (1 - Math.exp(-dt * 0.9)); const air = 1 - this.hush * 0.92, out = o.room === 0;
-    if ((this.gustT -= dt) <= 0) { this.gustT = rnd(1.5, 6); this.gust = rnd(0.15, 1); const g = this.gust * air, k = out ? 2.4 : 1; this.set(this.wl.g, 0.05 * k * g, 1.4); this.set(this.wr.g, 0.045 * k * rnd(0.5, 1) * g, 1.8); this.set(this.whistle.g, out ? 0.02 * g : 0.075 * Math.max(0, g - 0.45), 1.2); this.whistle.b.frequency.setTargetAtTime(rnd(700, 1500), t, 1.6); this.wl.b.frequency.setTargetAtTime(rnd(200, 460), t, 2); } if (this.hush > 0.5) this.gustT = Math.min(this.gustT, 0.7);
+    this.hush += (cl(o.near * 1.7 - o.chase + (o.quiet || 0)) - this.hush) * (1 - Math.exp(-dt * 0.9)); const air = 1 - this.hush * 0.92, out = o.room === 0 || o.room === 11 || o.room === 14, bz = 1 + 2.2 * (o.cold || 0);
+    if ((this.gustT -= dt) <= 0) { this.gustT = rnd(1.5, 6); this.gust = rnd(0.15, 1); const g = this.gust * air, k = (out ? 2.4 : 1) * bz; this.set(this.wl.g, 0.05 * k * g, 1.4); this.set(this.wr.g, 0.045 * k * rnd(0.5, 1) * g, 1.8); this.set(this.whistle.g, out ? 0.02 * g : 0.075 * Math.max(0, g - 0.45), 1.2); this.whistle.b.frequency.setTargetAtTime(rnd(700, 1500), t, 1.6); this.wl.b.frequency.setTargetAtTime(rnd(200, 460), t, 2); } if (this.hush > 0.5 || o.cold > 0.2) this.gustT = Math.min(this.gustT, 0.7);
     const spot = (r0, r1, y) => { const a = rnd(0, 6.283), r = rnd(r0, r1); return { x: e.x + Math.cos(a) * r, y, z: e.z + Math.sin(a) * r }; };
     if ((this.tickT -= dt * air) <= 0) { this.tickT = rnd(1.2, 8); if (!out) this.play('tick', { ...spot(3, 13), y: rnd(1.5, 5), v: rnd(0.1, 0.5), rate: rnd(0.8, 1.5) }); }
     if ((this.creakT -= dt * air) <= 0) { this.creakT = rnd(11, 34); this.play('creak', { ...spot(8, 20), y: 5, v: rnd(0.35, 0.9), rate: rnd(0.45, 0.8) }); }

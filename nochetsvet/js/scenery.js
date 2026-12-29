@@ -25,6 +25,7 @@ export function firTexture() {
 // Ближние ели стоят настоящими карточками, дальний лес один раз снимается в куб и рисуется вместе с небом
 // по высоте лента занимает от -6 до 27 градусов
 export const FIR = [-0.105, 0.47];
+let belt;   // дальний лес снимается один раз на обе карты
 export function forest(scene, uSky, R, r) {
   // две скрещённые карточки с вариантом ели в атрибуте; вершины кренятся от ветра
   const p = [], u = [], ix = []; for (let q = 0; q < 2; q++) { const a = q * Math.PI / 2, i = p.length / 3; for (const [s, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { p.push(Math.cos(a) * s * 0.5, y, Math.sin(a) * s * 0.5); u.push((s + 1) / 2, y); } ix.push(i, i + 1, i + 2, i, i + 2, i + 3); }
@@ -35,7 +36,7 @@ export function forest(scene, uSky, R, r) {
   const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { map: { value: firTexture() }, uTime: { value: 0 }, uSky },
     vertexShader: 'attribute vec4 aT; attribute vec3 aV; uniform float uTime; varying vec2 u; varying float vS; void main(){ u=vec2((uv.x+aV.x)*.25,uv.y); vS=aV.z*mix(.55,1.1,uv.y); float s=sin(aV.y),c=cos(aV.y); vec3 p=vec3((position.x*c-position.z*s)*aT.z,position.y*aT.w-.3,(position.x*s+position.z*c)*aT.z); p.xz+=aT.xy+vec2(sin(uTime*.6+aT.x),cos(uTime*.5+aT.y))*.16*uv.y*uv.y; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }',
     fragmentShader: 'uniform sampler2D map; uniform vec3 uSky; varying vec2 u; varying float vS; void main(){ vec4 t=texture2D(map,u); float a=clamp((t.a-.4)/max(fwidth(t.a),1e-4)+.5,0.,1.); if(a<.02) discard; gl_FragColor=vec4(t.rgb*uSky*(vS*2.1),a); }' });
-  const o = new THREE.Mesh(fill(near), m); o.frustumCulled = false; o.matrixAutoUpdate = false; scene.add(o);
+  const o = new THREE.Mesh(fill(near), m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.userData.mine = true; scene.add(o); if (belt) return { near: o, band: belt };
   const bm = new THREE.ShaderMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending, uniforms: { map: m.uniforms.map, uTime: { value: 0 } }, vertexShader: m.vertexShader, fragmentShader: 'uniform sampler2D map; varying vec2 u; varying float vS; void main(){ vec4 t=texture2D(map,u); if(t.a<.4) discard; gl_FragColor=vec4(sqrt(t.rgb*vS*2.1),1.); }' });
   const fs = new THREE.Scene(), fm = new THREE.Mesh(fill(far), bm); fm.frustumCulled = false; fs.add(fm); 
   // четыре стороны света по очереди в большой кадр, из него - в сглаженную ленту вокруг горизонта
@@ -44,11 +45,12 @@ export function forest(scene, uSky, R, r) {
   const c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(), ac = r.autoClear; r.autoClear = false; r.setClearColor(0, 0); fs.updateMatrixWorld(); r.setRenderTarget(band); r.clear();
   for (let i = 0; i < 4; i++) { cam.rotation.set(0, -i * Math.PI / 2, 0); cam.updateMatrixWorld(); r.setRenderTarget(face); r.clear(); r.render(fs, cam); band.viewport.set(i * n / 2, 0, n / 2, n / 4); r.setRenderTarget(band); r.render(qs, cam); }
   r.setClearColor(c0, a0); r.autoClear = ac; r.setRenderTarget(null); fm.geometry.dispose(); bm.dispose(); face.dispose(); q.geometry.dispose(); q.material.dispose();
-  return { near: o, band: band.texture };
+  return { near: o, band: (belt = band.texture) };
 }
 
 // Морозные узоры: перья, растущие от переплёта к середине стекла. R - иней, G - потёки
-export function frostTexture() {
+let frost; export function frostTexture() {
+  if (frost) return frost;
   const n = 1024, [c, x] = canvas(n, n), R = rng(4711); x.fillStyle = '#000'; x.fillRect(0, 0, n, n); x.lineCap = 'round'; x.globalCompositeOperation = 'lighter';
   const feather = (px, py, a, L, d) => {
     let bx = px, by = py, an = a; const seg = 20, bend = (R() - 0.5) * 0.12;
@@ -62,7 +64,7 @@ export function frostTexture() {
   const S = 128, lo = new Float32Array(S * S), st = new Float32Array(S * S); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { lo[j * S + i] = vn(i / S * 8, j / S * 8, 8, 1) * 0.6 + vn(i / S * 32, j / S * 32, 32, 2) * 0.4; st[j * S + i] = vn(i / S * 64, j / S * 4, 64, 4); }
   const bl = (T, a, b) => { const i = a | 0, j = b | 0, f = a - i, g = b - j, i1 = (i + 1) % S, j1 = (j + 1) % S; return (T[j * S + i] * (1 - f) + T[j * S + i1] * f) * (1 - g) + (T[j1 * S + i] * (1 - f) + T[j1 * S + i1] * f) * g; };
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = (j * n + i) * 2, m = bl(lo, i / 8, j / 8), cry = d[(j * n + i) * 4] / 255, ex = Math.min(i & 255, 255 - (i & 255), j & 255, 255 - (j & 255)) / 128, edge = Math.max(0, 1 - ex * 1.7); o[q] = 255 * Math.min(1, cry * (0.45 + m * 0.75) + edge * edge * (0.25 + 0.75 * m) * 0.55 + Math.max(0, m - 0.62) * 0.7); o[q + 1] = 255 * bl(st, i / 8, j / 8); }
-  const t = new THREE.DataTexture(o, n, n, THREE.RGFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(o, n, n, THREE.RGFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.generateMipmaps = true; t.needsUpdate = true; return (frost = t);
 }
 
 // Бесшовный мягкий шум одной картинкой: облака и клубы тумана без вычислений на пиксель

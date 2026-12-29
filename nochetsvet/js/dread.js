@@ -1,13 +1,13 @@
 // Режиссёр страха. Живёт только у зрителя: на правила и на ботов не влияет.
 // После погони даёт отдых и тишину, потом понемногу подбрасывает то, чего нет: шаги следом, стук в стекло, шорох в траве.
-import { T, W, H } from './map.js';
+import { T } from './map.js';
 const rnd = (a, b) => a + (b - a) * Math.random(), hyp = Math.hypot;
 
 export class Dread {
   constructor(M) { this.M = M; this.reset(); }
   reset() { this.load = 0; this.wait = rnd(24, 38); this.follow = 0; this.walk = 0; this.reed = null; this.dim = 1; this.flick = 0; this.last = ''; this.once = false; this.quiet = 0; this.n = 0; }
   // стекло позади игрока: по нему и стучат
-  pane(o, yaw) { for (let i = 0; i < 40; i++) { const a = yaw + Math.PI + rnd(-1.1, 1.1), r = rnd(3, 9), x = o.x + Math.sin(a) * r, z = o.z + Math.cos(a) * r, k = (z | 0) * W + (x | 0); if (x > 1 && z > 1 && x < W - 1 && z < H - 1 && this.M.type[k] === T.WALL && this.M.sight[k] < 2) return { x, y: rnd(1.1, 1.8), z }; } return null; }
+  pane(o, yaw) { const { W, H } = this.M; for (let i = 0; i < 40; i++) { const a = yaw + Math.PI + rnd(-1.1, 1.1), r = rnd(3, 9), x = o.x + Math.sin(a) * r, z = o.z + Math.cos(a) * r, k = (z | 0) * W + (x | 0); if (x > 1 && z > 1 && x < W - 1 && z < H - 1 && this.M.type[k] === T.WALL && this.M.sight[k] < 2) return { x, y: rnd(1.1, 1.8), z }; } return null; }
   reeds(o) { for (let i = 0; i < 40; i++) { const a = rnd(0, 6.283), r = rnd(5, 12), x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r, b = rnd(0, 6.283); if (this.M.grassAt(x, z) && this.M.grassAt(x + Math.cos(b) * 1.6, z + Math.sin(b) * 1.6)) return { x, z, vx: Math.cos(b) * 1.5, vz: Math.sin(b) * 1.5, t: 1.9, s: 0 }; } return null; }
   // свои шаги: кто-то ступает следом и замолкает на шаг позже
   step(e, o, yaw, snd) { this.walk = 0.75; if (this.follow > 0) { this.follow--; this.back(e, o, yaw, snd, rnd(0.2, 0.3)); } this.floor = e; }

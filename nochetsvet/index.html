@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ночецвет</title>
-<meta name="claude:search" content="Трёхмерная игра-хоррор от первого лица для планшета. Девять человек в зимней ночной оранжерее, один из них уже укушен и скоро станет чудовищем. Два режима: «Выживание», где чудовище убивает всех до утра, и «Заражение», где укушенный сам становится таким же чудовищем. Остальными управляют боты. Четыре чудовища на выбор, три сложности.">
+<meta name="claude:search" content="Трёхмерная игра-хоррор от первого лица для планшета, зимняя ночь и старая оранжерея. «Выживание»: девять человек, один уже укушен и станет чудовищем, которое убивает. «Заражение»: большая усадьба, пятьдесят участников, пятеро укушены с начала, мороз гонит всех к последней тёплой оранжерее, на всё отведено время. Остальными управляют боты. Четыре чудовища на выбор, три сложности.">
 <meta name="theme-color" content="#050607">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
@@ -27,6 +27,7 @@
   <div id="corner"><canvas id="mini" width="312" height="240" aria-label="План оранжереи"></canvas><button id="pause" aria-label="Пауза"><i></i><i></i></button></div>
   <div id="marks"></div>
   <i id="dot"></i>
+  <p id="count" hidden></p>
   <p id="toast" role="status"></p>
   <p id="hint"></p>
   <div id="stam"><b></b></div>
@@ -34,7 +35,7 @@
 </div>
 
 <main id="menu">
-  <div class="title"><h1>Ночецвет</h1><p>Зимняя ночь, старая оранжерея. Вошли девять человек. Один из них уже укушен.</p></div>
+  <div class="title"><h1>Ночецвет</h1><p>Зимняя ночь, старая оранжерея. Среди тех, кто вошёл, есть уже укушенный.</p></div>
   <form id="setup">
     <fieldset id="fMode"><legend>Режим</legend>
       <label><input type="radio" name="kind" id="kind-k" value="kill" checked><span><b>Выживание</b></span></label>
@@ -62,6 +63,7 @@
   <p id="pProbe" hidden></p>
   <div class="acts"><button id="pGo">Продолжить</button><button id="pTest" class="quiet">Проверить скорость</button><button id="pNew" class="quiet">Начать заново</button><button id="pMenu" class="quiet">В меню</button></div></div>
 </section>
+<div id="veil" hidden><p id="vText"></p><i id="vBar"></i></div>
 <div id="err" hidden></div>
 <script type="module" src="js/main.js"></script>
 </body>

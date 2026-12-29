@@ -15,7 +15,7 @@ let stage, make;
 async function boot() {
   const bar = (p) => { $('bar').firstChild.style.width = p + '%'; }; gfx = new Gfx($('view'), gfx0()); gfx.key = gfx0(); gov = new Governor(gfx, { drop: (i) => { const O = Object.keys(QUALITY), k = O.indexOf(gfx.key); if (k < 1 || url.has('q')) return false; gfx.setQuality(gfx.key = O[k - 1]); gov.set(i); fit(); return true; } }); gov.on = !url.has('fixed'); fit(); bar(8); await nap();
   const M = world().map, tex = makeTextures(gfx.r, gfx.q.tex, 8, await loadScans(gfx.q.tex, 8)); bar(24); await nap(); const atlas = makeLeafAtlas(8); bar(34); await nap();
-  lf = new Lightfield(M); U.uLF.value = lf.tex; lf.lamp(C.x - 4.4, C.z + 3.6, 14, [2.5, 1.32, 0.5]); wv = buildWorld(gfx, M, tex, atlas, lf, bare); stage = new Stage(gfx, lf, wv); lf.update(true); bar(58); await nap();
+  lf = new Lightfield(M); U.uLF.value = lf.tex; lf.lamp(C.x - 4.4, C.z + 3.6, 14, [2.5, 1.32, 0.5]); gfx.ground(M); wv = buildWorld(gfx, M, tex, atlas, lf, bare); stage = new Stage(gfx, lf, wv); lf.update(true); bar(58); await nap();
   gfx.scene.environment = makeEnv(gfx.r);
   make = (i) => { if (kits[i]) return; const s = SETS[i], m = new s.Monster(gfx.scene, tex, atlas), h = new GardenerView(gfx.scene, { coat: s.coat }, tex, true, s.outfit); kits[i] = { m, h }; gfx.adopt(); };
   const first = Math.max(0, Math.min(SETS.length, SETS.findIndex((s) => s.key === url.get('set')) + 1 || +url.get('set') || 1) - 1); bar(70); await nap(); make(first); bar(94); await nap();

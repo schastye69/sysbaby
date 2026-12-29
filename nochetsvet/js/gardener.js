@@ -122,7 +122,7 @@ function lanternGeo() {
 export class GardenerView {
   constructor(scene, look, tex, fine, outfit = 'rain') {
     const K = gardenerKit(tex, fine, outfit), c = new THREE.Color(look.coat).lerp(new THREE.Color(0x24231f), 0.35);
-    this.wound = BITE.wound(); this.gone = { value: 0 };   // укушенный чернеет и рассыпается, когда из него встаёт чудовище
+    this.coat = c; this.wound = BITE.wound(); this.gone = { value: 0 };   // укушенный чернеет и рассыпается, когда из него встаёт чудовище
     this.mat = surf(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: outfit === 'bee' ? THREE.DoubleSide : THREE.FrontSide, normalMap: tex.cloth.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), envMapIntensity: outfit === 'rain' ? 0.75 : 0.55 }), {
       uniforms: { ...this.wound, uCoat: { value: c }, uGone: this.gone, tCr: { value: tex.crease.normalMap }, tCo: { value: tex.crease.orm }, uWet: { value: { rain: 1, winter: 0.12, bee: 0.3 }[outfit] } }, vhead: 'attribute vec3 aD; varying vec3 vD,vBP,vBN;\n', vert: 'vD=aD; vBP=position; vBN=normal;', rim: 0.12, mute: 1,
       fhead: BITE.HEAD + 'uniform sampler2D tCr,tCo; uniform float uWet; uniform vec3 uCoat; uniform float uGone; varying vec3 vD,vBP,vBN; float gh3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }\n',

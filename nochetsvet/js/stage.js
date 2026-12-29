@@ -1,16 +1,17 @@
 // Сцена показа: чудовище и человек под одним и тем же светом. Общая для меню игры и витрины.
 import { U, MOON_DIR } from './gfx.js';
-export const C = { x: 63.2, z: 38 };
-export const bare = (x, z) => Math.hypot(x - C.x, z - C.z) < 9;
+export const C = { x: 63.2, z: 38 }, SPOT = C;
+export const bare = (x, z) => Math.hypot(x - SPOT.x, z - SPOT.z) < 9;
 export class Stage {
-  constructor(gfx, lf, wv) {
-    this.gfx = gfx; this.lf = lf; this.wv = wv; this.slot = lf.levels.length - 1; this.lt = 0;
+  // at - где на карте стоит оранжерея
+  constructor(gfx, lf, wv, at = { x: 0, z: 0 }) {
+    const C = this.c = { x: SPOT.x + at.x, z: SPOT.z + at.z }; this.gfx = gfx; this.lf = lf; this.wv = wv; this.slot = lf.levels.length - 1; this.lt = 0;
     this.mon = { x: C.x + 0.7, y: 0, z: C.z - 0.35, px: C.x + 0.7, py: 0, pz: C.z - 0.35, vx: 0, vz: 0, yaw: -0.12, pyaw: -0.12, sleep: 0, stun: 0, wind: 0, lunge: 0, eat: 0, sense: 0, act: 0, chasing: false };
     this.man = { id: 1, state: 'free', x: C.x - 1.25, y: 0, z: C.z + 0.95, vx: 0, vy: 0, vz: 0, yaw: 0.35, ground: true, roll: 0, sneak: false, acting: 0, landT: 0, fear: 0 };
   }
   // act: calm | hunt | lunge; m - чудовище, h - человек, set - запись из SETS, b - добавка света 0..1
   draw(dt, t, act, m, h, set, b, showMan = true) {
-    const { gfx, mon, man, lf } = this, c = gfx.cam; this.lt += dt;
+    const { gfx, mon, man, lf, c: C } = this, c = gfx.cam; this.lt += dt;
     mon.yaw += ((act === 'calm' ? -0.12 : act === 'hunt' ? -0.5 : -0.95) - mon.yaw) * (1 - Math.exp(-dt * 4)); mon.pyaw = mon.yaw; Object.assign(mon, { chasing: act !== 'calm', wind: 0, lunge: 0 });
     if (act === 'lunge') { const q = this.lt % 2.4; if (q < 0.7) mon.wind = 0.2; else if (q < 1.35) mon.lunge = 0.2; }
     man.fear = act === 'calm' ? 0.15 : 1; man.sneak = act === 'lunge'; man.px = man.x; man.py = man.y; man.pz = man.z; man.pyaw = man.yaw; m.update(mon, 1, dt, t, act === 'calm' ? null : man); h.update(man, 1, dt, c, showMan);

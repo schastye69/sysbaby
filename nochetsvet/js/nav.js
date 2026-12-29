@@ -1,10 +1,11 @@
 // Поиск пути по клеткам. Садовники прыгают, цветок перелезает, но в узкие лазы не проходит.
-import { W, H, T } from './map.js';
+import { T } from './map.js';
 
-const N = W * H, SQ = Math.SQRT2;
+const SQ = Math.SQRT2;
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
 
 export function buildNav(M) {
+  const { W, H } = M, N = W * H;
   const cellTop = new Float32Array(N);
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const i = z * W + x;
@@ -108,16 +109,16 @@ export function buildNav(M) {
     return null;
   }
 
-  // Поле расстояний от точки; more - ещё точки, тогда расстояние считается до ближайшей
+  // Поле расстояний от точки; more - ещё точки, тогда расстояние считается до ближайшей; max - дальше не считать
   const q = new Int32Array(N);
-  function field(K, x, z, out, more) {
+  function field(K, x, z, out, more, max = 999) {
     out.fill(999);
     const s = nearest(K, x, z);
     if (s < 0) return out;
     let a = 0, b = 0; q[b++] = s; out[s] = 0;
     if (more) for (const p of more) { const i = nearest(K, p.x, p.z); if (i >= 0 && out[i]) { out[i] = 0; q[b++] = i; } }
     while (a < b) {
-      const i = q[a++], A = K.adj, a0 = i * 8, o = out[i];
+      const i = q[a++], A = K.adj, a0 = i * 8, o = out[i]; if (o > max) continue;
       for (let k = 0; k < 8; k++) {
         if (A[a0 + k] < 0) continue;
         const j = i + STEP[k]; if (out[j] < 999) continue;

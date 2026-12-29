@@ -102,7 +102,7 @@ export function makeTextures(renderer, size = 1024, aniso = 8, scans = {}) {
 }
 
 // Атлас листвы 4x4: рисуется кистью, край сглаживается через alpha-to-coverage
-export const LEAF = { frond: 0, broad: 1, grass: 2, hedge: 3, palm: 4, vine: 5, orchid: 6, dead: 7, seed: 8, reed: 9, ivy: 10, petal: 11 };
+export const LEAF = { frond: 0, broad: 1, grass: 2, hedge: 3, palm: 4, vine: 5, orchid: 6, dead: 7, seed: 8, reed: 9, ivy: 10, petal: 11, fir: 12, stalk: 13 };
 export function makeLeafAtlas(aniso = 8) {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S * 4;
   const x = c.getContext('2d'); let s = 7;
@@ -149,6 +149,17 @@ export function makeLeafAtlas(aniso = 8) {
   cell(LEAF.ivy, () => { x.lineCap = 'round'; for (let k = 0; k < 7; k++) { let px = R(150, -150), py = 0; x.strokeStyle = col(30, 24, R(17, 11)); for (let i = 0; i < 24; i++) { const nx = px + R(26, -26), ny = py - 21; x.lineWidth = 6 - i * 0.2; x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny; } }
     for (let q = 0; q < 2; q++) for (let i = 0; i < 135; i++) { const px = R(222, -222), py = -R(494, 14); if (Math.abs(px) > 80 + 142 * Math.sin(py * 0.0135 + 0.4) ** 2) continue; const dry = R() < 0.1; ivy(px, py, R(30, 15), R(0.9, -0.9) + (R() < 0.3 ? 3 : 0), dry ? 40 : 108 + R(20, -16), dry ? 34 : 28, (q ? R(29, 16) : R(15, 8))); } });
   cell(LEAF.petal, () => { const g = x.createLinearGradient(0, 0, 0, -512); g.addColorStop(0, '#b03a4a'); g.addColorStop(0.4, '#5d1022'); g.addColorStop(1, '#16060c'); x.fillStyle = g; x.fillRect(-256, -512, 512, 512); for (let i = 0; i < 46; i++) { x.strokeStyle = `rgba(${R(235, 120) | 0},40,60,${R(0.5, 0.12)})`; x.lineWidth = R(5, 1); let px = R(60, -60), py = 0, dir = px / 60; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 14; k++) { px += dir * 15 + R(13, -13); py -= 38; x.lineTo(px, py); } x.stroke(); } for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(8,2,5,${R(0.5, 0.1)})`; x.beginPath(); x.arc(R(256, -256), -R(512), R(12, 1), 0, 7); x.fill(); } });
+  // сухой бурьян из-под снега: тонкие ломаные стебли и чёрные зонтики
+  cell(LEAF.stalk, () => {
+    x.lineCap = 'round'; for (let k = 0; k < 26; k++) { let px = R(170, -170), py = 0, a = R(0.3, -0.3), w = R(6, 3); const top = R(470, 130), umb = R() < 0.34, l = R(24, 12); x.strokeStyle = col(32 + R(10, -8), 24, l); while (-py < top) { const nx = px + Math.sin(a) * 26, ny = py - Math.cos(a) * 26; x.lineWidth = w *= 0.965; x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny; a += R(0.13, -0.13); if (R() < 0.13) { const d = R() < 0.5 ? -1 : 1, L = R(60, 22); x.lineWidth = w * 0.6; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + d * L * 0.7, py - L * 0.5, px + d * L, py + L * 0.2); x.stroke(); } }
+      if (umb) { const n = 9, q = R(52, 28); for (let i = 0; i <= n; i++) { const b = (i / n - 0.5) * 2.5, ex = px + Math.sin(b) * q, ey = py - Math.cos(b) * q * 0.8; x.lineWidth = 2.4; x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke(); x.fillStyle = col(28, 20, l * 0.8); for (let j = 0; j < 5; j++) { x.beginPath(); x.arc(ex + R(7, -7), ey + R(4, -6), R(4.5, 2), 0, 7); x.fill(); } x.fillStyle = col(212, 14, 58, 0.8); x.beginPath(); x.ellipse(ex, ey - 6, 5, 2.4, 0, 0, 7); x.fill(); } } }
+  });
+  // еловая лапа: веточки в две стороны, хвоя штрихами, сверху комья снега
+  cell(LEAF.fir, () => {
+    x.lineCap = 'round'; const twig = (px, py, ex, ey, w) => { x.strokeStyle = col(26, 26, 9); x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke(); const n = Math.hypot(ex - px, ey - py) / 4.2; for (let i = 0; i < n; i++) { const t = i / n, a = px + (ex - px) * t, b = py + (ey - py) * t, an = Math.atan2(ey - py, ex - px); for (const d of [-1, 1]) { const e = an + d * R(1.15, 0.6), l = R(27, 15); x.strokeStyle = col(118 + R(24, -14), R(26, 14), R(13, 5)); x.lineWidth = 2.6; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(e) * l, b + Math.sin(e) * l); x.stroke(); } } };
+    twig(0, 0, 0, -500, 11); for (let i = 0; i < 15; i++) { const t = i / 15, y = -26 - t * 440, l = 228 * Math.sin(Math.PI * Math.min(1, 0.3 + t * 0.68)) + 14; for (const d of [-1, 1]) twig(0, y, d * l * R(1, 0.82), y - l * R(0.62, 0.4), 5); }
+    for (let i = 0; i < 64; i++) { const py = -R(480, 20), w = 196 * Math.sin(Math.PI * Math.min(1, 0.26 - py / 500 * 0.72)), px = R(w, -w), d = Math.sign(px) || 1, L = R(30, 10), an = -d * 0.5; for (let q = 0; q < 34; q++) { const t = R(1, -1), o = (1 - t * t) * R(7, -3), r = R(4.6, 1.2); x.fillStyle = col(212, 14, R(60, 30), R(0.8, 0.3)); x.beginPath(); x.arc(px + t * L * Math.cos(an) - o * Math.sin(an) * d, py - Math.abs(px) * 0.42 + t * L * Math.sin(an) * d * d - o, r, 0, 7); x.fill(); } }
+  });
   // цвет под прозрачным краем, иначе по контуру листьев идёт чёрная кайма
   const d = x.getImageData(0, 0, S * 4, S * 4), p = d.data;
   for (let i = 0; i < p.length; i += 4) if (p[i + 3] < 8) { p[i] = 26; p[i + 1] = 34; p[i + 2] = 18; }

@@ -1,7 +1,8 @@
 // Конвейер кадра. Дорогой свет заменён световой картой: стены честно отбрасывают тень
 // от каждой лампы, а стоит это одну выборку текстуры на пиксель.
 import * as THREE from '../vendor/three.min.js';
-import { W, H, R as ROOM, DOME, T } from './map.js';
+import { R as ROOM, DOME, T } from './map.js';
+import { Z } from './estate.js';
 import { Shadows } from './shadow.js';
 import { detail, NEAR } from './sculpt.js';
 import { frostTexture, puffTexture } from './scenery.js';
@@ -16,11 +17,11 @@ export const QUALITY = {
 };
 
 export const MOON_DIR = new THREE.Vector3(-0.42, 0.8, -0.38).normalize();
-const LW = W * 2, LH = H * 2;
 
+// Световая карта: две точки на метр. На большой карте на видеокарту уходят только изменившиеся строки
 export class Lightfield {
   constructor(map) {
-    this.map = map;
+    this.map = map; const LW = this.w = map.W * 2, LH = this.h = map.H * 2; this.big = !!map.big;
     this.data = new Uint16Array(LW * LH * 4);
     this.tex = new THREE.DataTexture(this.data, LW, LH, THREE.RGBAFormat, THREE.HalfFloatType);
     this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter; this.tex.wrapS = this.tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -28,12 +29,11 @@ export class Lightfield {
     this.masks = []; this.levels = []; this.last = [];
     this.occlusion();
   }
-  blocked(x, z) { const tx = x | 0, tz = z | 0; if (tx < 0 || tz < 0 || tx >= W || tz >= H) return true; const i = tz * W + tx; return this.map.sight[i] > 2.2; }
-  // Маска одной лампы: затухание, умноженное на видимость с мягким краем
+  blocked(x, z) { const { W, H, sight } = this.map, tx = x | 0, tz = z | 0; if (tx < 0 || tz < 0 || tx >= W || tz >= H) return true; return sight[tz * W + tx] > 2.2; }
+  // Маска одной лампы: затухание, умноженное на видимость с мягким краем. Хранится только её квадрат
   mask(lx, lz, rad) {
-    const out = new Float32Array(LW * LH), c = this.map;
-    const x0 = Math.max(0, ((lx - rad) * 2) | 0), x1 = Math.min(LW - 1, ((lx + rad) * 2) | 0), z0 = Math.max(0, ((lz - rad) * 2) | 0), z1 = Math.min(LH - 1, ((lz + rad) * 2) | 0);
-    const src = [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]];
+    const LW = this.w, LH = this.h, x0 = Math.max(0, ((lx - rad) * 2) | 0), x1 = Math.min(LW - 1, ((lx + rad) * 2) | 0), z0 = Math.max(0, ((lz - rad) * 2) | 0), z1 = Math.min(LH - 1, ((lz + rad) * 2) | 0);
+    const w = x1 - x0 + 1, out = new Float32Array(w * (z1 - z0 + 1)), src = [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]];
     for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
       const x = (i + 0.5) / 2, z = (j + 0.5) / 2, d = Math.hypot(x - lx, z - lz);
       if (d > rad) continue;
@@ -44,15 +44,15 @@ export class Lightfield {
         v += ok;
       }
       const f = 1 - d / rad;
-      out[j * LW + i] = v / src.length * f * f / (0.35 + d * d * 0.055);
+      out[(j - z0) * w + i - x0] = v / src.length * f * f / (0.35 + d * d * 0.055);
     }
-    return out;
+    return { m: out, w, x0, x1, z0, z1 };
   }
-  add(x, z, rad, r, g, b) { const m = this.mask(x, z, rad), o = this.base; for (let i = 0; i < m.length; i++) if (m[i]) { o[i * 3] += m[i] * r; o[i * 3 + 1] += m[i] * g; o[i * 3 + 2] += m[i] * b; } }
-  lamp(x, z, rad, color) { this.masks.push({ m: this.mask(x, z, rad), c: color, x0: Math.max(0, ((x - rad) * 2) | 0), x1: Math.min(LW - 1, ((x + rad) * 2) | 0), z0: Math.max(0, ((z - rad) * 2) | 0), z1: Math.min(LH - 1, ((z + rad) * 2) | 0) }); this.levels.push(0); this.last.push(-1); }
+  add(x, z, rad, r, g, b) { const { m, w, x0, x1, z0, z1 } = this.mask(x, z, rad), o = this.base; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const v = m[(j - z0) * w + i - x0], q = (j * this.w + i) * 3; if (v) { o[q] += v * r; o[q + 1] += v * g; o[q + 2] += v * b; } } }
+  lamp(x, z, rad, color) { this.masks.push({ ...this.mask(x, z, rad), c: color }); this.levels.push(0); this.last.push(-1); }
   // Затенение у стен и под мебелью + сколько неба видно из комнаты
   occlusion() {
-    const M = this.map;
+    const M = this.map, { W, H } = M, LW = this.w, LH = this.h, YARD = (r) => r === Z.YARD || r === Z.ICE;
     for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) {
       const x = (i + 0.5) / 2, z = (j + 0.5) / 2; let near = 9;
       for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
@@ -60,35 +60,44 @@ export class Lightfield {
         const h = M.top[tz * W + tx], ty = M.type[tz * W + tx]; if (h < 0.7 && ty !== T.VOID) continue;
         const cx = Math.max(tx, Math.min(x, tx + 1)) - x, cz = Math.max(tz, Math.min(z, tz + 1)) - z; near = Math.min(near, Math.hypot(cx, cz) + (h < 2 && ty !== T.VOID ? 0.35 : 0));
       }
-      const r = M.region[(z | 0) * W + (x | 0)], dark = r === ROOM.SHED || r === ROOM.BOILER ? 0.42 : r === ROOM.PASS ? 0.6 : 1;
+      const r = M.region[(z | 0) * W + (x | 0)], dark = r === ROOM.SHED || r === ROOM.BOILER || r === Z.HOUSE || r === Z.BARN ? 0.42 : r === ROOM.PASS ? 0.6 : YARD(r) ? 1.15 : 1;
       this.sky[j * LW + i] = dark * (0.38 + 0.62 * Math.min(1, near / 1.5));
     }
     const a = this.sky.slice(), s = this.sky;   // смягчить границы комнат
     for (let j = 2; j < LH - 2; j++) for (let i = 2; i < LW - 2; i++) { let v = 0; for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) v += a[(j + q) * LW + i + p]; s[j * LW + i] = v / 25; }
   }
+  // какие строки поменялись
+  rows(a, b, c, d) { if (a < this.r0) this.r0 = a; if (b > this.r1) this.r1 = b; if (c < this.c0) this.c0 = c; if (d > this.c1) this.c1 = d; }
   update(force) {
-    const D = this.data, half = THREE.DataUtils.toHalfFloat, b = this.base, A = (this.acc ||= new Float32Array(LW * LH * 3)); let dirty = force;
+    const LW = this.w, LH = this.h, D = this.data; this.r0 = LH; this.c0 = LW; this.r1 = this.c1 = -1; const half = THREE.DataUtils.toHalfFloat, b = this.base, A = (this.acc ||= new Float32Array(LW * LH * 3)); let dirty = force;
     if (force) { A.set(b); this.last.fill(0); for (let i = 0; i < LW * LH; i++) { D[i * 4] = half(b[i * 3]); D[i * 4 + 1] = half(b[i * 3 + 1]); D[i * 4 + 2] = half(b[i * 3 + 2]); D[i * 4 + 3] = half(this.sky[i]); } }
     for (let k = 0; k < this.levels.length; k++) {
       const v = this.levels[k], dv = v - Math.max(0, this.last[k]); if (Math.abs(dv) <= 0.012 && !(v === 0 && dv) && !(v === 1 && dv)) continue;
-      const { m, c, x0, x1, z0, z1 } = this.masks[k]; this.last[k] = v; dirty = true;
-      for (let j = z0; j <= z1; j++) for (let i = j * LW + x0, e = j * LW + x1; i <= e; i++) { const w = m[i] * dv; if (w) for (let q = 0; q < 3; q++) D[i * 4 + q] = half(Math.max(0, (A[i * 3 + q] += w * c[q]))); }
+      const { m, w: mw, c, x0, x1, z0, z1 } = this.masks[k]; this.last[k] = v; dirty = true; this.rows(z0, z1, x0, x1);
+      for (let j = z0; j <= z1; j++) for (let i = j * LW + x0, e = j * LW + x1, o = (j - z0) * mw - j * LW - x0; i <= e; i++) { const w = m[i + o] * dv; if (w) for (let q = 0; q < 3; q++) D[i * 4 + q] = half(Math.max(0, (A[i * 3 + q] += w * c[q]))); }
     }
-    if (this.hitN || this.hit) { this.splat(-1); dirty = true; } if (this.hit) this.splat(1); if (dirty) this.tex.needsUpdate = true;
+    if (this.hitN || this.hit) { this.splat(-1); dirty = true; } if (this.hit) this.splat(1); if (dirty) this.send(force);
+  }
+  // На большой карте уходит один прямоугольник, где свет поменялся, а не вся картинка
+  send(all) {
+    const t = this.tex, r = this.r, w = this.big && !all && r?.properties.get(t).__webglTexture; if (!w || !this.sent) { t.needsUpdate = true; this.sent = true; return; }
+    const g = r.getContext(), s = r.state, n = this.c1 - this.c0 + 1, k = [[g.UNPACK_ROW_LENGTH, this.w, 0], [g.UNPACK_SKIP_PIXELS, this.c0, 0], [g.UNPACK_SKIP_ROWS, this.r0, 0], [g.UNPACK_ALIGNMENT, 4, 4], [g.UNPACK_FLIP_Y_WEBGL, false, false], [g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false, false]]; if (n < 1) return;
+    s.bindTexture(g.TEXTURE_2D, w); for (const [q, v] of k) s.pixelStorei(q, v); s.texSubImage2D(g.TEXTURE_2D, 0, this.c0, this.r0, n, this.r1 - this.r0 + 1, g.RGBA, g.HALF_FLOAT, this.data); for (const [q, , v] of k) s.pixelStorei(q, v);
   }
   // отражённый свет фонарика: пятно на стене само подсвечивает комнату вокруг себя
   splat(sign) {
-    const A = this.acc, D = this.data, half = THREE.DataUtils.toHalfFloat, B = this.hitB || (this.hitB = { i: new Int32Array(400), v: new Float32Array(400) }); if (!A) return;
+    const LW = this.w, LH = this.h, A = this.acc, D = this.data, half = THREE.DataUtils.toHalfFloat, B = this.hitB || (this.hitB = { i: new Int32Array(400), v: new Float32Array(400) }); if (!A) return;
     if (sign > 0) { const { x, z, k } = this.hit, R = 4.4, x0 = Math.max(0, ((x - R) * 2) | 0), x1 = Math.min(LW - 1, ((x + R) * 2) | 0), z0 = Math.max(0, ((z - R) * 2) | 0), z1 = Math.min(LH - 1, ((z + R) * 2) | 0); let n = 0;
-      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const px = (i + 0.5) / 2, pz = (j + 0.5) / 2, dx = px - x, dz = pz - z, d = Math.hypot(dx, dz); if (d >= R || n >= 400) continue; let ok = true; for (let s = 1; s < d / 0.6; s++) { const t = s * 0.6 / d; if (this.blocked(x + dx * t, z + dz * t)) { ok = false; break; } } if (!ok) continue; const f = 1 - d / R; B.i[n] = j * LW + i; B.v[n++] = k * f * f / (0.7 + d * d * 0.5); } this.hitN = n; }
+      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const px = (i + 0.5) / 2, pz = (j + 0.5) / 2, dx = px - x, dz = pz - z, d = Math.hypot(dx, dz); if (d >= R || n >= 400) continue; let ok = true; for (let s = 1; s < d / 0.6; s++) { const t = s * 0.6 / d; if (this.blocked(x + dx * t, z + dz * t)) { ok = false; break; } } if (!ok) continue; const f = 1 - d / R; B.i[n] = j * LW + i; B.v[n++] = k * f * f / (0.7 + d * d * 0.5); } this.hitN = n; this.rows(z0, z1, x0, x1); this.hz = [z0, z1, x0, x1]; } else if (this.hz) this.rows(...this.hz);
     for (let q = 0; q < this.hitN; q++) { const i = B.i[q], w = B.v[q] * sign; D[i * 4] = half(Math.max(0, A[i * 3] += w)); D[i * 4 + 1] = half(Math.max(0, A[i * 3 + 1] += w * 0.78)); D[i * 4 + 2] = half(Math.max(0, A[i * 3 + 2] += w * 0.5)); } if (sign < 0) this.hitN = 0;
   }
 }
 
 // Общие для всех материалов значения
 export const U = {
-  uLF: { value: null }, uMap: { value: new THREE.Vector2(W, H) }, uTime: { value: 0 }, uDawn: { value: 0 },
-  uPush: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 1)) }, uSky: { value: new THREE.Color(0.1, 0.14, 0.2) },
+  uLF: { value: null }, uMap: { value: new THREE.Vector2(104, 80) }, uTime: { value: 0 }, uDawn: { value: 0 },
+  uPush: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 1)) }, uSky: { value: new THREE.Color(0.1, 0.14, 0.2) }, uCore: { value: new THREE.Vector4(0, 0, 1, 1) }, uFrost: { value: 1e6 },   // стены оранжереи и на сколько метров от них ещё нет мороза
+  uWood: { value: 30 },   // до какого расстояния видны ели
 };
 
 // Рассеянный свет окружения: косинусное среднее makeEnv для верха, горизонта и низа, посчитано заранее вместо выборки из куба
@@ -158,13 +167,13 @@ export const LGT = {
   uFx: { value: null }, uFr: { value: new THREE.Vector4() }, uBl: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uTP: { value: c3() }, uTD: { value: c3() }, uTC: { value: c3() }, uTK: { value: new THREE.Vector2(0.88, 0.97) },
   uPP: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uPC: { value: [c3(), c3(), c3()] }, uHS: { value: c3() }, uHG: { value: c3() }, uFar: { value: 25 }, uEnv: { value: null }, uEL: { value: 5 }, uEI: { value: 1 },
 };
-export function leafMaterial(atlas) {
-  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, toneMapped: false, uniforms: { map: { value: atlas }, uLF: U.uLF, uMap: U.uMap, uTime: U.uTime, uPush: U.uPush, uSky: U.uSky, ...LGT },
+export function leafMaterial(atlas, far = LGT.uFar) {
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, toneMapped: false, uniforms: { map: { value: atlas }, uLF: U.uLF, uMap: U.uMap, uTime: U.uTime, uPush: U.uPush, uSky: U.uSky, ...LGT, uFar: far, uLoose: { value: far === LGT.uFar ? 0.55 : 0 } },
     vertexShader: `precision highp sampler2DShadow; ${WIND} ${SHADOW} ${FOG}
-      uniform sampler2D uLF; uniform vec2 uMap; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG,uSky; uniform float uFar; uniform vec2 uTK; uniform vec4 uPP[3]; uniform vec3 uPC[3];
+      uniform sampler2D uLF; uniform vec2 uMap; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG,uSky; uniform float uFar,uLoose; uniform vec2 uTK; uniform vec4 uPP[3]; uniform vec3 uPC[3];
       varying vec2 vUv; varying vec3 vL,vF; varying float vK;
       float win(float d,float c){ float q=d/c; q*=q; q=max(0.,1.-q*q); return q*q; }
-      void main(){ vUv=uv; vec3 o=instanceMatrix[3].xyz, wp=(instanceMatrix*vec4(position,1.)).xyz; float od=distance(o.xz,cameraPosition.xz); float rk=fract(o.x*7.31+o.z*3.17); vK=smoothstep(.45,1.,fract(o.x*3.77+o.z*5.91)); float fr=uFar*(1.-rk*rk*.55); if(od>fr){ gl_Position=vec4(2.,2.,2.,1.); vL=vF=vec3(0.); return; } wp=mix(o,wp,smoothstep(fr,fr*.8,od)); wp+=sway(wp,aBend);
+      void main(){ vUv=uv; vec3 o=instanceMatrix[3].xyz, wp=(instanceMatrix*vec4(position,1.)).xyz; float od=distance(o.xz,cameraPosition.xz); float rk=fract(o.x*7.31+o.z*3.17); vK=smoothstep(.45,1.,fract(o.x*3.77+o.z*5.91)); float fr=uFar*(1.-rk*rk*uLoose); if(od>fr){ gl_Position=vec4(2.,2.,2.,1.); vL=vF=vec3(0.); return; } wp=mix(o,wp,smoothstep(fr,fr*.8,od)); wp+=sway(wp,aBend);
         vec3 N=normalize(mix(normalize(mat3(instanceMatrix)*normal),vec3(0.,1.,0.),.45)), D=vec3(0.);
         D+=uMC*(max(dot(N,uMD)*.6+.4,0.)*shFix(wp+uMD*.12));
         { vec3 q=uTP-wp; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD)); if(cn>0.) D+=uTC*(cn*(.45+1.1*cn*cn)*shTorch1(wp+L*.16)*max(dot(N,L)*.6+.4,0.)*win(d,24.)/max(d*sqrt(d),.62)); }
@@ -205,7 +214,7 @@ export function worldMaterial(o) {
           if(abs(N0.y)<.35){ float hx=vP.x+vP.z, st=smoothstep(.56,.84,textureLod(uPf,vec2(hx*.31,vP.y*.018+.3),0.).r)*gk; alb*=1.-.58*st; ro=mix(ro,.3,st*.6); float bs=smoothstep(.75,.0,vP.y+(g0-.5)*.9)*gk; alb=mix(alb,vec3(.012,.016,.009),bs*.7); }
           else if(N0.y>.6&&vP.y>.2){ float fr=smoothstep(.4,.66,textureLod(uPf,vP.xz*.47,0.).r)*gk; alb=mix(alb,vec3(.19,.225,.28),fr*${o.metal ? '.62' : '.5'}); ro=mix(ro,.62,fr); } }`}
         ${w ? `float wt=g1*.62+wn(vP.xz*1.7+vP.y)*.38; wt=smoothstep(${w[0]},${w[1]},wt); alb*=mix(1.,${w[2]},wt); ro=mix(ro,.07,wt);` : ''}
-        ${o.snow ? 'float sn=0.; if(vS>.004){ float h1=wn(vP.xz*2.3)*.6+wn(vP.xz*7.1)*.28+wn(vP.xz*21.)*.12; sn=smoothstep(.44,.66,vS+(h1-.5)*.8); alb=mix(alb,vec3(.25,.29,.355)*(.4+.95*h1)*(.86+.28*wn(vP.xz*63.)),sn); ro=mix(ro,.78,sn); cav=mix(cav,.35+.8*h1,sn); }' : ''}
+        ${o.snow ? 'float sn=0.; if(vS>.004){ vec2 sp=vP.xz+vP.y*vec2(.83,.57); float h1=wn(sp*2.3)*.6+.2, gr=1.; if(vd<30.) h1+=(wn(sp*7.1)-.5)*.28*smoothstep(30.,13.,vd); if(vd<13.) h1+=(wn(sp*21.)-.5)*.12*smoothstep(13.,5.,vd); if(vd<6.5) gr+=(wn(sp*63.)-.5)*.28*smoothstep(6.5,2.5,vd); sn=smoothstep(.44,.66,vS+(h1-.5)*.8); alb=mix(alb,vec3(.25,.29,.355)*(.4+.95*h1)*gr,sn); ro=mix(ro,.78,sn); cav=mix(cav,.35+.8*h1,sn); }' : ''}
         if(vd<LD){ vec3 m=texture2D(nrm,vUv).xyz*2.-1.; m.xy*=smoothstep(LD,LD*.65,vd)*${w ? '(1.-wt*.8)' : '1.'}; ${o.snow ? 'if(sn>0.){ vec2 e=vec2(.09,0.); float a=wn(vP.xz*4.1),b=wn((vP.xz+e)*4.1),c=wn((vP.xz+e.yx)*4.1); m=mix(m,vec3((a-b)*2.1,(a-c)*2.1,1.),sn); }' : ''}
         vec3 q0=dFdx(vP),q1=dFdy(vP); vec2 s0=dFdx(vUv),s1=dFdy(vUv); vec3 a1=cross(q1,N0),a0=cross(N0,q0),T=a1*s0.x+a0*s1.x,B=a1*s0.y+a0*s1.y; float dt=max(dot(T,T),dot(B,B)); if(dt>0.){ dt=inversesqrt(dt); N=normalize(T*(m.x*dt)+B*(m.y*dt)+N0*m.z); } }
         float al=max(ro*ro,.0064), a2=al*al, nv=max(dot(N,V),0.); vec3 D=vec3(0.),S=vec3(0.),H; float nl,nh,lh,g;
@@ -316,7 +325,7 @@ export class Gfx {
     this.hero = new THREE.PointLight(0xffe2c4, 0, 8, 1.7); this.maw = new THREE.PointLight(0xff2438, 0, 13, 1.6); this.near = new THREE.PointLight(0xffb45e, 0, 12, 1.6);
     this.scene.add(this.moon, this.moon.target, this.hemi, this.torch, this.torch.target, this.hero, this.maw, this.near);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
-    this.fx = { fear: 0, hurt: 0, flash: new THREE.Color(0, 0, 0), sat: 1, fade: 1, sense: 0, exp: 1.25 };
+    this.fx = { fear: 0, hurt: 0, flash: new THREE.Color(0, 0, 0), sat: 1, fade: 1, sense: 0, cold: 0, exp: 1.25 };
     this.sh = new Shadows(r, MOON_DIR); this.sh.resize(this.q);
     this.size = [0, 0]; this.pack = this.canPack(); this.setup();
   }
@@ -327,26 +336,27 @@ export class Gfx {
     const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE && !gl.getError(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); gl.deleteFramebuffer(f); gl.deleteRenderbuffer(b); return ok;
   }
   shapes() { detail(this.q.geo); NEAR.m = this.q.near; this.scene.traverse((o) => { if (o.userData.fur) o.geometry.instanceCount = o.userData.fur / (this.q.geo === 2 ? 2 : 1); }); }
-  setQuality(k) { const was = this.q; this.q = QUALITY[k]; this.scale = 1; this.dispose(); this.setup(); this.size = [0, 0]; this.sh.resize(this.q); if (was.shadow !== this.q.shadow && this.sh.map) this.sh.bake(this.q.shadow); this.density(); this.shapes(); }
+  setQuality(k) { const was = this.q; this.q = QUALITY[k]; this.scale = 1; this.dispose(); this.setup(); this.size = [0, 0]; this.sh.resize(this.q); if (was.shadow !== this.q.shadow && this.sh.map) this.sh.bake(this.q.shadow, this.focus); this.density(); this.shapes(); }
   // Густота травы меняется на ходу: лишние кустики просто не рисуются
   density() { for (const im of this.thin) im.count = Math.max(1, Math.round(im.userData.all * this.q.foliage)); }
   dispose() { for (const t of this.targets || []) t.dispose(); this.targets = []; }
   setup() {
     const v = (x) => ({ value: x });
     // Объём тумана: 16 слоёв по глубине в одной картинке 4x4. Первый проход - сколько света рассеивает каждая ячейка
-    this.mFog = pass(`uniform sampler2D uLF; uniform mat4 uInv; uniform vec3 uCam,uFwd,uMoon,uFog,uSun,uTorchP,uTorchD,uTorchC,uMaw,uMawC; uniform vec2 uMap,uTile; uniform float uTime,uTorch,uMawI,uDens; ${SHADOW}
+    this.mFog = pass(`uniform sampler2D uLF; uniform mat4 uInv; uniform vec3 uCam,uFwd,uMoon,uFog,uSun,uTorchP,uTorchD,uTorchC,uMaw,uMawC; uniform vec2 uMap,uTile; uniform vec4 uCore; uniform float uTime,uTorch,uMawI,uDens,uFrost; ${SHADOW}
       uniform sampler2D uPf; float n3(vec3 p){ return textureLod(uPf,p.xz*.125+p.y*vec2(.171,.113),1.).r; }
-      // решётка крыши режет лунный свет на лучи
-      float gobo(vec3 p){ vec2 q=p.xz+uMoon.xz/uMoon.y*(7.-p.y); vec2 a=abs(fract(q*.25)-.5)*4.; float b=smoothstep(.1,.35,a.x)*smoothstep(.1,.35,a.y); return b*smoothstep(.3,.7,n3(vec3(q.x*.16,2.,q.y*.16))); }
+      // решётка крыши режет лунный свет на лучи; под открытым небом её нет
+      float away(vec3 p){ return length(max(max(uCore.xy-p.xz,p.xz-uCore.zw),0.)); }
+      float gobo(vec3 p){ vec2 q=p.xz+uMoon.xz/uMoon.y*(7.-p.y); vec2 a=abs(fract(q*.25)-.5)*4.; float b=mix(smoothstep(.1,.35,a.x)*smoothstep(.1,.35,a.y),1.,min(1.,away(p))); return b*smoothstep(.3,.7,n3(vec3(q.x*.16,2.,q.y*.16))); }
       void main(){ vec2 px=floor(gl_FragCoord.xy), tl=floor(px/uTile); float k=tl.x+tl.y*4.; vec2 uv=(px-tl*uTile+.5)/uTile;
         vec4 w=uInv*vec4(uv*2.-1.,1.,1.); vec3 r=w.xyz/w.w-uCam; r/=dot(r,uFwd); float z0=k/16., z1=(k+1.)/16.; z0*=z0*${FAR}.; z1*=z1*${FAR}.; float st=length(r)*(z1-z0)*.5; vec3 acc=vec3(0.); float T=1.;
-        for(int i=0;i<2;i++){ vec3 p=uCam+r*mix(z0,z1,.25+.5*float(i)); float dn=uDens*exp(-max(p.y,0.)*.24)*(.3+1.4*n3(vec3(p.x*.22+uTime*.09,p.y*.5-uTime*.04,p.z*.22))); if(p.y<0.) dn*=.3;
-          vec4 lf=textureLod(uLF,p.xz/uMap,0.); vec3 l=uFog*lf.a+lf.rgb*exp(-max(p.y-2.2,0.)*.3)*.085+uSun*(gobo(p)*lf.a*shFix(p));
+        for(int i=0;i<2;i++){ vec3 p=uCam+r*mix(z0,z1,.25+.5*float(i)); float dn=uDens*exp(-max(p.y,0.)*.24)*(.3+1.4*n3(vec3(p.x*.22+uTime*.09,p.y*.5-uTime*.04,p.z*.22))); if(p.y<0.) dn*=.3; float fz=smoothstep(-7.,15.,away(p)-uFrost); dn=dn*(1.+fz*2.6)+fz*(.05+.07*n3(vec3(p.x*.13-uTime*.12,p.y*.3,p.z*.13)));
+          vec4 lf=textureLod(uLF,p.xz/uMap,0.); vec3 l=uFog*lf.a+lf.rgb*exp(-max(p.y-2.2,0.)*.3)*.085+uSun*(gobo(p)*lf.a*shFix(p))+fz*vec3(.058,.074,.098);
           vec3 q=p-uTorchP; float ql=length(q), c=dot(q/max(ql,.01),uTorchD); if(c>.86&&uTorch>0.){ float bm=smoothstep(.87,.995,c), ws=smoothstep(.34,.72,n3(vec3(p.x*.9+uTime*.05,p.y*1.4-uTime*.07,p.z*.9))); l+=uTorchC*(uTorch*bm*bm*(.12+.88*ws)*shTorch(p,vec3(0.))/(1.+ql*ql*.05)); }
           vec3 m=p-uMaw; l+=uMawC*uMawI/(1.+dot(m,m)*.85);
           float a=exp(-dn*st); acc+=T*(1.-a)*l; T*=a; }
         gl_FragColor=vec4(acc,T); }`,
-      { uPf: v(puffTexture()), uLF: U.uLF, uInv: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uFwd: v(new THREE.Vector3()), uTile: v(new THREE.Vector2()), uMoon: v(MOON_DIR), uFog: v(new THREE.Color()), uSun: v(new THREE.Color()), uTorchP: v(new THREE.Vector3()), uTorchD: v(new THREE.Vector3()), uTorchC: v(new THREE.Color(1, 0.8, 0.55)), uMaw: v(new THREE.Vector3()), uMawC: v(new THREE.Color(1, 0.07, 0.12)), uMap: U.uMap, uTime: U.uTime, uTorch: v(0), uMawI: v(0), uDens: v(0.075), uSh: LGT.uSh, uSd: LGT.uSd, uSt: LGT.uSt, uShM: LGT.uShM, uSdM: LGT.uSdM, uStM: LGT.uStM, uTx: LGT.uTx });
+      { uPf: v(puffTexture()), uLF: U.uLF, uInv: v(new THREE.Matrix4()), uCam: v(new THREE.Vector3()), uFwd: v(new THREE.Vector3()), uTile: v(new THREE.Vector2()), uMoon: v(MOON_DIR), uFog: v(new THREE.Color()), uSun: v(new THREE.Color()), uTorchP: v(new THREE.Vector3()), uTorchD: v(new THREE.Vector3()), uTorchC: v(new THREE.Color(1, 0.8, 0.55)), uMaw: v(new THREE.Vector3()), uMawC: v(new THREE.Color(1, 0.07, 0.12)), uMap: U.uMap, uCore: U.uCore, uFrost: U.uFrost, uTime: U.uTime, uTorch: v(0), uMawI: v(0), uDens: v(0.075), uSh: LGT.uSh, uSd: LGT.uSd, uSt: LGT.uSt, uShM: LGT.uShM, uSdM: LGT.uSdM, uStM: LGT.uStM, uTx: LGT.uTx });
     // Второй проход: накопить слои от глаза вглубь
     this.mSum = pass(`uniform sampler2D t; uniform vec2 uTile; void main(){ vec2 px=floor(gl_FragCoord.xy), tl=floor(px/uTile), b=px-tl*uTile; int k=int(tl.x+tl.y*4.+.5); vec3 c=vec3(0.); float T=1.; for(int i=0;i<16;i++){ if(i>k) break; vec4 s=texelFetch(t,ivec2(b+vec2(i%4,i/4)*uTile),0); c+=T*s.rgb; T*=s.a; } gl_FragColor=vec4(c,T); }`, { t: v(null), uTile: v(new THREE.Vector2()) });
     this.mDown = pass(`uniform sampler2D t; uniform vec2 px; uniform float first;
@@ -355,7 +365,7 @@ export class Gfx {
     this.mUp = pass(`uniform sampler2D t,b; uniform vec2 px; uniform float k;
       void main(){ vec3 c=texture2D(t,vUv+vec2(-2.,0.)*px).rgb+texture2D(t,vUv+vec2(2.,0.)*px).rgb+texture2D(t,vUv+vec2(0.,2.)*px).rgb+texture2D(t,vUv+vec2(0.,-2.)*px).rgb+2.*(texture2D(t,vUv+vec2(-1.,1.)*px).rgb+texture2D(t,vUv+px).rgb+texture2D(t,vUv+vec2(1.,-1.)*px).rgb+texture2D(t,vUv-px).rgb);
         gl_FragColor=vec4(texture2D(b,vUv).rgb+c/12.*k,1.); }`, { t: v(null), b: v(null), px: v(new THREE.Vector2()), k: v(0.9) });
-    this.mOut = pass(`uniform sampler2D tC,tB; uniform vec2 px; uniform float uTime,uFear,uHurt,uSat,uFade,uSense,uDawn,uExp; uniform vec3 uFlash;
+    this.mOut = pass(`uniform sampler2D tC,tB,tF; uniform vec2 px; uniform float uTime,uFear,uHurt,uSat,uFade,uSense,uDawn,uExp,uCold; uniform vec3 uFlash;
       vec3 aces(vec3 x){ x=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*x; vec3 a=x*(x+.0245786)-.000090537,b=x*(.983729*x+.4329510)+.238081; x=a/b; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.); }
       float hs(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       vec3 tm(vec3 c){ return c/(1.+max(c.r,max(c.g,c.b))); }
@@ -368,8 +378,10 @@ export class Gfx {
         col*=uExp; col=aces(col); col=pow(col,vec3(1./2.2));
         col=mix(col,col*col*(3.-2.*col),.42); col+=vec3(-.006,.0,.012)*(1.-smoothstep(0.,.35,g));
         float vg=1.-smoothstep(.12,.78,r2*(1.35+uFear*.9)); col*=mix(.16,1.,vg); col=mix(col,vec3(.32,0.,.035),uHurt*smoothstep(.06,.5,r2)*.75);
+        // мороз: иней нарастает от краёв к середине
+        if(uCold>.01){ vec2 q=vec2(vUv.x*px.y/px.x,vUv.y); float n=texture2D(tF,q*.55).r*.65+texture2D(tF,q*1.7+.31).r*.35, e=smoothstep(.86-uCold*.5,1.02-uCold*.3,sqrt(r2)*1.32+(n-.45)*.55); col=mix(col,vec3(.52,.64,.76)*(.25+.85*n),e*min(1.,uCold*1.6)*.88); }
         col+=(hs(vUv*vec2(913.,717.)+fract(uTime)*7.)-.5)*(.028+.03*uFear); gl_FragColor=vec4(col*uFade,1.); }`,
-      { tC: v(null), tB: v(null), px: v(new THREE.Vector2()), uTime: U.uTime, uFear: v(0), uHurt: v(0), uSat: v(1), uFade: v(1), uSense: v(0), uExp: v(1.25), uDawn: U.uDawn, uFlash: v(new THREE.Color(0, 0, 0)) });
+      { tC: v(null), tB: v(null), px: v(new THREE.Vector2()), uTime: U.uTime, uFear: v(0), uHurt: v(0), uCold: v(0), tF: v(frostTexture()), uSat: v(1), uFade: v(1), uSense: v(0), uExp: v(1.25), uDawn: U.uDawn, uFlash: v(new THREE.Color(0, 0, 0)) });
   }
   resize(w, h, dpr) {
     const s = Math.min(dpr, this.q.dpr) * this.scale, W2 = Math.max(2, Math.round(w * s)), H2 = Math.max(2, Math.round(h * s));
@@ -387,18 +399,23 @@ export class Gfx {
   lights() {
     LGT.uLod.value.fromArray(this.q.lod); const L = LGT, col = (v, l) => v.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.visible ? l.intensity : 0), sh = this.sh;
     col(L.uMC.value, this.moon); L.uSh.value = sh.map.depthTexture; L.uSd.value = sh.dyn.depthTexture; L.uSt.value = sh.lamp ? sh.lamp.depthTexture : sh.dyn.depthTexture; L.uShM.value.copy(sh.uShM); L.uSdM.value.copy(sh.uSdM); L.uStM.value.copy(sh.uStM); L.uTx.value.set(sh.tx[0], sh.tx[1], 0.7 / this.q.dyn, sh.lamp && this.torch.intensity > 0 ? 1.1 / this.q.torch : 0);
-    L.uFar.value = this.q.leafFar; const ev = this.scene.environment; if (ev) { L.uEnv.value = ev; L.uEL.value = Math.max(1, (ev.mipmaps?.length || 6) - 1); L.uEI.value = this.scene.environmentIntensity; }
+    L.uFar.value = this.q.leafFar; U.uWood.value = this.q.far + 60; const ev = this.scene.environment; if (ev) { L.uEnv.value = ev; L.uEL.value = Math.max(1, (ev.mipmaps?.length || 6) - 1); L.uEI.value = this.scene.environmentIntensity; }
     L.uTP.value.copy(this.torch.position); L.uTD.value.copy(this.torch.position).sub(this.torch.target.position).normalize(); col(L.uTC.value, this.torch); L.uTK.value.set(Math.cos(this.torch.angle), Math.cos(this.torch.angle * (1 - this.torch.penumbra)));
     for (let i = 0; i < 3; i++) { const l = i ? i > 1 ? this.near : this.maw : this.hero; L.uPP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); col(L.uPC.value[i], l); }
     const h = this.hemi, k = h.intensity; L.uHS.value.set(h.color.r, h.color.g, h.color.b).multiplyScalar(k); L.uHG.value.set(h.groundColor.r, h.groundColor.g, h.groundColor.b).multiplyScalar(k);
   }
   // Всё, что дальше тумана, не рисуется вовсе: туман к этому расстоянию уже непрозрачен
   cull() {
-    if (!this.far) { this.far = []; this.scene.traverse((o) => { if (o.userData.cull) { if (!o.boundingSphere && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); this.far.push([o, o.boundingSphere || o.geometry.boundingSphere, o.userData.cull !== 'wall']); } }); }
-    const { x, z } = this.cam.position, a = this.q.far, b = this.q.leafFar; for (const [o, s, leaf] of this.far) o.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < (leaf ? b : a);
+    if (!this.far) { this.far = []; this.scene.updateMatrixWorld(); this.scene.traverse((o) => { const c = o.userData.cull; if (c) { if (!o.boundingSphere && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = o.boundingSphere || o.geometry.boundingSphere, e = o.matrixWorld.elements; this.far.push([o, s.center.x + e[12], s.center.z + e[14], s.radius, c !== 'wall' && c !== 'wood']); } }); }
+    const { x, z } = this.cam.position, a = this.q.far, b = this.q.leafFar; for (const [o, ox, oz, r, leaf] of this.far) { const d = (leaf ? b : a) + r, dx = ox - x, dz = oz - z; o.visible = dx * dx + dz * dz < d * d; }
   }
   // После добавления чего угодно в сцену: туман в материалы, тени для подвижного
-  adopt() { this.scene.traverse((o) => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) fogged(m); }); this.sh.scan(this.scene); this.shapes(); if (!this.sh.map) { this.scene.updateMatrixWorld(); this.sh.bake(this.q.shadow); this.density(); } }
+  adopt() { this.scene.traverse((o) => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) fogged(m); }); this.sh.scan(this.scene); this.shapes(); if (!this.sh.map) { this.scene.updateMatrixWorld(); this.sh.bake(this.q.shadow, this.focus); this.density(); } }
+  // Убрать прежнюю карту целиком и освободить её память. Возвращает пустую корзину для новой
+  ground(M) {
+    if (this.world) { this.world.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.userData.mine) o.material.dispose(); o.userData.roof?.dispose(); }); this.scene.remove(this.world); this.world.parent = null; }
+    this.far = null; this.thin.length = 0; this.sh.clear([2, 2, M.W - 2, M.H - 2], !!M.big); U.uMap.value.set(M.W, M.H); this.scene.add(this.world = new THREE.Group()); return this.world;
+  }
   // Собрать все программы и отправить на видеокарту все текстуры до начала игры, чтобы не было рывков при первом появлении
   warm() {
     const was = []; this.scene.traverse((o) => { if (!o.isLight) { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } });
@@ -425,7 +442,7 @@ export class Gfx {
     for (let i = 0; i < dn.length; i++) { d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.first.value = i ? 0 : 1; this.blit(this.mDown, dn[i]); src = dn[i]; }
     for (let i = up.length - 1; i >= 0; i--) { p.t.value = src.texture; p.px.value.set(1 / src.width, 1 / src.height); p.b.value = dn[i].texture; this.blit(this.mUp, up[i]); src = up[i]; }
     const o = this.mOut.uniforms, f = this.fx; o.tC.value = this.tMain.texture; o.tB.value = src.texture; o.px.value.set(1 / this.size[0], 1 / this.size[1]);
-    o.uFear.value = f.fear; o.uHurt.value = f.hurt; o.uSat.value = f.sat; o.uFade.value = f.fade; o.uSense.value = f.sense; o.uExp.value = f.exp; o.uFlash.value.copy(f.flash);
+    o.uFear.value = f.fear; o.uHurt.value = f.hurt; o.uCold.value = f.cold || 0; o.uSat.value = f.sat; o.uFade.value = f.fade; o.uSense.value = f.sense; o.uExp.value = f.exp; o.uFlash.value.copy(f.flash);
     this.blit(this.mOut, null); this.stats = { calls: r.info.render.calls, tris: r.info.render.triangles };
   }
 }

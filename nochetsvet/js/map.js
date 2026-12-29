@@ -1,10 +1,13 @@
 // Карта оранжереи. Клетка = 1 метр. Прямоугольное живёт в клетках, круглое - в дисках.
 export const W = 104, H = 80;
-export const T = { VOID: 0, FLOOR: 1, WALL: 2, BED: 3, HEDGE: 4, CRATE: 5, TABLE: 6, STEP: 7, SHELF: 8 };
+export const T = { VOID: 0, FLOOR: 1, WALL: 2, BED: 3, HEDGE: 4, CRATE: 5, TABLE: 6, STEP: 7, SHELF: 8, SILL: 9, FENCE: 10, LOGS: 11, STOVE: 12 };
 export const R = { NONE: 0, FERN: 1, ORCHID: 2, DESERT: 3, POND: 4, MAZE: 5, SHED: 6, BOILER: 7, NURSERY: 8, DOME: 9, PASS: 10 };
 export const ROOM_NAMES = ['', 'Папоротники', 'Орхидеи', 'Пустыня', 'Пруд', 'Лабиринт', 'Сарай', 'Котельная', 'Рассада', 'Купол', 'Переход'];
 export const DOME = { x: 52, z: 38, r: 17 };
 export const POND = { x: 17, z: 40, rx: 9, rz: 6.5 };
+
+// Ворота оранжереи в большой усадьбе: прямоугольники в стенах
+export const GATES = [[3, 14, 4, 17], [17, 3, 20, 4], [51, 3, 54, 4], [99, 14, 100, 17], [99, 68, 100, 71], [51, 75, 54, 76], [85, 75, 88, 76], [3, 62, 4, 65], [3, 38, 4, 41]];
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -16,7 +19,8 @@ export function rng(seed) {
   };
 }
 
-export function buildMap() {
+// gates - те же комнаты, но с выломанными воротами: так оранжерея стоит посреди большой усадьбы
+export function buildMap(gates) {
   const n = W * H;
   const type = new Uint8Array(n), region = new Uint8Array(n);
   const top = new Float32Array(n), sight = new Float32Array(n);
@@ -67,6 +71,8 @@ export function buildMap() {
     glass[i] = brick ? 0 : 1;
     sight[i] = brick ? 9 : 0.9;   // сквозь стекло видно
   }
+
+  if (gates) for (const [x0, z0, x1, z1] of GATES) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { const i = I(x, z); type[i] = T.FLOOR; region[i] = R.PASS; top[i] = sight[i] = glass[i] = 0; }
 
   const rect = (x0, z0, x1, z1, ty, h, s = h) => {
     for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
@@ -170,19 +176,27 @@ export function buildMap() {
   // вентили висят на стене и ничего не перекрывают
   for (const v of valves) v.y = 1.1;
 
-  // --- индекс дисков по клеткам ---
-  const buckets = new Array(n);
-  for (const d of discs) {
-    for (let z = Math.floor(d.z - d.r - 1); z <= d.z + d.r + 1; z++) for (let x = Math.floor(d.x - d.r - 1); x <= d.x + d.r + 1; x++)
-      if (inb(x, z)) (buckets[I(x, z)] ||= []).push(d);
-  }
+  const buckets = index(discs, W, H);
 
   const water = (x, z) => ((x - POND.x) / POND.rx) ** 2 + ((z - POND.z) / POND.rz) ** 2 < 1;
 
-  const M = { W, H, type, region, top, sight, grass, arc, glass, discs, lamps, valves, jars, buckets, water,
+  const M = { W, H, dome: DOME, pond: POND, type, region, top, sight, grass, arc, glass, discs, lamps, valves, jars, buckets, water,
     spawnG: [], spawnM: { x: 52, z: 28.6, y: 0 } };
   for (let k = 0; k < 8; k++) M.spawnG.push({ x: 48.5 + (k % 4) * 2.2, z: 65.5 + (k >> 2) * 2.4 });
 
+  return rules(M);
+}
+
+// Какие круглые вещи задевают клетку
+export function index(discs, W, H) {
+  const b = new Array(W * H);
+  for (const d of discs) for (let z = Math.floor(d.z - d.r - 1); z <= d.z + d.r + 1; z++) for (let x = Math.floor(d.x - d.r - 1); x <= d.x + d.r + 1; x++) if (x >= 0 && z >= 0 && x < W && z < H) (b[z * W + x] ||= []).push(d);
+  return b;
+}
+
+// Что умеет любая карта: опора под ногами, стены, обзор
+export function rules(M) {
+  const { W, H, dome: DOME, type, region, top, sight, grass, arc, buckets } = M, I = (x, z) => z * W + x, inb = (x, z) => x >= 0 && z >= 0 && x < W && z < H;
   M.grassAt = (x, z) => { x |= 0; z |= 0; return inb(x, z) && grass[I(x, z)] === 1; };
   M.regionAt = (x, z) => { x |= 0; z |= 0; return inb(x, z) ? region[I(x, z)] : 0; };
 
@@ -251,7 +265,7 @@ export function buildMap() {
     const i = I(tx, tz);
     if (sight[i] > y) return true;
     const b = buckets[i];
-    if (b) for (const d of b) if (d.sight > y && (x - d.x) ** 2 + (z - d.z) ** 2 < d.r * d.r) return true;
+    if (b) for (const d of b) { const q = (x - d.x) ** 2 + (z - d.z) ** 2; if ((d.sight > y && q < d.r * d.r) || (d.cr && y > d.cy && q < d.cr * d.cr)) return true; }   // cr, cy - крона: низкую ель взглядом не пробить
     return false;
   };
   M.los = (x0, y0, z0, x1, y1, z1, steam) => {
