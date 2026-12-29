@@ -4,7 +4,7 @@ import { DT, RULES, MONSTER as K, GARDENER as G, CREW, MODES } from './config.js
 import { T } from './map.js';
 import { AT, CORE, GATES_AT } from './estate.js';
 import { probe } from './probe.js';
-import { createMatch, step, world, land, canSee, heard, inLeap, pull, closest, prey } from './sim.js';
+import { createMatch, step, world, land, canSee, heard, inLeap, pull, closest, prey, kept } from './sim.js';
 import { mould } from './sculpt.js';
 import { puffTexture } from './scenery.js';
 import { Dread } from './dread.js';
@@ -141,7 +141,7 @@ function begin(role, difficulty, kind = 'kill', bite = false) {
   dread.reset(); snd.mv = 6; gfx.cam.clearViewOffset(); gfx.near.distance = 12; gfx.near.color.set(0xffb45e); gfx.torch.color.set(0xffd9a2); gfx.torch.angle = 0.5; reset();
   cam.yaw = evil ? 0 : me.yaw; cam.pitch = -0.04; cam.spec = 0; cam.fov = 74; eyeOf = null; Object.assign(inp, { sx: 0, sy: 0, act: false, sneak: false, hold: false, lookT: -1e9 }); slowT = 0; self = bite ? 0 : 99; sick = 0; snd.start(); snd.volume(opt.vol); pace.clear();
   $('menu').classList.add('off'); $('hud').hidden = $('touch').hidden = false; document.body.classList.toggle('evil', evil); $('panel').hidden = true; playing = true; acc = 0; gfx.fx.fade = 0; buttons(); ticks();
-  document.body.classList.remove('last'); const n = store.get('seenK', 0); tutorial = n < 2 ? 0 : 99; store.set('seenK', n + 1); aids(); toast(evil ? set.rest : S.big ? 'Пятеро из вас уже укушены. Осмотрите себя и других' : bite ? 'Один из вас укушен. Осмотрите себя и других' : 'Доживите до утра', '', 5, true); $('count').hidden = !S.big;
+  document.body.classList.remove('last'); const n = store.get('seenK', 0); tutorial = n < 2 ? 0 : 99; store.set('seenK', n + 1); aids(); toast(evil ? set.rest : S.big ? 'Пятеро из вас уже укушены. Осмотрите себя и других' : bite ? 'Один из вас укушен. Осмотрите себя и других' : 'Доживите до утра', '', 5, true); told.length = 0; $('feed').innerHTML = ''; $('hud').classList.toggle('big', !!S.big); $('cW').textContent = S.pack ? 'незаражённых' : 'выживших'; $('cM').textContent = `из ${S.start}`; hud.n = S.start; $('count').classList.remove('end');
 }
 // Ночь начинается со взгляда на себя: руки, потом ноги, потом люди вокруг. Стоит коснуться экрана, и взгляд ваш
 let self = 99, sick = 0; const SELF = 4.6;
@@ -182,7 +182,7 @@ function ui() {
 }
 const look = (dx, dy) => { if (Math.abs(dx) > 1) inp.lookT = performance.now(); const k = 0.0042 * opt.sens * Math.min(1.5, 900 / Math.max(innerWidth, 600)); cam.yaw -= dx * k * 1.55; cam.pitch = cl(cam.pitch - dy * k * 1.15, -1.32, 1.15); };
 function buttons() { const m = me === S.mon; $('bA').innerHTML = `<span>${m ? ico('lunge', 'Атака') : ico('jump', 'Прыжок')}</span>`; $('bB').lastElementChild.innerHTML = m ? ico('ear', 'Слух') : ico('roll', 'Кувырок'); $('bT').lastElementChild.innerHTML = ico('torch', 'Свет'); $('bC').hidden = $('bT').hidden = true; hud.h = undefined; $('bD').innerHTML = `<span>${ico('sneak', 'Тише')}</span>`; $('bD').hidden = m; $('bA').hidden = $('bB').hidden = false; hud.st = undefined; $('bD').classList.remove('on'); $('stam').hidden = m; }
-function pause() { if (mode !== 'play' || S.over || !playing) return; playing = false; inp.act = inp.hold = false; $('hint').textContent = ''; $('toast').classList.remove('on'); $('pTitle').textContent = 'Пауза'; $('pText').textContent = S.big ? `${S.kill.name}. До рассвета ${left()}. Неукушенных: ${S.g.filter(prey).length} из ${S.start}, чудовищ: ${S.mons.filter((o) => !o.hid).length}.` : S.mon.hid ? `${S.kill.name}. Чудовища ещё нет. Один из девяти укушен.` : `${S.kill.name}. До утра ${clock(Math.max(0, (1 - S.dawn) * S.kill.time * S.night))}. ${S.pack ? `Неукушенных: ${S.g.filter(prey).length}, чудовищ: ${S.mons.length}` : `Живых: ${S.g.filter(prey).length} из ${RULES.gardeners}`}.`; $('pStat').innerHTML = ''; $('pProbe').hidden = true; $('pTest').hidden = false; $('plan').hidden = false; mini($('plan')); $('opts').hidden = false; $('pGo').textContent = 'Продолжить'; $('pNew').hidden = false; $('panel').hidden = false; }
+function pause() { if (mode !== 'play' || S.over || !playing) return; playing = false; inp.act = inp.hold = false; $('hint').textContent = ''; $('toast').classList.remove('on'); $('pTitle').textContent = 'Пауза'; $('pText').textContent = S.big ? `${S.kill.name}. До рассвета ${left()}. Незаражённых: ${S.g.filter(kept).length} из ${S.start}, чудовищ: ${S.mons.filter((o) => !o.hid).length}.` : S.mon.hid ? `${S.kill.name}. До рассвета ${left()}. Чудовища ещё нет. Один из девяти укушен.` : `${S.kill.name}. До рассвета ${left()}. Выживших: ${S.g.filter(kept).length} из ${S.start}.`; $('pStat').innerHTML = ''; $('pProbe').hidden = true; $('pTest').hidden = false; $('plan').hidden = false; mini($('plan')); $('opts').hidden = false; $('pGo').textContent = 'Продолжить'; $('pNew').hidden = false; $('panel').hidden = false; }
 function toMenu() { mode = 'menu'; own?.show(false); own?.attach(null); eyeOf = null; $('panel').hidden = $('hud').hidden = $('touch').hidden = true; $('hud').hidden = true; $('menu').classList.remove('off'); playing = false; Object.assign(gfx.fx, { fear: 0, hurt: 0, sense: 0, sat: 1 }); demo(); }
 function fit() { gfx?.resize(innerWidth, innerHeight, devicePixelRatio || 1); }
 
@@ -204,9 +204,19 @@ function become(e) {
   me = o; shade = v; v.sharp(true); own?.show(false); own?.attach(null); eyeOf = null; cam.yaw = o.yaw; cam.pitch = -0.08; cam.fov = 74; cam.pull = 1; fear = near = 0; dread.reset(); Object.assign(inp, { act: false, sneak: false, hold: false, lunge: false, thr: false }); gfx.fx.fade = 0; document.body.classList.add('evil'); buttons(); lesson('claw'); tutorial = 99; toast(!S.pack ? 'Вы чудовище. Убейте всех до утра' : S.g[0].host ? (S.big ? 'Вы чудовище, и вас таких пятеро. Перекусайте всех до рассвета' : 'Вы чудовище. Перекусайте всех до утра') : 'Теперь вы одно из них. Кусайте остальных', 'bad', 3.4, true);
 }
 const who = (i) => (S.g[i] === me ? 'Вы' : S.g[i].name);
+// Лента: кого убили и кого заразили. Имя стоит в винительном падеже: Мята - Мяту, Тимьян - Тимьяна
+const BEND = { Горец: 'Горца', Василёк: 'Василька', Барвинок: 'Барвинка', Очиток: 'Очитка', Репей: 'Репья', Щавель: 'Щавеля', Дягиль: 'Дягиля' }, whom = (s) => BEND[s] || (/а$/.test(s) ? s.slice(0, -1) + 'у' : /я$/.test(s) ? s.slice(0, -1) + 'ю' : /й$/.test(s) ? s.slice(0, -1) + 'я' : /ь$/.test(s) ? s : s + 'а');
+const told = [], FEED = 7; function tell(icon, text, cls = '') { const e = document.createElement('li'); e.className = cls; e.innerHTML = `<i class="k k-${icon}"></i><span>${text}</span>`; $('feed').append(e); told.push({ e, t: S.t + FEED }); if (told.length > 4) told.shift().e.remove(); }
+function news(e) {
+  if (e.id === undefined || !S.g[e.id]) return; const g = S.g[e.id], my = me === g || (me.man ?? me.from) === g.id, name = g.name, cls = my ? 'bad' : '';
+  if (e.t === 'caught') { const kill = !e.bite, own = me === S.mon && e.m === me.id; tell(kill ? 'lunge' : 'bite', own ? `Вы ${kill ? 'убили' : 'заразили'} ${whom(name)}` : `Чудовище ${kill ? 'убило' : 'заразило'} ${my ? 'вас' : whom(name)}`, own ? 'mine' : cls); }
+  else if (e.t === 'out' && e.bled) tell('lunge', my ? 'Вы умерли от раны' : `${name} умирает от раны`, cls);
+  else if (e.t === 'froze') tell('bite', `${my ? 'Вас' : whom(name)} забрал мороз`, cls);
+  else if (e.t === 'turned' && g.host) tell('bite', my ? 'Вы теперь чудовище' : `${name} теперь чудовище`, cls);
+}
 function events() {
   for (const e of S.events) {
-    if (e.t === 'turned') become(e); if (e.t === 'hunt' && S.mons.length > 1) { if (S.t < (S.cryT || 0) && e.m !== me?.id) e.t = 'hunt2'; else S.cryT = S.t + 3; }   // стая не воет хором
+    if (e.t === 'turned') become(e); if (mode === 'play') news(e); if (e.t === 'hunt' && S.mons.length > 1) { if (S.t < (S.cryT || 0) && e.m !== me?.id) e.t = 'hunt2'; else S.cryT = S.t + 3; }   // стая не воет хором
     const mine = me && e.id === me.id && e.t !== 'lit' && e.t !== 'smash' && e.t !== 'fade' && e.t !== 'valve', d = e.x !== undefined ? hyp(e.x - cam.x, e.z - cam.z) : 0;
     if (mode === 'play') { if (e.t === 'end') e.good = (e.who === 'monster') === (me === S.mon); snd.event(e, me?.id); if (e.t === 'step' && mine && me !== S.mon) dread.step(e, me, cam.yaw, snd); }
     if (d < 34) switch (e.t) {
@@ -243,8 +253,8 @@ function events() {
         if (e.t === 'fall') { if (own) { cam.shake = 0.6; jolt(0.7); gfx.fx.hurt = 1; } else if (d < 26) toast(`${who(e.id)} превращается. Бегите!`, 'bad', 2.6); }
         if (e.t === 'caught' && e.bite) { if (own) { cam.shake = 0.7; jolt(1.2); gfx.fx.hurt = 1; toast('Вас укусили. Скоро вы станете одним из них', 'bad', 3.4, true); } else if (e.m === me.id) { hold(0.12, 0.12); cam.shake = 0.42; gfx.fx.flash.setRGB(0.018, 0, 0.001); const n = me.stat.catches; toast(n > 1 ? `Укус: ${who(e.id)}. Их у вас ${n}` : `Укус: ${who(e.id)}`, 'bad', 1.8, true); } else if (!S.big || d < 26) toast(`Укус: ${who(e.id)}. Держитесь подальше`, m ? 'good' : 'bad', 2.4); }
         if (e.t === 'lone') toast(own ? 'Вы последний человек' : m ? 'Остался один человек' : `Последний человек: ${who(e.id)}`, own ? 'good' : 'bad', 3, own || m);
-        if (e.t === 'caught' && !e.bite) { if (own) { cam.shake = 0.7; gfx.fx.hurt = 1; } toast(own ? 'Вас убили' : m ? `Убит: ${who(e.id)}` : `${who(e.id)}: погиб`, m ? 'good' : 'bad', own ? 3.4 : 2.4); }
-        if (e.t === 'out' && e.bled) toast(own ? 'Вы не дошли до света' : `${who(e.id)}: не хватило света`, m ? 'good' : 'bad', own ? 3.4 : 2.4);
+        if (e.t === 'caught' && !e.bite) { if (own) { cam.shake = 0.7; gfx.fx.hurt = 1; toast('Вас убили', 'bad', 3.4); } }
+        if (e.t === 'out' && e.bled && own) toast('Вы не дошли до света', 'bad', 3.4);
         if (e.t === 'finale') { document.body.classList.add('last'); cam.shake = 0.3; gfx.fx.flash.setRGB(0.03, 0, 0.002); toast(S.big ? (m ? `Осталось ${S.kill.last} секунд. Найдите последних` : `Осталось ${S.kill.last} секунд. Продержитесь`) : m ? 'Скоро утро. Вы чуете каждого' : 'Оно чует всех. Бегите до утра', 'bad', 3.6, S.big); }
       }
       if (e.t === 'lit' && (!S.big || d < 26)) toast(e.by === me.id ? (S.big ? 'Лампа горит. При свете виден укус' : S.pack ? 'Лампа горит. Утро ближе' : 'Лампа горит. Здесь лечат раны') : 'Лампа зажглась', m ? 'bad' : 'good', 2); if (e.t === 'smash' && (!S.big || d < 26)) toast('Лампа погашена', m ? 'good' : 'bad', 2);
@@ -257,7 +267,7 @@ function events() {
 }
 let ripI = 0; const ripple = (x, z, s) => { const r = wv.water.material; const u = ripU(); if (u) { u[ripI].set(x, z, U.uTime.value, s); ripI = (ripI + 1) % u.length; } void r; };
 const ripU = () => wv.ripples;
-const left = () => clock(Math.max(0, S.kill.time - S.t)), clock = (t) => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
+const left = () => clock(Math.ceil(Math.max(0, S.ends - S.t) - 1e-3)), clock = (t) => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
 function finish(e) {
   if (S.pack) return finishPack(e);
   const m = me === S.mon, st = me.stat, won = e.who === 'gardeners', n = S.over.free, up = !m && prey(me), live = `Дожили: ${n} из ${RULES.gardeners}.`;
@@ -273,7 +283,7 @@ function finish(e) {
 // «Заражение»: счёт складывается из того, сколько вы продержались человеком и скольких укусили потом
 function finishPack(e) {
   const man = S.born === 'gardener' ? S.g[0] : null, m = me === S.mon, won = e.who === 'gardeners', n = S.over.free, bites = m ? me.stat.catches : 0, safe = man && prey(man), first = !man, lvl = { easy: 1, normal: 1.5, hard: 2.2 }[store.get('diff', 'normal')] || 1.5, held = man ? man.bitAt || S.t : 0;
-  const live = `Неукушенных: ${n} из ${S.big ? S.start : RULES.gardeners}.`, text = won ? (safe ? `Вы дождались солнца. ${live}` : first ? `Кто-то дождался солнца. ${live}` : `Люди дождались солнца, но уже без вас. ${live}`) : first ? (S.big ? 'В усадьбе не осталось ни одного человека. Все ваши.' : 'Человека в оранжерее больше нет. Все ваши.') : m ? (bites ? 'Вас укусили, и вы помогли докусать остальных.' : 'Вас укусили, остальных докусали без вас.') : 'Последним человеком были вы.';
+  const live = `Незаражённых: ${n} из ${S.big ? S.start : RULES.gardeners}.`, text = won ? (safe ? `Вы дождались солнца. ${live}` : first ? `Кто-то дождался солнца. ${live}` : `Люди дождались солнца, но уже без вас. ${live}`) : first ? (S.big ? 'В усадьбе не осталось ни одного человека. Все ваши.' : 'Человека в оранжерее больше нет. Все ваши.') : m ? (bites ? 'Вас укусили, и вы помогли докусать остальных.' : 'Вас укусили, остальных докусали без вас.') : 'Последним человеком были вы.';
   const good = safe && won || (m && !won), pts = Math.round((held * 1.5 + (man ? (man.stat.near || 0) * 40 + (man.stat.escapes || 0) * 60 + man.stat.stuns * 50 + man.stat.lamps * 40 : 0) + bites * 120 + (safe && won ? 500 : 0) + (first && !won ? 300 + (1 - S.dawn) * 400 : 0) + (m && man && !won ? 100 : 0)) * lvl / 10) * 10;
   const key = (S.big ? 'e' : 'z') + (first ? 'm' : 'g'), rec = store.get('rec', {}), best = rec[key] || 0, run = (first ? good : safe && won) ? (rec[key + 'w'] || 0) + 1 : 0; rec[key] = Math.max(best, pts); rec[key + 'w'] = run; store.set('rec', rec);
   const dl = []; if (man) dl.push(['Вы были человеком', clock(held)]); if (m) dl.push(['Укусили вы', bites]); if (man && safe) dl.push(['На волосок', man.stat.near || 0], ['Вырвались из лап', man.stat.escapes || 0], ['Попаданий солью', man.stat.stuns]); dl.push([pts > best && best ? 'Счёт, это рекорд' : best ? `Счёт, рекорд ${Math.max(best, pts)}` : 'Счёт', pts]); if (run > 1) dl.push(['Побед подряд', run]); verdict(won ? 'Рассвет' : 'Людей не осталось', text, dl);
@@ -459,8 +469,15 @@ const toast = (s, c, t, must) => { if (!must && !helped()) return; const e = $('
 function crew() { $('crew').innerHTML = S.big ? '' : S.g.map((g) => `<li id="c${g.id}"><svg viewBox="0 0 40 40" style="--c:#${g.look.coat.toString(16).padStart(6, '0')}"><path class="hood" d="M20 3C10 4 7 15 7 25c0 6 3 11 13 11s13-5 13-11C33 15 30 4 20 3z"/><ellipse class="face" cx="20" cy="22" rx="7.500" ry="9"/><circle class="ring" cx="20" cy="20" r="18" pathLength="100"/></svg>${g === me ? 'Вы' : g.name}</li>`).join(''); }
 function ticks() { $('ticks').innerHTML = S.big ? '' : S.lamps.map((l, i) => `<circle cx="${100 + i * 24}" cy="66" r="6"/>`).join(''); }
 const PH = [[0, 'Глубокая ночь'], [0.3, 'Мороз крепчает'], [0.55, 'Небо сереет'], [0.8, 'Скоро рассвет'], [0.94, 'Держитесь']], arcP = $('arcFill');
+// время до рассвета, число уцелевших и лента: в каждом режиме, с первой секунды и до конца
+const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
+function tally() {
+  const n = S.g.filter(kept).length, c = $('count').classList; put('cT', left()); put('cN', String(n)); c.toggle('hot', !!S.finale); c.toggle('end', S.ends - S.t < 10 && !S.over);
+  if (n < hud.n) $('cN').animate([{ transform: 'scale(1.25)', color: '#ff4450' }, { transform: 'none', color: '#f1e9d6' }], { duration: 700, easing: 'ease-out' }); hud.n = n;
+  while (told.length && S.t > told[0].t) told.shift().e.remove(); if (told.length && S.t > told[0].t - 0.6) told[0].e.classList.add('gone');
+}
 function hud() {
-  const p = S.dawn, L = arcP.getTotalLength(), q = arcP.getPointAtLength(L * p); arcP.style.strokeDasharray = `${p * 100} 100`; $('sun').setAttribute('cx', q.x); $('sun').setAttribute('cy', q.y); if (S.big) { $('phase').textContent = ''; const n = S.g.filter(prey).length; $('count').innerHTML = `<b>${left()}</b> неукушенных ${n}`; $('count').classList.toggle('hot', !!S.finale); } else $('phase').textContent = S.mon.hid ? 'Один из вас укушен' : S.kill ? `${S.finale ? 'Оно чует всех' : 'До утра'} ${clock(Math.max(0, (1 - p) * S.kill.time * S.night))}` : PH.filter((x) => p >= x[0]).pop()[1]; [...$('ticks').children].forEach((e, i) => e.classList.toggle('on', S.lamps[i].lit));
+  const p = S.dawn, L = arcP.getTotalLength(), q = arcP.getPointAtLength(L * p); arcP.style.strokeDasharray = `${p * 100} 100`; $('sun').setAttribute('cx', q.x); $('sun').setAttribute('cy', q.y); $('phase').textContent = S.kill ? '' : PH.filter((x) => p >= x[0]).pop()[1]; tally(); [...$('ticks').children].forEach((e, i) => e.classList.toggle('on', S.lamps[i].lit));
   if (!S.big) for (const g of S.g) { const e = $('c' + g.id); e.className = `${g.risen || (S.pack && g.state !== 'free') ? 'bad' : g.state === 'pod' ? 'pod' : g.state === 'out' ? 'out' : g.hurt ? (g.healing ? 'hurt mend' : 'hurt') : ''} ${g === me ? 'me' : ''}`; e.querySelector('.ring').style.strokeDasharray = g.state === 'pod' ? `${g.podT / g.podMax * 100} 100` : g.hurt && g.state === 'free' ? `${(g.healing ? g.heal : g.hurt) * 100} 100` : '0 100'; }
   const mon = me === S.mon, F = me.focus, hid = !mon && me.state === 'free' ? me.hid : null, grip = !mon && me.state === 'held' ? me.grip : null, on = hid ? hid.ph === 'on' : F && !me.grab && (mon || me.state === 'free'), b = $('bAct'); b.hidden = !on;
   if (on) { const kd = hid ? 'out' : mon ? 'l' : F.k === 'hide' ? F.o.k : F.k, tx = HIDES[kd]?.name || { l: 'Гасить', lamp: 'Зажечь', pod: 'Вырезать', valve: 'Пар', item: 'Взять', out: 'Вылезти' }[kd]; if (b.dataset.k !== kd) { b.dataset.k = kd; b.lastElementChild.innerHTML = ico(hid ? 'out' : F.k === 'hide' ? 'hide' : 'hand', tx); } } else inp.act = inp.act && inp.keys.has('KeyE');

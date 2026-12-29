@@ -49,8 +49,16 @@ body:not(.help) :is(#sky,#crew,#mini,#stam){display:none}
 #stam{position:absolute;left:50%;bottom:calc(26px + var(--b));width:min(250px,26vw);height:5px;transform:translateX(-50%);border-radius:3px;background:rgba(233,228,216,.16);transition:opacity .4s}#stam b{display:block;height:100%;border-radius:3px;background:#e9e4d8;transform-origin:left}#stam.low b{background:var(--red)}
 #fps{position:absolute;left:calc(18px + var(--l));bottom:calc(8px + var(--b));font-size:13px;color:#b9b7ab;font-variant-numeric:tabular-nums}
 .mk{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;will-change:transform}.mk svg{width:100%;height:100%;overflow:visible}.mk circle{fill:rgba(6,8,9,.66);stroke:rgba(255,255,255,.2);stroke-width:5}.mk .v{fill:none;stroke:var(--red);stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:50% 50%}.mk path{fill:#f3d2cf}.mk.lamp .v{stroke:var(--sun)}.mk.lamp path{fill:var(--sun)}.mk.hurt .v{stroke:#ff6a5c}.mk.sense circle{fill:rgba(216,40,58,.55)}.mk.sense .v{display:none}
-#count{position:absolute;top:calc(10px + var(--t));left:50%;transform:translateX(-50%);margin:0;white-space:nowrap;font-size:15px;color:#cfcabb;text-shadow:0 1px 6px #000;font-variant-numeric:tabular-nums}#count b{font-weight:650;font-size:19px;color:var(--ink);margin-right:7px}#count.hot b{color:#ff6a70}
-.help #count{top:calc(74px + var(--t))}
+/* время до рассвета и сколько людей ещё держится: видно всегда и во всех режимах */
+#count{position:absolute;top:calc(10px + var(--t));left:50%;transform:translateX(-50%);display:flex;gap:34px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 9px #000;font-variant-numeric:tabular-nums}#count p{position:relative;display:grid;justify-items:center;min-width:86px}
+#count b{font-weight:700;font-size:34px;line-height:1;color:#f1e9d6}#count small{font-size:17px;font-weight:600;margin-left:6px;color:#cdc6b4}#count span{display:inline-block}#count i{font-style:normal;font-weight:600;font-size:14px;line-height:1.5;color:#cdc6b4}
+#count p+p::before{content:"";position:absolute;left:-19px;top:2px;bottom:5px;width:3px;border-radius:50%;background:#a81f2d;transform:rotate(14deg)}
+#count.hot #cT{color:#ff5a63}#count.end #cT{animation:beat 1s infinite}@keyframes beat{0%{transform:scale(1.22)}45%{transform:none}}
+/* кого убили и кого заразили: последние строки сверху вниз, свежая ниже всех */
+#feed{position:absolute;left:calc(18px + var(--l));top:calc(12px + var(--t));margin:0;padding:0;list-style:none;display:grid;gap:3px;justify-items:start;font-weight:600;font-size:16px;line-height:1.25;color:#e6dfcd;text-shadow:0 1px 3px #000,0 0 7px #000}
+#feed li{display:flex;align-items:center;gap:7px;white-space:nowrap;animation:come .25s;transition:opacity .5s}#feed .k{flex:none;width:30px;height:30px;margin:-3px 0;filter:brightness(1.7)}#feed .mine{color:var(--sun)}#feed .bad{color:#ff6a70}#feed .gone{opacity:0}@keyframes come{from{opacity:0;transform:translateX(-18px)}}
+.help #hud:not(.big) #feed{left:calc(172px + var(--l))}
+.help #count{top:calc(88px + var(--t))}.help #toast{top:max(25%,calc(152px + var(--t)))}
 .mk.home .v{stroke:#a9d2f2}.mk.home path{fill:#dcecf8}
 .mk span{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;text-shadow:0 1px 4px #000}
 

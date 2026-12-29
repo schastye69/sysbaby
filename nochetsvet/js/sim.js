@@ -26,7 +26,8 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
   const R = rng(seed), mi = { dawn: 0, kill: 1, plague: 2 }[mode], crowd = big ? RULE.crowd : RULES.gardeners + (bite ? 1 : 0), sick = bite ? host ?? (R() * crowd) | 0 : -1, ill = [sick]; while (big && ill.length < RULE.hosts) { const q = (R() * crowd) | 0; if (!ill.includes(q) && !(host && q === 0)) ill.push(q); }
   const claw = role === 'monster' || pilot || (ill.includes(0) && !bots);
   const S = {
-    mode, body, tempo: 0, goal: big ? RULE.goal[difficulty] : DIFF[difficulty].goal[mi][claw ? 1 : 0], night: claw && !big ? DIFF[difficulty].night[mi] : 1, kill: mi ? RULE : null, pilot, crew: claw ? DIFF[difficulty].crew : DIFF.normal.crew, kin: claw ? DIFF.normal : DIFF[difficulty], born: claw && !pilot ? 'monster' : role, bite, host: sick, pack: mode === 'plague' ? [] : null, big, crowd, start: crowd - (bite ? ill.length : 0), frost: big ? RULE.frost.from : 0, camps: big ? map.camps.map((c) => ({ ...c, lit: true })) : [],
+    mode, body, level: difficulty, tempo: 0, goal: big ? RULE.goal[difficulty] : DIFF[difficulty].goal[mi][claw ? 1 : 0], night: claw && !big ? DIFF[difficulty].night[mi] : 1, kill: mi ? RULE : null, pilot, crew: claw ? DIFF[difficulty].crew : DIFF.normal.crew, kin: claw ? DIFF.normal : DIFF[difficulty], born: claw && !pilot ? 'monster' : role, bite, host: sick, pack: mode === 'plague' ? [] : null, big, crowd, start: crowd - (bite ? ill.length : 0), frost: big ? RULE.frost.from : 0, camps: big ? map.camps.map((c) => ({ ...c, lit: true })) : [],
+    ends: 0,   // на какой секунде рассвет: часы на экране идут с самого начала ночи и не выдают, когда встанет чудовище
     t: 0, map, nav, R, diff: pilot ? PILOT : DIFF[difficulty], events: [], noises: [], over: null,
     dawn: 0, role, human: pilot ? 100 : bots ? -1 : role === 'monster' ? 100 : 0,
     lamps: map.lamps.map((l) => { const on = big && l.id < map.core.lamps.length; return { ...l, lit: on, prog: on ? 1 : 0, smash: 0, cool: 0, by: 0, burn: on ? 1e9 : 0 }; }),   // в усадьбе оранжерея горит с начала ночи
@@ -58,6 +59,7 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
   if (S.gear) scatter(S, seed);
   S.mon = beast(S, { id: 100, bot: S.human !== 100, x: map.spawnM.x, z: map.spawnM.z, px: map.spawnM.x, pz: map.spawnM.z, ...(bite ? { hid: true, sleep: 1e9 } : {}) });
   S.mons.push(S.mon);
+  S.ends = big ? RULE.time : mode === 'kill' ? RULE.clock * S.night - (bite ? 0 : 29) : 0;
   if (bite) for (const i of ill) { const g = S.g[i]; g.host = true; infect(S, g, S.kill.hatch, !!S.pack && R() < 0.6); }
   for (const g of S.g) g.brain = gardenerBrain(S, g);
   return S;
@@ -88,8 +90,9 @@ export function shows(S, g, x, z) { const a = g.yaw + g.mark.turn * g.mark.side,
 // Укушенный встаёт. В узком лазу чудовищу не поместиться, тогда оно поднимается рядом
 function rise(S, g) {
   const N = S.nav, i = (g.z | 0) * S.map.W + (g.x | 0), c = N.big.ok[i] ? -1 : N.nearest(N.big, g.x, g.z), x = c < 0 ? g.x : (c % S.map.W) + 0.5, z = c < 0 ? g.z : ((c / S.map.W) | 0) + 0.5, y = S.map.ground(x, z, 0.45, g.y + K.step), yaw = g.yaw;
-  if (S.mons[0].hid) { const m = S.mons[0]; Object.assign(m, { hid: false, name: g.name, man: g.id, bot: S.human !== g.id, x, y, z, px: x, py: y, pz: z, yaw, pyaw: yaw, sleep: S.kill.rise, senseCd: 2 }); g.state = 'out'; g.risen = true; if (!m.bot) { S.human = m.id; S.role = 'monster'; } emit(S, { t: 'turned', id: g.id, m: m.id, x, y, z }); noise(S, x, z, 20, m.id); return; }
-  const m = beast(S, { id: 101 + g.id, from: g.id, name: g.name, bot: S.human !== g.id, x, y, z, px: x, py: y, pz: z, yaw, pyaw: yaw, sleep: S.kill.rise, kin: g.host ? 1 : S.kill.kin, chief: g.host, senseCd: 2 });
+  const kin = (g.host ? 1 : S.kill.kin) * (S.big && S.born === 'monster' && S.human !== g.id ? S.kill.mates[S.level] : 1);
+  if (S.mons[0].hid) { const m = S.mons[0]; if (S.big) m.kin = kin; Object.assign(m, { hid: false, name: g.name, man: g.id, bot: S.human !== g.id, x, y, z, px: x, py: y, pz: z, yaw, pyaw: yaw, sleep: S.kill.rise, senseCd: 2 }); g.state = 'out'; g.risen = true; if (!m.bot) { S.human = m.id; S.role = 'monster'; } emit(S, { t: 'turned', id: g.id, m: m.id, x, y, z }); noise(S, x, z, 20, m.id); return; }
+  const m = beast(S, { id: 101 + g.id, from: g.id, name: g.name, bot: S.human !== g.id, x, y, z, px: x, py: y, pz: z, yaw, pyaw: yaw, sleep: S.kill.rise, kin, chief: g.host, senseCd: 2 });
   g.state = 'out'; g.risen = true; S.mons.push(m); if (!m.bot) { S.human = m.id; S.role = 'monster'; }
   emit(S, { t: 'turned', id: g.id, m: m.id, x, y, z }); noise(S, x, z, 20, m.id);
 }
@@ -521,8 +524,9 @@ export function step(S, dt = DT) {
   const lit = S.lamps.reduce((a, l) => a + (l.lit ? 1 : 0), 0);
   S.litCount = lit;
   if (S.big) S.dawn = Math.min(1, S.t / S.kill.time);
+  else if (one.sleep <= 0 && S.ends) { S.up ??= S.t - dt; S.dawn = Math.min(1, (S.t - S.up) / (S.ends - S.up)); }
   else if (one.sleep <= 0) S.dawn = Math.min(1, S.dawn + (S.kill ? dt * (1 + (S.kill.boost || 0) * lit) / S.kill.time : dt * (1 + RULES.lampBoost * lit) / RULES.dawn) / S.night);
-  if (S.kill && !S.finale && S.dawn >= 1 - S.kill.last / S.kill.time / S.night) { S.finale = true; emit(S, { t: 'finale' }); }
+  if (S.kill && !S.finale && (S.ends ? S.t >= S.ends - S.kill.last : S.dawn >= 1 - S.kill.last / S.kill.time / S.night)) { S.finale = true; emit(S, { t: 'finale' }); }
   one.fed = S.g.filter((g) => g.state === 'out' && !g.host).length;
   const left = S.g.filter(kept), alive = left.length;
   if (S.kill?.plague && alive === 1 && !left[0].lone) { const g = left[0]; g.lone = true; g.stamina = G.stamina; g.tired = false; emit(S, { t: 'lone', id: g.id, x: g.x, y: g.y, z: g.z }); }
