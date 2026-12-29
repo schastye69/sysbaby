@@ -378,7 +378,7 @@ function stepMonster(S, dt) {
   // --- бросок ---
   const hand = !m.bot && !S.pilot, H = K.hand, hg = m.hunger = hand && m.sleep <= 0 ? cl((S.t - (m.fedAt ?? (m.fedAt = S.t)) - H.hunger.from) / H.hunger.full, 0, 1) * S.diff.paw[4] : 0;
   m.scent = -1; if (hg > H.hunger.mark) { let q = 1e9; for (const g of S.g) if (prey(g)) { const d = hyp(g.x - m.x, g.z - m.z) - (g.hurt ? 8 : 0); if (d < q) { q = d; m.scent = g.id; } } }
-  m.buf = I.lunge ? (hand ? K.hand.buffer : dt) : Math.max(0, (m.buf || 0) - dt); m.rage = Math.max(0, (m.rage || 0) - dt);
+  m.buf = I.lunge ? (hand ? K.hand.buffer : dt) : Math.max(0, (m.buf || 0) - dt); if (!(hand && m.grab)) m.rage = Math.max(0, (m.rage || 0) - dt);   // пока игрок держит добычу, раж не тратится
   if (m.cd <= 0 && m.stun <= 0 && m.eat <= 0 && !m.grab && !(m.numb > 0) && m.lunge <= 0 && m.wind <= 0 && !busy && (m.buf > 0 || (hand && I.hold && inLeap(S, I.yaw)))) {
     const y = hand ? aimAssist(S, I.yaw, m.aim = markOf(S, I.yaw)) : I.yaw; m.buf = 0; m.close = null; m.cl = 2.3;
     m.wind = K.wind; m.lx = Math.sin(y); m.lz = Math.cos(y);
@@ -437,7 +437,7 @@ function stepMonster(S, dt) {
 function strike(S, m, g) {
   const M = S.map; {
     if (S.kill && S.kill.bleed && !g.hurt && !S.finale && !(m.rage > 0)) {      // первый удар: ранен, но вырвался; в раже и в последнюю минуту смертелен любой
-      m.eat = g.grip ? 0.35 : S.kill.woundEat; g.hurt = 1; g.heal = 0; g.imm = S.kill.woundImm; g.boost = S.kill.woundBoost; g.stamina = Math.max(g.stamina, 55); g.tired = false; g.roll = 0; g.acting = 0;
+      m.eat = g.grip ? 0.35 : S.kill.woundEat; g.hurt = 1; g.heal = 0; g.imm = S.kill.woundImm * (g.grip && !m.bot && !S.pilot ? 0.55 : 1); g.boost = S.kill.woundBoost; g.stamina = Math.max(g.stamina, 55); g.tired = false; g.roll = 0; g.acting = 0;
       emit(S, { t: 'wound', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 14, g.id); if (g.torch && S.Ri() < 0.5) drop(S, g, g.torch, 4, Math.atan2(m.lx, m.lz) + S.Ri() - 0.5, 0.3); return;   // удар может выбить фонарик из руки
     }
     if (S.kill?.plague && S.bite) {      // укус: человек вырвался, но он уже заражён. Ходить ему осталось недолго

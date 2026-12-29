@@ -147,7 +147,7 @@ export class GardenerView {
   mine(on, kit) {
     this.own = on; if (on && !this.fp && kit) { this.fp = new THREE.Group(); { const f = new THREE.SkinnedMesh(kit.body, kit.wear); f.bind(this.lod[0].skeleton, this.lod[0].bindMatrix); f.frustumCulled = false; f.receiveShadow = true; this.fp.add(f); } this.pivot.add(this.fp);
       // поднятая рука открывает пустую пройму: её закрывает плечо
-      this.cap = ['L', 'R'].map((n) => { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.078, 0.095, 0.076), surf(new THREE.MeshStandardMaterial({ color: this.coat.clone().multiplyScalar(0.8), roughness: 1 }), {})); o.position.set(0, -0.015, 0); o.receiveShadow = true; o.visible = false; this.b['arm' + n].add(o); return o; }); }
+      this.cap = ['L', 'R'].map((n) => { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.07, 0.085, 0.068), surf(new THREE.MeshStandardMaterial({ color: this.coat.clone().multiplyScalar(0.1), roughness: 1 }), {})); o.position.set(0, -0.015, 0); o.receiveShadow = true; o.visible = false; this.b['arm' + n].add(o); return o; }); }
     if (this.cap) for (const o of this.cap) o.visible = false;
     if (this.fp) this.fp.visible = on; this.lan.visible = true; this.lod[1].userData.only = on; this.lod[1].layers.mask = on ? 4 : 5;
   }

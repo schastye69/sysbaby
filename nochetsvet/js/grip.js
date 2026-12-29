@@ -70,7 +70,8 @@ export function stepGrip(S, m, dt, bite) {
   }
   const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), up = ss(0, 0.6, h.t), lying = h.k === 'drag', fl = M.ground(h.c[0], h.c[2], 0.2, lying ? h.c[1] + 0.25 : Math.max(m.y + 0.36, h.c[1] - 0.82)), shut = !M.arm(m.x, m.y + 1.25, m.z, h.c[0], lying ? m.y + 1.25 : Math.max(h.c[1], m.y + 1), h.c[2]);
   // между лапой и ношей угол стены: прижимает к себе, а того, кого волок, поднимает на руки
-  h.tuck = cl((h.tuck || 0) + (shut ? dt * 9 : h.snag > 0.4 ? dt * 5 : -dt * 1.6)); h.post = shut; if (shut && lying) { h.shut = (h.shut || 0) + dt; if (h.shut > 0.12) { h.k = 'chest'; h.shift = 0; h.t = Math.min(h.t, 0.25); phase(S, h, 'shift'); K = GRIPS.chest; S.emit({ t: 'shift', id: g.id, m: m.id, x: h.c[0], y: h.c[1], z: h.c[2] }); } }
+  const vm = hyp(m.vx, m.vz), soon = !shut && vm > 1.5 && !lying && !M.arm(m.x + m.vx * 0.2, m.y + 1.25, m.z + m.vz * 0.2, h.c[0] + h.v[0] * 0.2, Math.max(h.c[1], m.y + 1), h.c[2] + h.v[2] * 0.2);
+  h.tuck = cl((h.tuck || 0) + (shut || soon ? dt * 9 : h.snag > 0.4 ? dt * 5 : -dt * 1.6)); h.post = shut; if (shut && lying) { h.shut = (h.shut || 0) + dt; if (h.shut > 0.12) { h.k = 'chest'; h.shift = 0; h.t = Math.min(h.t, 0.25); phase(S, h, 'shift'); K = GRIPS.chest; S.emit({ t: 'shift', id: g.id, m: m.id, x: h.c[0], y: h.c[1], z: h.c[2] }); } }
 
   // ---- борьба: раскачать себя и рвануться. Стик - куда тянет тело, рывок - кнопкой, и важно, когда
   let fx = 0, fz = 0, tug = false; const st = 0.45 + 0.55 * g.stamina / G.stamina;
@@ -115,14 +116,14 @@ export function stepGrip(S, m, dt, bite) {
 
   // ---- чего хочет чудовище
   const J = m.in, hand = !m.bot && !S.pilot;
-  if (h.ph === 'seize') { if (h.pt > (hand ? 0.26 : h.live ? 0.42 : 0.3)) phase(S, h, 'hold'); }
+  if (h.ph === 'seize') { if (h.pt > (hand ? 0.2 : h.live ? 0.42 : 0.3)) phase(S, h, 'hold'); }
   else if (h.ph === 'hold') {
-    if (hand) { h.stay = Math.max(h.stay, 9); if (J.sense) { J.sense = false; phase(S, h, 'hold'); return toss(S, m, 8.2); } if (J.lunge || h.t > 7) { J.lunge = false; h.wind = 0.34; phase(S, h, 'bite'); S.emit({ t: 'maw', id: g.id, m: m.id, x: m.x, y: m.y + B.maw[1], z: m.z }); } else if (h.t > 1.4 && S.R() < dt * 0.11) return letGo(S, m, 'free', [sy * 3, 2, cy * 3]); }
+    if (hand) { h.stay = Math.max(h.stay, 9); if (J.sense) { J.sense = false; phase(S, h, 'hold'); return toss(S, m, 8.2); } if (J.lunge || h.t > 7) { J.lunge = false; h.wind = 0.3; phase(S, h, 'bite'); S.emit({ t: 'maw', id: g.id, m: m.id, x: m.x, y: m.y + B.maw[1], z: m.z }); } else if (h.t > 3.2 && S.R() < dt * 0.16) return letGo(S, m, 'free', [sy * 3, 2, cy * 3]); }
     else if (h.shift && h.pt > h.shift) { h.shift = 0; phase(S, h, 'shift'); S.emit({ t: 'shift', id: g.id, m: m.id, x: h.c[0], y: h.c[1], z: h.c[2] }); }
     else if (h.pt > h.stay) { phase(S, h, 'bite'); S.emit({ t: 'maw', id: g.id, m: m.id, x: m.x, y: m.y + B.maw[1], z: m.z }); }
   } else if (h.ph === 'shift') { if (h.pt > (live ? 0.5 : 0.25)) { h.k = h.shut > 0.12 ? h.k : B.next[h.k] || h.k; h.shut = 0; h.stay = Math.max(0.7, h.stay * 0.5); phase(S, h, 'hold'); } else if (h.pt > 0.22 && !h.swap) { h.swap = true; } }
   else if (h.ph === 'shake') { const q = Math.sin(h.pt * 34) * 9; h.vr += q * dt * 5; h.vp += q * dt * 3; if (h.pt > 0.5) { h.slip *= 0.62; h.str *= 1.05; phase(S, h, 'hold'); h.stay = Math.max(0.6, h.stay * 0.5); } }
-  else if (h.ph === 'bite') { h.bite = cl(h.pt / h.wind); if (h.pt >= h.wind) { const c = h.c.slice(); bite(S, m, g, h); if (m.grab) { if (g.state === 'held') { g.state = 'free'; toss(S, m, live ? 5.2 : 3.6); } else letGo(S, m, 'drop', [sy * 0.8, 0, cy * 0.8]); } void c; } return; }
+  else if (h.ph === 'bite') { h.bite = cl(h.pt / h.wind); if (h.pt >= h.wind) { const c = h.c.slice(); bite(S, m, g, h); if (hand) m.cd = Math.min(m.cd, 0.4); if (m.grab) { if (g.state === 'held') { g.state = 'free'; toss(S, m, hand ? 2.4 : live ? 5.2 : 3.6); } else letGo(S, m, 'drop', [sy * 0.8, 0, cy * 0.8]); } void c; } return; }
   h.bite = Math.max(0, h.bite - dt * 3);
   g.x = h.c[0]; g.z = h.c[2]; g.y = Math.max(fl, h.c[1] - 0.95); g.vx = h.v[0]; g.vz = h.v[2]; g.vy = 0; g.yaw = h.yaw;
 }

@@ -336,7 +336,7 @@ function camera(dt, a) {
 const LK = new THREE.Matrix4(), e1 = new THREE.Euler(); cam.hq = new THREE.Quaternion(); cam.rel = 0;
 function heldCam(t, v, dt, a, q, n) {
   const c = gfx.cam, h = t.grip, k = (s) => 1 - Math.exp(-dt * s), mine = t === me; if (own.view !== v) own.attach(v); if (!own.on) own.show(true); v.own = true; v.update(t, a, dt, c, true, {}); v.root.updateMatrixWorld(true); const H = v.hang; v.eye(eyeP, 0.135, 0.1).sub(H.c);
-  if (cam.grip !== h) { cam.grip = h; cam.hq.copy(c.quaternion); soft.copy(eyeOk ? c.position : v3.copy(eyeP).add(H.c)).sub(H.c); cam.oy = cam.op = 0; cam.ly = cam.yaw; cam.lp = cam.pitch; cam.gt = 0; } cam.gt += dt; soft.lerp(eyeP, k(6 + 12 * ss(0, 0.5, cam.gt)));
+  if (cam.grip !== h) { cam.grip = h; cam.hq.copy(c.quaternion); soft.copy(eyeOk ? c.position : v3.copy(eyeP).add(H.c)).sub(H.c); cam.oy = cam.op = 0; cam.ly = cam.yaw; cam.lp = cam.pitch; cam.gt = 0; } cam.gt += dt; soft.lerp(eyeP, k(h.ph === 'pull' ? 24 : 6 + 12 * ss(0, 0.5, cam.gt))); const away = soft.distanceTo(eyeP) > 0.15;
   // взгляд относительно тела: палец ведёт голову, а она сама возвращается к тому, что страшнее всего
   let dy = cam.yaw - cam.ly; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); cam.oy = cl(cam.oy + dy, -1.25, 1.25); cam.op = cl(cam.op + cam.pitch - cam.lp, -0.85, 0.85); if (performance.now() - inp.lookT > 900) { cam.oy -= cam.oy * k(1.3); cam.op -= cam.op * k(1.3); }
   const G0 = gaze(h, H), b = h.bite || 0, sh = q + (h.ph === 'shake' ? 0.5 : 0); qa.copy(H.q).multiply(qb.setFromEuler(e1.set(G0[0] - cam.op, G0[1] + cam.oy, 0, 'YXZ'))).multiply(TURN);
@@ -345,6 +345,7 @@ function heldCam(t, v, dt, a, q, n) {
   cam.hq.slerp(qa, k(5 + 11 * ss(0, 0.6, cam.gt))); c.quaternion.copy(cam.hq); c.updateMatrixWorld(); cam.rel = 1; eyeOk = false;
   v3.set(0, 0, -1).applyQuaternion(cam.hq); cam.ly = cam.yaw = Math.atan2(v3.x, v3.z); cam.lp = cam.pitch = Math.asin(cl(v3.y, -0.95, 0.95)); lens(76 + 10 * b, dt); c.updateMatrixWorld();
   v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; own.update(t, dt, c, cam.yaw, cam.pitch, 0, U.uTime.value, cam.torch ?? 1, 0); void mine;
+  if (away) { v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = false; for (const o of v.cap || []) o.visible = false; }   // пока взгляд догоняет голову, своё тело не рисуется: изнутри плеча видна изнанка
 }
 // Глаза того, кто спрятался
 function hideCam(t, v, dt, a, q, n, x, z) {

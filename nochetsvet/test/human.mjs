@@ -35,6 +35,7 @@ export function human(S, who = 'средний', fps = 30, rnd = Math.random, pu
       if (S.t - h.lt > 0.8) { if (hyp(m.x - h.lx, m.z - h.lz) < 0.5 && m.sleep <= 0 && m.stun <= 0) { h.side = rnd() < 0.5 ? 0.9 : -0.9; h.sideT = S.t + 0.5; h.path = null; } h.lx = m.x; h.lz = m.z; h.lt = S.t; }
       const sx = S.t < (h.sideT || 0) ? h.side : 0, sy = Math.abs(e) > 1.7 ? 0.3 : 1, s = Math.sin(h.yaw), c = Math.cos(h.yaw); I.mx = s * sy - c * sx; I.mz = c * sy + s * sx;
       if (best >= 0 && d < H.range && Math.abs(e) < 0.5 && S.t > h.press) { h.press = S.t + H.tap; h.hit = true; S.presses = (S.presses || 0) + 1; }
+      if (m.grab) { I.sense = false; if (m.grab.ph === 'hold') { h.bite ||= S.t + H.lag + 0.15; if (S.t > h.bite) { h.bite = S.t + 0.5; h.hit = true; } } } else h.bite = 0;   // добыча в лапах - кусает, как только увидел это на экране
       I.act = false; I.hold = best >= 0 && d < H.range && who !== 'впервые';
     }
     I.yaw = aim ? aim(S, h.yaw) : h.yaw; if (h.hit) { I.lunge = true; h.hit = false; }
