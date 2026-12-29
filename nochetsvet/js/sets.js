@@ -15,4 +15,6 @@ export const SETS = [
     wake: 'Подкидыш открыл глаза', rest: 'Вы стоите в темноте и ждёте. Просыпайтесь.', Monster: ChildView, outfit: 'winter', coat: 0x4a3f3a, glow: 0xb87a5c, maw: 0.4, voice: 'child', wide: [0.35, 1.5, -0.2], close: 0.62, pod: { color: 0x4a2a2a, rough: 0.22, glow: [0.9, 0.26, 0.16] } },
 ];
 // сохранённый выбор может указывать на концепцию, которую уже убрали
-export const setBy = (key) => SETS.find((s) => s.key === key) || SETS[0];
+// Кто сейчас в игре. Остальные трое сохранены целиком: их можно открыть адресом ?set=root, glass или moth, а вернуть в меню - дописав сюда
+export const CAST = ['child'];
+export const setBy = (key) => SETS.find((s) => s.key === key) || SETS.find((s) => s.key === CAST[0]);

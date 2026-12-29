@@ -19,7 +19,7 @@ import { buildWard } from './ward.js';
 import { GardenerView, gardenerKit, skin } from './gardener.js';
 import { Own, ownKit } from './hands.js';
 import { ss, Spring } from './motion.js';
-import { SETS, setBy } from './sets.js';
+import { CAST, SETS, setBy } from './sets.js';
 import { bare, Stage } from './stage.js';
 import { Particles, FX, podKit, PodView, lampViews } from './fx.js';
 import { Sound } from './audio.js';
@@ -80,7 +80,7 @@ async function boot() {
   // стая для «Заражения»: формы и картинки общие с первым, у каждого только свои суставы
   grow = async (n, men = CREW.length) => { const k = kit; if (k.pack.length >= n && k.views.length >= men) return; while (k.views.length < men) { const v = new GardenerView(gfx.scene, CREW[k.views.length % CREW.length], tex, false, set.outfit); v.root.visible = false; k.views.push(v); await sleep(); } while (k.pack.length < n) { const v = mould(set.key, () => new set.Monster(gfx.scene, tex, atlas, true), true); v.show(false); k.pack.push(v); await sleep(); } gfx.adopt(); warm(); };
   P = new Particles(gfx.scene); const pk = podKit(tex); pods = CREW.map(() => new PodView(gfx.scene, pk)); props(tex); bar(86, 'Кто-то ходит в дальнем крыле'); await sleep(); snd.wall = wall; { let i = 0; for (const k of snd.prepare()) if (k && ++i % 6 === 0) await sleep(); }
-  await dress(setBy(store.get('set', url.get('set')))); bar(96); await sleep();
+  await dress(setBy(url.get('set') || (CAST.includes(store.get('set', '')) ? store.get('set', '') : CAST[0]))); bar(96); await sleep();
   await document.fonts?.load('650 40px Onest', 'Ящ').catch(() => {}); await sleep();
   things = new Things(gfx.scene, own); nook = new Nook(gfx.scene, tex); demo(); gfx.adopt(); draw(0.016, 1); warm(); if (opt.q === 'auto' && !cal && !url.has('q') && !url.has('fixed')) { bar(98, 'Проверяем видеокарту'); await sleep(); tune(); } draw(0.016, 1); bar(100); await sleep();
   $('go').disabled = false; $('goText').textContent = GO; last = performance.now(); requestAnimationFrame(loop);
@@ -161,8 +161,8 @@ function ui() {
   { const e = $('setup').querySelector(`input[name=kind][value="${store.get('kind', 'kill')}"]`); if (e) e.checked = true; }
   { const e = $('setup').querySelector(`input[name=diff][value="${store.get('diff', 'normal')}"]`); if (e) e.checked = true; }
   $('setup').addEventListener('change', how); how(); $('setup').addEventListener('submit', (e) => { e.preventDefault(); if ($('go').disabled) return; const [k, d] = pick(); store.set('kind', k); store.set('diff', d); enter(k, d); });
-  const cur = setBy(store.get('set', url.get('set'))), who = (s) => { $('who').textContent = s.about; };
-  $('sets').style.setProperty('--n', SETS.length % 3 === 1 || SETS.length === 2 ? 2 : 3); $('sets').innerHTML = SETS.map((s) => `<label><input type="radio" name="set" value="${s.key}"${s === cur ? ' checked' : ''}><span><b>${s.name}</b></span></label>`).join(''); who(cur);
+  const cur = setBy(url.get('set') || (CAST.includes(store.get('set', '')) ? store.get('set', '') : CAST[0])), who = (s) => { $('who').textContent = s.about; };
+  const L = SETS.filter((q) => CAST.includes(q.key)); $('sets').hidden = L.length < 2; if (L.length < 2) $('fSet').firstElementChild.textContent = `Кто охотится: ${cur.name}`; $('sets').style.setProperty('--n', L.length % 3 === 1 || L.length === 2 ? 2 : 3); $('sets').innerHTML = L.map((s) => `<label><input type="radio" name="set" value="${s.key}"${s === cur ? ' checked' : ''}><span><b>${s.name}</b></span></label>`).join(''); who(cur);
   $('sets').addEventListener('change', async (e) => { e.stopPropagation(); const s = setBy(e.target.value); store.set('set', s.key); who(s); if (!gfx || !shade) return; const go = $('go'), slow = !kits[s.key]; for (const i of $('sets').querySelectorAll('input')) i.disabled = true; if (slow) { go.disabled = true; $('bar').style.width = '100%'; $('goText').textContent = 'Собираем чудовище'; await sleep(); await sleep(); } await dress(s); stage.lt = 2; if (slow) gfx.r.compile(gfx.scene, gfx.cam); go.disabled = false; $('goText').textContent = GO; for (const i of $('sets').querySelectorAll('input')) i.disabled = false; last = performance.now(); });
   $('oQ').value = opt.q; $('oS').value = opt.sens; $('oV').value = opt.vol; $('oF').checked = opt.fps; $('oH').checked = !!opt.help; aids(); $('oL').value = opt.lum; $('fps').hidden = !opt.fps;
   $('opts').addEventListener('input', () => { const was = opt.q; Object.assign(opt, { q: $('oQ').value, sens: +$('oS').value, vol: +$('oV').value, lum: +$('oL').value, fps: $('oF').checked, help: $('oH').checked }); store.set('opt', opt); aids(); snd.volume(opt.vol); $('fps').hidden = !opt.fps; if (opt.q !== was) { if (opt.q === 'auto') tune(); else { gfx.setQuality(gfx.key = opt.q); gov.set(0); fit(); } } });
