@@ -385,7 +385,7 @@ function stepMonster(S, dt) {
     const tg = m.bot && !S.pilot ? S.g[m.brain.target] : null; m.wind = tg && !tg.bot ? S.diff.live.wind : K.wind; m.lx = Math.sin(y); m.lz = Math.cos(y);   // на живого человека замахивается дольше: замах надо успеть увидеть и услышать
     emit(S, { t: 'wind', m: m.id, x: m.x, y: m.y + 2.4, z: m.z });
   }
-  const sp = (1 + S.tempo) * (m.chasing || S.finale ? (K.chase + m.heat) * (1 + ((hand ? H.rush : K.rush) - 1) * m.rush) : hand ? H.roam : K.roam) * m.kin * (m.bot ? D.speed : hand ? S.diff.paw[0] * (1 + H.hunger.speed * hg) : 1) * (S.kill ? S.kill.speed + S.kill.rage * (m.fed || 0) + (S.finale ? S.kill.fury : 0) + (m.rage > 0 ? S.kill.haste - 1 : 0) : 1 + RULES.fed * (m.fed || 0)) * slow;
+  const sp = (1 + S.tempo) * (m.chasing || S.finale ? (K.chase + m.heat) * (1 + ((hand ? H.rush : K.rush) - 1) * m.rush) : hand ? H.roam : m.trot ? K.chase : K.roam) * m.kin * (m.bot ? D.speed : hand ? S.diff.paw[0] * (1 + H.hunger.speed * hg) : 1) * (S.kill ? S.kill.speed + S.kill.rage * (m.fed || 0) + (S.finale ? S.kill.fury : 0) + (m.rage > 0 ? S.kill.haste - 1 : 0) : 1 + RULES.fed * (m.fed || 0)) * slow;
   if (m.wind > 0) {
     m.wind -= dt; if (!m.bot && m.wind > 0.03) { const y = hand ? aimAssist(S, m.aim?.state === 'free' ? m.yaw : I.yaw, m.aim?.state === 'free' ? m.aim : undefined) : I.yaw; m.lx = Math.sin(y); m.lz = Math.cos(y); }   // игрок доводит бросок взглядом
     m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); drive(m, 0, 0, m.bot ? 30 : 12, dt);

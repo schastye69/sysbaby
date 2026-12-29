@@ -291,6 +291,7 @@ export function monsterBrain(S) {
 
 export function thinkMonster(S, dt) {
   const m = S.mon, b = m.brain, I = m.in, D = m.from === undefined || m.chief ? S.diff : S.kin, pack = S.mons.length > 1;
+  m.trot = b.mode === 'patrol' && drawn(S, b) && !S.finale && hyp(S.g[S.human].x - m.x, S.g[S.human].z - m.z) > 30;   // далеко: рысью через двор, вблизи снова крадётся
   I.lunge = I.act = I.sense = false; m.stoop = Math.max(0, (m.stoop || 0) - dt * 2.2);
   if (m.grab) return carry(S, m, b, I);
   if (m.sleep > 0 || m.stun > 0 || m.eat > 0) { I.mx = I.mz = 0; return; }
@@ -305,6 +306,7 @@ export function thinkMonster(S, dt) {
     a = vis ? Math.min(1, a + dt / D.react * (d < 8 ? 2 : d < 18 ? 1 : 0.55) * (g.sneak ? 0.55 : 1) * (dark(S, g) ? 0.6 : 1)) : Math.max(0, a - dt * 0.7);
     b.see[g.id] = a;
     if (vis && a >= 1 && g.hid) { if (g.hid.ph !== 'out') { b.saw = { c: g.hid.c, t: S.t }; if (g.hid.ph === 'on') { if (b.mode !== 'inspect' || !b.sure) inspect(S, m, b, g.hid.c, true); continue; } } }
+    if (m.trot && g.id !== S.human && d > 9) continue;   // бежит к живому человеку: на дальнюю чужую добычу не сворачивает
     if (vis && a >= 1 && !(b.tired[g.id] > S.t && d > 5) && !(b.spare?.[g.id] > S.t) && !(S.big && S.t - m.fedAt < S.kill.sated && d > 4)) {
       const s = d - (b.target === g.id ? 5 : 0) + (g.imm > 0 ? 9 : 0) + (g.jar ? 1.5 : 0) - (g.stamina < 25 ? 3 : 0) - (g.acting > 0 ? 3 : 0) + (pack ? rivals(S, m, g, d) * 7 : 0);
       if (s < bs) { bs = s; best = g; }
@@ -338,6 +340,7 @@ export function thinkMonster(S, dt) {
       const loud = 1 - d / r;
       // звук идёт из-под верстака или из ящика: туда и заглянет
       if (S.gear && b.mode === 'inspect' && b.sure) { b.heard = n.t; continue; } if (S.gear && n.id >= 0 && n.id < 100 && S.g[n.id]?.hid && loud > 0.12) { b.heard = n.t; const c = S.g[n.id].hid.c; if (b.mode !== 'inspect' || b.cover !== c) inspect(S, m, b, c, loud > 0.55); else if (loud > 0.55) b.sure = true; continue; }
+      if (drawn(S, b) && n.id !== S.human && loud < 0.6) continue;   // уже идёт к живому человеку: дальний чужой шум его не сманит
       if (b.mode === 'patrol' || b.mode === 'smash' || loud > 0.35) {
         if (b.mode === 'smash' && d > 9) continue;
         const e = (1 - loud) * 5 / D.hear;
@@ -392,7 +395,7 @@ export function thinkMonster(S, dt) {
   // --- чутьё корней выдаёт тех, кто шумит далеко ---
   if (m.sense > K.senseTime - 0.05) {
     let c = null, cd = 1e9;
-    for (const g of S.g) if (heard(S, g)) { const d = hyp(g.x - m.x, g.z - m.z) - (g.hurt ? 10 : 0); if (d < cd) { cd = d; c = g; } }
+    for (const g of S.g) if (heard(S, g)) { const d = hyp(g.x - m.x, g.z - m.z) - (g.hurt ? 10 : 0) - (g.id === S.human && drawn(S, b) ? RULES.live.ear : 0); if (d < cd) { cd = d; c = g; } }
     if (c && b.mode !== 'chase') { b.mode = 'hunt'; b.search = D.search * (S.kill ? 0.5 : 1); route(S, b, c.x, c.z); }
   }
 
@@ -403,6 +406,12 @@ export function thinkMonster(S, dt) {
   }
 }
 
+// Затишье у живого человека затянулось. Усадьба велика, дорога съедает секунды, поэтому там порог ниже
+const lulled = (S) => (S.lull || 0) > (S.big ? RULES.live.lullBig : RULES.live.lull);
+// Кого послать в затишье: ближайшее к живому человеку чудовище из тех, что никого не гонят, не несут и не едят
+function idle(S) { const g = S.g[S.human]; let c = null, cd = 1e9; for (const m of S.mons) { const k = m.brain.mode; if (!m.bot || m.hid || m.sleep > 0 || m.stun > 0 || m.eat > 0 || m.grab || k === 'chase' || k === 'inspect') continue; const d = hyp(m.x - g.x, m.z - g.z); if (d < cd) { cd = d; c = m; } } return c; }
+// Чудовище, которое в затишье повернуло к живому человеку
+const drawn = (S, b) => S.human >= 0 && b.pulled === S.human && lulled(S);
 // Сколько чудовищ уже гонит этого человека и ближе к нему: второй не бежит след в след, а срезает путь или берёт другого
 const rivals = (S, m, g, d) => { let n = 0; for (const o of S.mons) if (o !== m && o.brain.target === g.id && o.brain.mode === 'chase' && hyp(o.x - g.x, o.z - g.z) < d) n++; return n; };
 // Зов: двое ближайших без добычи идут туда, где человек окажется через полторы секунды
@@ -472,8 +481,12 @@ function plan(S, m, b) {
   }
   if (l && !S.finale && (b.mode === 'patrol' || (b.mode === 'hunt' && l.lit && (S.litCount > 1 || lv > 34))) && lv > 6) { b.mode = 'smash'; b.lamp = l; route(S, b, l.x, l.z); return; }
   if (b.mode === 'smash' && (!b.path || S.t - b.repath > 2.5)) route(S, b, b.lamp.x, b.lamp.z);
+  // в затишье остывший след не держит: столько секунд никого не видело и не слышало - бросает обыск и снова обходит
+  if (b.mode === 'hunt' && S.kill && lulled(S) && !S.finale && S.t - (b.last?.t ?? -99) > RULES.live.cold && !(S.t - b.heard < RULES.live.cold) && idle(S) === m) { b.mode = 'patrol'; b.path = null; }
   // затишье перешло порог: чудовище бросает прежний обход и выбирает место заново, а не доходит сперва до дальнего угла
-  if (b.mode === 'patrol' && S.kill && S.lull > RULES.live.lull && b.pulled !== S.human && !S.finale && closest(S, S.g[S.human]) === m) { b.pulled = S.human; b.path = null; } else if (!S.lull) b.pulled = null;
+  if (b.mode === 'patrol' && S.kill && lulled(S) && b.pulled !== S.human && !S.finale && idle(S) === m) { b.pulled = S.human; b.path = null; } else if (!S.lull) b.pulled = null;
+  // пока бежало, человек ушёл: раз в две секунды место выбирается заново
+  if (m.trot && b.to && S.t - b.repath > 2 && hyp(b.to.x - S.g[S.human].x, b.to.z - S.g[S.human].z) > RULES.live.ring * 2.2) b.path = null;
   if (b.mode === 'patrol' && (!b.path || b.pi >= b.path.length)) {
     // обход: где давно не был и где есть что охранять
     let c = null, cv = -1e9;
@@ -484,8 +497,8 @@ function plan(S, m, b) {
     if (S.kill) {      // прочёсывает карту: где давно не был и где можно спрятаться
       c = null; cv = -1e9;
       // затишье у живого человека затянулось: ближайшее к нему чудовище бредёт в его сторону. Где он, оно не знает: выбирает место в нескольких шагах вокруг, а заметить должно само
-      const L = RULES.live, hg = (S.lull || 0) > L.lull && !S.finale ? S.g[S.human] : null, pull = hg && closest(S, hg) === m ? Math.min(40, (S.lull - L.lull) * L.draw) : 0;
-      for (let i = (S.R() * 3) | 0; i < S.nav.spots.length; i += 3) { const q = S.nav.spots[i], d = hyp(q.x - m.x, q.z - m.z); if (S.big && (d > 95 || S.map.depth(q.x, q.z) > S.frost + 5)) continue; const old = Math.min(70, S.t - (b.seenAt?.[i] ?? -30)), v = old - d * 0.7 + S.R() * 18 + (pull ? pull * Math.max(0, 1 - Math.abs(hyp(q.x - hg.x, q.z - hg.z) - L.ring) / L.ring) : 0) + (S.map.grassAt(q.x, q.z) ? 10 : 0) - (S.mons.length > 1 && S.mons.some((o) => o !== m && ((o.brain.to && hyp(o.brain.to.x - q.x, o.brain.to.z - q.z) < 12) || hyp(o.x - q.x, o.z - q.z) < 10)) ? 40 : 0); if (d > 6 && v > cv) { cv = v; c = { x: q.x, z: q.z, id: 0 }; } }
+      const L = RULES.live, hg = lulled(S) && !S.finale ? S.g[S.human] : null, pull = hg && idle(S) === m ? L.draw : 0;
+      for (let i = (S.R() * 3) | 0; i < S.nav.spots.length; i += 3) { const q = S.nav.spots[i], d = hyp(q.x - m.x, q.z - m.z); const by = pull ? Math.max(0, 1 - Math.abs(hyp(q.x - hg.x, q.z - hg.z) - L.ring) / L.ring) : 0; if (S.big && ((d > 95 && !by) || S.map.depth(q.x, q.z) > S.frost + 5)) continue; const old = Math.min(70, S.t - (b.seenAt?.[i] ?? -30)), v = old - d * 0.7 + S.R() * 18 + by * (pull + (S.big ? d * 0.7 : 0)) + (S.map.grassAt(q.x, q.z) ? 10 : 0) - (S.mons.length > 1 && S.mons.some((o) => o !== m && ((o.brain.to && hyp(o.brain.to.x - q.x, o.brain.to.z - q.z) < 12) || hyp(o.x - q.x, o.z - q.z) < 10)) ? 40 : 0); if (d > 6 && v > cv) { cv = v; c = { x: q.x, z: q.z, id: 0 }; } }
       b.seenAt ||= S.pack || []; S.nav.spots.forEach((q, i) => { if (hyp(q.x - m.x, q.z - m.z) < 9) b.seenAt[i] = S.t; });
     }
     if (c) { b.skip[c.id] = S.t; route(S, b, c.x, c.z); }
