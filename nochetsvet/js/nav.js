@@ -159,5 +159,5 @@ export function buildNav(M) {
     const i = z * W + x;
     if (M.grass[i] && M.grass[i - 1] && M.grass[i + 1] && M.grass[i - W] && M.grass[i + W] && small.ok[i]) hides.push({ i, x: x + 0.5, z: z + 0.5 });
   }
-  return { cellTop, small, big, path, field, straight, nearest, spots, hides };
+  return { nearest, cellTop, small, big, path, field, straight, nearest, spots, hides };
 }

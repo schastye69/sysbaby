@@ -132,10 +132,12 @@ export class Own {
       if (roll) {   // кувырок: ладони принимают пол, потом локти прижаты к груди, на выходе кисти снова впереди
         c.set(sin(yaw) * 0.4 + s * -cos(yaw) * 0.17, 0, cos(yaw) * 0.4 + s * sin(yaw) * 0.17); c.y = R.position.y + 0.06 - eye.y; x = mix(x, c.dot(Rt), down); y = mix(y, c.dot(Up), down); z = mix(z, c.dot(F), down); x = mix(x, s * 0.1, tucked); y = mix(y, -0.2, tucked); z = mix(z, 0.24, tucked);
         if (down > 0.3) { pose = side ? POSE.open : POSE.grip; c.set(sin(yaw), 0, cos(yaw)); fing.copy(c).multiplyScalar(0.85).addScaledVector(Rt, -s * 0.45); fing.y -= 0.12; palm.set(0, -1, 0); } else if (tucked > 0.3) pose = side ? POSE.fist : POSE.grip; }
+      const HP = (g.grip || g.hid) && v.hp ? v.hp[i] : null; if (HP) {   // руки там, куда их привело тело: на чужой лапе, на полу, у рта
+        a.copy(HP.p).sub(eye); x = a.dot(Rt); y = a.dot(Up); z = a.dot(F); if (!h.held) { h.held = true; h.off = [h.sp[0].x - x, h.sp[1].x - y, h.sp[2].x - z]; } const o = h.off, e = k(9); for (let n = 0; n < 3; n++) o[n] -= o[n] * e; x += o[0]; y += o[1]; z += o[2]; fing.copy(HP.f); palm.copy(HP.n); const full = i ? jar > 0.5 : lamp > 0.5; pose = full ? (i ? (pot > 0.4 ? POSE.wide : POSE.jar) : POSE.grip) : HP.K === 'fist' ? POSE.grip : HP.K === 'claw' ? POSE.wide : HP.K === 'limp' ? POSE.calm : POSE.open; h.sp[0].set(x); h.sp[1].set(y); h.sp[2].set(z); } else h.held = false;
       if (h.fresh) { h.sp[0].set(x); h.sp[1].set(y); h.sp[2].set(z); h.fresh = false; } const fast = i && (thr > 0 || act > 0.5 || tp > 0) || gk > 0 && i === grab.hand || roll ? 3 : run > 0.4 ? 2 : 1; for (let n = 0; n < fast; n++) { h.sp[0].to(x, dt / fast * (fast > 2 ? 2.4 : fast > 1 ? 1.7 : 1)); h.sp[1].to(y, dt / fast * (fast > 2 ? 2.4 : fast > 1 ? 1.7 : 1)); h.sp[2].to(z, dt / fast * (fast > 2 ? 2.4 : fast > 1 ? 1.7 : 1)); } x = h.sp[0].x; y = h.sp[1].x; z = h.sp[2].x;
       if (g.lie) w = 0; h.w = (h.w ?? 1) + (w - (h.w ?? 1)) * k(w ? 12 : 40);
       if (h.w > 0.01) {
-        a.copy(eye).addScaledVector(Rt, x).addScaledVector(Up, y).addScaledVector(F, z).sub(R.position).applyQuaternion(iq); const tgt = h.tg || (h.tg = new V()); tgt.copy(a); c.set(i ? -0.85 : 0.85, -0.75, -0.25); const pl = h.pl || (h.pl = new V()); pl.copy(c); v.arms[i].reach(v.pC, v.qC, tgt, pl, h.w);
+        a.copy(eye).addScaledVector(Rt, x).addScaledVector(Up, y).addScaledVector(F, z).sub(R.position).applyQuaternion(iq); const tgt = h.tg || (h.tg = new V()); tgt.copy(a); if (HP?.pole) c.set(...HP.pole); else c.set(i ? -0.85 : 0.85, -0.75, -0.25); const pl = h.pl || (h.pl = new V()); pl.copy(c); v.arms[i].reach(v.pC, v.qC, tgt, pl, h.w);
         face(q1, fing, palm, i ? -1 : 1); h.q.slerp(q1, 1 - Math.exp(-dt * (thr > 0 || act > 0.3 || roll || gk > 0 ? 26 : 15))); if (!h.on) { h.q.copy(q1); h.on = true; } v.arms[i].end(q1.copy(iq).multiply(h.q), h.w);
       }
       // манжета перчатки уходит в рукав: её ось смотрит на локоть, как бы ни согнулась кисть
@@ -145,7 +147,7 @@ export class Own {
     }
     this.pot.visible = this.potK > 0.35 && !(job && act > 0.25); this.lamp.visible = !!g.torch; this.jar.visible = this.jarK > 0.35 && this.potK < 0.35 && !(job && act > 0.25); this.knife.visible = !!job && job.k === 'pod' && act > 0.25; const fl = g.torch?.on ? torch : 0; this.glass.material.color.setRGB(9 * fl, 7.4 * fl, 4.6 * fl);
     { const dn = pitch < -0.08 ? 1.5 / sin(-pitch) : 20, e = fl * (1.1 / (dn * dn + 0.5) + wall * 0.75); BNC.uBnc.value.setRGB(e * 0.62, e * 0.5, e * 0.33); BNC.uBd.value.copy(F); }
-    R.updateMatrixWorld(true); this.lamp.getWorldPosition(this.beam.p); a.set(0, 0, 1).transformDirection(this.lamp.matrixWorld); const tx = eye.x + sin(yaw) * cos(pitch) * 9 - this.beam.p.x, ty = eye.y + sin(pitch) * 9 - this.beam.p.y, tz = eye.z + cos(yaw) * cos(pitch) * 9 - this.beam.p.z; b.set(tx, ty, tz).normalize(); this.beam.d.copy(b).lerp(a, 0.16 + 0.1 * run).normalize(); this.beam.p.addScaledVector(a, 0.085);
+    R.updateMatrixWorld(true); this.lamp.getWorldPosition(this.beam.p); a.set(0, 0, 1).transformDirection(this.lamp.matrixWorld); const tx = eye.x + sin(yaw) * cos(pitch) * 9 - this.beam.p.x, ty = eye.y + sin(pitch) * 9 - this.beam.p.y, tz = eye.z + cos(yaw) * cos(pitch) * 9 - this.beam.p.z; b.set(tx, ty, tz).normalize(); this.beam.d.copy(b).lerp(a, g.grip ? 0.85 : 0.16 + 0.1 * run).normalize(); this.beam.p.addScaledVector(a, 0.085);
   }
 }
 const ZA = new V(0, 0, 1), YA = new V(0, 1, 0), bump = (x) => (x > 0 && x < 1 ? sin(x * PI) ** 2 : 0);

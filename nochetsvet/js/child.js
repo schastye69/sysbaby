@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.min.js';
 import { surf, U } from './gfx.js';
 import { smin, cap, ell, n3, sculpt, easyGrid, keep } from './sculpt.js';
 import { Beast, Tubes, NOISE, floor } from './beasts.js';
+import { spotOf } from './hold.js';
 import { Crawl } from './motion.js';
 
 const V = THREE.Vector3, PI = Math.PI, hyp = Math.hypot, mix = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -111,13 +112,17 @@ export class ChildView extends Beast {
     // голова живёт отдельно: замирает набок, срывается, мелко трясётся
     this.next -= dt; if (this.next <= 0) { this.next = 0.25 + Math.random() * (H > 0.5 ? 1.1 : 2.6); this.tiltT = (Math.random() - 0.5) * (Math.random() < 0.35 ? 2.3 : 1.1); this.twT = Math.random() < 0.45 ? 0.35 : 0; } this.twT -= dt; this.tilt += (this.tiltT * (1 - rc) - this.tilt) * k(26);
     const sh = this.twT > 0 ? Math.sin(t * 71) * 0.13 : 0, gig = Math.max(0, Math.sin(t * 0.8)) ** 3 * Math.sin(t * 24) * 0.02 * (1 - H * 0.5); this.hd.rotation.set(-up * 0.16 - this.lean * 0.6 + gig * 4 + Math.abs(this.tilt) * 0.12, this.headY * 0.85 + sh, this.tilt * 0.62 + sh * 0.5); this.body.position.y = gig;
-    this.jaw.value += ((0.05 + O * 0.34 + rc * 0.55 + (m.eat > 0 ? 0.5 : 0) + Math.max(0, gig) * 7) - this.jaw.value) * k(14); this.jw.rotation.x = this.jaw.value; this.hv.value.set(Math.sin(t * 1.7) * 0.012 - Math.sin(this.tilt * 0.62) * 0.1, 0, -0.02 * mv * up - this.lean * 0.05);
+    const HG = this.grasp(m, a, dt), hb = this.hb || 0, snap = ss(0.84, 0.97, hb), gape = hb > 0.05 ? ss(0.05, 0.7, hb) * (1 - snap) * 0.75 - snap * (0.05 + O * 0.2) : 0;
+    this.jaw.value += ((0.05 + O * 0.34 + rc * 0.55 + (m.eat > 0 ? 0.5 : 0) + Math.max(0, gig) * 7 + gape) - this.jaw.value) * k(hb > 0.8 ? 34 : 14); this.jw.rotation.x = this.jaw.value; this.hv.value.set(Math.sin(t * 1.7) * 0.012 - Math.sin(this.tilt * 0.62) * 0.1, 0, -0.02 * mv * up - this.lean * 0.05);
     const lock = Math.max(O - 0.25, 0) * 1.3; this.eyes.forEach((e, i) => { const j = Math.floor(t * (i ? 3.1 : 2.3) + i * 5), r = (q) => { const v = Math.sin((j + i * 17) * q) * 4375.85; return v - Math.floor(v) - 0.5; }; e.rotation.set(mix(r(12.9) * 0.9 + (i ? -0.25 : 0.05), 0.12, cl(lock)), mix(r(7.7) * 0.9 + (i ? 0.2 : -0.12), 0, cl(lock)) + Math.sin(t * 60) * 0.02 * H, 0); });
     this.root.updateMatrixWorld(true); { const e0 = new V(0, NECK + 0.125, 0.185).applyMatrix4(this.body.matrixWorld); this.seen(e0, x, z); if (own) { this.root.position.x += E.p.x - e0.x; this.root.position.z += E.p.z - e0.z; this.root.updateMatrixWorld(true); } }
     // руки: теребят воздух, на охоте тянутся к добыче
     this.arms.forEach((q, i) => { const o = i * 2.1, f = Math.max(H * 0.75, rc); q.g.rotation.set(-0.12 - f * 1.25 - wd * 0.9 + Math.sin(t * 1.9 + o) * 0.09 + Math.sin(t * 13 + o) * 0.03 * H, 0, q.s * (0.12 + 0.3 * up * (1 - f) + wd * 0.9 + Math.sin(t * 1.3 + o) * 0.05)); q.b.value = -(0.35 + 0.55 * (1 - rc) * f + Math.max(0, Math.sin(t * 2.6 + o * 2)) * 0.35 * (1 - f) + wd * 0.8); if (own) this.grab(q, i, dt, m, t); });
     // ноги болтаются, как у куклы
     const s = Math.sin(yaw), c = Math.cos(yaw), lf = this.vel.x * s + this.vel.z * c, ls = this.vel.x * c - this.vel.z * s; this.dang.x = cl(lf * 0.05 - this.dangF * 1.5, -0.9, 1); this.dang.y = cl(ls * 0.03 - this.dangS * 1.2, -0.5, 0.5); this.legs.forEach((q, i) => { const o = i * PI; q.g.rotation.set(up * (this.dang.x - 0.1 + Math.sin(t * 2.1 + o) * 0.13 + Math.sin(this.phase * 2.4 + o) * 0.2 * mv) - this.body.rotation.x * (1 - up), 0, -this.dang.y * up - q.s * 0.03); q.b.value = up * (0.38 + Math.sin(t * 1.7 + o) * 0.16 + this.dang.x * 0.5); });
+    if (HG && hb > 0) {   // тянется ртом к шее или плечу: шея вытягивается, насколько может, дальше тело подносят щупальца
+      this.root.updateMatrixWorld(true); const w = ss(0.1, 0.82, hb), s2 = HG.side; spotOf(HG, 0.2 * s2, 1.42, 0.07, B1); this.body.worldToLocal(B1); this.hh ||= this.hd.position.clone(); B2.copy(B1).sub(this.hh); const d = B2.length(); QB.setFromUnitVectors(ZZ, B2.normalize()); this.hd.quaternion.slerp(QB, w * 0.9); this.hd.position.copy(this.hh).addScaledVector(B2, Math.min(0.2, Math.max(0, d - 0.17)) * w + 0.02 * Math.sin(t * 38) * snap);
+    } else if (this.hh) this.hd.position.copy(this.hh);
     this.root.updateMatrixWorld(true); this.maw.set(0, 0.06, 0.13).applyMatrix4(this.hd.matrixWorld); if (own) this.lamp();
 
     const F = new V(sy, 0, cy), X = new V(cy, 0, -sy), T = this.T, W = (q) => q.applyMatrix4(this.body.matrixWorld), y0 = this.y, P = new V(), fl = (p, r) => { if (p.y < y0 + r) p.y = y0 + r; return p; };
@@ -132,17 +137,29 @@ export class ChildView extends Beast {
     // четыре свободных: в покое лежат змеями, на охоте встают короной и целятся
     for (let i = 0; i < 4; i++) {
       const g = i % 2 ? -1 : 1, hi = i > 1 ? 1 : 0, A = W(new V(0.03 * g, 0.68 - hi * 0.12, -0.06)), L = 1.55 + hi * 0.35;
+      const CL = HG && !hi ? this.coil(i, g, HG, A, X, F, t) : null;
       for (let n = 0; n < 8; n++) { const e = n / 7, wv = Math.sin(t * (1.7 + H * 1.8) + i * 2.3 - e * 5.5) * e, wu = Math.cos(t * (1.4 + H) + i * 1.3 - e * 4.5) * e; if (!n) { T.set(4 + i, 0, A, 0.042 * SIZE); continue; }
         // покой: дуга назад и на пол
         const ca = A.clone().addScaledVector(X, g * (0.12 + L * 0.62 * e * (hi ? 0.45 : 1)) + wv * 0.14).addScaledVector(F, -0.12 - L * 0.55 * e * (hi ? 1.1 : 0.35) + wu * 0.08); ca.y = Math.max(y0 + 0.03, A.y + 0.22 * Math.sin(Math.min(1, e * 2.4) * PI) - Math.max(0, e - 0.2) * 1.5);
         // охота: дугой над головой, кончик нацелен вперёд и подкручен
         const cr = e > 0.62 ? (e - 0.62) * 2.4 : 0, hu = A.clone().addScaledVector(X, g * (0.85 - hi * 0.42) * Math.sin(e * 2.3) + wv * 0.16).addScaledVector(F, -0.5 * Math.sin(Math.min(1, e * 1.7) * PI) * (1 - e * 0.5) + e * e * (1.0 + hi * 0.25) - Math.sin(cr * 3) * 0.12); hu.y = A.y + (0.95 + hi * 0.4) * Math.sin(e * 2.15) + wu * 0.12 - (e > 0.7 ? (e - 0.7) * 0.5 : 0);
         const lu = A.clone().addScaledVector(X, g * (0.3 * Math.sin(e * PI) + 0.1) + wv * 0.05).addScaledVector(F, -0.1 + L * 1.35 * e); lu.y = A.y + 0.35 * Math.sin(e * PI) - e * 0.35 + wu * 0.05; const ba = A.clone().addScaledVector(X, g * 1.1 * e + wv * 0.1).addScaledVector(F, -0.75 * Math.sin(e * 2.4)); ba.y = A.y + 1.15 * Math.sin(e * 2.2);
-        P.copy(ca).lerp(hu, ss(0.1, 0.75, O)).lerp(ba, wd).lerp(lu, rc); T.set(4 + i, n, fl(P, 0.02), [0, 0.048, 0.045, 0.039, 0.032, 0.024, 0.014, 0.002][n] * SIZE); }
+        P.copy(ca).lerp(hu, ss(0.1, 0.75, O)).lerp(ba, wd).lerp(lu, rc); if (CL) P.lerp(CL[n], this.clw); T.set(4 + i, n, fl(P, 0.02), CL && n > 2 ? L3([0, 0.048, 0.045, 0.039, 0.032, 0.024, 0.014, 0.002][n], CR[n], this.clw) * SIZE : [0, 0.048, 0.045, 0.039, 0.032, 0.024, 0.014, 0.002][n] * SIZE); }
     }
     // из живота и изо рта
     for (let i = 0; i < 9; i++) { const be = i < 4, j = be ? i : i - 4, an = be ? j * 1.57 + 0.5 : (j - 2) * 0.62, A = be ? W(new V(HOLE[0] + Math.cos(an) * 0.012, HOLE[1] + Math.sin(an) * 0.022, 0.05)) : new V(Math.sin(an) * 0.03, 0.038 - this.jaw.value * 0.02, 0.06).applyMatrix4(this.hd.matrixWorld), L = be ? 0.2 + 0.1 * (j % 2) + H * 0.14 : (0.05 + 0.4 * ss(0.3, 0.9, O) + rc * 0.45) * (0.75 + 0.25 * ((j * 3) % 4) / 3), r0 = be ? 0.0125 : 0.0082; for (let n = 0; n < 8; n++) { const e = n / 7, w = Math.sin(t * (3.2 + H * 3) + i * 1.7 - e * 5) * e, u = Math.cos(t * 2.7 + i * 2.1 - e * 4) * e; P.copy(A).addScaledVector(F, L * e * (be ? 0.75 : 0.95) + (be ? 0.05 : 0.035) * Math.min(1, e * 3)).addScaledVector(X, (be ? Math.cos(an) * 0.45 * L * e : Math.sin(an) * L * 0.42 * e) + w * L * 0.28); P.y += (be ? Math.sin(an) * 0.3 * L * e : 0) - L * e * e * (be ? 0.7 : 0.6 * (1 - rc)) + u * L * 0.2; T.set(8 + i, n, P, r0 * SIZE * (1 - e ** 1.6 * 0.88) * (be ? 1 : 0.3 + 0.7 * ss(0.12, 0.4, O))); } }
     T.up();
+  }
+  // щупальце-хват: доходит до тела и делает виток. Первое держит, второе страхует: за бедро, за вторую ногу, за другую руку
+  coil(i, g, H, A, X, F, t) {
+    const k = H.k, main = g === H.side || k === 'chest' || k === 'back', s = H.side, Q = (this.co ||= [0, 1].map(() => Array.from({ length: 8 }, () => new V())))[i]; let x, y, z, R, Rz, a0;
+    if (k === 'waist') { if (main) { x = 0; y = 1.04; z = 0; R = 0.21; Rz = 0.175; } else { x = -s * 0.1; y = 0.66; z = 0.02; R = Rz = 0.095; } }
+    else if (k === 'leg' || k === 'drag') { if (main) { x = s * 0.1; y = 0.17; z = 0.01; R = Rz = 0.075; } else { x = s * 0.1; y = 0.4; z = -0.01; R = Rz = 0.08; } }
+    else if (k === 'arm') { if (main) { x = s * 0.42; y = 1.72; z = 0.09; R = Rz = 0.055; } else { x = 0; y = 1.0; z = 0; R = 0.21; Rz = 0.175; } }
+    else { x = 0; y = main && g > 0 ? 1.28 : 1.0; z = 0; R = 0.225; Rz = 0.18; }
+    if (!main && H.ph === 'hold' && k === 'waist' && Math.sin(t * 0.9) > 0.6) return null; const C = this.at(i, x, y, z, B1), ax = this.ax(0, 1, 0, B2), r = B3.copy(A).sub(C); r.addScaledVector(ax, -r.dot(ax)).normalize(); const u = B4.crossVectors(ax, r).multiplyScalar(g), bx = this.ax(1, 0, 0, B5), sq = 0.012 * Math.sin(t * 5 + i);
+    a0 = 0.25; for (let n = 3; n < 8; n++) { const th = a0 + (n - 3) * 1.12, al = (n - 5) * 0.045 * (R > 0.12 ? 1 : 0.6), P = Q[n].copy(r).multiplyScalar(Math.cos(th)).addScaledVector(u, Math.sin(th)), e = Math.abs(P.dot(bx)); P.multiplyScalar(R * e + Rz * (1 - e) + CR[n] * SIZE * 0.8 + sq).addScaledVector(ax, al).add(C); }
+    Q[0].copy(A); for (let n = 1; n < 3; n++) { const e = n / 3; Q[n].copy(A).lerp(Q[3], e).addScaledVector(X, g * 0.2 * Math.sin(e * PI)).addScaledVector(F, -0.1 * (1 - e)); Q[n].y += 0.2 * Math.sin(e * PI) * (k === 'drag' ? 0.3 : 1); } return Q;
   }
   // своя рука перед глазами: две кости по цели
   grab(q, i, dt, m, t) {
@@ -150,4 +167,5 @@ export class ChildView extends Beast {
     const a0 = Math.atan2(l2 * Math.sin(b), l1 + l2 * c); w.normalize(); const p = Math.asin(cl(w.z, -1, 1)), r = Math.atan2(w.x, -w.y); q.g.rotation.set(0, 0, 0); this.qx.setFromAxisAngle(XA, -(p - a0)); this.qz.setFromAxisAngle(ZA, r); q.g.quaternion.copy(this.qz).multiply(this.qx); if (q.s < 0) { q.g.quaternion.y *= -1; q.g.quaternion.z *= -1; } void E;
   }
 }
+const B1 = new V(), B2 = new V(), B3 = new V(), B4 = new V(), B5 = new V(), ZZ = new V(0, 0, 1), QB = new THREE.Quaternion(), CR = [0, 0, 0, 0.037, 0.033, 0.028, 0.021, 0.006], L3 = (a, b, w) => a + (b - a) * w;
 const XA = new V(1, 0, 0), ZA = new V(0, 0, 1), KID = { x: 0.2, y: -0.2, z: 0.36, r: 0.18 };

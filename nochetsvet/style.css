@@ -65,7 +65,7 @@ body:not(.help) :is(#sky,#crew,#mini,#stam){display:none}body:not(.help) #touch 
 #bT{right:calc(16px + var(--r));bottom:calc(var(--u)*2.66 + 24px + var(--b))}.two .ring{stroke:var(--sun);stroke-dasharray:0 100}.two.hold .ring{animation:toss .33s linear .12s forwards}@keyframes toss{to{stroke-dasharray:100 100}}
 #bAct{right:calc(var(--u)*1.28 + 24px + var(--r));bottom:calc(var(--u)*1.2 + 24px + var(--b));width:calc(var(--u)*1.12);height:calc(var(--u)*1.12);background:rgba(255,184,92,.24);box-shadow:inset 0 0 0 2px var(--sun)}
 .last #phase{color:#ff6a70;font-weight:650}.last #arcFill{stroke:var(--red)}.last #sun{fill:var(--red)}
-.evil #bA{background:rgba(150,18,36,.62);box-shadow:inset 0 0 0 2px #ff5563}body #touch #bA.hot{opacity:1!important;background:rgba(214,24,48,.92);box-shadow:inset 0 0 0 3px #ffd0c8;transform:scale(1.08)}
+body:not(.evil) #touch #bA.hot{background:rgba(255,184,92,.5);box-shadow:inset 0 0 0 3px #ffe2b8}.evil #bA{background:rgba(150,18,36,.62);box-shadow:inset 0 0 0 2px #ff5563}body #touch #bA.hot{opacity:1!important;background:rgba(214,24,48,.92);box-shadow:inset 0 0 0 3px #ffd0c8;transform:scale(1.08)}
 
 #panel{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,4,5,.76);overflow:auto;touch-action:pan-y;padding:20px}
 #panel>div{width:min(540px,100%);display:grid;gap:18px}#panel h2{font-size:clamp(38px,6vw,60px);line-height:1}#pText{font-size:18px;color:#d2cdbf}

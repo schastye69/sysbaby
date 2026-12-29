@@ -5,6 +5,7 @@ import { smin, cap, ell, n3, sculpt, NEAR } from './sculpt.js';
 import { GARDENER as G } from './config.js';
 import { winter, bee } from './outfits.js';
 import { Spring, Limb, Gait, cl, mix, ss, wrap } from './motion.js';
+import { dangle } from './hold.js';
 import * as BITE from './bite.js';
 import { world } from './sim.js';
 
@@ -144,7 +145,10 @@ export class GardenerView {
   }
   // Свой глазами: тело без головы и рук видно камере, полная фигура остаётся только для теней
   mine(on, kit) {
-    this.own = on; if (on && !this.fp && kit) { this.fp = new THREE.Group(); { const f = new THREE.SkinnedMesh(kit.body, kit.wear); f.bind(this.lod[0].skeleton, this.lod[0].bindMatrix); f.frustumCulled = false; f.receiveShadow = true; this.fp.add(f); } this.pivot.add(this.fp); }
+    this.own = on; if (on && !this.fp && kit) { this.fp = new THREE.Group(); { const f = new THREE.SkinnedMesh(kit.body, kit.wear); f.bind(this.lod[0].skeleton, this.lod[0].bindMatrix); f.frustumCulled = false; f.receiveShadow = true; this.fp.add(f); } this.pivot.add(this.fp);
+      // поднятая рука открывает пустую пройму: её закрывает плечо
+      this.cap = ['L', 'R'].map((n) => { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.078, 0.095, 0.076), surf(new THREE.MeshStandardMaterial({ color: this.coat.clone().multiplyScalar(0.8), roughness: 1 }), {})); o.position.set(0, -0.015, 0); o.receiveShadow = true; o.visible = false; this.b['arm' + n].add(o); return o; }); }
+    if (this.cap) for (const o of this.cap) o.visible = false;
     if (this.fp) this.fp.visible = on; this.lan.visible = true; this.lod[1].userData.only = on; this.lod[1].layers.mask = on ? 4 : 5;
   }
   // куда человек смотрит, когда никто не ведёт его взгляд: рывками, а в погоне через плечо
@@ -159,6 +163,7 @@ export class GardenerView {
   }
   update(g, a, dt, cam, vis, env = NONE) {
     const L = (p, q) => p + (q - p) * a, P = this.p, k = (s) => 1 - Math.exp(-dt * s), R = this.root, b = this.b, S = this.s, G2 = this.gait, t = (this.t += dt), u = this.vel;
+    if (g.grip) { R.visible = vis || this.own; BITE.place(this.wound, g); if (vis || this.own) { dangle(this, g, a, dt); if (this.cap) for (const o of this.cap) o.visible = this.own; this.lan.visible = this.own ? !!g.bot : true; this.shown(cam); } this.was = false; return; } if (this.cap?.[0].visible) for (const o of this.cap) o.visible = false; if (R.rotation.x || R.rotation.z) R.rotation.set(0, R.rotation.y, 0);
     BITE.place(this.wound, g); R.visible = vis; const x = L(g.px, g.x), z = L(g.pz, g.z), yt = L(g.py, g.y); const F = env.face ?? g.pyaw + wrap(g.yaw - g.pyaw) * a; this.yaw = F;
     if (!vis) { this.fresh = true; this.y = yt; this.x = x; this.z = z; return; }
     if (this.fresh || Math.hypot(x - this.x, z - this.z) > 2.5) { this.fresh = false; this.y = yt; this.hy = F; u.x = u.lx = g.vx; u.z = u.lz = g.vz; for (const q in S) S[q].set(0); P.air = 0; this.vy = 0; Object.assign(this.o, { x, z, y: yt, yaw: F, wide: 0.1, split: 0.05 }); G2.plant(this.o); }
@@ -216,11 +221,15 @@ export class GardenerView {
     b.head.rotation.set(cl(lp - total + breathe * 0.4 + fear * 0.05, -1, 0.85), ly, cl(-side * 0.7 - ly * 0.08, -0.4, 0.4));
     const rl = rolling ? 1 - Math.max(0, g.roll) / G.rollTime : 0; this.pivot.rotation.set(0, 0, 0); this.pivot.position.set(0, 0, 0);
     if (rolling) this.tuck(rl, wrap(Math.atan2(u.x, u.z) - hy)); else if (this.was) { Object.assign(o, { x, z, y: this.y }); G2.plant(o); S.dip.v -= 1.5; } this.was = rolling;
-    if (g.lie) this.fall(g.lie); if (g.fit > 0) this.fit(g.fit, t);
+    if (g.lie) { this.fall(g.lie); if (g.hang) { const d = g.hang - 0.95 - g.y - 4.9 * g.lie * g.lie; if (d > 0) R.position.y += d; } } if (g.fit > 0) this.fit(g.fit, t);
     // фонарь качается на своей пружине
     this.swv += (-this.sway * 90 - this.swv * 5 + (Math.sin(TAU * 2 * ph) * 15 * mv + leanF * 60)) * dt; this.sway = cl(this.sway + this.swv * dt, -0.9, 0.9); this.lan.rotation.set(this.sway - trunk * 0.3, 0, this.sway * 0.4 - side);
     const fl = (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3)) * (g.lie ? Math.max(0.03, 1 - g.lie / 7) * (Math.sin(t * 31) > 0.4 ? 0.5 : 1) : 1); this.flame.material.color.setRGB(3 * fl, 1.2 * fl, 0.34 * fl); this.lan.visible = this.own ? !!g.bot : this.gone.value < 0.55;
-    this.lod[1].visible = true; if (this.own) { this.lod[0].visible = false; return; } const near = cam.position.distanceTo(R.position) < NEAR.m; this.lod[0].visible = near; { const f = this.lod[1]; if (f.userData.only !== near) { f.userData.only = near; f.layers.mask = near ? 4 : 5; } }   // тень всегда от простой сетки: разницы не видно, а вершин вчетверо меньше
+    this.shown(cam);
+  }
+  // какую сетку показать: свою, подробную или простую
+  shown(cam) {
+    this.lod[1].visible = true; if (this.own) { this.lod[0].visible = false; return; } const near = cam.position.distanceTo(this.root.position) < NEAR.m; this.lod[0].visible = near; { const f = this.lod[1]; if (f.userData.only !== near) { f.userData.only = near; f.layers.mask = near ? 4 : 5; } }   // тень всегда от простой сетки: разницы не видно, а вершин вчетверо меньше
   }
   // кувырок через плечо: руки принимают пол, спина круглая, ноги догоняют
   tuck(r, dir) {

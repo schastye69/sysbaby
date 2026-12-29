@@ -268,6 +268,16 @@ export function rules(M) {
     if (b) for (const d of b) { const q = (x - d.x) ** 2 + (z - d.z) ** 2; if ((d.sight > y && q < d.r * d.r) || (d.cr && y > d.cy && q < d.cr * d.cr)) return true; }   // cr, cy - крона: низкую ель взглядом не пробить
     return false;
   };
+  // Дотянется ли рука: стекло прозрачно для взгляда, но не для руки
+  M.arm = (x0, y0, z0, x1, y1, z1) => {
+    const d = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.ceil(d / 0.15));
+    for (let s = 1; s < k; s++) {
+      const t = s / k, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t, tx = x | 0, tz = z | 0; if (!inb(tx, tz)) return false; const i = I(tx, tz);
+      if ((type[i] === T.VOID || top[i] > y) && !(arc[i] && Math.hypot(x - DOME.x, z - DOME.z) < DOME.r + 0.05)) return false;
+      const b = buckets[i]; if (b) for (const q of b) if (q.top > y && (x - q.x) ** 2 + (z - q.z) ** 2 < q.r * q.r) return false;
+    }
+    return true;
+  };
   M.los = (x0, y0, z0, x1, y1, z1, steam) => {
     const d = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.ceil(d / 0.4));
     for (let s = 1; s < k; s++) {

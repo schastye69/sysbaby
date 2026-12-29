@@ -11,6 +11,12 @@ const VOICE = {   // [тихий голос, вой]: образец, высот
   child: [[['giggle', 1, 0.3], ['song', 1, 0.32], ['giggle', 0.9, 0.26]], [['cry', 1.7, 0.7], ['cry', 0.5, 0.7], ['giggle', 0.55, 0.6]]],
 };
 
+// чем хватает и чем кусает: сухие ветви, стекло, крючья и жвала, мокрые щупальца и челюсть
+const LIMB = { wood: [['creak', 0.8, 1], ['leaf', 0.7, 0.8]], glass: [['shard', 0.6, 0.6], ['tick', 0.5, 0.8]], wings: [['wing', 0.8, 0.9], ['clack', 0.7, 0.5]], child: [['soil', 0.6, 1], ['drag', 1.4, 0.8]] };
+const MAW = { wood: [['creak', 0.5, 1], ['leaf', 0.55, 1.1], ['tear', 0.6, 0.35]], glass: [['shard', 0.5, 0.9], ['creak', 1.7, 0.4]], wings: [['clack', 0.8, 1], ['clack', 1.1, 0.8], ['inh', 0.6, 0.7]], child: [['giggle', 0.62, 0.7], ['crunch', 0.55, 0.45], ['exh', 0.8, 0.8]] };
+const JAW = { wood: ['crunch', 0.72], glass: ['shard', 0.8], wings: ['clack', 0.6], child: ['crunch', 1.05] };
+const SLIDE = { table: [['cloth', 0.9, 1], ['drag', 1.5, 0.45]], crate: [['planks', 1, 1], ['cloth', 1, 0.9], ['thump', 1.3, 0.4]], boat: [['drag', 1.1, 0.8], ['planks', 0.8, 0.6], ['snow', 0.8, 0.7]], hay: [['straw', 1, 1.2], ['straw', 0.8, 1], ['cloth', 1, 0.6]] };
+
 export class Sound {
   constructor() { this.on = false; this.vol = 0.9; this.voice = 'wood'; this.raw = {}; this.bank = {}; this.ear = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0 }; this.wall = null; this.hush = 0; }
   // считается во время загрузки, по одному набору за шаг
@@ -72,6 +78,7 @@ export class Sound {
   }
   steam(o) { const c = this.c, t = c.currentTime, g = this.gain(0), s = this.noise(), ch = this.pool[0]; ch.end = t + 3; this.aim(ch, o.x, o.y, o.z, 1, 1); g.gain.linearRampToValueAtTime(0.7, t + 0.06); g.gain.setTargetAtTime(0, t + 0.9, 0.5); this.chain(s, this.filt('highpass', 1800), g, ch.lp); s.stop(t + 4); }
   say(loud, o) { const V = VOICE[this.voice] || VOICE.wood; if (loud) V[1].forEach(([k, r, v], i) => this.play(k, { ...o, rate: r, v: v * (o.v ?? 1), delay: i * 0.05 })); else { const [k, r, v] = pick(V[0]); this.play(k, { ...o, rate: r, v: v * (o.v ?? 1) }); } }
+  set2(T, P, v, delay = 0) { (T[this.voice] || T.wood).forEach(([k, q, w], i) => P(k, { v: v * w, rate: q, delay: delay + i * 0.09 })); }
   // ладонью по фонарику: глухой хлопок кожи и звяканье корпуса
   tap() { this.play('cloth', { v: 0.35, rate: 1.7, wet: 0.2 }); this.play('tile', { v: 0.22, rate: 2.3, wet: 0.25 }); }
   step(e, own) {
@@ -96,7 +103,7 @@ export class Sound {
       case 'hunt': this.say(1, mon ? { v: 0.7, wet: 0.5 } : { ...at, v: 2.6, ...far }); break;
       case 'wind': P('inh', { v: mon ? 0.5 : 2.6, rate: 0.5 }); break;
       case 'lunge': P('lunge', { v: mon ? 0.7 : 2.6 }); break;
-      case 'caught': case 'wound': P('tear', { v: own || mon ? 0.8 : 2.6, ...far }); if (!own) P('cry', { v: 3.2, delay: 0.05, ...far }); else { this.play('exh', { v: 0.7, rate: 1.5 }); this.play('heart', { v: 1, delay: 0.2 }); }
+      case 'caught': case 'wound': P('tear', { v: own || mon ? 0.8 : 2.6, ...far }); { const [k, q] = JAW[this.voice] || JAW.wood; P(k, { v: own || mon ? 0.8 : 2.2, rate: q }); } if (!own) P('cry', { v: 3.2, delay: 0.05, ...far }); else { this.play('exh', { v: 0.7, rate: 1.5 }); this.play('heart', { v: 1, delay: 0.2 }); }
         // укушенного ломает несколько секунд: хрип, шорох одежды, и голос садится
         if (e.bite && !e.soft) for (let i = 0; i < 4; i++) { const d = 0.9 + i * 0.62; P('cry', { v: own ? 0.5 : 1.9 - i * 0.2, rate: 0.82 - i * 0.13, delay: d }); P('cloth', { v: own ? 0.5 : 1.3, rate: 1.2, delay: d + 0.12 }); P('creak', { v: own ? 0.35 : 0.9, rate: 0.8 - i * 0.08, delay: d + 0.3 }); } break;
       case 'fall': P('land', { v: own ? 0.5 : 1.6 }); P('exh', { v: own ? 0.8 : 2.2, rate: 0.6 }); for (let i = 0; i < 4; i++) { const d = 0.5 + i * 0.66; P('cry', { v: own ? 0.6 : 2.2 - i * 0.2, rate: 0.8 - i * 0.13, delay: d, ...far }); P('cloth', { v: own ? 0.5 : 1.3, rate: 1.2, delay: d + 0.12 }); P('creak', { v: own ? 0.4 : 1.1, rate: 0.8 - i * 0.08, delay: d + 0.3 }); } break;
@@ -116,6 +123,24 @@ export class Sound {
       case 'out': P('exh', { v: own ? 0.5 : 1.6, rate: 0.6 }); P('land', { v: own ? 0.4 : 1.4, delay: 0.5, rate: 0.8 }); break;
       case 'lit': P('lunge', { v: 1.5, rate: 1.7, ...far }); P('tick', { v: 1.4, ...far }); for (let i = 0; i < 4; i++) P('tick', { v: 0.7, delay: 0.3 + i * rnd(0.25, 0.6), rate: 1.4 }); break;
       case 'fade': P('exh', { v: 1.2, rate: 1.8 }); P('tick', { v: 0.8, delay: 0.3 }); break;
+      // хват: сперва лапы, потом воздух из груди. Своё слышно изнутри, чужое - через комнату
+      case 'seize': { const v = own ? 0.5 : mon ? 0.45 : 1.7; this.play('lunge', { ...at, v: v * 0.8, rate: 1.4, wet: own ? 0.3 : 1 }); P('cloth', { v: v * 1.2, rate: 0.75 }); P('thump', { v: v * 0.9, delay: 0.03 }); this.set2(LIMB, P, v); if (own) { this.play('inh', { v: 0.75, rate: 1.9, delay: 0.05 }); this.play('grunt', { v: 0.8, delay: 0.24 }); this.play('heart', { v: 1, delay: 0.2 }); } else { P('cry', { v: mon ? 0.9 : 2.8, rate: 1.05, delay: 0.12, ...far }); P('grunt', { v: v * 0.9, delay: 0.7 }); } break; }
+      case 'tug': P('cloth', { v: own ? 0.4 : 1.1, rate: 1.4 }); P('grunt', { v: own ? 0.62 : 1.3, rate: e.good ? 1.12 : 0.92, delay: 0.02 }); if (e.good) this.set2(LIMB, P, own ? 0.4 : 1.1, 0.05); break;
+      case 'cling': P('drag', { v: own ? 0.5 : 1.3, rate: 1.8 }); P('grunt', { v: own ? 0.7 : 1.4, rate: 1.1 }); break;
+      case 'fend': P('thump', { v: own ? 0.5 : 1.3, rate: 1.4 }); P('grunt', { v: own ? 0.8 : 1.5, rate: 1.25 }); this.say(0, mon ? { v: 0.5 } : { ...at, v: 2.4 }); break;
+      case 'shake': for (let i = 0; i < 3; i++) P('cloth', { v: own ? 0.5 : 1.3, rate: 1.3, delay: i * 0.13 }); this.set2(LIMB, P, own ? 0.5 : 1.3); P('grunt', { v: own ? 0.6 : 1.3, rate: 0.85, delay: 0.2 }); this.say(0, mon ? { v: 0.6 } : { ...at, v: 2.6, delay: 0.05 }); break;
+      case 'shift': P('cloth', { v: own ? 0.4 : 1, rate: 0.9 }); this.set2(LIMB, P, own ? 0.4 : 1.1, 0.06); break;
+      case 'maw': this.set2(MAW, (k, o) => this.play(k, { ...(mon ? { wet: 0.3 } : { x: e.x, y: e.y, z: e.z }), ...o }), mon ? 0.5 : 1.9); break;
+      case 'slipped': P('cloth', { v: own ? 0.55 : 1.5, rate: 1.1 }); this.set2(LIMB, P, own ? 0.5 : 1.4); if (own) { this.play('exh', { v: 0.6, rate: 1.6, delay: 0.1 }); this.play('inh', { v: 0.7, rate: 1.6, delay: 0.5 }); } this.say(0, mon ? { v: 0.7 } : { ...at, v: 3, delay: 0.15 }); break;
+      case 'toss': P('lunge', { v: own ? 0.6 : 1.8, rate: 1.3 }); P('grunt', { v: own ? 0.8 : 1.6, rate: 1.2, delay: 0.08 }); break;
+      case 'letgo': P('cloth', { v: own ? 0.4 : 1.1 }); break;
+      case 'thud': { const v = cl(e.v / 5, 0.15, 1), g = KIND[e.room] === 'glass' || KIND[e.room] === 'dome'; P('thump', { v: v * (own ? 0.9 : 2.6) }); P(g ? 'tile' : 'planks', { v: v * (own ? 0.4 : 1.2), rate: 0.8 }); P('grunt', { v: v * (own ? 0.8 : 1.6), delay: 0.04, rate: 0.95 }); break; }
+      case 'hide': case 'unhide': { const v = (own ? 0.42 : 1.3) * (e.fast ? 1.3 : 1); (SLIDE[e.k] || SLIDE.table).forEach(([k, r, w], i) => P(k, { v: v * w, rate: r * (e.fast ? 1.2 : 1), delay: i * 0.16 })); break; }
+      case 'lid': P(e.k === 'hay' ? 'straw' : 'creak', { v: own ? 0.22 : 0.8, rate: e.k === 'hay' ? 0.8 : 1.25 }); break;
+      case 'creep': P('cloth', { v: own ? 0.2 : 0.6, rate: 0.8 }); P('drag', { v: own ? 0.1 : 0.4, rate: 1.7 }); break;
+      case 'gasp': P('exh', { v: own ? 0.6 : 1.8, rate: 1.7 }); P('inh', { v: own ? 0.8 : 2.2, rate: 1.7, delay: 0.3 }); P('exh', { v: own ? 0.5 : 1.5, rate: 1.3, delay: 0.75 }); break;
+      case 'puff': P('exh', { v: (own ? 0.16 : 0.6) + 0.2 * (e.v || 0), rate: 1.2 }); break;
+      case 'sniff': { const o = { x: e.x, y: e.y, z: e.z, v: mon ? 0.7 : 2.4 }; if (this.voice === 'glass') { this.play('tick', { ...o, rate: 1.5 }); this.play('tick', { ...o, rate: 1.7, delay: 0.22 }); } else this.play('sniff', { ...o, rate: { child: 1.25, wings: 0.95 }[this.voice] || 0.6 }); break; }
       case 'smash': P('smash', { v: 3.4, ...far }); break;
       case 'pickup': P({ torch: 'can', pot: 'clay' }[e.k] || 'chink', { v: own ? 0.13 : 0.4, rate: 0.85, delay: e.k ? 0.02 : 0 }); P('cloth', { v: own ? 0.14 : 0.5 }); break;
       case 'click': P('click', { v: own ? 0.3 : 0.9, rate: e.on ? 1.05 : 0.92 }); break;

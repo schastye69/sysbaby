@@ -1,5 +1,7 @@
 // Мозги ботов. Садовники видят и слышат только то, что доступно с их места, и делятся
 // новостями голосом. Цветок не знает, где вы: он смотрит, слушает и предугадывает.
+import { edge, nearCovers, reach } from './cover.js';
+import { seize } from './grip.js';
 import { RULES, GARDENER as G, MONSTER as K } from './config.js';
 import { canSee, gardenerSees, emit, aimAssist, heard, prey, shows, headY, noise, frostAt, dark } from './sim.js';
 
@@ -289,7 +291,8 @@ export function monsterBrain(S) {
 
 export function thinkMonster(S, dt) {
   const m = S.mon, b = m.brain, I = m.in, D = m.from === undefined || m.chief ? S.diff : S.kin, pack = S.mons.length > 1;
-  I.lunge = I.act = I.sense = false;
+  I.lunge = I.act = I.sense = false; m.stoop = Math.max(0, (m.stoop || 0) - dt * 2.2);
+  if (m.grab) return carry(S, m, b, I);
   if (m.sleep > 0 || m.stun > 0 || m.eat > 0) { I.mx = I.mz = 0; return; }
 
   // --- зрение с разгоном внимания: мелькнул - не значит замечен ---
@@ -301,6 +304,7 @@ export function thinkMonster(S, dt) {
     let a = b.see[g.id] || 0;
     a = vis ? Math.min(1, a + dt / D.react * (d < 8 ? 2 : d < 18 ? 1 : 0.55) * (g.sneak ? 0.55 : 1) * (dark(S, g) ? 0.6 : 1)) : Math.max(0, a - dt * 0.7);
     b.see[g.id] = a;
+    if (vis && a >= 1 && g.hid) { if (g.hid.ph !== 'out') { b.saw = { c: g.hid.c, t: S.t }; if (g.hid.ph === 'on') { if (b.mode !== 'inspect' || !b.sure) inspect(S, m, b, g.hid.c, true); continue; } } }
     if (vis && a >= 1 && !(b.tired[g.id] > S.t && d > 5) && !(S.big && S.t - m.fedAt < S.kill.sated && d > 4)) {
       const s = d - (b.target === g.id ? 5 : 0) + (g.imm > 0 ? 9 : 0) + (g.jar ? 1.5 : 0) - (g.stamina < 25 ? 3 : 0) - (g.acting > 0 ? 3 : 0) + (pack ? rivals(S, m, g, d) * 7 : 0);
       if (s < bs) { bs = s; best = g; }
@@ -314,6 +318,8 @@ export function thinkMonster(S, dt) {
     b.mode = 'chase'; b.target = best.id; m.target = best.id;
     b.last = { x: best.x, z: best.z, vx: best.vx, vz: best.vz, t: S.t };
   } else if (b.mode === 'chase' && S.t - b.last.t > 0.35) {
+    // пропал прямо у верстака или ящика: деться ему больше некуда
+    const w = S.gear && S.g[b.target].hid; if (w && ((b.saw?.c === w.c && S.t - b.saw.t < 2.5) || (edge(w.c, b.last.x, b.last.z).d < 1.6 && S.Ri() < 0.55))) { inspect(S, m, b, w.c, true); return; }
     // потерял: бежит туда, где жертва должна оказаться через секунду
     const l = b.last, e = 1.1 * D.aim;
     b.mode = 'hunt'; b.target = m.target = -1; b.search = D.search * (S.kill ? 0.6 : 1);
@@ -330,6 +336,8 @@ export function thinkMonster(S, dt) {
     if (d < r) {
       if (pack && (n.id > 100 || S.mons.filter((o) => o !== m && o.sleep <= 0 && hyp(n.x - o.x, n.z - o.z) < d).length > 1)) continue;   // на шум идут двое ближайших, остальные ищут дальше
       const loud = 1 - d / r;
+      // звук идёт из-под верстака или из ящика: туда и заглянет
+      if (S.gear && b.mode === 'inspect' && b.sure) { b.heard = n.t; continue; } if (S.gear && n.id >= 0 && n.id < 100 && S.g[n.id]?.hid && loud > 0.12) { b.heard = n.t; const c = S.g[n.id].hid.c; if (b.mode !== 'inspect' || b.cover !== c) inspect(S, m, b, c, loud > 0.55); else if (loud > 0.55) b.sure = true; continue; }
       if (b.mode === 'patrol' || b.mode === 'smash' || loud > 0.35) {
         if (b.mode === 'smash' && d > 9) continue;
         const e = (1 - loud) * 5 / D.hear;
@@ -345,7 +353,8 @@ export function thinkMonster(S, dt) {
   b.think -= dt;
   if (b.think <= 0) { b.think = 0.14; plan(S, m, b, D); }
 
-  if (b.mode === 'chase') {
+  if (b.mode === 'inspect') peer(S, m, b, I, dt);
+  else if (b.mode === 'chase') {
     const t = S.g[b.target], d = hyp(t.x - m.x, t.z - m.z);
     if (S.nav.straight(S.nav.big, m, t)) { b.path = null; const k = pack && d > 6 && rivals(S, m, t, d) ? Math.min(1.5, d / 9) : Math.min(0.5, d / 24) * D.aim; to(I, m, t.x + t.vx * k, t.z + t.vz * k); }
     else walk(S, m, b, I);
@@ -367,6 +376,7 @@ export function thinkMonster(S, dt) {
       if (m.senseCd <= 0 && S.R() < 0.02) I.sense = true;
       if (done) {
         b.search -= dt; I.mx = I.mz = 0; m.yaw += Math.sin(S.t * 1.7) * dt * 2.4;
+        if (S.gear && b.search > 0 && S.Ri() < dt * 1.6) { const c = suspect(S, m, b); if (c) { inspect(S, m, b, c, false); return; } }
         if (b.search > 0 && S.R() < dt * 1.3) {
           // обшаривает укрытия поблизости, начиная с травы
           let c = null, cv = 1e9;
@@ -396,6 +406,33 @@ export function thinkMonster(S, dt) {
 // Сколько чудовищ уже гонит этого человека и ближе к нему: второй не бежит след в след, а срезает путь или берёт другого
 const rivals = (S, m, g, d) => { let n = 0; for (const o of S.mons) if (o !== m && o.brain.target === g.id && o.brain.mode === 'chase' && hyp(o.x - g.x, o.z - g.z) < d) n++; return n; };
 // Зов: двое ближайших без добычи идут туда, где человек окажется через полторы секунды
+// ---- обыск укрытий. Чудовище не знает, где человек: оно проверяет места, куда человек влез бы, начиная с ближних к тому месту, где его потеряло
+function suspect(S, m, b) {
+  const at = b.last && S.t - b.last.t < 14 ? b.last : m; let c = null, bs = 1e9; b.looked ||= {}; for (const q of nearCovers(S, at.x, at.z, 8)) { if (S.t - (b.looked[q.id] ?? -99) < 45) continue; const v = edge(q, at.x, at.z).d + edge(q, m.x, m.z).d * 0.4 + S.Ri() * 7; if (v < bs) { bs = v; c = q; } } return c;
+}
+function inspect(S, m, b, c, sure) {
+  b.mode = 'inspect'; b.cover = c; b.sure = sure; b.look = 0; b.target = m.target = -1; let p = null, bs = 1e9; const near = S.g.find((g) => !g.bot && g.hid?.c === c), at = sure && near ? near : b.last && S.t - b.last.t < 14 ? b.last : m;
+  for (const a of c.at) { if (!a.s) continue; const v = hyp(a.x - at.x, a.z - at.z) + hyp(a.x - m.x, a.z - m.z) * 0.35; if (v < bs) { bs = v; p = a; } } b.stand = p; route(S, b, p.s.x, p.s.z, m); b.till = S.t + (sure ? 3.5 : 3) + Math.min(9, (b.path?.length || 0) / 4);   // идёт столько, сколько нужно дойти
+}
+// подходит, наклоняется и смотрит. Нашло - тянет руку и тащит
+function peer(S, m, b, I, dt) {
+  const c = b.cover, p = b.stand, d = hyp(p.x - m.x, p.z - m.z), end = () => { b.looked ||= {}; b.looked[c.id] = S.t; b.mode = 'hunt'; b.search = Math.max(b.search || 0, 1.2) - 0.4; b.path = null; b.stand = null; };
+  if (S.t > b.till) return end(); if (!reach(S.map, c, p, m)) { if (walk(S, m, b, I)) { if (hyp(p.s.x - m.x, p.s.z - m.z) > 2.6) end(); else to(I, m, p.s.x, p.s.z); } return; }
+  I.mx = I.mz = 0; const f = Math.atan2(p.x - p.nx - m.x, p.z - p.nz - m.z), q = Math.atan2(Math.sin(f - m.yaw), Math.cos(f - m.yaw)); m.yaw += q * Math.min(1, dt * 6); b.look += dt; b.stuck = 0; b.lx = m.x; b.lz = m.z; m.stoop = Math.min(1, m.stoop + dt * (b.sure ? 6.2 : 4.6)); if (b.look > 0.2 && !b.told) { b.told = true; S.emit({ t: 'sniff', m: m.id, x: m.x, y: 1.2, z: m.z, k: c.k }); }
+  const g = S.g.find((o) => o.hid?.ph === 'on' && o.hid.c === c && prey(o));
+  if (g && b.look > (b.sure ? 0.5 : c.k === 'table' ? 0.75 : 1.05)) {
+    const far = hyp(g.x - p.x, g.z - p.z), quiet = g.hid.hush && !g.torch?.on, found = b.sure || (c.k === 'table' ? far < (quiet ? 1.15 : 2.3) : c.k === 'hay' ? !quiet || far < 1.2 : true);
+    if (found && S.map.arm(m.x, m.y + 1.3, m.z, p.x, 1.3, p.z) && hyp(g.x - m.x, g.z - m.z) < 2.75 && g.imm <= 0) { b.told = false; b.mode = 'hunt'; b.search = 1; b.stand = null; m.stat.catches++; m.fedAt = S.t; seize(S, m, g, 'hide'); return; }
+    if (found && b.look > 1.6) { b.stand = c.at.filter((o) => o.s).reduce((a, o) => (hyp(o.x - g.x, o.z - g.z) < hyp(a.x - g.x, a.z - g.z) ? o : a)); route(S, b, b.stand.s.x, b.stand.s.z, m); b.look = 0; b.sure = true; }
+  }
+  if (b.look > (b.sure ? 2.6 : 1.5)) { b.told = false; end(); }
+}
+// ---- с добычей в лапах: прочь от света и от людей, туда, где никто не помешает
+function carry(S, m, b, I) {
+  const h = m.grab, g = S.g[h.g]; b.mode = 'hunt'; b.search = 0.5; b.target = m.target = -1; if (h.ph !== 'hold' && h.ph !== 'shift') { I.mx = I.mz = 0; return; }
+  if (!h.path) { h.path = true; let c = null, bs = -1e9; const R = S.Ri, L = S.nav.spots; for (let i = (R() * 3) | 0; i < L.length; i += 3) { const q = L[i], d = hyp(q.x - m.x, q.z - m.z); if (d < 6 || d > 20) continue; let v = R() * 5 - Math.abs(d - 12) * 0.5; for (const l of S.lamps) if (l.lit) v -= Math.max(0, 11 - hyp(l.x - q.x, l.z - q.z)); for (const o of S.g) if (o !== g && o.state === 'free') v -= Math.max(0, 7 - hyp(o.x - q.x, o.z - q.z)) * 0.8; if (v > bs) { bs = v; c = q; } } b.path = null; if (c) route(S, b, c.x, c.z, m); }
+  if (b.path) walk(S, m, b, I); else I.mx = I.mz = 0;
+}
 function call(S, m, g) {
   const L = S.mons.filter((o) => o !== m && o.bot && o.sleep <= 0 && o.stun <= 0 && o.eat <= 0 && o.brain.mode !== 'chase' && !(S.t < o.brain.busy) && hyp(o.x - g.x, o.z - g.z) < S.kill.pack).sort((p, q) => hyp(p.x - g.x, p.z - g.z) - hyp(q.x - g.x, q.z - g.z)).slice(0, 2);
   L.forEach((o, i) => { const e = 1.5 + i * 0.8, s = i ? 6 : -6, l = hyp(g.vx, g.vz) || 1; o.brain.mode = 'hunt'; o.brain.search = 1.5; o.brain.busy = S.t + 2.5; o.brain.heard = S.t; route(S, o.brain, g.x + g.vx * e - g.vz / l * s, g.z + g.vz * e + g.vx / l * s, o); });
@@ -416,6 +453,7 @@ function walk(S, m, b, I) {
   if (b.pi >= p.length) { I.mx = I.mz = 0; return true; }
   let t = b.pi;
   for (let k = Math.min(p.length - 1, b.pi + 9); k > b.pi; k -= 2) if (S.nav.straight(S.nav.big, m, p[k])) { t = k; break; }
+  if (m.grab || b.mode === 'inspect') b.pi = t;   // срезал по прямой - пропущенные точки уже позади
   to(I, m, p[t].x, p[t].z);
   return false;
 }
