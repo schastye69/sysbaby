@@ -43,7 +43,7 @@ export const life = {
   },
   // чем и где держит i-я лапа (s - с какой она стороны): середина обхвата C, ось конечности A, откуда касание r, куда огибают пальцы t
   clasp(i, s, X, F) {
-    if (!(this.clw > 0)) return null; const H = this.hang, two = GRIP[H.k]; if (!two && s !== H.side) return null; const W = (this.wr ||= [0, 1].map(() => ({ C: new V(), A: new V(), r: new V(), t: new V(), R: 0, w: 0 })))[i]; this.ax(0, 1, 0, W.A); W.w = this.clw; W.two = !!two;
+    if (!(this.clw > 0) || !this.hang.at) return null; const H = this.hang, two = GRIP[H.k]; if (!two && s !== H.side) return null; const W = (this.wr ||= [0, 1].map(() => ({ C: new V(), A: new V(), r: new V(), t: new V(), R: 0, w: 0 })))[i]; this.ax(0, 1, 0, W.A); W.w = this.clw; W.two = !!two;
     if (two) { const sg = this.ax(1, 0, 0, W.r).dot(X) * s >= 0 ? 1 : -1; W.r.multiplyScalar(sg); this.at(i, 0, two[0][1], two[0][2], W.C); W.R = 0.225; } else { const A = H.at; this.at(i, A[0], A[1] + 0.95, A[2], W.C); W.R = 0.07; W.r.copy(F).multiplyScalar(-0.8).addScaledVector(X, s * 0.5); W.r.addScaledVector(W.A, -W.r.dot(W.A)).normalize(); }
     W.t.crossVectors(W.A, W.r); if (W.t.dot(F) < 0) W.t.negate(); return W;
   },
