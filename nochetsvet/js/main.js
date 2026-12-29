@@ -4,7 +4,7 @@ import { DT, RULES, MONSTER as K, GARDENER as G, CREW, MODES } from './config.js
 import { T } from './map.js';
 import { AT, CORE, GATES_AT } from './estate.js';
 import { probe } from './probe.js';
-import { createMatch, step, world, land, canSee, heard, inLeap, pull, closest, prey, kept } from './sim.js';
+import { createMatch, step, world, land, mapKey, canSee, heard, inLeap, pull, closest, prey, kept } from './sim.js';
 import { mould } from './sculpt.js';
 import { puffTexture } from './scenery.js';
 import { Dread } from './dread.js';
@@ -15,6 +15,7 @@ import { loadScans } from './scans.js';
 import { makeTextures, makeLeafAtlas } from './textures.js';
 import { buildWorld } from './world.js';
 import { buildLand, fireViews } from './land.js';
+import { buildWard } from './ward.js';
 import { GardenerView } from './gardener.js';
 import { Own, ownKit } from './hands.js';
 import { ss, Spring } from './motion.js';
@@ -50,7 +51,7 @@ async function boot() {
     drop: (i) => { const k = O.indexOf(gfx.key); if (opt.q !== 'auto' || k < 1) return false; noRise++; shift(O[k - 1], i); return true; },
     rise: () => { const k = O.indexOf(gfx.key); if (opt.q === 'auto' && k < O.length - 1 && noRise < 2) shift(O[k + 1], 2); } }, cal?.i ?? 0); gov.on = !url.has('fixed'); fit(); await sleep();
   tune = () => {   // место потяжелее: купол, трава, включённый фонарик
-    const c = gfx.cam, { x, z } = hub; c.clearViewOffset(); c.fov = 70; c.updateProjectionMatrix(); c.position.set(x + 61, 1.9, z + 49); c.lookAt(x + 50, 1.4, z + 34); gfx.torch.position.set(x + 60, 1.5, z + 47); gfx.torch.target.position.set(x + 52, 1, z + 36); gfx.torch.target.updateMatrixWorld(); gfx.torch.intensity = 100; gfx.focus.set(x + 58, 0, z + 44);
+    const c = gfx.cam, { x, z } = hub, V = laid === 'ward' ? [54, 1.8, 40.5, 46, 1.3, 24, 49, 32] : [x + 61, 1.9, z + 49, x + 50, 1.4, z + 34, x + 58, z + 44]; c.clearViewOffset(); c.fov = 70; c.updateProjectionMatrix(); c.position.set(V[0], V[1], V[2]); c.lookAt(V[3], V[4], V[5]); gfx.torch.position.set(V[0] - 0.6, 1.5, V[2] - 1); gfx.torch.target.position.set(V[3] + 1, 1, V[5] + 2); gfx.torch.target.updateMatrixWorld(); gfx.torch.intensity = 100; gfx.focus.set(V[6], 0, V[7]);
     const probe = (k) => { gfx.setQuality(gfx.key = k); gov.set(0); fit(); return gfx.measure(); };
     noRise = 0; let ms = probe('medium');
     if (ms < 6.5) { const hi = probe('high'); if (gov.fit(hi) && gov.i < 3) ms = hi; else { noRise = 1; gfx.setQuality(gfx.key = 'medium'); gov.fit(ms); } }
@@ -61,13 +62,13 @@ async function boot() {
   bar(18, 'Расставляем горшки'); await sleep();
   const an = Math.min(gfx.q.aniso, gfx.r.capabilities.getMaxAnisotropy()), tex = makeTextures(gfx.r, gfx.q.tex, an, await loadScans(gfx.q.tex, an)); bar(36, 'Растим папоротники'); await sleep();
   const atlas = makeLeafAtlas(an); bar(46); await sleep();
-  // Постелить карту: усадьбу для «Заражения» или одну оранжерею для «Выживания». Прежняя освобождает память целиком
-  lay = async (big, say) => {
-    if (M && !!M.big === big) return; land(big); say(0, big ? 'Засыпаем усадьбу снегом' : 'Гасим свет'); await sleep(); await sleep(); M = world().map; hub = big ? AT : { x: 0, z: 0 }; say(0.12); await sleep();
+  // Постелить карту: больницу (ward), оранжерею (small) или усадьбу (big). Прежняя освобождает память целиком
+  lay = async (key, say) => {
+    key = mapKey(key); if (M && laid === key) return; laid = key; const big = key === 'big', ward = key === 'ward'; land(key); say(0, big ? 'Засыпаем усадьбу снегом' : 'Гасим свет'); await sleep(); await sleep(); M = world().map; hub = big ? AT : ward ? { x: -13.2, z: -4.4 } : { x: 0, z: 0 }; say(0.12); await sleep();
     gfx.ground(M); lf?.tex.dispose(); lf = new Lightfield(M); lf.r = gfx.r; U.uFrost.value = 1e6; U.uCore.value.set(...(big ? CORE : [0, 0, M.W, M.H])); U.uLF.value = lf.tex; for (const l of M.lamps) lf.lamp(l.x, l.z, 15, [2.5, 1.32, 0.5]); for (const c of M.camps || []) lf.lamp(c.x, c.z, 13, [3.1, 1.25, 0.36]); lf.lamp(hub.x + 58.8, hub.z + 41.6, 14, [2.5, 1.32, 0.5]); say(0.3); await sleep();
-    wv = big ? await buildLand(gfx, M, tex, atlas, lf, async (p) => { say(p); await sleep(); }) : buildWorld(gfx, M, tex, atlas, lf, bare); lf.update(true); stage = new Stage(gfx, lf, wv, hub); lamps = lampViews(gfx.world, M, tex); fires = big ? fireViews(gfx.world, M) : []; valves(tex); mb = null; dread = new Dread(M); snd.bell = big ? { x: hub.x + 52, z: hub.z - 30 } : null; say(1); await sleep();
+    const nap = async (p) => { say(p); await sleep(); }; wv = big ? await buildLand(gfx, M, tex, atlas, lf, nap) : ward ? await buildWard(gfx, M, tex, lf, nap) : buildWorld(gfx, M, tex, atlas, lf, bare); lf.update(true); stage = new Stage(gfx, lf, wv, hub); lamps = lampViews(gfx.world, M, tex, ward); fires = big ? fireViews(gfx.world, M) : []; valves(tex); mb = null; dread = new Dread(M); snd.bell = big ? { x: hub.x + 52, z: hub.z - 30 } : null; say(1); await sleep();
   };
-  await lay((url.get('kind') || store.get('kind', 'kill')) === 'plague', (p, t) => bar(46 + p * 28, t)); bar(74, 'Запираем двери'); await sleep();
+  await lay(whereTo(url.get('kind') || store.get('kind', 'kill')), (p, t) => bar(46 + p * 28, t)); bar(74, 'Запираем двери'); await sleep();
   gfx.scene.environment = makeEnv(gfx.r);
   build = async (s) => {
     if (kits[s.key]) return kits[s.key]; const v = [];
@@ -81,12 +82,12 @@ async function boot() {
   await document.fonts?.load('650 40px Onest', 'Ящ').catch(() => {}); await sleep();
   things = new Things(gfx.scene, own); nook = new Nook(gfx.scene, tex); demo(); gfx.adopt(); draw(0.016, 1); warm(); if (opt.q === 'auto' && !cal && !url.has('q') && !url.has('fixed')) { bar(98, 'Проверяем видеокарту'); await sleep(); tune(); } draw(0.016, 1); bar(100); await sleep();
   $('go').disabled = false; $('goText').textContent = GO; last = performance.now(); requestAnimationFrame(loop);
-  window.__game = { snd, get dread() { return dread; }, get S() { return S; }, get me() { return me; }, get shade() { return shade; }, get views() { return views; }, get kit() { return kit; }, get night() { return night; }, grow: (n) => grow(n), lay: (b) => lay(b, () => {}), get M() { return M; }, enter, viewOf, dress, setBy, gfx, gov, cam, inp, begin, step: (n) => { for (let i = 0; i < n; i++) tick(); }, draw, get mode() { return mode; }, get lf() { return lf; }, get wv() { return wv; }, get wvm() { return wv.mats; }, freeze(v) { frozen = v; } };
+  window.__game = { snd, get dread() { return dread; }, get S() { return S; }, get me() { return me; }, get shade() { return shade; }, get views() { return views; }, get kit() { return kit; }, get night() { return night; }, grow: (n) => grow(n), lay: (b) => lay(b, () => {}), get M() { return M; }, get laid() { return laid; }, enter, viewOf, dress, setBy, gfx, gov, cam, inp, begin, step: (n) => { for (let i = 0; i < n; i++) tick(); }, draw, get mode() { return mode; }, get lf() { return lf; }, get wv() { return wv; }, get wvm() { return wv.mats; }, freeze(v) { frozen = v; } };
 }
 // все шейдеры собираются заранее, в том числе для своих рук: в игре рывка на сборку не будет
 const warm = () => { own.attach(views[0]); own.show(true); nook?.all(true); gfx.adopt(); gfx.warm(); nook?.hide(); own.show(false); own.attach(null); };
 // смена концепции: собираем её при первом выборе, дальше переключается сразу
-let build, grow, tune, lay; async function dress(s) {
+let build, grow, tune, lay, laid; async function dress(s) {
   const k = await build(s); for (const o of Object.values(kits)) for (const q of o.pack) q.show(false); for (const o of Object.values(kits)) if (o !== k) { o.m.show(false); for (const v of o.views) v.root.visible = false; }
   own?.show(false); own?.attach(null); own = k.own; eyeOf = null; set = s; kit = k; shade = k.m; views = k.views; shade.y = S ? S.mon.y : 0; for (const p of pods) p.paint(s.pod); snd.voice = s.voice; gfx.maw.color.set(s.glow); gfx.mFog.uniforms.uMawC.value.set(s.glow); if (S) snaps(); if (S && !k.warm) warm(); k.warm = true;
 }
@@ -112,7 +113,7 @@ function valves(tex) {
   wheels = []; const { W } = M, im = new THREE.MeshStandardMaterial({ map: tex.iron.map, color: 0xb03a28, metalness: 0.5, roughness: 0.6 });
   for (const v of M.valves) { const w = new THREE.Group(); w.add(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 8, 26), im)); for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.46, 6), im); s.rotation.z = i * PI / 3; w.add(s); } const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [a, b, M.ground(v.x + a * 1.3, v.z + b * 1.3, 0.1, 5) === 0 && M.type[((v.z + b * 1.3) | 0) * W + ((v.x + a * 1.3) | 0)] === T.FLOOR]).find((q) => q[2]) || [0, 1]; w.position.set(v.x + near[0] * 0.18, v.y + 0.15, v.z + near[1] * 0.18); w.rotation.y = Math.atan2(near[0], near[1]); gfx.world.add(w); wheels.push(w); }
 }
-const demo = () => { S = createMatch({ seed: 7, bots: true, mode: M.big ? 'plague' : 'kill', big: !!M.big }); me = null; reset(); shade.y = 0; stage.lt = 0; };
+const demo = () => { S = createMatch({ seed: 7, bots: true, mode: M.big ? 'plague' : 'kill', big: !!M.big, where: laid }); me = null; reset(); shade.y = 0; stage.lt = 0; };
 // чьё тело у какого чудовища: первое своё, остальные из стаи
 const viewOf = (o) => { if (S.big) return bodies.get(o) || kit.m; const i = S.mons.indexOf(o); return (i > 0 && kit.pack[i - 1]) || kit.m; };
 // В усадьбе полсотни человек, а тел меньше: их получают те, кто ближе к глазам. Остальные всё равно за туманом, деревьями и стенами
@@ -131,13 +132,15 @@ const snaps = () => { views.forEach((v, i) => { const g = S.g[i]; if (!g || S.bi
 
 // ---------------------------------------------------------------- начало ночи
 // Девять человек входят, один из них уже укушен. Кто, решает случай, шанс у всех равный; ?role= нужен проверкам
-const GO = 'Войти в оранжерею', dice = (n) => { const a = new Uint32Array(1), k = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(a); while (a[0] >= k); return a[0] % n; };
+// Сейчас игра идёт в больнице. Оранжерея и усадьба целы и лежат рядом: ?map=small открывает их
+const HOME = url.get('map') || 'ward', whereTo = (kind) => (HOME === 'ward' ? 'ward' : kind === 'plague' ? 'big' : 'small');
+const GO = HOME === 'ward' ? 'Войти в больницу' : 'Войти в оранжерею', dice = (n) => { const a = new Uint32Array(1), k = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(a); while (a[0] >= k); return a[0] % n; };
 let busy = false; async function enter(kind, diff) {
-  const big = kind === 'plague', go = $('go'), veil = $('veil'), say = (p, t) => { $('bar').style.width = $('vBar').style.width = `${p * 92}%`; if (t) $('goText').textContent = $('vText').textContent = t; };
-  if (busy) return; busy = true; go.disabled = true; try { if (big !== !!M.big) { frozen = true; if (mode === 'play') veil.hidden = false; await lay(big, say); gfx.adopt(); warm(); } if (big) await grow(RULES.gardeners - 1, CROWD); } finally { frozen = busy = false; go.disabled = false; veil.hidden = true; $('goText').textContent = GO; } begin(url.get('role'), diff, kind, true); last = performance.now();
+  const where = whereTo(kind), big = where === 'big', go = $('go'), veil = $('veil'), say = (p, t) => { $('bar').style.width = $('vBar').style.width = `${p * 92}%`; if (t) $('goText').textContent = $('vText').textContent = t; };
+  if (busy) return; busy = true; go.disabled = true; try { if (where !== laid) { frozen = true; if (mode === 'play') veil.hidden = false; await lay(where, say); gfx.adopt(); warm(); } if (big) await grow(RULES.gardeners - 1, CROWD); } finally { frozen = busy = false; go.disabled = false; veil.hidden = true; $('goText').textContent = GO; } begin(url.get('role'), diff, kind, true); last = performance.now();
 }
 function begin(role, difficulty, kind = 'kill', bite = false) {
-  mode = 'play'; night = { kind, diff: difficulty }; S = createMatch({ seed: 1 + dice(1e9), role: bite ? 'gardener' : role, difficulty, mode: kind, bite, body: set.key, big: !!M.big && kind === 'plague', host: bite ? (role === 'monster' ? 0 : role === 'gardener' ? 1 + dice(8) : null) : null }); me = S.human === 100 ? S.mon : S.g[0]; const evil = me === S.mon;
+  mode = 'play'; night = { kind, diff: difficulty }; S = createMatch({ seed: 1 + dice(1e9), role: bite ? 'gardener' : role, difficulty, mode: kind, bite, body: set.key, big: !!M.big && kind === 'plague', where: laid, host: bite ? (role === 'monster' ? 0 : role === 'gardener' ? 1 + dice(8) : null) : null }); me = S.human === 100 ? S.mon : S.g[0]; const evil = me === S.mon;
   dread.reset(); snd.mv = 6; gfx.cam.clearViewOffset(); gfx.near.distance = 12; gfx.near.color.set(0xffb45e); gfx.torch.color.set(0xffd9a2); gfx.torch.angle = 0.5; reset();
   cam.yaw = evil ? 0 : me.yaw; cam.pitch = -0.04; cam.spec = 0; cam.fov = 74; eyeOf = null; Object.assign(inp, { sx: 0, sy: 0, act: false, sneak: false, hold: false, lookT: -1e9 }); slowT = 0; self = bite ? 0 : 99; sick = 0; snd.start(); snd.volume(opt.vol); pace.clear();
   $('menu').classList.add('off'); $('hud').hidden = $('touch').hidden = false; document.body.classList.toggle('evil', evil); $('panel').hidden = true; playing = true; acc = 0; gfx.fx.fade = 0; buttons(); ticks();
@@ -265,8 +268,7 @@ function events() {
   }
   S.events.length = 0;
 }
-let ripI = 0; const ripple = (x, z, s) => { const r = wv.water.material; const u = ripU(); if (u) { u[ripI].set(x, z, U.uTime.value, s); ripI = (ripI + 1) % u.length; } void r; };
-const ripU = () => wv.ripples;
+let ripI = 0; const ripple = (x, z, s) => { const u = wv.ripples; if (u) { u[ripI].set(x, z, U.uTime.value, s); ripI = (ripI + 1) % u.length; } };
 const left = () => clock(Math.ceil(Math.max(0, S.ends - S.t) - 1e-3)), clock = (t) => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
 function finish(e) {
   if (S.pack) return finishPack(e);
@@ -399,7 +401,7 @@ function draw(dt, a) {
   lidStep(S.kill ? S.g : [], cam.who, cam.yaw, dt); camera(dt, a); c.updateMatrixWorld(); nook.update(cam.who?.hid, dt, t);
   cast.forEach((v, i) => { const g = S.g[i]; if (!g || !v) return; let show = (g.state === 'free' || g.state === 'held' || g.lie > 0) && vis(g.x, g.z); if (g !== cam.who || cam.eat && !g.dead) { if (g.hid && g.state === 'free' && g !== cam.who) hidden(v, g, a, dt, show); else v.update(g, a, dt, c, show && g !== cam.who, { m: g.foe }); } else if (g.state === 'pod') v.root.visible = false; if (S.big) return; pods[i].update(g, dt, t); pods[i].inside(g === cam.who); if (cam.eat && g === me) pods[i].g.visible = false; });
   // чудовища: из стаи рисуются и двигают суставами только те, кто в кадре и не съеден туманом
-  if (many) fr.setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+  wv.live?.update(S, cam, playing || mode !== 'play' ? dt : 0, t, a); if (many) fr.setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
   const cut = many ? S.mons.map((o) => hyp(o.x - cam.x, o.z - cam.z)).sort((p, q) => p - q)[Math.min(2, S.mons.length - 1)] : 99;
   for (const o of S.mons) {
     if (o.hid) { if (!S.big) viewOf(o).show(false); continue; } if (S.big && !bodies.has(o)) continue; const v = viewOf(o), d = hyp(o.x - cam.x, o.z - cam.z), on = d < Math.min(60, gfx.q.far + 14) && (!many || o === me || d < 5 || (d < gfx.q.far + 3 && fr.intersectsSphere(ball.set(v3.set(o.x, o.y + 1.4, o.z), 2.6)))); if (many && !on) { v.show(false); continue; }
@@ -431,7 +433,7 @@ function draw(dt, a) {
   // чудовище видит в темноте: холодный отсвет из-за спины. Источник тот же, что подсвечивает человека, так что кадр не дорожает
   const eyes = play && w === m && me === m && !m.hid; gfx.hero.distance = eyes ? 30 : 8; gfx.hero.color.set(eyes || (lead && !lit && !lead.bot) ? 0x9db8e6 : 0xffe2c4);
   if (eyes) { gfx.hero.position.set(cam.x - Math.sin(cam.yaw) * 3.2, cam.y + 1.8, cam.z - Math.cos(cam.yaw) * 3.2); gfx.hero.intensity = 130; }
-  if (lit || lone) { const B = own.beam; let d = 0.6; while (d < 11 && (lone || B.p.y + B.d.y * d > 0.1) && !M.solidAt(B.p.x + B.d.x * d, Math.max(0.12, B.p.y + B.d.y * d), B.p.z + B.d.z * d)) d += 0.3; let g = 0.5; while (g < d && M.type[((B.p.z + B.d.z * g) | 0) * M.W + ((B.p.x + B.d.x * g) | 0)] !== 2) g += 0.3; eyeD += (g - eyeD) * k(9); hitD += (d - hitD) * k(14); const e = Math.max(0.3, hitD - 0.45); lf.hit = d < 11 ? { x: B.p.x + B.d.x * e, z: B.p.z + B.d.z * e, k: gfx.torch.intensity * 0.02 / (1 + e * e * 0.045) } : null; } else lf.hit = null;
+  if (lit || lone) { const B = own.beam; let d = 0.6; while (d < 11 && (lone || B.p.y + B.d.y * d > 0.1) && !M.solidAt(B.p.x + B.d.x * d, Math.max(0.12, B.p.y + B.d.y * d), B.p.z + B.d.z * d)) d += 0.3; let g = 0.5; while (g < d) { const i = ((B.p.z + B.d.z * g) | 0) * M.W + ((B.p.x + B.d.x * g) | 0); if (M.type[i] === 2 || M.type[i] === T.LOCK || M.gate?.[i] && M.gate[i].y < 1.2) break; g += 0.3; } eyeD += (g - eyeD) * k(9); hitD += (d - hitD) * k(14); const e = Math.max(0.3, hitD - 0.45); lf.hit = d < 11 ? { x: B.p.x + B.d.x * e, z: B.p.z + B.d.z * e, k: gfx.torch.intensity * 0.02 / (1 + e * e * 0.045) } : null; } else lf.hit = null;
   gfx.maw.position.copy(shade.maw); gfx.maw.intensity = sv ? shade.glow() * set.maw * (shade.own ? 2.2 : cam.grip ? 1.9 : 6) : 0;
   let nl = null, nd = 1e9; lamps.forEach((l, i) => { const d = hyp(l.l.x - cam.x, l.l.z - cam.z); if (lf.levels[i] > 0.05 && d < nd) { nd = d; nl = i; } }); if (nl !== null) { gfx.near.position.set(lamps[nl].l.x, lamps[nl].l.y + 2.33, lamps[nl].l.z); gfx.near.intensity = lf.levels[nl] * 13 * cl((26 - nd) / 6, 0, 1); } else gfx.near.intensity = 0; for (const [i, o] of fires.entries()) { const d = hyp(o.c.x - cam.x, o.c.z - cam.z); if (o.level() > 0.05 && d < nd && d < 26) { nd = d; gfx.near.position.set(o.c.x, 1.25, o.c.z); gfx.near.intensity = o.level() * 7 * cl((26 - d) / 6, 0, 1); } }
   // трава расступается

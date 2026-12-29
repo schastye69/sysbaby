@@ -1,6 +1,6 @@
 // Карта оранжереи. Клетка = 1 метр. Прямоугольное живёт в клетках, круглое - в дисках.
 export const W = 104, H = 80;
-export const T = { VOID: 0, FLOOR: 1, WALL: 2, BED: 3, HEDGE: 4, CRATE: 5, TABLE: 6, STEP: 7, SHELF: 8, SILL: 9, FENCE: 10, LOGS: 11, STOVE: 12 };
+export const T = { VOID: 0, FLOOR: 1, WALL: 2, BED: 3, HEDGE: 4, CRATE: 5, TABLE: 6, STEP: 7, SHELF: 8, SILL: 9, FENCE: 10, LOGS: 11, STOVE: 12, LOCK: 13 };
 export const R = { NONE: 0, FERN: 1, ORCHID: 2, DESERT: 3, POND: 4, MAZE: 5, SHED: 6, BOILER: 7, NURSERY: 8, DOME: 9, PASS: 10 };
 export const ROOM_NAMES = ['', 'Папоротники', 'Орхидеи', 'Пустыня', 'Пруд', 'Лабиринт', 'Сарай', 'Котельная', 'Рассада', 'Купол', 'Переход'];
 export const DOME = { x: 52, z: 38, r: 17 };
@@ -196,7 +196,7 @@ export function index(discs, W, H) {
 
 // Что умеет любая карта: опора под ногами, стены, обзор
 export function rules(M) {
-  const { W, H, dome: DOME, type, region, top, sight, grass, arc, buckets } = M, I = (x, z) => z * W + x, inb = (x, z) => x >= 0 && z >= 0 && x < W && z < H;
+  const { W, H, dome: DOME, type, region, top, sight, grass, arc, buckets, gate } = M, I = (x, z) => z * W + x, inb = (x, z) => x >= 0 && z >= 0 && x < W && z < H;
   M.grassAt = (x, z) => { x |= 0; z |= 0; return inb(x, z) && grass[I(x, z)] === 1; };
   M.regionAt = (x, z) => { x |= 0; z |= 0; return inb(x, z) ? region[I(x, z)] : 0; };
 
@@ -263,7 +263,7 @@ export function rules(M) {
     const tx = x | 0, tz = z | 0;
     if (!inb(tx, tz)) return true;
     const i = I(tx, tz);
-    if (sight[i] > y) return true;
+    if (sight[i] > y || (gate && gate[i] && y > gate[i].y)) return true;   // под опущенной шторой видно только ниже её края
     const b = buckets[i];
     if (b) for (const d of b) { const q = (x - d.x) ** 2 + (z - d.z) ** 2; if ((d.sight > y && q < d.r * d.r) || (d.cr && y > d.cy && q < d.cr * d.cr)) return true; }   // cr, cy - крона: низкую ель взглядом не пробить
     return false;
@@ -272,7 +272,7 @@ export function rules(M) {
   M.arm = (x0, y0, z0, x1, y1, z1) => {
     const d = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.ceil(d / 0.15));
     for (let s = 1; s < k; s++) {
-      const t = s / k, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t, tx = x | 0, tz = z | 0; if (!inb(tx, tz)) return false; const i = I(tx, tz);
+      const t = s / k, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t, tx = x | 0, tz = z | 0; if (!inb(tx, tz)) return false; const i = I(tx, tz); if (gate && gate[i] && y > gate[i].y) return false;
       if ((type[i] === T.VOID || top[i] > y) && !(arc[i] && Math.hypot(x - DOME.x, z - DOME.z) < DOME.r + 0.05)) return false;
       const b = buckets[i]; if (b) for (const q of b) if (q.top > y && (x - q.x) ** 2 + (z - q.z) ** 2 < q.r * q.r) return false;
     }

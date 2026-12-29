@@ -10,6 +10,7 @@ vec2 h22(vec2 p){ float n=h21(p); return vec2(n,h21(p+n+3.1)); }
 float vn(vec2 p,float P){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
   float a=h21(mod(i,P)),b=h21(mod(i+vec2(1,0),P)),c=h21(mod(i+vec2(0,1),P)),d=h21(mod(i+vec2(1,1),P));
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+float vn2(vec2 u,vec2 P){ vec2 p=u*P,i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(mod(i,P)),h21(mod(i+vec2(1,0),P)),f.x),mix(h21(mod(i+vec2(0,1),P)),h21(mod(i+vec2(1,1),P)),f.x),f.y); }
 float fbm(vec2 u,float P,int o){ float s=0.,a=.5; for(int i=0;i<8;i++){ if(i>=o)break; s+=a*vn(u*P,P); P*=2.; a*=.5; u+=.137; } return s; }
 float ridge(vec2 u,float P,int o){ float s=0.,a=.5; for(int i=0;i<8;i++){ if(i>=o)break; s+=a*(1.-abs(2.*vn(u*P,P)-1.)); P*=2.; a*=.5; u+=.173; } return s; }
 vec3 vor(vec2 u,float P){ vec2 p=u*P,i=floor(p),f=fract(p); float a=9.,b=9.,id=0.;
@@ -71,21 +72,61 @@ vec4 surf(vec2 u,float h){ float s=fbm(vec2(u.x,u.y*.5),12.,4),d=fbm(u,5.,6); fl
   stone: `
 float height(vec2 u){ vec3 v=vor(u+fbm(u,5.,4)*.12,4.); return fbm(u,5.,8)*.9+smoothstep(0.,.09,v.y)*.18+ridge(u,9.,5)*.15; }
 vec4 surf(vec2 u,float h){ float d=fbm(u,8.,7); vec3 a=mix(vec3(.062,.06,.054),vec3(.21,.198,.176),d*h*1.5); float mo=smoothstep(.48,.68,fbm(u+.3,4.,7)); a=mix(a,vec3(.042,.06,.021)*(.6+d),mo*.75); return vec4(a,.88-.3*smoothstep(.5,.3,h)); }`,
+  // ---- больница ----
+  // Масляная краска по штукатурке: блёклая зелень, пузыри и отвалившиеся лоскуты
+  oil: `
+float peel(vec2 u){ return smoothstep(.545,.585,fbm(u+.21,3.,7)*.74+fbm(u,11.,4)*.28); }
+float height(vec2 u){ float p=peel(u); vec3 v=vor(u+fbm(u,6.,4)*.09,6.); float cr=smoothstep(.0,.018,v.y+step(.4,v.z)*.2); return .62-p*.26+(fbm(u,5.,3)-.5)*.1+(1.-p)*(fbm(u,34.,3)-.45)*.05*step(.0,p)+p*fbm(u,36.,4)*.18-(1.-cr)*.2*(1.-p)+smoothstep(.0,.5,p)*(1.-smoothstep(.5,1.,p))*.2; }
+vec4 surf(vec2 u,float h){ float p=peel(u),d=fbm(u,7.,6),e=fbm(u+.6,3.,5); vec3 v=vor(u+fbm(u,6.,4)*.09,6.); float cr=1.-smoothstep(.0,.02,v.y+step(.4,v.z)*.2);
+  vec3 a=mix(vec3(.066,.112,.082),vec3(.108,.158,.118),d); a*=.72+.5*e; vec3 b=mix(vec3(.17,.155,.125),vec3(.30,.275,.225),fbm(u,18.,5)); a=mix(a,b,p); a*=1.-cr*.65*(1.-p); float gr=smoothstep(.5,.72,fbm(u+.45,4.,6)); a=mix(a,vec3(.045,.038,.026),gr*.55); return vec4(a,mix(mix(.3,.5,d),.92,p)+gr*.12); }`,
+  // Побелка: потёки, трещины, отставшие пласты
+  lime: `
+float fl(vec2 u){ return smoothstep(.6,.63,fbm(u+.4,3.,7)*.7+fbm(u,9.,4)*.32); }
+float height(vec2 u){ float p=fl(u); vec3 v=vor(u+fbm(u,5.,5)*.14,4.); float cr=smoothstep(.0,.014,v.y+step(.5,v.z)*.2); return .62-p*.3+fbm(u,22.,5)*.12+p*fbm(u,40.,4)*.2-(1.-cr)*.24; }
+vec4 surf(vec2 u,float h){ float p=fl(u),d=fbm(u,6.,6); vec3 v=vor(u+fbm(u,5.,5)*.14,4.); float cr=1.-smoothstep(.0,.016,v.y+step(.5,v.z)*.2); vec3 a=mix(vec3(.215,.205,.175),vec3(.36,.345,.30),d);
+  float s=fbm(u+.13,2.,6),ri=smoothstep(.05,.0,abs(s-.52))*.5+smoothstep(.52,.66,s)*.55; a=mix(a,vec3(.15,.105,.055),ri*.62); a=mix(a,mix(vec3(.085,.08,.07),vec3(.16,.15,.13),fbm(u,24.,4)),p); a*=1.-cr*.7; float mo=smoothstep(.6,.76,fbm(u+.7,4.,6)); a=mix(a,vec3(.024,.03,.02),mo*.75); return vec4(a,.9); }`,
+  // Белая глазурованная плитка: сетка трещин в глазури, выпавшие квадраты
+  glaze: `
+float cell(vec2 u,out vec2 id){ vec2 p=u*12.; id=floor(p); vec2 f=abs(fract(p)-.5); return .5-max(f.x,f.y); }
+float gone(vec2 id){ return step(.955,h21(id+2.7)); }
+float height(vec2 u){ vec2 id; float e=cell(u,id),k=h21(id+5.),g=gone(id); float t=smoothstep(.018,.05,e); float r=t*(.56+k*.07)*(1.-g)+fbm(u,30.,4)*(.03+g*.3); vec3 v=vor(u+fbm(u,9.,3)*.03,9.); return r-(1.-smoothstep(.0,.02,v.y+step(.3,v.z)*.2))*.16*t; }
+vec4 surf(vec2 u,float h){ vec2 id; float e=cell(u,id),k=h21(id+5.),g=gone(id),t=smoothstep(.02,.04,e),d=fbm(u,6.,6); vec3 a=mix(vec3(.31,.32,.29),vec3(.43,.435,.40),k)*(.7+d*.5); vec3 c=vor(u,46.); a*=1.-(1.-smoothstep(.0,.05,c.y))*.13; vec3 v=vor(u+fbm(u,9.,3)*.03,9.); float cr=1.-smoothstep(.0,.018,v.y+step(.3,v.z)*.2); a*=1.-cr*.7;
+  a=mix(vec3(.045,.038,.028)*(.6+d),a,t); a=mix(a,vec3(.12,.11,.095)*(.6+fbm(u,30.,4)),g); float s=smoothstep(.5,.74,fbm(u+.33,3.,6)); a=mix(a,vec3(.13,.082,.035),s*.6); float mo=smoothstep(.58,.76,fbm(u+.71,5.,6)+(1.-t)*.12); a=mix(a,vec3(.018,.022,.014),mo*.7); return vec4(a,mix(.62,mix(.1,.3,d),t*(1.-g))+s*.2+mo*.3); }`,
+  // Метлахская плитка на полу: шашка, стёртая ногами
+  metl: `
+float cell(vec2 u,out vec2 id){ vec2 p=u*12.; id=floor(p); vec2 f=abs(fract(p)-.5); return .5-max(f.x,f.y); }
+float height(vec2 u){ vec2 id; float e=cell(u+(fbm(u,14.,3)-.44)*.004,id),k=h21(id+1.3); float t=smoothstep(.012,.05,e); float g=step(.965,h21(id+8.1)); vec3 v=vor(u+fbm(u,8.,3)*.06,5.); float cr=smoothstep(.0,.016,v.y+step(.42,v.z)*.2); return t*(.5+k*.1)*(1.-g*.8)*mix(.6,1.,cr)+fbm(u,26.,4)*.1+(fbm(u,3.,3)-.5)*.22; }
+vec4 surf(vec2 u,float h){ vec2 id; float e=cell(u+(fbm(u,14.,3)-.44)*.004,id),k=h21(id+1.3),t=smoothstep(.014,.045,e),d=fbm(u,5.,6); vec3 a=mod(id.x+id.y,2.)<.5?mix(vec3(.235,.21,.16),vec3(.17,.155,.12),k):mix(vec3(.085,.036,.025),vec3(.05,.03,.026),k); a*=.6+d*.8; a=mix(vec3(.022,.019,.014),a,t); float g=step(.965,h21(id+8.1)); a=mix(a,vec3(.075,.068,.055),g*t);
+  float dirt=smoothstep(.42,.7,fbm(u+.4,4.,6)); a=mix(a,vec3(.03,.026,.018),dirt*.66); return vec4(a,mix(mix(.22,.5,d),.85,dirt)); }`,
+  // Белая эмаль по железу: сколы с ржавым краем
+  enamel: `
+float chip(vec2 u){ return smoothstep(.64,.665,fbm(u+.31,7.,7)*.8+fbm(u,24.,3)*.25); }
+float height(vec2 u){ float c=chip(u); return .6-c*.2+c*fbm(u,40.,4)*.2+(fbm(u,3.,3)-.5)*.12+fbm(u,60.,2)*.012; }
+vec4 surf(vec2 u,float h){ float c=chip(u),d=fbm(u,8.,6),r=smoothstep(.56,.655,fbm(u+.31,7.,7)*.8+fbm(u,24.,3)*.25); vec3 a=vec3(.36,.37,.335)*(.62+d*.6); a=mix(a,vec3(.17,.075,.026),r*.6); a=mix(a,mix(vec3(.05,.022,.012),vec3(.13,.055,.02),d),c); float s=smoothstep(.5,.75,fbm(vec2(u.x*2.,u.y)+.2,6.,5)); a*=1.-s*.35; return vec4(a,mix(mix(.2,.42,d),.92,c)); }`,
+  // Нержавейка: царапины вдоль, матовые пятна
+  steel: `
+float height(vec2 u){ return .5+vn2(u,vec2(6.,220.))*.05+fbm(u,5.,4)*.08; }
+vec4 surf(vec2 u,float h){ float d=fbm(u,6.,6),l=vn2(u,vec2(5.,240.)); vec3 a=mix(vec3(.19,.195,.195),vec3(.33,.335,.33),d*.7+l*.3); float s=smoothstep(.55,.7,fbm(u+.27,5.,6)); a=mix(a,vec3(.10,.07,.045),s*.6); return vec4(a,mix(.24+l*.12,.72,s)+d*.08); }`,
+  // Полотно шторы: стальные ламели, краска стёрта по гребням, ржавчина из стыков
+  slat: `
+float height(vec2 u){ float f=fract(u.y*40.); float r=sqrt(max(0.,1.-pow(abs(f-.5)*2.,2.6))); return r*.55+fbm(u,36.,4)*.08-smoothstep(.62,.7,fbm(u+.2,9.,6))*.05; }
+vec4 surf(vec2 u,float h){ float f=fract(u.y*40.),d=fbm(u,13.,6),j=smoothstep(.16,.0,min(f,1.-f)); vec3 a=mix(vec3(.085,.1,.092),vec3(.15,.16,.148),d); float w=smoothstep(.75,1.,1.-abs(f-.5)*2.)*smoothstep(.4,.6,fbm(u+.6,17.,5)); a=mix(a,vec3(.22,.22,.21),w*.55); float r=smoothstep(.46,.66,fbm(vec2(u.x*2.,u.y)+.1,7.,7)+j*.16); a=mix(a,mix(vec3(.10,.04,.016),vec3(.21,.09,.032),d),r*.85); a*=1.-j*.8; return vec4(a,mix(.38,.86,r)); }`,
 };
-const DEPTH = { tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 2.6, stone: 4.2 };
+const DEPTH = { tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 2.6, stone: 4.2, oil: 2.4, lime: 2.2, glaze: 2, metl: 1.8, enamel: 1.3, steel: 0.7, slat: 5 };
 
 export function makeTextures(renderer, size = 1024, aniso = 8, scans = {}) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
-  const out = {}, prev = renderer.getRenderTarget();
+  const out = {};
   const target = (srgb) => {
     const t = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
     t.texture.anisotropy = aniso; if (srgb) t.texture.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  for (const k in M) {
-    if (scans[k]) { out[k] = scans[k]; continue; }
-    const pass = (main, srgb) => {
+  // рисуется при первом обращении: чего на этой карте нет, то не занимает ни времени, ни памяти
+  for (const k in M) Object.defineProperty(out, k, { enumerable: true, configurable: true, get() { const v = scans[k] || draw(k); Object.defineProperty(out, k, { value: v, enumerable: true }); return v; } });
+  const draw = (k) => {
+    const prev = renderer.getRenderTarget(), pass = (main, srgb) => {
       const t = target(srgb);
       quad.material = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: NOISE + M[k] + main, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
       renderer.setRenderTarget(t); renderer.render(scene, cam); quad.material.dispose();
@@ -95,9 +136,8 @@ export function makeTextures(renderer, size = 1024, aniso = 8, scans = {}) {
     // нормаль + шероховатость + затенение впадин в одном снимке
     const nrm = pass(`void main(){ float e=1./${size}.; float h=height(vUv),a=height(vUv+vec2(e,0.)),b=height(vUv+vec2(0.,e)); vec3 n=normalize(vec3((h-a)*${DEPTH[k].toFixed(1)}*24.,(h-b)*${DEPTH[k].toFixed(1)}*24.,8.)); gl_FragColor=vec4(n*.5+.5,1.); }`);
     const orm = pass('void main(){ float h=height(vUv); vec4 s=surf(vUv,h); gl_FragColor=vec4(smoothstep(-.1,.62,h),clamp(s.a,.04,1.),0.,1.); }');
-    out[k] = { map, normalMap: nrm, orm };
-  }
-  renderer.setRenderTarget(prev);
+    renderer.setRenderTarget(prev); return { map, normalMap: nrm, orm };
+  };
   return out;
 }
 

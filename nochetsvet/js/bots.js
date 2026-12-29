@@ -1,11 +1,13 @@
 // Мозги ботов. Садовники видят и слышат только то, что доступно с их места, и делятся
 // новостями голосом. Цветок не знает, где вы: он смотрит, слушает и предугадывает.
-import { edge, nearCovers, reach } from './cover.js';
+import { edge, nearCovers, reach, covers, enter, UNDER } from './cover.js';
+import { button } from './gate.js';
+import { canRoll, target } from './hurl.js';
 import { seize } from './grip.js';
-import { RULES, GARDENER as G, MONSTER as K } from './config.js';
+import { RULES, GARDENER as G, MONSTER as K, GATE, GRAB } from './config.js';
 import { canSee, gardenerSees, emit, aimAssist, heard, prey, shows, headY, noise, frostAt, dark, closest } from './sim.js';
 
-const hyp = Math.hypot;
+const hyp = Math.hypot, under = (c) => UNDER(c.k);
 const cellOf = (S, x, z) => (z | 0) * S.map.W + (x | 0);
 const TMP = { a: [], b: [] }, tmp = (S, k) => { const n = S.map.W * S.map.H; return TMP[k].length === n ? TMP[k] : (TMP[k] = new Float32Array(n)); };
 
@@ -25,7 +27,9 @@ export function gardenerBrain(S, g) {
 function setPath(S, b, g, x, z, avoid) {
   const k = b.know;
   const A = b.all, danger = avoid && A?.length > 1 ? (cx, cz) => { let v = 0; for (const q of A) { const d = hyp(cx - q.x, cz - q.z); if (d < 11) v += (11 - d) * 0.9; } return v; } : avoid && k ? (cx, cz) => { const d = hyp(cx - k.x, cz - k.z); return d < 11 ? (11 - d) * 0.9 : 0; } : null;
-  b.path = S.nav.path(S.nav.small, g.x, g.z, x, z, danger); b.pi = 0; b.repath = S.t;
+  // опущенная штора не стена: её можно поднять кнопкой, но это время и шум, а рядом с чудовищем ещё и глупость
+  const near = k && hyp(k.x - g.x, k.z - g.z) < 18, cost = S.doors.length ? (cx, cz) => (danger ? danger(cx, cz) : 0) + (S.map.gate[cellOf(S, cx, cz)]?.barred ? (near ? 90 : 14) : 0) : danger;
+  b.path = S.nav.path(S.nav.small, g.x, g.z, x, z, cost, !!S.doors.length); b.pi = 0; b.repath = S.t;
   b.goal = { x, z };
 }
 
@@ -46,6 +50,23 @@ function follow(S, g, b, I) {
   return false;
 }
 
+// Шторы. За собой её роняют, когда чудовище уже близко, но ещё не в проёме, и никто из своих за ней не остался. Перед собой поднимают
+function shutters(S, g, b, I) {
+  I.gate = undefined; const q = button(S, g); if (!q || g.roll > 0) return; const d = q.d, X = d.ax === 'x', side = (o) => Math.sign(X ? o.z - d.z : o.x - d.x);
+  if (d.st === 'down') { const p = b.path; if (p && !(S.t < (b.gateT || 0))) for (let i = b.pi; i < Math.min(p.length, b.pi + 5); i++) if (S.map.gate[cellOf(S, p[i].x, p[i].z)] === d) { I.gate = d.id; b.gateT = S.t + 1; break; } return; }
+  const k = b.know, m = S.mon; if (!k || g.bit || S.t - k.t > 1.5 || m.sleep > 0 || side(k) === side(g)) return; const off = Math.abs(X ? g.z - d.z : g.x - d.x), md = hyp(k.x - d.x, k.z - d.z), v = hyp(k.vx, k.vz), to = ((d.x - k.x) * k.vx + (d.z - k.z) * k.vz) / (md * v || 1);
+  if (off < 0.5 || md > 15 || md < 2.6 || to < 0.5 || b.gated === d.id + '|' + d.uses) return; b.gated = d.id + '|' + d.uses;
+  if (S.g.some((o) => o !== g && prey(o) && side(o) === side(k) && hyp(o.x - d.x, o.z - d.z) < Math.min(md, 7)) && S.R() < 0.75 + b.brave * 0.25) { b.gated = ''; return; }   // свой ещё по ту сторону
+  if (S.R() < 0.25 + b.skill * 0.7) I.gate = d.id;
+}
+// Бот в укрытии: не дышит, пока чудовище рядом, вылезает, когда оно ушло, и выскакивает, когда оно уже тянет лапу
+function lying(S, g, b, I, dt) {
+  const m = S.mon, h = g.hid, d = hyp(m.x - g.x, m.z - g.z); I.mx = I.mz = 0; I.tap = I.act = I.sprint = false; I.sneak = false; b.path = null; b.fear = 0; if (h.ph !== 'on') return;
+  I.sneak = d < 8 && h.gasp <= 0 && h.air > 0.05 && b.skill > 0.3; I.look = g.yaw; b.gone = d > 17 || m.sleep > 0 ? (b.gone || 0) + dt : 0;
+  if ((d < 3.3 && (m.stoop || 0) > 0.45 && S.R() < dt * 5 * b.skill) || b.gone > 3 + b.brave * 3 || S.t > b.until && d > 12) { if (d < 4) I.jump = true; else I.tap = true; b.mode = 'idle'; b.nestC = null; b.gone = 0; b.think = 0; b.noHide = S.t + 14; }
+}
+function nests(S, g, test) { if (!S.ward || !S.gear || S.t < (g.brain.noHide || 0)) return; const C = covers(S.map, S.nav); for (const c of C) { if (Math.abs(c.x - g.x) > 24 || Math.abs(c.z - g.z) > 24 || S.g.some((o) => o !== g && (o.hid?.c === c || o.brain?.nestC === c))) continue; const a = c.at[c.id % c.at.length]; test({ i: cellOf(S, a.x, a.z), x: a.x, z: a.z, c }); } }
+
 function pickFlee(S, g, b) {
   const N = S.nav, k = b.know, far = S.big ? 48 : 999, own = N.field(N.small, g.x, g.z, tmp(S, 'a'), null, far), his = N.field(N.big, k.x, k.z, tmp(S, 'b'), b.all, far);
   let best = null, bs = -1e9;
@@ -60,20 +81,26 @@ function pickFlee(S, g, b) {
     if (hide) v += !seen && a < 12 ? 16 * b.skill : -8;
     for (const o of S.g) if (o !== g && o.state === 'free' && hyp(o.x - s.x, o.z - s.z) < 7) v -= 4;   // не вести погоню на своих
     for (const w of S.valves) if (w.cd <= 0 && hyp(w.x - s.x, w.z - s.z) < 4) v += 3;
-    if (v > bs) { bs = v; best = { x: s.x, z: s.z, hide }; }
+    if (v > bs) { bs = v; best = { x: s.x, z: s.z, hide, c: s.c }; }
   };
   for (const s of N.spots) test(s, false);
-  for (let i = (S.R() * 3) | 0; i < N.hides.length; i += 3) test(N.hides[i], true);
+  for (let i = (S.R() * 3) | 0; i < N.hides.length; i += 3) test(N.hides[i], true); if (!seen) nests(S, g, (s) => test(s, true));
   return best;
 }
 
 export function thinkGardener(S, g, dt) {
   const b = g.brain, I = g.in, m = S.mon;
   I.jump = I.roll = I.throw = false;
-  b.jumpCd -= dt; b.dodge -= dt;
+  b.jumpCd -= dt; b.dodge -= dt; if (g.hid) return lying(S, g, b, I, dt);
+
+  const md = hyp(m.x - g.x, m.z - g.z);
+  if (g.down > 0 || g.flung) {   // сбит с ног: опомнившись, уходит кувырком в сторону от чудовища
+    I.mx = I.mz = 0; I.act = I.sprint = I.sneak = false; b.path = null; b.think = 0; if (canRoll(g) && md < 9 && S.R() < dt * (1 + 5 * b.skill)) { const a = Math.atan2(g.x - m.x, g.z - m.z) + (S.R() - 0.5) * 1.6; I.mx = Math.sin(a); I.mz = Math.cos(a); I.roll = true; } return;
+  }
+  // тянется к голове: отпрыгнуть
+  if (m.reach > 0 && md < 3.2 && !b.ducked) { b.ducked = true; if (S.R() < b.skill * 0.55) { const a = Math.atan2(g.x - m.x, g.z - m.z) + (S.R() - 0.5) * 1.2; I.mx = Math.sin(a); I.mz = Math.cos(a); I.roll = true; b.path = null; b.think = 0.3; return; } } else if (!(m.reach > 0)) b.ducked = false;
 
   // --- уклонение: реагируем на замах, а не на мысли цветка ---
-  const md = hyp(m.x - g.x, m.z - g.z);
   if ((m.wind > 0 || m.lunge > 0) && md < 8 && !b.dodged) {
     b.dodged = true;
     const toMe = ((g.x - m.x) * m.lx + (g.z - m.z) * m.lz) / (md || 1);
@@ -172,7 +199,7 @@ function decide(S, g, b) {
   if (b.fear > 0 && k) {
     if (b.mode === 'hide' && !hunted) { b.hide -= 0.2; if (b.hide > 0) return; }
     const stale = b.mode !== 'flee' || !b.path || b.pi >= b.path.length || S.t - b.repath > 1.3 || S.nav.cellTop === null;
-    if (stale) { const f = pickFlee(S, g, b); if (f) { b.mode = 'flee'; b.toHide = f.hide; setPath(S, b, g, f.x, f.z, true); } }
+    if (stale) { const f = pickFlee(S, g, b); if (f) { b.mode = 'flee'; b.toHide = f.hide; b.nestC = f.c || null; setPath(S, b, g, f.x, f.z, true); } }
     return;
   }
 
@@ -221,9 +248,9 @@ function survive(S, g, b, k, age, kd) {
   if (S.pack && kd > 18 && S.litCount < 3 && b.brave > 0.45) { let c = null, cv = 0; for (const l of S.lamps) if (!l.lit && l.cool < 1 && !frozen(S, l, 25)) { const d = hyp(l.x - g.x, l.z - g.z), team = free.filter((q) => q.brain?.lamp === l.id).length, v = 14 + b.brave * 22 + l.prog * 12 - d - team * 16 - Math.max(0, 24 - far(l)) * 2 + (b.obj === l ? 5 : 0); if (v > cv) { cv = v; c = l; } } if (c) { b.lamp = c.id; go(S, g, b, 'lamp', c.x, c.z, 2.0, c); return; } }
   // затаиться: место в траве или за углом, подальше от чудовища и от других
   if (b.mode === 'lurk' && b.goal && S.t < b.until && !(k && age < 3 && kd < 13 && !S.map.grassAt(g.x, g.z))) return;
-  let best = null, bs = -1e9; const test = (s, w) => { const d = hyp(s.x - g.x, s.z - g.z); if (d > 40 || frozen(S, s, 22)) return; let v = w - d * 0.45 + Math.min(34, far(s)) * 1.1 + S.R() * 14; for (const o of free) if (hyp(o.x - s.x, o.z - s.z) < 6) v -= 9; if (v > bs) { bs = v; best = s; } };
+  let best = null, bs = -1e9; const test = (s, w) => { const d = hyp(s.x - g.x, s.z - g.z); if (d > 40 || frozen(S, s, 22)) return; let v = w - d * 0.45 + Math.min(34, far(s)) * 1.1 + S.R() * 14; for (const o of free) if (hyp(o.x - s.x, o.z - s.z) < 6) v -= 9; if (v > bs) { bs = v; best = s; } }; nests(S, g, (s) => test(s, 12 * b.skill - 4));
   for (let i = (S.R() * 7) | 0; i < S.nav.hides.length; i += 7) test(S.nav.hides[i], 13 * b.skill); for (let i = (S.R() * 2) | 0; i < S.nav.spots.length; i += 2) test(S.nav.spots[i], 0);
-  if (best) { b.mode = 'lurk'; b.until = S.t + 7 + hyp(best.x - g.x, best.z - g.z) / G.run + S.R() * 7; b.reach = 0.6; setPath(S, b, g, best.x, best.z, true); }
+  if (best) { b.mode = 'lurk'; b.until = S.t + 7 + hyp(best.x - g.x, best.z - g.z) / G.run + S.R() * 7; b.reach = 0.6; b.nestC = best.c || null; setPath(S, b, g, best.x, best.z, true); }
 }
 
 function go(S, g, b, mode, x, z, reach, obj) {
@@ -242,7 +269,8 @@ function act(S, g, b, I, dt, md) {
     if (b.hide <= 0 || (md < 2.6 && m.chasing)) { b.mode = 'idle'; b.fear = 0; b.think = 0; }
     return;
   }
-  const near = b.goal ? hyp(b.goal.x - g.x, b.goal.z - g.z) : 99;
+  const near = b.goal ? hyp(b.goal.x - g.x, b.goal.z - g.z) : 99; if (S.doors.length) shutters(S, g, b, I);
+  if (b.nestC && near < 0.75 && (b.mode === 'lurk' || b.mode === 'flee') && g.ground && g.roll <= 0 && !(g.daze > 0) && !(md < 9 && gardenerSees(S, g))) { const c = b.nestC; if (edge(c, g.x, g.z).d < 0.9) { b.until = S.t + 9 + S.R() * 5; b.gone = 0; I.mx = I.mz = 0; enter(S, g, c); return; } b.nestC = null; }
   if (b.mode === 'stalk' || b.mode === 'check') { const o = b.obj, d = near2(o, g), q = b.mode === 'check'; if (d < (q ? 1.5 : b.reach)) { I.mx = I.mz = 0; return; } follow(S, g, b, I); const w = q ? (d < 5 ? 0.42 : 0.62) : d < 6 ? 0.5 : 1; I.mx *= w; I.mz *= w; if (!q) I.sprint = d > 14 && g.stamina > 50; return; }
   if ((b.mode === 'lurk' && (near < 1.2 || !b.path || b.pi >= b.path.length)) || (b.mode === 'heal' && near < b.reach + 0.6)) { I.mx = I.mz = 0; I.sneak = true; return; }
   if ((b.mode === 'rescue' || b.mode === 'lamp') && near < b.reach + 0.35 && g.focus && g.focus.o === b.obj) { I.mx = I.mz = 0; I.act = true; }
@@ -256,6 +284,7 @@ function act(S, g, b, I, dt, md) {
     I.sprint = md < 17 || m.chasing;
     // вентиль по пути: отсечь погоню паром
     if (g.focus?.k === 'valve' && md > 4.5 && md < 15 && S.R() < b.skill) { I.act = true; I.mx = I.mz = 0; }
+    if (md < 4.2 && m.chasing && g.stamina > 45 && g.rollCd <= 0 && S.R() < dt * 2.2 * b.skill) I.roll = true;   // дышит в спину: прыжок с кувырком отрывает на пару метров
     // зигзаг, чтобы бросок ушёл мимо
     if (md < 7 && m.cd <= 0) { const w = Math.sin(S.t * 5.5 + g.id * 2) * 0.55 * b.sideways, x = I.mx; I.mx += I.mz * w; I.mz -= x * w; }
   } else if (b.mode === 'home') I.sprint = g.stamina > (g.cold > 0.1 ? 12 : 60);
@@ -292,7 +321,7 @@ export function monsterBrain(S) {
 export function thinkMonster(S, dt) {
   const m = S.mon, b = m.brain, I = m.in, D = m.from === undefined || m.chief ? S.diff : S.kin, pack = S.mons.length > 1;
   m.trot = b.mode === 'patrol' && drawn(S, b) && !S.finale && hyp(S.g[S.human].x - m.x, S.g[S.human].z - m.z) > 30;   // далеко: рысью через двор, вблизи снова крадётся
-  I.lunge = I.act = I.sense = false; m.stoop = Math.max(0, (m.stoop || 0) - dt * 2.2);
+  I.lunge = I.act = I.sense = I.grab = false; m.stoop = Math.max(0, (m.stoop || 0) - dt * 2.2);
   if (m.grab) return carry(S, m, b, I);
   if (m.sleep > 0 || m.stun > 0 || m.eat > 0) { I.mx = I.mz = 0; return; }
 
@@ -362,7 +391,8 @@ export function thinkMonster(S, dt) {
     if (S.nav.straight(S.nav.big, m, t)) { b.path = null; const k = pack && d > 6 && rivals(S, m, t, d) ? Math.min(1.5, d / 9) : Math.min(0.5, d / 24) * D.aim; to(I, m, t.x + t.vx * k, t.z + t.vz * k); }
     else walk(S, m, b, I);
     if (S.pilot && m.wind > 0) I.yaw = aimAssist(S, Math.atan2(t.x - m.x, t.z - m.z));
-    if (d < (S.pilot ? 5.2 : 7.4) && m.cd <= 0 && Math.abs(t.y - m.y) < 1.6 && t.imm <= 0) {
+    grapple(S, m, b, I, t, d);
+    if (!I.grab && !(m.reach > 0) && !(b.pair && S.t - b.since < 6) && d < (S.pilot ? 5.2 : 7.4) && m.cd <= 0 && Math.abs(t.y - m.y) < 1.6 && t.imm <= 0) {
       const k = ((t.bot || S.pilot ? K.wind : S.diff.live.wind) + d / K.lungeSpeed) * D.aim, tx = t.x + t.vx * k, tz = t.z + t.vz * k, dd = hyp(tx - m.x, tz - m.z);
       const patient = t.roll > 0 || t.ifr > 0;     // переждать кувырок
       if (dd < 7.6 && !patient && clearDash(S, m, tx, tz)) { I.yaw = Math.atan2(tx - m.x, tz - m.z) + (S.R() - 0.5) * (1 - D.aim) * 0.35; I.lunge = true; }
@@ -399,6 +429,8 @@ export function thinkMonster(S, dt) {
     if (c && b.mode !== 'chase') { b.mode = 'hunt'; b.search = D.search * (S.kill ? 0.5 : 1); route(S, b, c.x, c.z); }
   }
 
+  // дорогу перегородила штора: отодрать, если путь ведёт сквозь неё
+  if (m.gate && m.eat <= 0 && m.lunge <= 0 && m.wind <= 0) { const d = m.gate, p = b.path; let on = false; if (p) for (let i = b.pi; i < Math.min(p.length, b.pi + 6); i++) if (S.map.gate[cellOf(S, p[i].x, p[i].z)] === d) on = true; if (on) { I.act = true; I.lunge = false; I.mx = I.mz = 0; b.till = (b.till || 0) + dt; } }
   b.stuck += dt;
   if (b.stuck > 0.8) {
     if (hyp(m.x - b.lx, m.z - b.lz) < 0.4 && (I.mx || I.mz) && !I.act) { b.path = null; b.repath = -9; if (b.mode !== 'chase') b.mode = 'patrol'; }
@@ -429,16 +461,27 @@ function peer(S, m, b, I, dt) {
   if (S.t > b.till) return end(); if (!reach(S.map, c, p, m)) { if (walk(S, m, b, I)) { if (hyp(p.s.x - m.x, p.s.z - m.z) > 2.6) end(); else to(I, m, p.s.x, p.s.z); } return; }
   I.mx = I.mz = 0; const f = Math.atan2(p.x - p.nx - m.x, p.z - p.nz - m.z), q = Math.atan2(Math.sin(f - m.yaw), Math.cos(f - m.yaw)); m.yaw += q * Math.min(1, dt * 6); b.look += dt; b.stuck = 0; b.lx = m.x; b.lz = m.z; m.stoop = Math.min(1, m.stoop + dt * (b.sure ? 6.2 : 4.6)); if (b.look > 0.2 && !b.told) { b.told = true; S.emit({ t: 'sniff', m: m.id, x: m.x, y: 1.2, z: m.z, k: c.k }); }
   const g = S.g.find((o) => o.hid?.ph === 'on' && o.hid.c === c && prey(o));
-  if (g && b.look > (b.sure ? 0.5 : c.k === 'table' ? 0.75 : 1.05)) {
-    const far = hyp(g.x - p.x, g.z - p.z), quiet = g.hid.hush && !g.torch?.on, found = b.sure || (c.k === 'table' ? far < (quiet ? 1.15 : 2.3) : c.k === 'hay' ? !quiet || far < 1.2 : true);
+  if (g && b.look > (b.sure ? 0.5 : under(c) ? 0.75 : 1.05)) {
+    const far = hyp(g.x - p.x, g.z - p.z), quiet = g.hid.hush && !g.torch?.on, found = b.sure || (under(c) ? far < (quiet ? 1.15 : 2.3) : c.k === 'hay' ? !quiet || far < 1.2 : true);
     if (found && S.map.arm(m.x, m.y + 1.3, m.z, p.x, 1.3, p.z) && hyp(g.x - m.x, g.z - m.z) < 2.75 && g.imm <= 0) { b.told = false; b.mode = 'hunt'; b.search = 1; b.stand = null; m.stat.catches++; m.fedAt = S.t; seize(S, m, g, 'hide'); return; }
     if (found && b.look > 1.6) { b.stand = c.at.filter((o) => o.s).reduce((a, o) => (hyp(o.x - g.x, o.z - g.z) < hyp(a.x - g.x, a.z - g.z) ? o : a)); route(S, b, b.stand.s.x, b.stand.s.z, m); b.look = 0; b.sure = true; }
   }
   if (b.look > (b.sure ? 2.6 : 1.5)) { b.told = false; end(); }
 }
+// ---- хват за голову: берёт, когда добыча под рукой, а рядом есть в кого её швырнуть. Одного хватает реже: тогда проще укусить
+function grapple(S, m, b, I, t, d) {
+  b.pair = false;
+  if (!S.kill || (m.clutchCd || 0) > 0 || m.grab || m.reach > 0 || d > 5.5 || t.ifr > 0 || t.imm > 0 || t.down > 0 || t.flung) return;
+  const pair = S.g.some((o) => o !== t && prey(o) && !o.hid && hyp(o.x - m.x, o.z - m.z) < GRAB.range + 2 && S.map.arm(m.x, 1.6, m.z, o.x, o.y + 1.1, o.z)); b.pair = pair; if (d < GRAB.reach + 0.35 && S.R() < (pair ? 0.35 : 0.05)) I.grab = true;
+}
+// держит за голову: разворачивается к следующему и швыряет, когда тот на линии
+function brandish(S, m, b, I, h) {
+  let o = null, bd = 1e9; for (const q of S.g) if (q.id !== h.g && prey(q) && !q.hid) { const d = hyp(q.x - m.x, q.z - m.z); if (d < 18 && d < bd && S.map.arm(m.x, 1.6, m.z, q.x, q.y + 1.1, q.z)) { bd = d; o = q; } }
+  if (o) { const k = Math.min(0.5, bd / GRAB.speed); to(I, m, o.x + o.vx * k, o.z + o.vz * k); h.go = h.t > (h.live ? 1.1 : 0.5) && target(S, m, m.yaw, 0.94) === o && bd < 9; } else { I.mx = I.mz = 0; h.go = h.t > (h.live ? 1.6 : 0.8); }
+}
 // ---- с добычей в лапах: прочь от света и от людей, туда, где никто не помешает
 function carry(S, m, b, I) {
-  const h = m.grab, g = S.g[h.g]; b.mode = 'hunt'; b.search = 0.5; b.target = m.target = -1; if (h.ph !== 'hold' && h.ph !== 'shift') { I.mx = I.mz = 0; return; }
+  const h = m.grab, g = S.g[h.g]; b.mode = 'hunt'; b.search = h.k === 'head' ? 2 : 0.5; b.target = m.target = -1; if (h.k === 'head') { b.last = { x: g.x, z: g.z, vx: 0, vz: 0, t: S.t }; b.path = null; return brandish(S, m, b, I, h); } if (h.ph !== 'hold' && h.ph !== 'shift') { I.mx = I.mz = 0; return; }
   if (!h.path) { h.path = true; let c = null, bs = -1e9; const R = S.Ri, L = S.nav.spots; for (let i = (R() * 3) | 0; i < L.length; i += 3) { const q = L[i], d = hyp(q.x - m.x, q.z - m.z); if (d < 6 || d > 20) continue; let v = R() * 5 - Math.abs(d - 12) * 0.5; for (const l of S.lamps) if (l.lit) v -= Math.max(0, 11 - hyp(l.x - q.x, l.z - q.z)); for (const o of S.g) if (o !== g && o.state === 'free') v -= Math.max(0, 7 - hyp(o.x - q.x, o.z - q.z)) * 0.8; if (v > bs) { bs = v; c = q; } } b.path = null; if (c) route(S, b, c.x, c.z, m); }
   if (b.path) walk(S, m, b, I); else I.mx = I.mz = 0;
 }
@@ -449,11 +492,11 @@ function call(S, m, g) {
 
 function clearDash(S, m, x, z) {
   const d = hyp(x - m.x, z - m.z), n = Math.ceil(d / 0.5);
-  for (let i = 1; i <= n; i++) if (S.nav.cellTop[cellOf(S, m.x + (x - m.x) * i / n, m.z + (z - m.z) * i / n)] > m.y + 1.3) return false;
+  for (let i = 1; i <= n; i++) if (S.map.gate?.[cellOf(S, m.x + (x - m.x) * i / n, m.z + (z - m.z) * i / n)]?.y < GATE.beast || S.nav.cellTop[cellOf(S, m.x + (x - m.x) * i / n, m.z + (z - m.z) * i / n)] > m.y + 1.3) return false;
   return true;
 }
 function to(I, m, x, z) { const dx = x - m.x, dz = z - m.z, d = hyp(dx, dz) || 1; I.mx = dx / d; I.mz = dz / d; I.yaw = Math.atan2(dx, dz); }
-function route(S, b, x, z, m = S.mon) { b.to = { x, z }; b.path = S.nav.path(S.nav.big, m.x, m.z, Math.max(3, Math.min(S.map.W - 4, x)), Math.max(3, Math.min(S.map.H - 4, z))); b.pi = 0; b.repath = S.t; }
+function route(S, b, x, z, m = S.mon) { b.to = { x, z }; b.path = S.nav.path(S.nav.big, m.x, m.z, Math.max(3, Math.min(S.map.W - 4, x)), Math.max(3, Math.min(S.map.H - 4, z)), S.doors.length ? (cx, cz) => (S.map.gate[cellOf(S, cx, cz)]?.barred ? 22 : 0) : null, !!S.doors.length); b.pi = 0; b.repath = S.t; }
 
 function walk(S, m, b, I) {
   if (!b.path || b.pi >= b.path.length) { I.mx = I.mz = 0; return true; }

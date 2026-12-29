@@ -23,7 +23,7 @@ export const facing = (yaw, pitch = 0) => qmul([0, 0, 0, 1], quat(0, 1, 0, yaw),
 export const body = (k, x, y, z, q = [0, 0, 0, 1], o = {}) => ({ k, x, y, z, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, q, on: false, held: -1, rest: false, calm: 0, age: 0, hitT: 0, sx: x, sy: y, sz: z, ...o });
 
 // ---- мир под вещью
-const roof = (M, x, z) => { const r = M.regionAt(x, z); return OUT.includes(r) ? 99 : r === 12 ? 2.9 : r === 13 ? 3.3 : r === 15 ? 4.3 : r === ROOM.DOME ? 9 : 4.6; };
+const roof = (M, x, z) => { if (M.roof) return M.roof(x, z); const r = M.regionAt(x, z); return OUT.includes(r) ? 99 : r === 12 ? 2.9 : r === 13 ? 3.3 : r === 15 ? 4.3 : r === ROOM.DOME ? 9 : 4.6; };
 // тонкое: забор, могильная плита. Клетка целиком занята только для ходьбы, а вещь должна упасть рядом, а не повиснуть в воздухе
 const slab = (M, tx, tz) => { const at = (x, z) => { const t = M.type[z * M.W + x]; return t === T.FENCE || t === T.WALL; }; return at(tx - 1, tz) || at(tx + 1, tz) ? 0 : 1; };
 const BALL = { lamp: 0.13, grave: 0.3, scare: 0.12, fire: 0.6, boat: 0.75 };

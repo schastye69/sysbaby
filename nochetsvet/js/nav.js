@@ -66,7 +66,8 @@ export function buildNav(M) {
   const dang = new Float64Array(N);
 
   // danger: функция добавочной цены клетки
-  function path(K, x0, z0, x1, z1, danger) {
+  // over - идти и сквозь опущенные шторы: danger сам назначит им цену
+  function path(K, x0, z0, x1, z1, danger, over) {
     const s = nearest(K, x0, z0), e = nearest(K, x1, z1);
     if (s < 0 || e < 0) return null;
     stamp++;
@@ -95,7 +96,7 @@ export function buildNav(M) {
       }
       if (shut[i] === stamp) continue;
       shut[i] = stamp;
-      const x = i % W, z = (i / W) | 0, A = K.adj, a0 = i * 8, gi = g[i];
+      const x = i % W, z = (i / W) | 0, A = (over && K.all) || K.adj, a0 = i * 8, gi = g[i];
       for (let k = 0; k < 8; k++) {
         const c = A[a0 + k]; if (c < 0) continue;
         const j = i + STEP[k], seen = mark[j] === stamp;
@@ -147,6 +148,13 @@ export function buildNav(M) {
     table(K);
   }
 
+  // Штора опущена - клетки проёма закрыты для обоих, поднята - всё как было
+  let gate = null; if (M.doors) {
+    for (const K of [small, big]) { K.all = K.adj.slice(); K.was = K.ok.slice(); }
+    const L = M.doors.map((d) => { const c = [], hit = new Set(); for (let z = d.z0; z < d.z1; z++) for (let x = d.x0; x < d.x1; x++) { c.push(z * W + x); hit.add(z * W + x); } const e = []; for (const i of c) for (const s of [0, ...STEP]) for (let k = 0; k < 8; k++) { const a = i + s, x = a % W, z = (a / W) | 0, j = a + STEP[k]; if (hit.has(a) || hit.has(j) || (k > 3 && (hit.has(z * W + x + DX[k]) || hit.has((z + DZ[k]) * W + x)))) e.push(a * 8 + k); } return { c, e }; });
+    gate = (d, shut) => { if (!!d.barred === shut) return; d.barred = shut; for (const K of [small, big]) { for (const i of L[d.id].c) K.ok[i] = shut ? 0 : K.was[i]; for (const q of L[d.id].e) K.adj[q] = shut ? -1 : K.all[q]; } };
+  }
+
   const spots = [];
   for (let z = 2; z < H - 2; z += 4) for (let x = 2; x < W - 2; x += 4) {
     const i = nearest(big, x + 0.5, z + 0.5);
@@ -159,5 +167,5 @@ export function buildNav(M) {
     const i = z * W + x;
     if (M.grass[i] && M.grass[i - 1] && M.grass[i + 1] && M.grass[i - W] && M.grass[i + W] && small.ok[i]) hides.push({ i, x: x + 0.5, z: z + 0.5 });
   }
-  return { nearest, cellTop, small, big, path, field, straight, nearest, spots, hides };
+  return { nearest, cellTop, small, big, path, field, straight, nearest, spots, hides, gate };
 }

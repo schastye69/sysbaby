@@ -60,7 +60,7 @@ export class Lightfield {
         const h = M.top[tz * W + tx], ty = M.type[tz * W + tx]; if (h < 0.7 && ty !== T.VOID) continue;
         const cx = Math.max(tx, Math.min(x, tx + 1)) - x, cz = Math.max(tz, Math.min(z, tz + 1)) - z; near = Math.min(near, Math.hypot(cx, cz) + (h < 2 && ty !== T.VOID ? 0.35 : 0));
       }
-      const r = M.region[(z | 0) * W + (x | 0)], dark = r === ROOM.SHED || r === ROOM.BOILER || r === Z.HOUSE || r === Z.BARN ? 0.42 : r === ROOM.PASS ? 0.6 : YARD(r) ? 1.15 : 1;
+      const r = M.region[(z | 0) * W + (x | 0)], dark = M.dusk ? M.dusk(x, z) : r === ROOM.SHED || r === ROOM.BOILER || r === Z.HOUSE || r === Z.BARN ? 0.42 : r === ROOM.PASS ? 0.6 : YARD(r) ? 1.15 : 1;
       this.sky[j * LW + i] = dark * (0.38 + 0.62 * Math.min(1, near / 1.5));
     }
     const a = this.sky.slice(), s = this.sky;   // смягчить границы комнат

@@ -1,6 +1,7 @@
 // Хват: чудовище держит человека телом, а не роликом. Схваченный висит на пружине у лапы, качается от каждого шага, бьётся о столы и стены
 // и может вырваться. Как держит, чем тянется и чем бьёт, решает строение каждого чудовища.
-import { GARDENER as G, RULES } from './config.js';
+import { GARDENER as G, RULES, GRAB as Z } from './config.js';
+import { release } from './hurl.js';
 import { drop } from './items.js';
 const hyp = Math.hypot, PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, t) => a + (b - a) * t;
 
@@ -20,6 +21,7 @@ export const GRIPS = {
   waist: { w: 5, weak: 'x', arms: false, p: 0.42, yaw: PI, limbs: 1, y: 0.1 },
   leg: { w: 4, weak: 'x', arms: false, p: PI * 0.93, yaw: PI, limbs: 1, y: 0.02 },
   drag: { w: 4.4, weak: 'x', arms: false, p: -PI * 0.46, yaw: PI, limbs: 1, y: 0 },
+  head: { w: 4.3, weak: 'x', arms: false, p: 0, yaw: PI, limbs: 1, y: 0.06 },   // за голову одной лапой, лицом к себе: из этого хвата не вырваться
 };
 const LIE = 0.24;   // высота середины тела, когда его волокут по полу
 
@@ -34,15 +36,16 @@ export function choose(S, m, g, from) {
 }
 
 export function seize(S, m, g, from) {
-  const B = anat(S), k = choose(S, m, g, from), live = !g.bot, D = S.diff, r = S.R, near = live || !m.bot || S.g.some((o) => !o.bot && hyp(o.x - g.x, o.z - g.z) < 26), dx = g.x - m.x, dz = g.z - m.z, side = dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw) >= 0 ? 1 : -1;
+  const B = anat(S), low = g.down > 0, k = from === 'head' ? 'head' : choose(S, m, g, low ? 'hide' : from), live = !g.bot, D = S.diff, r = S.R, near = live || !m.bot || S.g.some((o) => !o.bot && hyp(o.x - g.x, o.z - g.z) < 26), dx = g.x - m.x, dz = g.z - m.z, side = dx * Math.cos(m.yaw) - dz * Math.sin(m.yaw) >= 0 ? 1 : -1;
   const h = m.grab = g.grip = { m: m.id, g: g.id, k, side, from: from || '', ph: from === 'hide' ? 'pull' : 'seize', t: 0, pt: 0, c: [g.x, g.y + (g.hid ? 0.3 : 0.95), g.z], v: [g.vx, g.vy, g.vz], yaw: g.yaw, p: 0, r: 0, vp: 0, vr: 0, sx: 0, sz: 0, lift: 0, slip: 0, slack: 0, snag: 0, fight: 0, fx: 0, fz: 0, tug: 0, fend: 0, bite: 0, shone: false, tight: 0,
     str: B.force * (0.88 + 0.26 * r()) * (1 + 0.16 * (g.grabs || 0)) * (g.hurt ? 1.12 : 1) * (live ? D.grip ?? 1 : 1.25), live, near,
     stay: live ? (2.3 + r() * 2.3) * (D.stay ?? 1) : near ? 0.35 + r() * 1.1 : 0.05, wind: live ? 0.85 : near ? 0.42 : 0.3, shift: 0, flip: from === 'hide' ? -1 : 1, px: g.x, py: g.y + 0.95, pz: g.z, pyaw: g.yaw, pp: 0, pr: 0 };
   if (g.hid) { const c = g.hid.c; let b = c.at[0], bs = 1e9; for (const a of c.at) { const d = hyp(a.x - m.x, a.z - m.z) + hyp(a.x - g.x, a.z - g.z) * 0.6; if (d < bs) { bs = d; b = a; } } h.from0 = h.c.slice(); h.exit = [b.x + b.nx * 0.1, b.z + b.nz * 0.1]; h.T = 0.6; h.p = K0[k] ?? 0; h.cling = 0; h.cover = c.k; if (g.torch?.on && r() < 0.5) g.torch.on = false; }
-  h.shift = live && B.next[k] && B.next[k] !== k ? h.stay * (0.4 + 0.25 * r()) : near && B.next[k] && B.next[k] !== k && r() < 0.35 ? 0.01 : 0;   // вдали от игрока перехвата никто не видит: он только отнимал у чудовища секунду
+  if (low) { h.stay = 0.12; h.wind = 0.55; h.c[1] = g.y + 0.3; h.p = K0[k] ?? 0; h.done = true; g.down = 0; }   // лежачего добивает сразу
+  h.shift = k === 'head' || low ? 0 : live && B.next[k] && B.next[k] !== k ? h.stay * (0.4 + 0.25 * r()) : near && B.next[k] && B.next[k] !== k && r() < 0.35 ? 0.01 : 0;   // вдали от игрока перехвата никто не видит: он только отнимал у чудовища секунду
   if (live && m.bot && !S.pilot) g.stamina = Math.max(g.stamina, RULES.live.grit);   // страх придаёт сил: в лапах всегда есть чем бороться
   g.grabs = (g.grabs || 0) + 1; g.state = 'held'; g.hid = null; g.roll = 0; g.acting = 0; g.sneak = false; g.grab = null; g.stat.held = (g.stat.held || 0) + 1; m.lunge = m.wind = m.rec = 0; m.close = null; m.vx *= 0.35; m.vz *= 0.35;
-  if (S.gear && live && from !== 'hide') { if (g.torch && S.Ri() < (GRIPS[k].arms ? 0.45 : 0.25)) drop(S, g, g.torch, 3.2, g.yaw + S.Ri() - 0.5, 0.35); }
+  if (S.gear && live && from !== 'hide' && from !== 'head') { if (g.torch && S.Ri() < (GRIPS[k].arms ? 0.45 : 0.25)) drop(S, g, g.torch, 3.2, g.yaw + S.Ri() - 0.5, 0.35); }
   S.emit({ t: 'seize', id: g.id, m: m.id, k, x: g.x, y: g.y, z: g.z }); S.noise(g.x, g.z, 14, g.id); return h;
 }
 
@@ -55,7 +58,7 @@ export function letGo(S, m, how, v = null) {
 }
 
 // Сколько ноша отнимает у шага
-export const haul = (S, m) => { const h = m.grab; if (!h) return 1; return (h.ph === 'pull' ? 0 : h.ph === 'seize' ? 0.25 : h.ph === 'bite' ? 0.12 : h.ph === 'shift' ? 0.45 : h.ph === 'shake' ? 0.2 : 1) * anat(S).haul * (1 - 0.75 * h.snag) * (h.post ? 0.4 : 1); };
+export const haul = (S, m) => { const h = m.grab; if (!h) return 1; return h.k === 'head' ? (h.ph === 'hurl' ? 0.25 : h.ph === 'seize' ? 0.5 : Z.haul) * (1 - 0.6 * h.snag) : (h.ph === 'pull' ? 0 : h.ph === 'seize' ? 0.25 : h.ph === 'bite' ? 0.12 : h.ph === 'shift' ? 0.45 : h.ph === 'shake' ? 0.2 : 1) * anat(S).haul * (1 - 0.75 * h.snag) * (h.post ? 0.4 : 1); };
 const phase = (S, h, p) => { h.ph = p; h.pt = 0; };
 
 // Один такт хвата. bite(S, m, g, h) решает, чем кончился укус: раной, заражением или смертью
@@ -69,7 +72,7 @@ export function stepGrip(S, m, dt, bite) {
     if (live && S.gear && I.throw && g.hold?.k === 'salt') { I.throw = false; S.smack(m, g, g.hold); }
     if (h.pt >= h.T) { phase(S, h, 'seize'); h.t = 0; h.vp = h.vr = h.sx = h.sz = 0; h.pb = h.p; } I.light = I.throw = false; I.put = 0; g.x = h.c[0]; g.z = h.c[2]; g.y = 0; g.vx = h.v[0]; g.vz = h.v[2]; g.vy = 0; g.yaw = h.yaw; return;
   }
-  const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), up = ss(0, 0.6, h.t), lying = h.k === 'drag', fl = M.ground(h.c[0], h.c[2], 0.2, lying ? h.c[1] + 0.25 : Math.max(m.y + 0.36, h.c[1] - 0.82)), shut = !M.arm(m.x, m.y + 1.25, m.z, h.c[0], lying ? m.y + 1.25 : Math.max(h.c[1], m.y + 1), h.c[2]);
+  const head = h.k === 'head', wa = head && h.ph === 'hurl' ? h.side * (h.pt < Z.heave * 0.7 ? 1.15 * ss(0, 0.7, h.pt / Z.heave) : 1.15 - 1.5 * ss(0.7, 1, h.pt / Z.heave)) : 0, sy = Math.sin(m.yaw + wa), cy = Math.cos(m.yaw + wa), up = ss(0, head ? 0.35 : 0.6, h.t), lying = h.k === 'drag', fl = M.ground(h.c[0], h.c[2], 0.2, lying ? h.c[1] + 0.25 : Math.max(m.y + 0.36, h.c[1] - 0.82)), shut = !M.arm(m.x, m.y + 1.25, m.z, h.c[0], lying ? m.y + 1.25 : Math.max(h.c[1], m.y + 1), h.c[2]);
   // между лапой и ношей угол стены: прижимает к себе, а того, кого волок, поднимает на руки
   const vm = hyp(m.vx, m.vz), soon = !shut && vm > 1.5 && !lying && !M.arm(m.x + m.vx * 0.2, m.y + 1.25, m.z + m.vz * 0.2, h.c[0] + h.v[0] * 0.2, Math.max(h.c[1], m.y + 1), h.c[2] + h.v[2] * 0.2);
   h.tuck = cl((h.tuck || 0) + (shut || soon ? dt * 9 : h.snag > 0.4 ? dt * 5 : -dt * 1.6)); h.post = shut; if (shut && lying) { h.shut = (h.shut || 0) + dt; if (h.shut > 0.12) { h.k = 'chest'; h.shift = 0; h.t = Math.min(h.t, 0.25); phase(S, h, 'shift'); K = GRIPS.chest; S.emit({ t: 'shift', id: g.id, m: m.id, x: h.c[0], y: h.c[1], z: h.c[2] }); } }
@@ -81,7 +84,7 @@ export function stepGrip(S, m, dt, bite) {
   h.fx = fx; h.fz = fz; h.fight += (Math.min(1, hyp(fx, fz)) - h.fight) * Math.min(1, dt * 6); h.tug = Math.max(0, h.tug - dt); h.slack = Math.max(0, h.slack - dt * 1.4); g.arms = !K.arms || h.slip > h.str * 0.38 ? 1 : 0;
 
   // ---- середина тела тянется за лапой, как груз на пружине
-  const D = (lying ? 1.5 : B.D * (h.k === 'arm' ? 1.12 : 1)) * (1 - (lying ? 0.3 : 0.42) * h.tuck), off = (h.k === 'arm' ? 0.42 * h.side : h.k === 'leg' || h.k === 'waist' ? 0.12 * h.side : 0) * (1 - h.tuck), near = h.ph === 'bite' ? ss(0.1, 0.9, h.pt / h.wind) * Math.min(0.22, B.D - 0.68) : 0, hop = h.k === 'leg' ? 0.02 : 0;
+  const D = (lying ? 1.5 : B.D * (h.k === 'arm' ? 1.12 : 1)) * (1 - (lying ? 0.3 : 0.42) * h.tuck), off = (h.k === 'arm' ? 0.42 * h.side : head ? 0.34 * h.side : h.k === 'leg' || h.k === 'waist' ? 0.12 * h.side : 0) * (1 - h.tuck), near = h.ph === 'bite' ? ss(0.1, 0.9, h.pt / h.wind) * Math.min(0.22, B.D - 0.68) : 0, hop = h.k === 'leg' ? 0.02 : 0;
   let tx, tz, ty = lying ? fl + LIE : m.y + mix(0.95, B.H + K.y + hop + h.lift, up);
   if (lying) { let ax = h.c[0] - m.x, az = h.c[2] - m.z, l = hyp(ax, az) || 1; const q = Math.min(l, D); tx = m.x + ax / l * q; tz = m.z + az / l * q; }   // волочится следом, куда тянут
   else { tx = m.x + sy * (D - near) + cy * off; tz = m.z + cy * (D - near) - sy * off; }
@@ -99,7 +102,9 @@ export function stepGrip(S, m, dt, bite) {
 
   // ---- держит или нет
   const A = hyp(h.sx, h.sz) , amp = hyp(A, hyp(h.vr, h.vp) / K.w), al = amp > 0.01 ? (K.weak === 'x' ? hyp(h.sx, h.vr / K.w) : hyp(h.sz, h.vp / K.w)) / amp : 0, slack = h.ph === 'shift' ? 2.1 : h.ph === 'seize' ? 0.4 : h.ph === 'bite' ? 0.5 : h.ph === 'shake' ? 0.15 : 1 + h.slack; h.amp = amp; h.loose = slack;
-  if (live) {
+  if (head) { if (live) { I.throw = I.light = false; I.put = 0; I.tug = false; } }
+  else if (h.done);
+  else if (live) {
     const eff = m.bot && !S.pilot && !g.bot ? S.big ? RULES.live.slipBig : RULES.live.slip : 1;
     h.slip += eff * Math.max(0, amp - 0.34) * (0.4 + 0.6 * al) * slack * st * 0.42 * dt * (h.fight > 0.2 ? 1 : 0.2); h.slip = Math.max(0, h.slip - dt * (h.fight > 0.2 ? 0.015 : 0.07));
     if (tug && h.tug <= 0) {   // рывок: в размахе и на слабине помогает, наугад только выматывает
@@ -118,7 +123,11 @@ export function stepGrip(S, m, dt, bite) {
 
   // ---- чего хочет чудовище
   const J = m.in, hand = !m.bot && !S.pilot;
-  if (h.ph === 'seize') { if (h.pt > (hand ? 0.2 : h.live ? 0.42 : 0.3)) phase(S, h, 'hold'); }
+  if (h.done && h.ph === 'hold') { if (h.pt > h.stay) { phase(S, h, 'bite'); S.emit({ t: 'maw', id: g.id, m: m.id, x: m.x, y: m.y + B.maw[1], z: m.z }); } }
+  else if (head) {
+    if (h.ph === 'seize') { if (h.pt > 0.22) phase(S, h, 'hold'); } else if (h.ph === 'hold') { if ((hand ? J.grab || J.lunge : h.go) || h.pt > Z.hold) { J.grab = J.lunge = false; phase(S, h, 'hurl'); S.emit({ t: 'heave', id: g.id, m: m.id, x: m.x, y: m.y + 2, z: m.z }); } } else if (h.pt >= Z.heave) return release(S, m);
+  }
+  else if (h.ph === 'seize') { if (h.pt > (hand ? 0.2 : h.live ? 0.42 : 0.3)) phase(S, h, 'hold'); }
   else if (h.ph === 'hold') {
     if (hand) { h.stay = Math.max(h.stay, 9); if (J.sense) { J.sense = false; phase(S, h, 'hold'); return toss(S, m, 8.2); } if (J.lunge || h.t > 7) { J.lunge = false; h.wind = 0.3; phase(S, h, 'bite'); S.emit({ t: 'maw', id: g.id, m: m.id, x: m.x, y: m.y + B.maw[1], z: m.z }); } else if (h.t > 3.2 && S.R() < dt * 0.16) return letGo(S, m, 'free', [sy * 3, 2, cy * 3]); }
     else if (h.shift && h.pt > h.shift) { h.shift = 0; phase(S, h, 'shift'); S.emit({ t: 'shift', id: g.id, m: m.id, x: h.c[0], y: h.c[1], z: h.c[2] }); }
