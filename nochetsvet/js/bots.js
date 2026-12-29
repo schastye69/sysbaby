@@ -3,7 +3,7 @@
 import { edge, nearCovers, reach } from './cover.js';
 import { seize } from './grip.js';
 import { RULES, GARDENER as G, MONSTER as K } from './config.js';
-import { canSee, gardenerSees, emit, aimAssist, heard, prey, shows, headY, noise, frostAt, dark } from './sim.js';
+import { canSee, gardenerSees, emit, aimAssist, heard, prey, shows, headY, noise, frostAt, dark, closest } from './sim.js';
 
 const hyp = Math.hypot;
 const cellOf = (S, x, z) => (z | 0) * S.map.W + (x | 0);
@@ -77,7 +77,7 @@ export function thinkGardener(S, g, dt) {
   if ((m.wind > 0 || m.lunge > 0) && md < 8 && !b.dodged) {
     b.dodged = true;
     const toMe = ((g.x - m.x) * m.lx + (g.z - m.z) * m.lz) / (md || 1);
-    if (toMe > 0.72 && S.R() < b.skill * 0.62) b.dodge = Math.max(0.02, K.wind + (md - 3) / K.lungeSpeed - 0.08 + (S.R() - 0.5) * 0.12);
+    if (toMe > 0.72 && S.R() < b.skill * 0.62 / (1 + K.hand.hunger.slip * (m.hunger || 0))) b.dodge = Math.max(0.02, K.wind + (md - 3) / K.lungeSpeed - 0.08 + (S.R() - 0.5) * 0.12);
   }
   if (m.wind <= 0 && m.lunge <= 0) b.dodged = false;
   if (b.dodge > 0 && b.dodge - dt <= 0) {
@@ -305,7 +305,7 @@ export function thinkMonster(S, dt) {
     a = vis ? Math.min(1, a + dt / D.react * (d < 8 ? 2 : d < 18 ? 1 : 0.55) * (g.sneak ? 0.55 : 1) * (dark(S, g) ? 0.6 : 1)) : Math.max(0, a - dt * 0.7);
     b.see[g.id] = a;
     if (vis && a >= 1 && g.hid) { if (g.hid.ph !== 'out') { b.saw = { c: g.hid.c, t: S.t }; if (g.hid.ph === 'on') { if (b.mode !== 'inspect' || !b.sure) inspect(S, m, b, g.hid.c, true); continue; } } }
-    if (vis && a >= 1 && !(b.tired[g.id] > S.t && d > 5) && !(S.big && S.t - m.fedAt < S.kill.sated && d > 4)) {
+    if (vis && a >= 1 && !(b.tired[g.id] > S.t && d > 5) && !(b.spare?.[g.id] > S.t) && !(S.big && S.t - m.fedAt < S.kill.sated && d > 4)) {
       const s = d - (b.target === g.id ? 5 : 0) + (g.imm > 0 ? 9 : 0) + (g.jar ? 1.5 : 0) - (g.stamina < 25 ? 3 : 0) - (g.acting > 0 ? 3 : 0) + (pack ? rivals(S, m, g, d) * 7 : 0);
       if (s < bs) { bs = s; best = g; }
     }
@@ -360,7 +360,7 @@ export function thinkMonster(S, dt) {
     else walk(S, m, b, I);
     if (S.pilot && m.wind > 0) I.yaw = aimAssist(S, Math.atan2(t.x - m.x, t.z - m.z));
     if (d < (S.pilot ? 5.2 : 7.4) && m.cd <= 0 && Math.abs(t.y - m.y) < 1.6 && t.imm <= 0) {
-      const k = (K.wind + d / K.lungeSpeed) * D.aim, tx = t.x + t.vx * k, tz = t.z + t.vz * k, dd = hyp(tx - m.x, tz - m.z);
+      const k = ((t.bot || S.pilot ? K.wind : S.diff.live.wind) + d / K.lungeSpeed) * D.aim, tx = t.x + t.vx * k, tz = t.z + t.vz * k, dd = hyp(tx - m.x, tz - m.z);
       const patient = t.roll > 0 || t.ifr > 0;     // переждать кувырок
       if (dd < 7.6 && !patient && clearDash(S, m, tx, tz)) { I.yaw = Math.atan2(tx - m.x, tz - m.z) + (S.R() - 0.5) * (1 - D.aim) * 0.35; I.lunge = true; }
     }
@@ -481,7 +481,9 @@ function plan(S, m, b) {
     }
     if (S.kill) {      // прочёсывает карту: где давно не был и где можно спрятаться
       c = null; cv = -1e9;
-      for (let i = (S.R() * 3) | 0; i < S.nav.spots.length; i += 3) { const q = S.nav.spots[i], d = hyp(q.x - m.x, q.z - m.z); if (S.big && (d > 95 || S.map.depth(q.x, q.z) > S.frost + 5)) continue; const old = Math.min(70, S.t - (b.seenAt?.[i] ?? -30)), v = old - d * 0.7 + S.R() * 18 + (S.map.grassAt(q.x, q.z) ? 10 : 0) - (S.mons.length > 1 && S.mons.some((o) => o !== m && ((o.brain.to && hyp(o.brain.to.x - q.x, o.brain.to.z - q.z) < 12) || hyp(o.x - q.x, o.z - q.z) < 10)) ? 40 : 0); if (d > 6 && v > cv) { cv = v; c = { x: q.x, z: q.z, id: 0 }; } }
+      // затишье у живого человека затянулось: ближайшее к нему чудовище бредёт в его сторону. Где он, оно не знает: выбирает место в нескольких шагах вокруг, а заметить должно само
+      const L = RULES.live, hg = (S.lull || 0) > L.lull && !S.finale ? S.g[S.human] : null, pull = hg && closest(S, hg) === m ? Math.min(40, (S.lull - L.lull) * L.draw) : 0;
+      for (let i = (S.R() * 3) | 0; i < S.nav.spots.length; i += 3) { const q = S.nav.spots[i], d = hyp(q.x - m.x, q.z - m.z); if (S.big && (d > 95 || S.map.depth(q.x, q.z) > S.frost + 5)) continue; const old = Math.min(70, S.t - (b.seenAt?.[i] ?? -30)), v = old - d * 0.7 + S.R() * 18 + (pull ? pull * Math.max(0, 1 - Math.abs(hyp(q.x - hg.x, q.z - hg.z) - L.ring) / L.ring) : 0) + (S.map.grassAt(q.x, q.z) ? 10 : 0) - (S.mons.length > 1 && S.mons.some((o) => o !== m && ((o.brain.to && hyp(o.brain.to.x - q.x, o.brain.to.z - q.z) < 12) || hyp(o.x - q.x, o.z - q.z) < 10)) ? 40 : 0); if (d > 6 && v > cv) { cv = v; c = { x: q.x, z: q.z, id: 0 }; } }
       b.seenAt ||= S.pack || []; S.nav.spots.forEach((q, i) => { if (hyp(q.x - m.x, q.z - m.z) < 9) b.seenAt[i] = S.t; });
     }
     if (c) { b.skip[c.id] = S.t; route(S, b, c.x, c.z); }

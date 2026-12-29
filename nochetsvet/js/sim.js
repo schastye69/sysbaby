@@ -144,7 +144,7 @@ function release(S, g, by) {
 
 // долго сидеть на месте нельзя: в холоде выдаёт дыхание
 function chillStill(S, g, dt) {
-  if (S.kill) { if (hyp(g.x - (g.sx ?? -9), g.z - (g.sz ?? -9)) > 4) { g.sx = g.x; g.sz = g.z; g.still = 0; } else if (S.mon.sleep <= 0) { const w = g.still; g.still += dt; if (g.still > S.kill.still && ((g.still / 2.4) | 0) !== ((w / 2.4) | 0)) { noise(S, g.x, g.z, 17, g.id); emit(S, { t: 'breath', id: g.id, x: g.x, y: g.y + 1.4, z: g.z }); } } }
+  if (S.kill) { if (hyp(g.x - (g.sx ?? -9), g.z - (g.sz ?? -9)) > 4) { g.sx = g.x; g.sz = g.z; g.still = 0; } else if (S.mon.sleep <= 0) { const w = g.still; g.still += dt; if (g.still > S.kill.still && ((g.still / 2.4) | 0) !== ((w / 2.4) | 0) && !(g.hid?.hush && !g.bot)) { const v = S.gear && !g.bot ? cl((g.still - S.kill.still) / 10, 0.3, 1) : 1; noise(S, g.x, g.z, 8 + 9 * v, g.id); emit(S, { t: 'breath', id: g.id, v, x: g.x, y: g.y + 1.4, z: g.z }); } } }   // кто не дышит, того не слышно; у живого человека дыхание нарастает за десять секунд
 }
 // Пока человек лежит в укрытии, раны и усталость никуда не делись
 function wane(S, g, dt) {
@@ -345,11 +345,12 @@ function stepMonster(S, dt) {
   if (m.stun > 0) { m.stun -= dt; ml = mx = mz = 0; }
 
   // Погоня определяется тем, кого цветок действительно видит перед собой
-  let seen = false, close = 99;
-  for (const g of S.g) if (prey(g)) { const d = hyp(g.x - m.x, g.z - m.z); if (d < 28 && d < close && canSee(S, g)) { seen = true; close = d; } }
-  m.rush = seen && close > (m.bot || S.pilot ? K.rushFrom : K.hand.rushFrom) ? Math.min(1, (m.rush || 0) + dt * 1.5) : Math.max(0, (m.rush || 0) - dt * 2.5);
+  let seen = false, close = 99, man = null;
+  for (const g of S.g) if (prey(g)) { const d = hyp(g.x - m.x, g.z - m.z); if (d < 28 && d < close && canSee(S, g)) { seen = true; close = d; man = g; } }
+  // издалека несётся быстрее, но не за живым человеком: его погоня должна длиться
+  m.rush = seen && close > (m.bot || S.pilot ? K.rushFrom : K.hand.rushFrom) ? Math.min(m.bot && !S.pilot && !man.bot ? S.diff.live.rush : 1, (m.rush || 0) + dt * 1.5) : Math.max(0, (m.rush || 0) - dt * 2.5);
   if (m.bot) seen = seen && m.brain.mode === 'chase';
-  if (seen !== m.chasing) { m.calm = (m.calm || 0) + dt; if (seen || m.calm > 1.6) { m.chasing = seen; m.calm = 0; emit(S, { t: seen ? 'hunt' : 'lose', m: m.id, x: m.x, y: m.y + 2.5, z: m.z }); } } else m.calm = 0;
+  if (seen !== m.chasing) { m.calm = (m.calm || 0) + dt; if (seen || m.calm > 1.6) { m.chasing = seen; m.calm = 0; emit(S, { t: seen ? 'hunt' : 'lose', m: m.id, g: m.bot ? m.brain.target : -1, x: m.x, y: m.y + 2.5, z: m.z }); } } else m.calm = 0;
   m.heat = m.chasing ? Math.min(K.rampMax, m.heat + K.ramp * dt) : Math.max(0, m.heat - dt * 0.4);
 
   let slow = 1;
@@ -376,12 +377,12 @@ function stepMonster(S, dt) {
   }
 
   // --- бросок ---
-  const hand = !m.bot && !S.pilot, H = K.hand, hg = m.hunger = hand && m.sleep <= 0 ? cl((S.t - (m.fedAt ?? (m.fedAt = S.t)) - H.hunger.from) / H.hunger.full, 0, 1) * S.diff.paw[4] : 0;
+  const hand = !m.bot && !S.pilot, H = K.hand, hg = m.hunger = hand && m.sleep <= 0 ? (cl((S.t - (m.fedAt ?? (m.fedAt = S.t)) - H.hunger.from) / H.hunger.full, 0, 1) + H.hunger.dire * cl((S.t - m.fedAt - H.hunger.starve * S.diff.paw[6]) / H.hunger.direIn, 0, 1)) * S.diff.paw[4] : 0;
   m.scent = -1; if (hg > H.hunger.mark) { let q = 1e9; for (const g of S.g) if (prey(g)) { const d = hyp(g.x - m.x, g.z - m.z) - (g.hurt ? 8 : 0); if (d < q) { q = d; m.scent = g.id; } } }
   m.buf = I.lunge ? (hand ? K.hand.buffer : dt) : Math.max(0, (m.buf || 0) - dt); if (!(hand && m.grab)) m.rage = Math.max(0, (m.rage || 0) - dt);   // пока игрок держит добычу, раж не тратится
   if (m.cd <= 0 && m.stun <= 0 && m.eat <= 0 && !m.grab && !(m.numb > 0) && m.lunge <= 0 && m.wind <= 0 && !busy && (m.buf > 0 || (hand && I.hold && inLeap(S, I.yaw)))) {
     const y = hand ? aimAssist(S, I.yaw, m.aim = markOf(S, I.yaw)) : I.yaw; m.buf = 0; m.close = null; m.cl = 2.3;
-    m.wind = K.wind; m.lx = Math.sin(y); m.lz = Math.cos(y);
+    const tg = m.bot && !S.pilot ? S.g[m.brain.target] : null; m.wind = tg && !tg.bot ? S.diff.live.wind : K.wind; m.lx = Math.sin(y); m.lz = Math.cos(y);   // на живого человека замахивается дольше: замах надо успеть увидеть и услышать
     emit(S, { t: 'wind', m: m.id, x: m.x, y: m.y + 2.4, z: m.z });
   }
   const sp = (1 + S.tempo) * (m.chasing || S.finale ? (K.chase + m.heat) * (1 + ((hand ? H.rush : K.rush) - 1) * m.rush) : hand ? H.roam : K.roam) * m.kin * (m.bot ? D.speed : hand ? S.diff.paw[0] * (1 + H.hunger.speed * hg) : 1) * (S.kill ? S.kill.speed + S.kill.rage * (m.fed || 0) + (S.finale ? S.kill.fury : 0) + (m.rage > 0 ? S.kill.haste - 1 : 0) : 1 + RULES.fed * (m.fed || 0)) * slow;
@@ -427,7 +428,7 @@ function stepMonster(S, dt) {
     if (d > K.reach + (hand ? H.reach * S.diff.paw[5] + H.hunger.reach * hg : 0) || Math.abs(g.y - m.y) > 1.7) continue;
     if (d > 0.9 && (dx * m.lx + dz * m.lz) / d < 0.1) continue;
     if (S.gear && S.kill && !M.arm(m.x, m.y + 1.3, m.z, g.x, g.y + 1.2, g.z)) continue;   // сквозь стену и стекло не схватить
-    m.lunge = 0; m.rec = 0; m.eat = K.eat; m.vx = m.vz = 0; m.close = null; m.fedAt = S.t; m.stat.catches++;
+    m.starved = hand && (S.t - (m.fedAt ?? S.t) > H.hunger.starve * S.diff.paw[6] || S.tempo > H.hunger.behind); m.lunge = 0; m.rec = 0; m.eat = K.eat; m.vx = m.vz = 0; m.close = null; m.fedAt = S.t; m.stat.catches++;
     if (S.kill && S.gear) { m.eat = 0; seize(S, m, g, g.hid ? 'hide' : ''); break; }   // сначала хватает, чем кончится - решат сила, борьба и пасть
     strike(S, m, g); break;
   }
@@ -436,8 +437,9 @@ function stepMonster(S, dt) {
 // Чем кончается укус или удар: раной, заражением или смертью
 function strike(S, m, g) {
   const M = S.map; {
-    if (S.kill && S.kill.bleed && !g.hurt && !S.finale && !(m.rage > 0)) {      // первый удар: ранен, но вырвался; в раже и в последнюю минуту смертелен любой
-      m.eat = g.grip ? 0.35 : S.kill.woundEat; g.hurt = 1; g.heal = 0; g.imm = S.kill.woundImm * (g.grip && !m.bot && !S.pilot ? 0.55 : 1); g.boost = S.kill.woundBoost; g.stamina = Math.max(g.stamina, 55); g.tired = false; g.roll = 0; g.acting = 0;
+    if (S.kill && S.kill.bleed && !g.hurt && !S.finale && !(m.rage > 0) && !m.starved) {      // первый удар: ранен, но вырвался; в раже, в последнюю минуту и у изголодавшегося чудовища смертелен любой
+      const live = g.grip && !g.bot && m.bot && !S.pilot ? S.diff.live : null;   // живого человека ранило чудовище-бот: оно жуёт дольше, а потом ищет добычу проще. Раненый успевает уйти, и ему надо к лампе
+      m.eat = g.grip ? (live ? live.eat : 0.35) : S.kill.woundEat; g.hurt = 1; g.heal = 0; g.imm = live ? RULES.live.imm : S.kill.woundImm * (g.grip && !m.bot && !S.pilot ? 0.55 : 1); if (live) (m.brain.spare ||= {})[g.id] = S.t + live.eat + live.spare; g.boost = S.kill.woundBoost; g.stamina = Math.max(g.stamina, 55); g.tired = false; g.roll = 0; g.acting = 0;
       emit(S, { t: 'wound', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 14, g.id); if (g.torch && S.Ri() < 0.5) drop(S, g, g.torch, 4, Math.atan2(m.lx, m.lz) + S.Ri() - 0.5, 0.3); return;   // удар может выбить фонарик из руки
     }
     if (S.kill?.plague && S.bite) {      // укус: человек вырвался, но он уже заражён. Ходить ему осталось недолго
@@ -454,7 +456,7 @@ function strike(S, m, g) {
     g.state = last ? 'out' : 'pod'; g.podT = g.podMax = last ? 0 : RULES.podTime[g.pods - 1];
     emit(S, { t: 'caught', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z, last });
     if (last) emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z });
-    if (S.kill) { m.row = m.rage > 0 ? (m.row || 1) + 1 : 1; m.stat.row = Math.max(m.stat.row || 0, m.row); m.rage = S.kill.frenzy + K.eat; m.cd = Math.min(m.cd, K.eat + S.kill.frenzyCd); emit(S, { t: 'rage', m: m.id, x: m.x, y: m.y + 2.4, z: m.z, n: m.row }); }   // раж: убийство даёт несколько секунд, когда смертелен каждый удар
+    if (S.kill) { m.row = m.rage > 0 ? (m.row || 1) + 1 : 1; m.stat.row = Math.max(m.stat.row || 0, m.row); m.rage = S.kill.frenzy * (m.bot || S.pilot ? 1 : S.diff.paw[7] ?? 1) + K.eat; m.cd = Math.min(m.cd, K.eat + S.kill.frenzyCd); emit(S, { t: 'rage', m: m.id, x: m.x, y: m.y + 2.4, z: m.z, n: m.row }); }   // раж: убийство даёт несколько секунд, когда смертелен каждый удар
     return;
   }
 }
@@ -527,8 +529,10 @@ export function step(S, dt = DT) {
   // и чуть ускоряет или притормаживает чудовище. Пределы узкие: умелый игрок всё равно решает исход.
   if (one.sleep <= 0) {
     const n = S.big ? S.start : RULES.gardeners, force = S.g.reduce((a, g) => a + (kept(g) ? (g.hurt ? 0.6 : 1) : g.state === 'pod' ? 0.45 : 0), 0) / n, plan = Math.max(0, 1 - S.goal * S.dawn ** RULES.arc);
-    S.tempo += (cl((force - plan) * RULES.lead, -(S.kill?.ease || RULES.ease), one.bot || S.pilot ? RULES.push : RULES.pushHand) - S.tempo) * Math.min(1, dt * 0.3);
+    S.tempo += (cl((force - plan) * RULES.lead, -(S.kill?.ease || (one.bot || S.pilot ? RULES.ease : RULES.easeHand)), one.bot || S.pilot ? RULES.push : RULES.pushHand) - S.tempo) * Math.min(1, dt * 0.3);
   }
+  // затишье: сколько секунд рядом с живым человеком никого нет. По нему чудовище-бот решает, куда брести (bots.js)
+  if (S.human >= 0 && S.human < 100) { const g = S.g[S.human]; let near = !prey(g), up = false; if (!near) for (const m of all) if (!m.hid && m.sleep <= 0) { up = true; if ((m.chasing && m.bot && m.brain.target === g.id) || hyp(m.x - g.x, m.z - g.z) < 25) { near = true; break; } } S.lull = near || !up ? 0 : (S.lull || 0) + dt; } else S.lull = 0;   // пока чудовище не встало, счёт не идёт: первая жертва ночи выбирается без поправок
   S.mon = S.human >= 100 ? all.find((m) => m.id === S.human) : S.human >= 0 && S.g[S.human].state === 'turn' ? all.find((m) => m.id === (S.g[S.human].by ?? 100)) : closest(S, S.human >= 0 ? S.g[S.human] : one);
   if (!alive) finish(S, 'monster'); else if (S.dawn >= 1) finish(S, 'gardeners');
 }

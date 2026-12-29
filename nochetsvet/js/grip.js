@@ -1,6 +1,6 @@
 // Хват: чудовище держит человека телом, а не роликом. Схваченный висит на пружине у лапы, качается от каждого шага, бьётся о столы и стены
 // и может вырваться. Как держит, чем тянется и чем бьёт, решает строение каждого чудовища.
-import { GARDENER as G } from './config.js';
+import { GARDENER as G, RULES } from './config.js';
 import { drop } from './items.js';
 const hyp = Math.hypot, PI = Math.PI, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, t) => a + (b - a) * t;
 
@@ -40,6 +40,7 @@ export function seize(S, m, g, from) {
     stay: live ? (2.3 + r() * 2.3) * (D.stay ?? 1) : near ? 0.35 + r() * 1.1 : 0.05, wind: live ? 0.85 : near ? 0.42 : 0.3, shift: 0, flip: from === 'hide' ? -1 : 1, px: g.x, py: g.y + 0.95, pz: g.z, pyaw: g.yaw, pp: 0, pr: 0 };
   if (g.hid) { const c = g.hid.c; let b = c.at[0], bs = 1e9; for (const a of c.at) { const d = hyp(a.x - m.x, a.z - m.z) + hyp(a.x - g.x, a.z - g.z) * 0.6; if (d < bs) { bs = d; b = a; } } h.from0 = h.c.slice(); h.exit = [b.x + b.nx * 0.1, b.z + b.nz * 0.1]; h.T = 0.6; h.p = K0[k] ?? 0; h.cling = 0; h.cover = c.k; if (g.torch?.on && r() < 0.5) g.torch.on = false; }
   h.shift = live && B.next[k] && B.next[k] !== k ? h.stay * (0.4 + 0.25 * r()) : near && B.next[k] && B.next[k] !== k && r() < 0.35 ? 0.01 : 0;   // вдали от игрока перехвата никто не видит: он только отнимал у чудовища секунду
+  if (live && m.bot && !S.pilot) g.stamina = Math.max(g.stamina, RULES.live.grit);   // страх придаёт сил: в лапах всегда есть чем бороться
   g.grabs = (g.grabs || 0) + 1; g.state = 'held'; g.hid = null; g.roll = 0; g.acting = 0; g.sneak = false; g.grab = null; g.stat.held = (g.stat.held || 0) + 1; m.lunge = m.wind = m.rec = 0; m.close = null; m.vx *= 0.35; m.vz *= 0.35;
   if (S.gear && live && from !== 'hide') { if (g.torch && S.Ri() < (GRIPS[k].arms ? 0.45 : 0.25)) drop(S, g, g.torch, 3.2, g.yaw + S.Ri() - 0.5, 0.35); }
   S.emit({ t: 'seize', id: g.id, m: m.id, k, x: g.x, y: g.y, z: g.z }); S.noise(g.x, g.z, 14, g.id); return h;
@@ -48,7 +49,7 @@ export function seize(S, m, g, from) {
 // Отпустить: how - 'free' вырвался, 'toss' бросило, 'drop' уронило. Тело остаётся там, где висело, и никогда не внутри стены
 export function letGo(S, m, how, v = null) {
   const h = m.grab; if (!h) return; const g = S.g[h.g], M = S.map; m.grab = null; g.grip = null; const o = { x: h.c[0], z: h.c[2] }; g.y = Math.max(M.ground(o.x, o.z, 0.2, h.c[1] + 0.2), h.c[1] - 0.95); for (let i = 0; i < 6; i++) if (!M.collide(o, G.r, g.y + G.step)) break;
-  g.x = o.x; g.z = o.z; g.yaw = h.yaw; g.ground = false; if (g.state === 'held') g.state = 'free'; else { g.y = M.ground(o.x, o.z, 0.24, g.y + 0.4); g.vx = g.vy = g.vz = 0; g.hang = h.c[1]; S.emit({ t: how === 'drop' ? 'letgo' : how, id: g.id, m: m.id, x: g.x, y: g.y, z: g.z }); return; } g.vx = v ? v[0] : h.v[0] * 0.5; g.vy = v ? v[1] : 0; g.vz = v ? v[2] : h.v[2] * 0.5; g.roll = 0; g.daze = how === 'toss' ? 0.75 : how === 'drop' ? 0.5 : 0.12; g.dazeF = how;
+  g.x = o.x; g.z = o.z; g.yaw = h.yaw; g.ground = false; if (g.state === 'held') g.state = 'free'; else { g.y = M.ground(o.x, o.z, 0.24, g.y + 0.4); g.vx = g.vy = g.vz = 0; g.hang = h.c[1]; S.emit({ t: how === 'drop' ? 'letgo' : how, id: g.id, m: m.id, x: g.x, y: g.y, z: g.z }); return; } g.vx = v ? v[0] : h.v[0] * 0.5; g.vy = v ? v[1] : 0; g.vz = v ? v[2] : h.v[2] * 0.5; g.roll = 0; g.daze = how === 'toss' ? 0.75 : how === 'drop' ? 0.5 : 0.12; g.dazeF = how; if (how === 'drop' && h.live && m.bot && !S.pilot) g.imm = Math.max(g.imm, RULES.live.drop);
   if (how === 'free') { g.imm = Math.max(g.imm, 1.5); g.boost = 1.7; g.stamina = Math.max(g.stamina, 34); g.tired = false; g.stat.escapes = (g.stat.escapes || 0) + 1; m.rec = 0; m.eat = 0; m.numb = 1.15; m.cd = Math.max(m.cd, 1.6); }
   S.emit({ t: how === 'free' ? 'slipped' : how === 'drop' ? 'letgo' : how, id: g.id, m: m.id, x: g.x, y: g.y, z: g.z });
 }

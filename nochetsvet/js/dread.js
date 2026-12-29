@@ -23,7 +23,7 @@ export class Dread {
     this.wait = rnd(16, 40) + this.n++ * 1.5; const P = [];
     if (this.walk > 0) P.push('follow', 'follow'); const g = this.pane(o, yaw), r = this.reeds(o); if (g) P.push('tap'); if (r) P.push('reed'); if (lit) P.push('flick', 'flick'); if (still && !this.once && this.n > 3) P.push('neck'); P.push('fall', 'hush'); const L = P.filter((k) => k !== this.last), k = L[(Math.random() * L.length) | 0]; this.last = k;
     if (k === 'follow') this.follow = 5 + (Math.random() * 5 | 0); else if (k === 'tap') { snd.play('knock', { ...g, v: 0.9, reach: 30 }); this.quiet = 1; } else if (k === 'reed') this.reed = r; else if (k === 'flick') { this.flick = rnd(0.7, 1.6); this.quiet = 0.6; } else if (k === 'hush') this.quiet = 1.6;
-    else if (k === 'neck') { this.once = true; snd.play('exh', { x: o.x - Math.sin(yaw) * 0.7, y: 1.6, z: o.z - Math.cos(yaw) * 0.7, v: 0.6, rate: 0.7 }); this.quiet = 1; } else { const a = rnd(0, 6.283), q = rnd(12, 22); snd.play(Math.random() < 0.5 ? 'shard' : 'wood', { x: o.x + Math.cos(a) * q, y: 0.4, z: o.z + Math.sin(a) * q, v: 1.8, rate: 0.8 }); }
+    else if (k === 'neck') { this.once = true; snd.play('cloth', { x: o.x - Math.sin(yaw) * 0.7, y: 1.6, z: o.z - Math.cos(yaw) * 0.7, v: 0.7, rate: 0.6 }); snd.play('ain', { v: 0.22, rate: 1.3, delay: 0.28 }); this.quiet = 1; } else { const a = rnd(0, 6.283), q = rnd(12, 22); snd.play(Math.random() < 0.5 ? 'shard' : 'wood', { x: o.x + Math.cos(a) * q, y: 0.4, z: o.z + Math.sin(a) * q, v: 1.8, rate: 0.8 }); }   // что-то задело сзади - и сам вздрогнул
     return k;
   }
 }

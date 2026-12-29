@@ -11,7 +11,7 @@ export const HANDS = {
 };
 export function human(S, who = 'средний', fps = 30, rnd = Math.random, pull = null) {
   const H = HANDS[who], m = S.mon, h = { yaw: m.yaw, t: 0, next: 0, press: 0, id: -1, seen: {}, hist: [], path: null, pi: 0, at: -9, goal: null, last: null, lastT: -9, noise: 0, spin: 0, smell: null, lx: 0, lz: 0, lt: 0, side: 0 };
-  const go = (x, z) => { const p = h.path; if (!p || S.t - h.at > H.nav) { h.path = S.nav.path(S.nav.big, m.x, m.z, cl(x, 3, 100), cl(z, 3, 76)); h.pi = 0; h.at = S.t; } const q = h.path; if (!q) return [x, z]; while (h.pi < q.length - 1 && hyp(q[h.pi].x - m.x, q[h.pi].z - m.z) < 1.1) h.pi++; let t = h.pi; for (let k = Math.min(q.length - 1, h.pi + 6); k > h.pi; k--) if (S.nav.straight(S.nav.big, m, q[k])) { t = k; break; } return q[t] ? [q[t].x, q[t].z] : [x, z]; };
+  const go = (x, z) => { const p = h.path; if (!p || S.t - h.at > H.nav) { h.path = S.nav.path(S.nav.big, m.x, m.z, cl(x, 3, S.map.W - 4), cl(z, 3, S.map.H - 4)); h.pi = 0; h.at = S.t; } const q = h.path; if (!q) return [x, z]; while (h.pi < q.length - 1 && hyp(q[h.pi].x - m.x, q[h.pi].z - m.z) < 1.1) h.pi++; let t = h.pi; for (let k = Math.min(q.length - 1, h.pi + 6); k > h.pi; k--) if (S.nav.straight(S.nav.big, m, q[k])) { t = k; break; } return q[t] ? [q[t].x, q[t].z] : [x, z]; };
   // зовётся перед каждым тактом; ввод меняется только на границе кадра. aim - как в игре: помощь прицела поверх взгляда
   return function (aim) {
     const I = m.in; h.t += 1 / 60; I.lunge = false; I.sense = false;
@@ -44,7 +44,8 @@ export function human(S, who = 'средний', fps = 30, rnd = Math.random, pu
 // Прогон: node test/human.mjs [матчей] [руки через запятую] [кадры] [ночи]
 if (process.argv[1]?.endsWith('human.mjs')) {
   const { fork } = await import('node:child_process'), { availableParallelism } = await import('node:os'), { fileURLToPath } = await import('node:url');
-  const { createMatch, step, pull } = await import('../js/sim.js'), { MODES, DIFF, MONSTER } = await import('../js/config.js');
+  const { createMatch, step, pull } = await import('../js/sim.js'), { MODES, DIFF, MONSTER, RULES } = await import('../js/config.js'), SEED0 = +process.env.SEED0 || 2000;   // SEED0 - первое семя: подгонять и проверять надо на разных
+  if (process.env.RULES) Object.assign(RULES, JSON.parse(process.env.RULES)); if (process.env.HUNGER) Object.assign(MONSTER.hand.hunger, JSON.parse(process.env.HUNGER));
   if (process.env.KILL) Object.assign(MODES.kill, JSON.parse(process.env.KILL)); if (process.env.MON) Object.assign(MONSTER, JSON.parse(process.env.MON)); if (process.env.GOAL) { const g = JSON.parse(process.env.GOAL); for (const k in g) DIFF[k].goal[1][1] = g[k]; } if (process.env.PAW) { const g = JSON.parse(process.env.PAW); for (const k in g) DIFF[k].paw = g[k]; } if (process.env.CREW) { const g = JSON.parse(process.env.CREW); for (const k in g) DIFF[k].crew = g[k]; } if (process.env.NIGHT) { const g = JSON.parse(process.env.NIGHT); for (const k in g) DIFF[k].night[1] = g[k]; }
   const play = (who, fps, diff, seed) => {
     let s = seed * 7919 + 13; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, S = createMatch({ seed, mode: 'kill', difficulty: diff, bite: true, host: 0 }), a = { wound: 0, lunge: 0, stun: 0, healed: 0, bled: 0, first: 0 }; let kills = [], h = null; S.g[0].bot = true;   // до превращения за укушенного ходит бот
@@ -54,7 +55,7 @@ if (process.argv[1]?.endsWith('human.mjs')) {
   if (process.argv[2] === 'worker') { process.on('message', (j) => { if (!j) process.exit(0); process.send({ k: j.slice(0, 3).join(' '), r: play(...j) }); }); process.send({}); }
   else {
     const n = +process.argv[2] || 16, L = (i, d) => (process.argv[i] || d).split(','), out = {}, jobs = [];
-    for (const d of L(5, 'normal')) for (const w of L(3, 'новичок,средний,ловкий')) for (const f of L(4, '15,60')) out[[w, f, d].join(' ')] = []; for (let s = 0; s < n; s++) for (const k in out) { const [w, f, d] = k.split(' '); jobs.push([w, +f, d, 2000 + s * 11]); }
+    for (const d of L(5, 'normal')) for (const w of L(3, 'новичок,средний,ловкий')) for (const f of L(4, '15,60')) out[[w, f, d].join(' ')] = []; for (let s = 0; s < n; s++) for (const k in out) { const [w, f, d] = k.split(' '); jobs.push([w, +f, d, SEED0 + s * 11]); }
     await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }, () => new Promise((ok) => { const w = fork(fileURLToPath(import.meta.url), ['worker']); w.on('message', (m) => { if (m.r) out[m.k].push(m.r); w.send(jobs.shift() ?? null); }); w.on('exit', ok); })));
     for (const k in out) { const a = {}; for (const r of out[k]) for (const q in r) a[q] = (a[q] || 0) + r[q] / out[k].length; console.log(k.padEnd(20), `чудовище выигрывает ${(a.win * 100).toFixed(0).padStart(3)}% из ${out[k].length} | убито ${a.kills.toFixed(1)} из 8 | без единой жертвы ${(a.none * 100).toFixed(0)}% | попаданий ${a.hits.toFixed(1)} из ${a.lunge.toFixed(1)} бросков, нажатий ${a.press.toFixed(0)} | первая смерть ${a.first.toFixed(0)} с | сериями ${(a.max2 * 100).toFixed(0)}% | вылечились ${a.healed.toFixed(1)}, истекли ${a.bled.toFixed(1)}, оглушили ${a.stun.toFixed(1)} | длина ${a.t.toFixed(0)} с`); }
   }
