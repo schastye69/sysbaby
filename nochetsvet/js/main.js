@@ -16,7 +16,7 @@ import { makeTextures, makeLeafAtlas } from './textures.js';
 import { buildWorld } from './world.js';
 import { buildLand, fireViews } from './land.js';
 import { buildWard } from './ward.js';
-import { GardenerView } from './gardener.js';
+import { GardenerView, gardenerKit, skin } from './gardener.js';
 import { Own, ownKit } from './hands.js';
 import { ss, Spring } from './motion.js';
 import { SETS, setBy } from './sets.js';
@@ -26,7 +26,8 @@ import { Sound } from './audio.js';
 import { GRIPS } from './grip.js';
 import { crateHead, gaze, lidStep, stow } from './hold.js';
 import { Nook } from './nook.js';
-import { HIDES } from './cover.js';
+import { HIDES, UNDER, LOCK, way } from './cover.js';
+import { maulKit, Prize, Pools, source as woundAt } from './maul.js';
 
 const $ = (i) => document.getElementById(i), hyp = Math.hypot, PI = Math.PI, cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nochetsvet.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nochetsvet.' + k, JSON.stringify(v)); } catch { /* без хранилища играть можно */ } } };
@@ -72,7 +73,7 @@ async function boot() {
   gfx.scene.environment = makeEnv(gfx.r);
   build = async (s) => {
     if (kits[s.key]) return kits[s.key]; const v = [];
-    for (const c of CREW) { const mix = new THREE.Color(s.coat).lerp(new THREE.Color(c.coat), 0.4).getHex(); v.push(new GardenerView(gfx.scene, { ...c, coat: mix }, tex, gfx.key === 'high', s.outfit)); v[v.length - 1].root.visible = false; await sleep(); }
+    for (const c of CREW) { const mix = new THREE.Color(s.coat).lerp(new THREE.Color(c.coat), 0.4).getHex(); v.push(new GardenerView(gfx.scene, { ...c, coat: mix }, tex, gfx.key === 'high', s.outfit)); v[v.length - 1].root.visible = false; await sleep(); } { const g = gardenerKit(tex, gfx.key === 'high', s.outfit); await maulKit(s.outfit, g.f, g.far, skin, sleep); }
     const m = mould(s.key, () => new s.Monster(gfx.scene, tex, atlas)); m.show(false); await sleep(); return (kits[s.key] = { views: v, dyes: v.map((q) => q.coat.getHex()), m, own: (await ownKit(s.outfit, gfx.q), new Own(gfx.scene, s.outfit, tex)), pack: [] });
   };
   // стая для «Заражения»: формы и картинки общие с первым, у каждого только свои суставы
@@ -97,7 +98,7 @@ const wall = (() => { const R = [0, 0]; return (x, y, z) => {
   for (let i = 1; i < n; i++) { const t = i / n, px = e.x + dx * t, py = Math.max(0.05, e.y + dy * t), pz = e.z + dz * t; if (px < 0 || pz < 0 || px >= M.W || pz >= M.H || py > 4.2) { wb = wg = false; continue; } const sb = M.solidAt(px, py, pz), sg = !sb && M.type[(pz | 0) * M.W + (px | 0)] === T.WALL; if (sb && !wb) b++; if (sg && !wg) g++; wb = sb; wg = sg; }
   R[0] = b; R[1] = g; return R;
 }; })();
-const pace = new Pace(); let frozen = false, things = null, nook = null, saltM, bloodM, bloodN = -1, wheels = [];
+const pace = new Pace(); let frozen = false, things = null, nook = null, saltM, bloodM, pools, prize, bloodN = -1, wheels = [];
 function props(tex) {
   saltM = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 32).rotateX(-PI / 2), surf(new THREE.MeshStandardMaterial({ color: 0xc9d2da, transparent: true, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), { uniforms: { uPf: { value: puffTexture() } }, vhead: 'varying vec2 vC;\n', vert: 'vC=position.xz;', fhead: 'uniform sampler2D uPf; varying vec2 vC;\n', color: '{ float r=length(vC), a=atan(vC.y,vC.x), n=texture2D(uPf,vWP.xz*.8).r*.6+texture2D(uPf,vWP.xz*3.7).r*.4, ray=texture2D(uPf,vec2(a*.9,r*.25)).r; vec2 g=floor(vWP.xz*170.); float h=fract(sin(dot(g,vec2(12.99,78.23)))*43758.5), den=smoothstep(1.02,.12,r+(ray-.5)*.75+(n-.5)*.5); diffuseColor.a=smoothstep(.02,.16,den-h*.92+.06*step(length(vViewPosition),5.))*mix(.55,.92,den); diffuseColor.rgb*=.72+.45*h; }' }), 10);
   for (const x of [saltM]) { x.count = 0; x.frustumCulled = false; gfx.scene.add(x); }
@@ -106,7 +107,7 @@ function props(tex) {
   bloodM = new THREE.InstancedMesh(bg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uPf: { value: puffTexture() }, uLF: U.uLF, uMap: U.uMap, uTime: U.uTime, uNow: { value: 0 }, uEye: { value: 0 } },
     vertexShader: 'attribute float aT; uniform float uNow; varying vec2 c; varying vec3 w; varying float a; void main(){ c=position.xz*2.; a=uNow-aT; vec4 p=modelMatrix*instanceMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
     fragmentShader: 'precision highp float; uniform sampler2D uPf,uLF; uniform vec2 uMap; uniform float uTime,uEye; varying vec2 c; varying vec3 w; varying float a; void main(){ float n=texture2D(uPf,w.xz*.9).r*.55+texture2D(uPf,w.xz*3.1).r*.45, d=smoothstep(.36,.62,1.-length(c)*.9+(n-.5)*.9); float fr=exp(-a*.07); vec4 lf=texture2D(uLF,w.xz/uMap); vec3 l=lf.rgb*.35+lf.a*vec3(.02,.028,.04); vec3 k=vec3(.11,.006,.006)*l+uEye*vec3(.062,.0016,.002)*fr*(.8+.2*sin(uTime*3.-a*1.5)); gl_FragColor=vec4(k,d*.93*smoothstep(75.,55.,a)); }' }), 120);
-  bloodM.count = 0; bloodM.frustumCulled = false; bloodM.renderOrder = 1; gfx.scene.add(bloodM);
+  pools = new Pools(gfx.scene); prize = new Prize(gfx.scene); bloodM.count = 0; bloodM.frustumCulled = false; bloodM.renderOrder = 1; gfx.scene.add(bloodM);
 }
 // красные вентили у труб: свои на каждой карте
 function valves(tex) {
@@ -127,7 +128,7 @@ function roles(w) {
   { const all = [kit.m, ...kit.pack], want = pick(S.mons.filter((o) => !o.hid), all.length), free = new Set(all); for (const [o, v] of [...bodies]) if (want.includes(o)) free.delete(v); else { v.show(false); bodies.delete(o); }
     const F = [...free].reverse(); for (const o of want) if (!bodies.has(o)) { const v = F.pop(); bodies.set(o, v); v.y = o.y; v.wake = o.sleep > 0 ? 0 : 1; v.stun = v.reach = 0; v.vel.set(0, 0, 0); } }
 }
-function reset() { shade = kit.m; for (const v of [kit.m, ...kit.pack]) { v.fp?.(false); v.sharp(false); v.show(false); } cast = []; bodies.clear(); snaps(); mode === 'play' && crew(); shade.y = S.mon.y; for (const p of pods) p.k = 0; if (P) P.p.length = 0; }
+function reset() { pools?.clear(); if (prize) prize.t = 9; shade = kit.m; for (const v of [kit.m, ...kit.pack]) { v.fp?.(false); v.sharp(false); v.show(false); } cast = []; bodies.clear(); snaps(); mode === 'play' && crew(); shade.y = S.mon.y; for (const p of pods) p.k = 0; if (P) P.p.length = 0; }
 const snaps = () => { views.forEach((v, i) => { const g = S.g[i]; if (!g || S.big) { v.root.visible = false; return; } pose(v, g); }); };
 
 // ---------------------------------------------------------------- начало ночи
@@ -229,7 +230,7 @@ function events() {
       case 'roll': FX.dust(P, e.x, e.y, e.z, 7, 0.9); break;
       case 'mstep': if (M.water(e.x, e.z)) ripple(e.x, e.z, 1.5); if (d < 9) cam.shake = Math.max(cam.shake, 0.012 * (9 - d)); break;
       case 'lunge': FX.shadow(P, e.x, e.y - 1.5, e.z, 9); break;
-      case 'caught': FX.shadow(P, e.x, e.y, e.z, 34); FX.blood(P, e.x, e.y + 1.3, e.z, 44); break; case 'wound': FX.shadow(P, e.x, e.y + 0.4, e.z, 22); FX.blood(P, e.x, e.y + 1.2, e.z, 26); break; case 'breath': FX.breath(P, e.x, e.y + 0.2, e.z, 5); break; case 'turned': FX.shadow(P, e.x, e.y + 0.3, e.z, 44); FX.blood(P, e.x, e.y + 0.4, e.z, 18); break;
+      case 'caught': { FX.shadow(P, e.x, e.y, e.z, 14); const g = S.g[e.id], v = cast[e.id], o = viewOf(S.mons.find((q) => q.id === e.m) || S.mon); if (g?.maul && v) { prize.take(v, g.maul, o); FX.blood(P, o.maw.x, o.maw.y, o.maw.z, 50); } FX.blood(P, e.x, e.y + 1.3, e.z, 40); break; } case 'wound': FX.shadow(P, e.x, e.y + 0.4, e.z, 22); FX.blood(P, e.x, e.y + 1.2, e.z, 26); break; case 'breath': FX.breath(P, e.x, e.y + 0.2, e.z, 5); break; case 'turned': FX.shadow(P, e.x, e.y + 0.3, e.z, 44); FX.blood(P, e.x, e.y + 0.4, e.z, 18); break;
       case 'freed': FX.shadow(P, e.x, e.y, e.z, 18); FX.leaves(P, e.x, e.y + 0.8, e.z, 14); break;
       case 'out0': FX.dust(P, e.x, e.y, e.z, 12, 1.4); break; case 'froze': FX.breath(P, e.x, e.y + 1.5, e.z, 8); break; case 'lit': FX.sparks(P, e.x, e.y, e.z, 60); break; case 'smash': FX.glass(P, e.x, e.y, e.z, 60); FX.shadow(P, e.x, e.y - 1.2, e.z, 16); break;
       case 'seize': FX.dust(P, e.x, e.y, e.z, 8, 0.9); break; case 'thud': FX.dust(P, e.x, e.y - 0.5, e.z, 3 + e.v * 2, 0.7); break; case 'slipped': FX.dust(P, e.x, e.y, e.z, 9, 1); break; case 'fend': FX.leaves(P, e.x, e.y, e.z, S.body === 'root' ? 6 : 0); break;
@@ -309,7 +310,7 @@ let hitD = 3, eyeD = 3, glare = 1, adapt = 0, fear = 0, near = 0, chaseV = 0, hu
 const eyeP = new THREE.Vector3(), eyeV = new THREE.Vector3(), soft = new THREE.Vector3(), quick = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), TURN = new THREE.Quaternion(0, 1, 0, 0);
 let eyeOf = null, eyeOk = false, turnK = 0; const kickP = new Spring(4.6, 0.42), kickR = new Spring(3.4, 0.5), jolt = (k) => { kickP.v -= 1.1 * k; kickR.v += (Math.random() < 0.5 ? -1 : 1) * 1.5 * k; };
 const fr = new THREE.Frustum(), ball = new THREE.Sphere();
-const watch = () => { if (me === S.mon) return S.mon; if (me.state === 'out' && !(me.dead && S.t - me.dead < 3.4)) { const f = S.g.filter((g) => g.state !== 'out' && g.state !== 'turn'); if (f.length) return f[cam.spec % f.length]; } return me; };
+const watch = () => { if (me === S.mon) return S.mon; if (me.state === 'out' && !(me.dead && S.t - me.dead < (me.maul ? 5.6 : 3.4))) { const f = S.g.filter((g) => g.state !== 'out' && g.state !== 'turn'); if (f.length) return f[cam.spec % f.length]; } return me; };
 const tall = (v) => (innerWidth >= innerHeight ? v : Math.min(92, 2 * Math.atan(Math.tan(v * PI / 360) * 1.3) * 180 / PI));
 function lens(F, dt) { const c = gfx.cam; cam.fov += (tall(F) - cam.fov) * (1 - Math.exp(-dt * 8)); c.fov = cam.fov; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z; }
 function wallAt(x, y, z, yaw) { const s = Math.sin(yaw), c = Math.cos(yaw); for (let d = 0.35; d < 1; d += 0.13) if (camHit(x + s * d, y, z + c * d)) return cl((1 - d) / 0.55, 0, 1); return 0; }
@@ -317,7 +318,8 @@ function camera(dt, a) {
   const c = gfx.cam, m = S.mon, L = (p, q) => p + (q - p) * a, k = (s) => 1 - Math.exp(-dt * s), t = watch(), n = performance.now() / 1000, isM = t === m; cam.eat = false; cam.who = t; cam.shake *= Math.exp(-dt * 6);
   if (t !== eyeOf) { eyeOf = t; eyeOk = false; if (own) { own.show(false); own.attach(null); } } const q = cam.shake + (isM ? 0 : fear * 0.01);
   // поймали: лицом к раскрытому бутону
-  if (!isM && t === me && !me.hang && (me.pods || me.dead) && m.eat > 0 && hyp(m.x - me.x, m.z - me.z) < 3 && me.state !== 'free') { cam.eat = true; own?.show(false); if (me.dead) { cast[me.id]?.mine(true, own?.kit); cast[me.id]?.update(me, a, dt, c, true, { m }); } const e = 1 - m.eat / K.eat; v3.copy(shade.maw); const dx = me.x - m.x, dz = me.z - m.z, d = hyp(dx, dz) || 1; const w = (1.55 - e * 0.95) * (set.close || 1); c.position.set(v3.x + dx / d * w + (Math.random() - 0.5) * 0.05, v3.y - 0.18 + (Math.random() - 0.5) * 0.05, v3.z + dz / d * w); c.lookAt(v3); c.rotateZ(Math.sin(e * 9) * 0.07); c.fov = 74 + e * 22; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z; cam.fov = c.fov; eyeOk = false; gfx.fx.hurt = Math.max(gfx.fx.hurt, 0.55); return; }
+  if (!isM && t === me && !me.hang && (me.pods || me.dead) && m.eat > 0 && hyp(m.x - me.x, m.z - me.z) < 3 && me.state !== 'free' && !(me.maul && me.lie > 0.95)) { cam.eat = true; own?.show(false); if (me.dead) { cast[me.id]?.mine(true, own?.kit); cast[me.id]?.update(me, a, dt, c, true, { m }); } const e = 1 - m.eat / K.eat; v3.copy(shade.maw); const dx = me.x - m.x, dz = me.z - m.z, d = hyp(dx, dz) || 1; const w = (1.55 - e * 0.95) * (set.close || 1); c.position.set(v3.x + dx / d * w + (Math.random() - 0.5) * 0.05, v3.y - 0.18 + (Math.random() - 0.5) * 0.05, v3.z + dz / d * w); c.lookAt(v3); c.rotateZ(Math.sin(e * 9) * 0.07); c.fov = 74 + e * 22; c.updateProjectionMatrix(); cam.x = c.position.x; cam.y = c.position.y; cam.z = c.position.z; cam.fov = c.fov; eyeOk = false; gfx.fx.hurt = Math.max(gfx.fx.hurt, 0.55); return; }
+  if (!isM && t === me && me.maul && me.lie > 0 && cast[me.id]) return corpseCam(cast[me.id], m, a, dt);
   const x = L(t.px, t.x), z = L(t.pz, t.z);
   if (isM) {   // глазами чудовища
     shade.sight(eyeP, m, a, dt, U.uTime.value, cam); c.position.set(eyeP.x + Math.sin(n * 47) * q * 0.05, eyeP.y + Math.sin(n * 53) * q * 0.05, eyeP.z); { const dx = c.position.x - x, dz = c.position.z - z; let q = 1; while (q > 0 && camHit(x + dx * q * 1.4, c.position.y, z + dz * q * 1.4)) q -= 0.25; cam.pull = (cam.pull ?? 1) + (Math.max(0, q) - (cam.pull ?? 1)) * k(q < (cam.pull ?? 1) ? 30 : 6); c.position.x = x + dx * cam.pull; c.position.z = z + dz * cam.pull; shade.eye.p.copy(c.position); } c.quaternion.setFromEuler(new THREE.Euler(cam.pitch, cam.yaw + PI, cam.tilt || 0, 'YXZ'));
@@ -331,21 +333,30 @@ function camera(dt, a) {
   const mine = t === me && t.state === 'free', lie = t.lie > 0, show = mine ? inspect(dt) : 0; if (own && own.view !== v) own.attach(v); if (own && !own.on) own.show(true);
   v.update(t, a, dt, c, true, mine ? { face: cam.yaw, pitch: cam.pitch } : { m }); v.root.updateMatrixWorld(true);
   // голова даёт положение глаз; мелкую дрожь гасим наполовину, большие движения оставляем
-  const R = v.root.position; v.eye(eyeP, 0.135, 0.1 + (mine ? 0.12 * ss(-0.4, -1.1, cam.pitch) : 0)).sub(R); if (!eyeOk) { soft.copy(eyeP); quick.copy(eyeP); eyeV.set(0, 0, 0); } soft.lerp(eyeP, k(lie ? 60 : 4)); quick.lerp(eyeP, k(lie ? 60 : 26)); const rl = t.roll > 0 ? 1 - t.roll / G.rollTime : 0;
-  let yaw = cam.yaw, pitch = cam.pitch, tilt = 0; cam.rk = (cam.rk || 0) + ((rl > 0 ? 1 : 0) - (cam.rk || 0)) * k(rl > 0 ? 26 : 11); const e = rl * rl * (3 - 2 * rl), nod = Math.sin(rl * PI) * cam.rk;
+  const R = v.root.position; v.eye(eyeP, 0.135, 0.1 + (mine ? 0.12 * ss(-0.4, -1.1, cam.pitch) : 0)).sub(R); if (!eyeOk) { soft.copy(eyeP); quick.copy(eyeP); eyeV.set(0, 0, 0); } soft.lerp(eyeP, k(lie ? 60 : 4 + 40 * (v.lay || 0))); quick.lerp(eyeP, k(lie ? 60 : 26 + 20 * (v.lay || 0))); const rl = t.roll > 0 ? 1 - t.roll / G.rollTime : 0;
+  const lay = v.lay || 0; let yaw = cam.yaw, pitch = cam.pitch, tilt = 0; cam.rk = (cam.rk || 0) + ((rl > 0 ? 1 : 0) - (cam.rk || 0)) * k(rl > 0 ? 26 : 11);
   if (!mine || lie) { v3.set(0, 0, 1).applyQuaternion(v.b.head.getWorldQuaternion(qa)); if (!lie) { const ty = Math.atan2(v3.x, v3.z), tp = Math.asin(cl(v3.y, -0.9, 0.9)); if (!eyeOk) { cam.yaw = ty; cam.pitch = tp; } let d = ty - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * k(5); cam.pitch += (tp - cam.pitch) * k(5); yaw = cam.yaw; pitch = cam.pitch; } }
   eyeOk = true; const f = lie ? 1 : 0.55; c.position.set(R.x + soft.x + (quick.x - soft.x) * f + Math.sin(n * 47) * q * 0.12, R.y + soft.y + (quick.y - soft.y) * f + Math.sin(n * 53) * q * 0.12, R.z + soft.z + (quick.z - soft.z) * f);
-  if (cam.rk > 0.01) { const s = Math.sin(e * PI); c.position.y = c.position.y * (1 - cam.rk) + cam.rk * (R.y + 1.45 - 0.98 * s); c.position.x = c.position.x * (1 - cam.rk) + R.x * cam.rk; c.position.z = c.position.z * (1 - cam.rk) + R.z * cam.rk; pitch -= nod * 0.55 * Math.cos(e * PI * 0.8); tilt += nod * 0.6 * (cam.rs || 1); } else cam.rs = Math.sin(cam.yaw) * t.vz - Math.cos(cam.yaw) * t.vx > 0 ? -1 : 1;
+  if (cam.rk > 0.01) {   // прыжок рыбкой: голова летит вперёд и вниз, у пола ныряет под себя и вылетает на ноги; полный оборот картинки не нужен, от него мутит
+    const w = cam.rk, D = (q) => way(DIVE, rl || 1, q), dx = t.rx ?? Math.sin(cam.yaw), dz = t.rz ?? Math.cos(cam.yaw), al = dx * Math.sin(cam.yaw) + dz * Math.cos(cam.yaw), fw = D(2); c.position.y += (R.y + D(1) - c.position.y) * w; c.position.x += (R.x + dx * fw - c.position.x) * w; c.position.z += (R.z + dz * fw - c.position.z) * w; pitch += D(3) * w * Math.max(0.3, Math.abs(al)); tilt += D(4) * w * (cam.rs || 1); } else cam.rs = Math.sin(cam.yaw) * t.vz - Math.cos(cam.yaw) * t.vx > 0 ? -1 : 1;
   // шаг отдаётся в голову: лёгкий кивок и крен на каждую стопу
   { const g = v.gait.hit, u = v.gait.run; if (g && mine) { kickP.v -= 0.055 + 0.15 * u; kickR.v += (g === 1 ? 1 : -1) * (0.05 + 0.13 * u); } pitch += kickP.to(0, dt); tilt += kickR.to(0, dt); }
   // не заглядывать в стену, когда прижался к ней
-  { const dx = c.position.x - x, dz = c.position.z - z, d = hyp(dx, dz); if (d > 0.34) { c.position.x = x + dx / d * 0.34; c.position.z = z + dz / d * 0.34; } } c.position.y = Math.max(c.position.y, R.y + 0.13);
+  { const dx = c.position.x - x, dz = c.position.z - z, d = hyp(dx, dz); const D = 0.34 + 0.75 * lay; if (d > D) { c.position.x = x + dx / d * D; c.position.z = z + dz / d * D; } if (lay > 0) for (let q = 1; q > 0 && camHit(c.position.x, Math.max(0.3, c.position.y), c.position.z); q -= 0.25) { c.position.x = x + dx * q * 0.75; c.position.z = z + dz * q * 0.75; } } c.position.y = Math.max(c.position.y, R.y + 0.13);
   tilt += v.b.chest.rotation.z * 0.22 + v.b.hips.rotation.z * 0.2 - v.s.ls.x * 0.05 + Math.sin(n * 37) * q * 0.04;
-  if (lie) { qa.multiply(TURN); const w = ss(0, 0.45, t.lie); qb.setFromEuler(new THREE.Euler(cam.pitch, cam.yaw + PI, 0, 'YXZ')); c.quaternion.copy(qb.slerp(qa, w)); } else c.quaternion.setFromEuler(new THREE.Euler(pitch, yaw + PI, tilt, 'YXZ')); if (cam.rel > 0.003) { cam.rel *= Math.exp(-dt * 5.5); c.quaternion.slerp(cam.hq, cam.rel); } cam.grip = null;
+  if (lie) { qa.multiply(TURN); const w = ss(0, 0.45, t.lie); qb.setFromEuler(new THREE.Euler(cam.pitch, cam.yaw + PI, 0, 'YXZ')); c.quaternion.copy(qb.slerp(qa, w)); } else c.quaternion.setFromEuler(new THREE.Euler(pitch, yaw + PI, tilt, 'YXZ')); if (lay > 0.01 && !lie) { v.b.head.getWorldQuaternion(qa).multiply(TURN); const hit = t.flung ? 1 : cl(1.3 - (S.t - (t.downAt ?? 0)) * 1.4, 0, 1); c.quaternion.slerp(qa, lay * (0.42 + 0.4 * hit)); } if (cam.rel > 0.003) { cam.rel *= Math.exp(-dt * 5.5); c.quaternion.slerp(cam.hq, cam.rel); } cam.grip = null;
   lens(74 + (t.sprinting ? 5 : 0) - (t.sneak ? 2 : 0) - fear * 2, dt); c.updateMatrixWorld();
   if (own) { v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; const wall = lie ? 0 : wallAt(x, c.position.y - 0.25, z, yaw); own.update(t, dt, c, yaw, pitch, wall, U.uTime.value, cam.torch ?? 1, mine ? show : 0); }
 }
 
+// Доля кувырка, высота глаз, вынос вперёд, наклон взгляда, крен
+const DIVE = [[0, 1.6, 0, 0, 0], [0.1, 1.42, 0.1, -0.12, 0], [0.22, 1.2, 0.3, -0.2, 0.03], [0.4, 0.92, 0.34, -0.42, 0.08], [0.52, 0.58, 0.22, -0.95, 0.3], [0.64, 0.42, 0.05, -1.2, 0.75], [0.78, 0.5, -0.02, -0.75, 0.55], [0.9, 1, 0.02, -0.25, 0.2], [1, 1.5, 0, 0, 0]];
+// Вас убили: взгляд отходит от тела на полу, и видно, чего у него больше нет
+function corpseCam(v, m, a, dt) {
+  const c = gfx.cam, t = me.lie; own?.show(false); own?.attach(null); v.update(me, a, dt, c, true, { m }); v.root.updateMatrixWorld(true); woundAt(v, me.maul, v3); v4.setFromMatrixPosition(v.b.hips.matrixWorld);
+  if (cam.dead !== me) { cam.dead = me; let bs = -1; const a0 = Math.atan2(m.x - me.x, m.z - me.z) + PI; for (let i = 0; i < 12; i++) { const an = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.52; let d = 0; while (d < 2.6 && !camHit(v3.x + Math.sin(an) * (d + 0.3), 0.8, v3.z + Math.cos(an) * (d + 0.3))) d += 0.2; const w = d - Math.ceil(i / 2) * 0.12; if (w > bs) { bs = w; cam.da = an; cam.dd = Math.max(0.7, d); } } }
+  const D = Math.min(cam.dd, 1.35 + t * 0.2), an = cam.da + (t - 1) * 0.05; v3.lerp(v4, 0.25); v3.y = Math.max(0.12, v3.y * 0.6); c.position.set(v3.x + Math.sin(an) * D, me.y + 0.5 + Math.min(1.1, t * 0.2), v3.z + Math.cos(an) * D); c.lookAt(v3); eyeOk = false; cam.rel = 0; lens(58, dt); c.updateMatrixWorld();
+}
 // Глаза того, кого держат: голова едет вместе с телом, кренится, переворачивается, а взгляд можно отвести, насколько гнётся шея
 const LK = new THREE.Matrix4(), e1 = new THREE.Euler(); cam.hq = new THREE.Quaternion(); cam.rel = 0;
 function heldCam(t, v, dt, a, q, n) {
@@ -365,9 +376,10 @@ function heldCam(t, v, dt, a, q, n) {
 const CR0 = { roll: 0, y: 0, pitch: 0 }, CLIMB = { roll: 0, y: 0, pitch: 0 };
 function hideCam(t, v, dt, a, q, n, x, z) {
   const c = gfx.cam, h = t.hid, k = (s) => 1 - Math.exp(-dt * s), climb = h.k === 'crate' && h.ph !== 'on'; if (own.view !== v) own.attach(v); if (!own.on) own.show(true); if (cam.ey === undefined) cam.ey = eyeOk ? c.position.y : h.eye; cam.ey += (h.eye - cam.ey) * k(h.ph === 'on' ? 9 : 22); eyeOk = true; cam.grip = null; if (climb && h.t / h.T < 0.4) { const y = Math.atan2(h.n[0], h.n[1]) + (h.ph === 'in' ? PI : 0) - cam.yaw; cam.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * k(8); }   // к крышке поворачиваются лицом
-  const prone = h.k === 'table' || h.k === 'boat', on = h.ph === 'on' ? 1 : 0, w = cl((1.6 - cam.ey) / 0.9, 0, 1);
+  if (h.k === 'lock' && h.ph !== 'on') { const s = h.t / h.T, A = Math.atan2(h.n[0], h.n[1]), out = h.ph === 'out', y = A + (out ? 0 : PI * (1 - way(LOCK.in, s, 4))) - cam.yaw; if (!out || s < 0.35) cam.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * k(out ? 7 : 6 + 12 * ss(0.4, 0.6, s)); }   // в шкаф входят лицом и разворачиваются к двери
+  const prone = UNDER(h.k) || h.k === 'boat', on = h.ph === 'on' ? 1 : 0, w = cl((1.6 - cam.ey) / 0.9, 0, 1);
   cam.pitch = cl(cam.pitch, -1.32 + 0.5 * w, 1.15 - (prone ? 0.75 : 0.45) * w); const br = Math.sin(n * (2.4 + h.fear * 1.6)) * (h.hush ? 0.001 : 0.006 + 0.006 * h.fear) + (h.gasp > 0 ? Math.sin(n * 9) * 0.012 * h.gasp / 3 : 0), dip = on || climb ? 0 : Math.sin(cl(h.t / h.T, 0, 1) * PI);
-  const fw = h.k === 'hay' ? 0.5 * h.peek : h.k === 'crate' ? 0.06 * h.peek : 0, cr = climb ? crateHead(h, cam.pitch, CLIMB) : v.st?.h === h ? v.st.cam : CR0; c.position.set(x + Math.sin(n * 47) * q * 0.04 + Math.sin(h.k === 'hay' ? h.out : cam.yaw) * fw, cam.ey + br + cr.y, z + Math.cos(h.k === 'hay' ? h.out : cam.yaw) * fw); soft.copy(c.position).sub(v3.set(x, 0, z)); quick.copy(soft); c.quaternion.setFromEuler(e1.set(cam.pitch - dip * 0.3 + br * 0.5 + cr.pitch, cam.yaw + PI, (prone ? 0.07 : 0.02) * w + dip * 0.12 + Math.sin(n * 0.7) * 0.012 + cr.roll, 'YXZ')); lens(74 - 6 * w, dt); c.updateMatrixWorld();
+  const fw = h.k === 'hay' ? 0.5 * h.peek : h.k === 'crate' ? 0.06 * h.peek : h.k === 'lock' ? 0.1 * h.peek : 0, cr = climb ? crateHead(h, cam.pitch, CLIMB) : v.st?.h === h ? v.st.cam : CR0; c.position.set(x + Math.sin(n * 47) * q * 0.04 + Math.sin(h.k === 'hay' ? h.out : cam.yaw) * fw, cam.ey + br + cr.y, z + Math.cos(h.k === 'hay' ? h.out : cam.yaw) * fw); soft.copy(c.position).sub(v3.set(x, 0, z)); quick.copy(soft); c.quaternion.setFromEuler(e1.set(cam.pitch - dip * 0.3 + br * 0.5 + cr.pitch, cam.yaw + PI, (prone ? 0.07 : 0.02) * w + dip * 0.12 + Math.sin(n * 0.7) * 0.012 + cr.roll, 'YXZ')); lens(74 - 6 * w, dt); c.updateMatrixWorld();
   stow(v, t, a, dt, cam.yaw, c.position.x, c.position.y - br, c.position.z, cam.pitch + (climb ? cr.pitch : 0)); v.root.updateMatrixWorld(true); v.fp.visible = own.h[0].mesh.visible = own.h[1].mesh.visible = true; own.update(t, dt, c, cam.yaw, cam.pitch, 0, U.uTime.value, cam.torch ?? 1, 0);
 }
 
@@ -413,6 +425,10 @@ function draw(dt, a) {
   let n; things.root.visible = true; things.update(S, cam, dt, me?.torch?.on ? own.beam : null, Math.min(26, gfx.q.far));
   n = 0; for (const s of S.salt) if (n < 10) { const r = s.r * Math.min(1, s.t * 1.2); m4.makeScale(r, 1, r).setPosition(s.x, s.y + 0.03, s.z); saltM.setMatrixAt(n++, m4); } saltM.count = n; saltM.instanceMatrix.needsUpdate = true;
   { const B = S.blood, e = B.length ? B[B.length - 1].t : 0; bloodM.material.uniforms.uNow.value = S.t; bloodM.material.uniforms.uEye.value = isM ? 1 : 0; if (e !== bloodN) { bloodN = e; bloodM.count = B.length; B.forEach((o, i) => { const s = 0.3 + (Math.sin(o.x * 91 + o.z * 57) * 0.5 + 0.5) * 0.42; m4.makeRotationY(o.x * 7 + o.z * 3).scale(v4.set(s, 1, s * (0.6 + 0.4 * Math.abs(Math.sin(o.z * 31))))).setPosition(o.x, o.y + 0.025, o.z); bloodM.setMatrixAt(i, m4); bloodM.geometry.attributes.aT.setX(i, o.t); }); bloodM.instanceMatrix.needsUpdate = bloodM.geometry.attributes.aT.needsUpdate = true; } }
+  // тело без части себя: кровь толчками, пока сердце ещё бьётся, лужа под раной и кусок в чужих зубах
+  for (const g of S.g) { if (!g.lie || !S.kill || S.kill.plague) continue; const v = cast[g.id]; if (!v || !v.root.visible) continue; if (g.maul && playing && g.lie < 4.5 && vis(g.x, g.z, 22)) { v.pu = (v.pu || 0) + dt * (2.6 - g.lie * 0.4); if (v.pu > 1) { v.pu -= 1; woundAt(v, g.maul, v3); FX.gush(P, v3.x, v3.y, v3.z, 1 - g.lie / 5); } }
+    if (g.lie > 0.8 && !pools.has(g.id)) { v.root.updateMatrixWorld(true); if (g.maul) woundAt(v, g.maul, v3); else v3.setFromMatrixPosition(v.b.hips.matrixWorld); pools.add(g.id, v3.x, g.y, v3.z, g.maul ? 1.5 : 0.8, (g.maul?.seed ?? g.id * 0.17) + 0.05); } }
+  pools.update(playing ? dt : 0); prize.update(playing ? dt : 0, prize.mon ? hyp(prize.g.position.x - cam.x, prize.g.position.z - cam.z) > 30 : true);
   S.valves.forEach((v, i) => { wheels[i].rotateZ(v.prog > 0 || v.steam > 8.4 ? dt * 7 : 0); if (v.steam > 0 && vis(v.x, v.z, 40) && playing) { v.puff = (v.puff || 0) + dt * 26; while (v.puff > 1) { v.puff--; FX.steam(P, v.box); } } }); P.update(playing ? dt : 0);
   // пар изо рта: холод видно
   if (playing) S.g.forEach((g, i) => { if (g.state !== 'free' || g.roll > 0 || !vis(g.x, g.z, 15)) return; const v = cast[i]; if (!v) return; const sp = hyp(g.vx, g.vz); v.br = (v.br ?? i * 0.4) + dt * (0.36 + sp * 0.05 + (g.fear || 0) * 0.4 + (g.hurt ? 0.4 : 0)); if (v.br > 1) { v.br -= 1; const h = v.root.position, y = v.yaw; const mine = g === cam.who, d = mine ? 0.42 : 0.2, y2 = mine ? cam.yaw : y; FX.breath(P, h.x + Math.sin(y2) * d, mine ? cam.y - 0.13 : h.y + (g.sneak ? 1.12 : 1.6), h.z + Math.cos(y2) * d, mine ? 2 : 3, Math.sin(y2), Math.cos(y2)); } });

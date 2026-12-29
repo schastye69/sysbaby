@@ -9,6 +9,7 @@ import { MARK, markUV, makeMarks } from './decay.js';
 import { puffTexture } from './scenery.js';
 import { GATE } from './config.js';
 import { cl, ss } from './motion.js';
+import { leafAt } from './cover.js';
 
 const PI = Math.PI, CH = 20, V = THREE.Vector3, TAP = 1.62, UVS = Object.values(MARK).map(markUV);
 const YAW = { s: 0, n: PI, e: PI / 2, w: -PI / 2 }, SIDE = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
@@ -240,8 +241,9 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
     let paint = false, knob = false; for (const q of shut) { const d = q.d, y = d.py + (d.y - d.py) * a || 0, near = Math.hypot(d.x - cam.x, d.z - cam.z) < 40; q.m.visible = near && y < GATE.up - 0.02; if (!q.m.visible) { q.dent = 0; continue; } const rip = d.tear > 0 && S.t - (d.torn || 0) < 0.2; q.dent += ((d.st === 'down' ? d.tear * 0.32 : d.fast ? 0.2 : 0) - q.dent) * (1 - Math.exp(-dt * 8)); q.shake += ((rip ? 1 : d.st === 'fall' ? 0.4 : 0) - q.shake) * (1 - Math.exp(-dt * 12)); q.uB.value.set(Math.sin(t * 2) * 0.2 * (rip ? 1 : 0), 1.05, q.dent * (q.side || 1) + (rip ? Math.sin(t * 37) * 0.02 : 0), q.shake); q.m.position.y = y + (rip ? Math.abs(Math.sin(t * 23)) * 0.05 * d.tear : 0); }
     btns.forEach((b, i) => { const d = b.d, s = d.st === 'up' ? (d.cd > 0 ? 1 : 0) : d.st === 'down' ? 2 : 3, k = d.hot || 0; if (b.s !== s) { b.s = s; const c = [[0.25, 2.2, 0.6], [1.6, 0.8, 0.1], [2.6, 0.16, 0.1], [2.4, 1.1, 0.2]][s]; kn.setColorAt(i, col.setRGB(...c)); halo.setColorAt(i, col); paint = true; } if (b.k !== k) { b.k = k; setBtn(i, k); knob = true; } }); if (paint) kn.instanceColor.needsUpdate = halo.instanceColor.needsUpdate = true; if (knob) kn.instanceMatrix.needsUpdate = true;
     // дверца: распахнуть, войти, закрыть; изнутри её можно приоткрыть
-    let mv = false; for (const l of leaf) l.to = l.rest; for (const g of S.g) { const h = g.hid; if (!h || h.k !== 'lock') continue; const p = h.c.prop, l = leaf[byCell.get(p.z0 * W + p.x0)]; if (!l) continue; const s = Math.min(1, h.t / h.T); l.to = h.ph === 'in' ? 1.75 * ss(0, 0.2, s) * (1 - ss(0.72, 0.99, s)) + 0.012 : h.ph === 'out' ? 1.75 * ss(0, 0.3, s) : 0.012 + h.peek * 0.34; l.fast = true; l.rest = Math.max(0.012, l.to * (h.ph === 'out' ? 0.75 : 0)); }
-    leaf.forEach((l, i) => { l.a += (l.to - l.a) * (1 - Math.exp(-dt * (l.fast ? 26 : 3))); l.fast = false; if (setLeaf(i, l.a)) mv = true; }); if (mv) leaves.instanceMatrix.needsUpdate = true;
+    let mv = false; for (const l of leaf) l.to = l.rest; for (const g of S.g) { const h = g.hid; if (!h || h.k !== 'lock') continue; const p = h.c.prop, l = leaf[byCell.get(p.z0 * W + p.x0)]; if (!l) continue; l.to = leafAt(h); l.fast = true; l.rest = h.ph === 'out' ? Math.max(0.012, l.to * 0.75) : 0.012; }
+    for (const g of S.g) { const h = g.grip, p = h?.box; if (!p || h.ph !== 'pull') continue; const l = leaf[byCell.get(p.z0 * W + p.x0)]; if (l) { l.to = l.rest = 1.95; l.fast = true; } }   // дверцу рвут снаружи
+    leaf.forEach((l, i) => { l.a += (l.to - l.a) * (1 - Math.exp(-dt * (l.fast ? 45 : 3))); l.fast = false; if (setLeaf(i, l.a)) mv = true; }); if (mv) leaves.instanceMatrix.needsUpdate = true;
   } };
 
   // ---------- небо и пыль ----------

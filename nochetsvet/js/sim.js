@@ -1,5 +1,5 @@
 // Ядро матча: физика, правила, события. Ничего не знает о графике и звуке.
-import { seize, stepGrip, haul, letGo } from './grip.js';
+import { seize, stepGrip, haul, letGo, maul } from './grip.js';
 import { canRoll, floor, stepDown, stepFlung, within } from './hurl.js';
 import { offer, enter, stepHide, evict, spied, covers } from './cover.js';
 import { RULES, GARDENER as G, MONSTER as K, GATE, GRAB, DIFF, PILOT, MODES, CREW, NAMES, BITES, DT } from './config.js';
@@ -482,9 +482,9 @@ function strike(S, m, g) {
     }
     if (S.kill && g.grip) { m.eat = g.grip.done ? 0.2 : 0.45; } g.down = 0; g.flung = null;
     g.pods++; g.vx = g.vy = g.vz = 0; g.roll = 0; g.y = M.ground(g.x, g.z, 0.24, g.y + 0.4); g.free = 0; g.acting = 0; g.sneak = false;
-    const last = !!S.kill || g.pods > RULES.podTime.length; if (last) { g.dead = S.t; g.fall = Math.atan2(m.lx, m.lz); }
+    const last = !!S.kill || g.pods > RULES.podTime.length; if (last) { g.dead = S.t; g.fall = Math.atan2(m.lx, m.lz); if (S.kill) g.maul = g.grip?.maul || maul(S); }
     g.state = last ? 'out' : 'pod'; g.podT = g.podMax = last ? 0 : RULES.podTime[g.pods - 1];
-    emit(S, { t: 'caught', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z, last });
+    emit(S, { t: 'caught', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z, last, k: g.maul?.k });
     if (last) emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z });
     if (S.kill) { m.row = m.rage > 0 ? (m.row || 1) + 1 : 1; m.stat.row = Math.max(m.stat.row || 0, m.row); m.rage = S.kill.frenzy * (m.bot || S.pilot ? 1 : S.diff.paw[7] ?? 1) + K.eat; m.cd = Math.min(m.cd, K.eat + S.kill.frenzyCd); emit(S, { t: 'rage', m: m.id, x: m.x, y: m.y + 2.4, z: m.z, n: m.row }); }   // раж: убийство даёт несколько секунд, когда смертелен каждый удар
     return;

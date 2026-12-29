@@ -1,11 +1,11 @@
 // Поза того, кого держат. Одна и та же для всех: по ней лапы находят тело, тело находит лапы, а глаза - своё место.
 import * as THREE from '../vendor/three.min.js';
 import { Spring, cl, ss, wrap } from './motion.js';
-import { way } from './cover.js';
+import { LEAF, LOCK, UNDER, leafAt, way } from './cover.js';
 const V = THREE.Vector3, Q = THREE.Quaternion, E = new THREE.Euler(), mix = (a, b, t) => a + (b - a) * t, q0 = new Q(), PI = Math.PI;
 
 // точка, за которую держат, в осях тела от его середины (x влево, y к голове, z вперёд)
-const AT = { chest: () => [0, 0.32, 0], back: () => [0, 0.34, -0.04], arm: (s) => [s * 0.44, 0.8, 0.1], waist: () => [0, 0.06, 0], leg: (s) => [s * 0.1, -0.8, 0], drag: (s) => [s * 0.1, -0.8, 0] };
+const AT = { head: () => [0, 0.7, 0.02], chest: () => [0, 0.32, 0], back: () => [0, 0.34, -0.04], arm: (s) => [s * 0.44, 0.8, 0.1], waist: () => [0, 0.06, 0], leg: (s) => [s * 0.1, -0.8, 0], drag: (s) => [s * 0.1, -0.8, 0] };
 export const newHang = () => ({ g: new V(), o: new V(), c: new V(), q: new Q(), k: '', side: 1, w: 0, yaw: 0, p: 0, r: 0, swap: 0 });
 // Где тело сейчас, a - доля такта. При перехвате точка плавно едет от старой к новой
 export function hang(h, a, H) {
@@ -20,23 +20,25 @@ export const axisOf = (H, x, y, z, out) => out.set(x, y, z).applyQuaternion(H.q)
 const Tg = [new V(), new V()], pole = new V();
 export function dangle(v, g, a, dt) {
   const h = g.grip, H = hang(h, a, v.hang ||= newHang()), b = v.b, t = v.t, k = (s) => 1 - Math.exp(-dt * s), R = v.root, S = v.hs ||= { f: 0, lx: 0, lz: 0, pr: 0, pp: 0, tw: 0 }; R.position.copy(H.o); R.quaternion.copy(H.q); v.y = H.o.y; v.hy = v.yaw = H.yaw; v.fresh = true;
-  const w = H.w, fight = S.f += ((h.live ? Math.max(h.fight, h.tug > 0.3 ? 1 : 0) : 0.75) - S.f) * k(7), low = h.k === 'drag' || h.k === 'leg', bt = h.bite || 0, n = (f, p) => Math.sin(t * f + p) * Math.sin(t * f * 0.41 + p * 1.7);
+  const w = H.w, fight = S.f += ((h.live ? Math.max(h.fight, h.tug > 0.3 ? 1 : 0) : 0.75) - S.f) * k(7), low = h.k === 'drag' || h.k === 'leg', hd = h.k === 'head', bt = h.bite || 0, n = (f, p) => Math.sin(t * f + p) * Math.sin(t * f * 0.41 + p * 1.7);
   // ноги и руки отстают от качания: тело ушло, они догоняют
   S.lx += (-h.vr * 0.16 - S.lx) * k(6); S.lz += (h.vp * 0.16 - S.lz) * k(6); const kick = 0.25 + fight * 0.75, f1 = 7.2;
   v.pivot.position.set(0, 0, 0); v.pivot.rotation.set(0, 0, 0); b.hips.position.set(0, 0.925, 0); b.hips.rotation.set(0, n(2.1, 1) * 0.08 * kick, 0);
-  const arch = h.k === 'waist' ? 0.34 : h.k === 'back' ? -0.16 : h.k === 'leg' ? -0.12 : h.k === 'drag' ? (h.flip > 0 ? -0.3 : 0.22) : -0.05; b.spine.rotation.set(arch * w + S.lz * 0.25 + n(5.1, 2) * 0.1 * kick, n(4.3, 0) * 0.16 * kick, S.lx * 0.25); b.chest.rotation.set(arch * 0.6 * w - bt * 0.25 + n(6.1, 5) * 0.08 * kick, n(3.7, 3) * 0.2 * kick, S.lx * 0.2);
+  const arch = h.k === 'waist' ? 0.34 : h.k === 'back' ? -0.16 : h.k === 'leg' ? -0.12 : h.k === 'drag' ? (h.flip > 0 ? -0.3 : 0.22) : hd ? 0.1 : -0.05; b.spine.rotation.set(arch * w + S.lz * 0.25 + n(5.1, 2) * 0.1 * kick, n(4.3, 0) * 0.16 * kick, S.lx * 0.25); b.chest.rotation.set(arch * 0.6 * w - bt * 0.25 + n(6.1, 5) * 0.08 * kick, n(3.7, 3) * 0.2 * kick, S.lx * 0.2);
   b.head.rotation.set(low ? mix(0.1, h.k === 'drag' ? (h.flip > 0 ? -0.8 : 0.75) : 0.4, w) : -bt * 0.5 + n(3.1, 4) * 0.12, n(2.9, 7) * 0.3 * (1 - bt), bt * 0.45 * h.side);
+  if (hd) b.head.rotation.set(-0.22 + n(4.4, 4) * 0.05, n(3.3, 7) * 0.08, 0.1 * h.side);   // голову держат: шевелится всё, кроме неё
   for (let i = 0; i < 2; i++) {
     const s = i ? -1 : 1, N = i ? 'R' : 'L', hold = low && s === h.side, c = Math.sin(t * f1 + i * PI + n(1.3, i)), up = Math.max(0, c);
     if (hold) { b['leg' + N].rotation.set(-0.05, 0, 0); b['shin' + N].rotation.set(0.06, 0, 0); b['foot' + N].rotation.set(0.75, 0, 0); }
     else if (low) { b['leg' + N].rotation.set(-0.75 - c * 0.55 * kick, 0, s * 0.22); b['shin' + N].rotation.set(1.25 + c * 0.6 * kick, 0, 0); b['foot' + N].rotation.set(0.35, 0, 0); }
-    else { b['leg' + N].rotation.set(-0.2 - S.lz - c * 0.5 * kick * w, 0, s * 0.07 - S.lx); b['shin' + N].rotation.set(0.42 + up * 0.85 * kick * w + Math.max(0, S.lz) * 0.6, 0, 0); b['foot' + N].rotation.set(0.62, 0, 0); }
+    else { b['leg' + N].rotation.set(-0.2 - (hd ? 0.18 : 0) - S.lz - c * (hd ? 0.8 : 0.5) * kick * w, 0, s * 0.07 - S.lx); b['shin' + N].rotation.set(0.42 + up * 0.85 * kick * w + Math.max(0, S.lz) * 0.6, 0, 0); b['foot' + N].rotation.set(0.62, 0, 0); }
   }
   // грудь в осях тела, от неё тянутся руки
   const qH = b.hips.quaternion; v.pS.copy(b.spine.position).applyQuaternion(qH).add(b.hips.position); v.qS.copy(qH).multiply(b.spine.quaternion); v.pC.copy(b.chest.position).applyQuaternion(v.qS).add(v.pS); v.qC.copy(v.qS).multiply(b.chest.quaternion); v.pH.copy(b.head.position).applyQuaternion(v.qC).add(v.pC);
   for (let i = 0; i < 2; i++) {
     const s = i ? -1 : 1, T = Tg[i], j = n(9.3, i * 3) * 0.05 * kick, mineArm = s === h.side; let K = 'fist';
     if (h.k === 'chest') { T.set(s * (0.235 - 0.05 * fight), 1.2 + j + 0.2 * fight, 0.27 + 0.1 * fight + n(6.7, i) * 0.03); if (bt > 0.05) { T.set(s * 0.13, 1.5 + j, 0.36 - bt * 0.08); K = 'push'; } }
+    else if (hd) { const g1 = (t * 1.1 + i * 0.5) % 1, slip = g1 < 0.18 ? Math.sin(g1 / 0.18 * PI) : 0; T.set(s * (0.075 + 0.1 * slip) + h.side * 0.02, 1.71 + j * 0.6 - 0.12 * slip, 0.2 + 0.06 * slip); K = slip > 0.4 ? 'open' : 'fist'; }   // вцепились в запястье над лицом и раз за разом срываются
     else if (h.k === 'back') { T.set(s * 0.2, 1.24 + j, 0.2); }
     else if (h.k === 'arm') { if (mineArm) { T.set(s * 0.44, 1.76, 0.1); K = 'limp'; } else { T.set(-s * 0.12, 1.57 + j, 0.36); if (bt > 0.05) { T.set(s * 0.12, 1.5 + j, 0.4); K = 'push'; } } }
     else if (h.k === 'waist') { T.set(s * 0.15, 1.02 + j, 0.24); if (bt > 0.05) { T.set(s * 0.1, 1.55 + j, 0.38); K = 'push'; } }
@@ -50,7 +52,7 @@ export function dangle(v, g, a, dt) {
   Object.assign(v.p, { act: 0, thr: 0, air: 0, hurt: 0, sn: 0 }); return H;
 }
 // куда смотрит голова в каждом хвате, от оси тела: наклон вниз и поворот
-export const gaze = (h, H) => (h.k === 'chest' ? [-0.3, 0] : h.k === 'back' ? [0.3, 0] : h.k === 'arm' ? [-0.2, 0.75 * h.side] : h.k === 'waist' ? [-0.02, 0] : h.k === 'leg' ? [H.flip > 0 ? 0.62 : 0.2, 0] : [H.flip > 0 ? -0.95 : 0.95, 0]);
+export const gaze = (h, H) => (h.k === 'head' ? [-0.12, 0] : h.k === 'chest' ? [-0.3, 0] : h.k === 'back' ? [0.3, 0] : h.k === 'arm' ? [-0.2, 0.75 * h.side] : h.k === 'waist' ? [-0.02, 0] : h.k === 'leg' ? [H.flip > 0 ? 0.62 : 0.2, 0] : [H.flip > 0 ? -0.95 : 0.95, 0]);
 
 // ---------------------------------------------------------------- укрытия
 // Крышка ящика, в котором сидит тот, чьими глазами смотрим: где ящик, в какую сторону она открывается и на какой угол. Пишет nook.js, читают руки
@@ -89,12 +91,12 @@ function onto(c, boat, p) {
   const along = c.x1 - c.x0 > c.z1 - c.z0; p.x = cl(p.x, c.x0 + (along ? 0.16 : 0.24), c.x1 - (along ? 0.16 : 0.24)); p.z = cl(p.z, c.z0 + (along ? 0.24 : 0.16), c.z1 - (along ? 0.24 : 0.16));
 }
 function prone(v, g, dt, yaw, pitch, ex, ey, ez, S) {
-  const h = g.hid, c = h.c, b = v.b, R = v.root, t = v.t, k = (s) => 1 - Math.exp(-dt * s), boat = h.k === 'boat', fl = boat ? 0 : 0.28, on = h.ph === 'on';
+  const h = g.hid, c = h.c, b = v.b, R = v.root, t = v.t, k = (s) => 1 - Math.exp(-dt * s), boat = h.k === 'boat', flat = boat || h.k === 'low', fl = flat ? 0 : 0.28, on = h.ph === 'on';
   // тело лежит вдоль длинной стороны верстака или вдоль киля, но от взгляда не отстаёт больше, чем гнётся шея: иначе в кадр лезет собственное плечо
   const w = c.x1 - c.x0, dp = c.z1 - c.z0, ax = boat ? (c.yaw || 0) + PI / 2 : w > dp ? PI / 2 : 0, dev = S.neck > 1 ? 0.02 : boat ? 0.15 : cl((Math.min(w, dp) / 2 - 0.3) * 0.9, 0.15, 1.1);   // со стороны видно ноги: они не должны торчать из-под верстака
   if (S.fresh) { const e = Math.abs(wrap(yaw - ax)); S.dir = Math.abs(e - PI / 2) < 0.6 && !boat ? ((ex - c.x) * Math.sin(ax) + (ez - c.z) * Math.cos(ax) >= 0 ? 0 : PI) : e > PI / 2 ? PI : 0;   /* лез поперёк - ляжет ногами туда, где длиннее */ S.sy = ax + S.dir + cl(wrap(yaw - ax - S.dir), -dev, dev); } else if (Math.abs(wrap(yaw - ax - S.dir)) > PI / 2 + 0.25) S.dir = PI - S.dir;
   S.sy += cl(wrap(yaw - cl(wrap(yaw - ax - S.dir - cl(wrap(yaw - ax - S.dir), -dev, dev)), -S.neck, S.neck) - S.sy) * k(7), -4.5 * dt, 4.5 * dt); // лезет или вылезает: чем выше глаза, тем круче стоит тело, и смотрит оно туда же, куда лицо; лежащий вытянут вдоль досок
-  const s0 = on ? 0 : cl(h.t / h.T, 0, 1), u1 = on ? 0 : ss(boat ? 0.3 : 0.6, 1.55, ey), Y = S.sy + wrap(yaw - S.sy) * ss(0, 0.7, u1), hy = wrap(yaw - Y);
+  const s0 = on ? 0 : cl(h.t / h.T, 0, 1), u1 = on ? 0 : ss(flat ? 0.3 : 0.6, 1.55, ey), Y = S.sy + wrap(yaw - S.sy) * ss(0, 0.7, u1), hy = wrap(yaw - Y);
   // ход: одно подтягивание на каждые 0,42 м, как считает игра; на каждом подтягивании тянет другая рука
   const vx = (g.x - g.px) * 60, vz = (g.z - g.pz) * 60, sp = Math.hypot(vx, vz), go = on && sp > 0.04, u = cl((h.crawl || 0) / STRIDE, 0, 1); if (u < S.u - 0.3) { S.par ^= 1; S.n++; } S.u = u; S.mv += ((go ? 1 : 0) - S.mv) * k(go ? 12 : 5); S.idle = go ? 0 : S.idle + dt;
   const pull = Math.sin(PI * u) * S.mv, ps = S.par ? -1 : 1, rho = S.roll.to(-ps * 0.11 * pull, dt), br = Math.sin(t * (h.hush ? 0 : 2.4 + h.fear * 2)) * (h.hush ? 0 : 0.01 + 0.012 * h.fear);
@@ -136,7 +138,7 @@ function prone(v, g, dt, yaw, pitch, ex, ey, ez, S) {
 // Тело в укрытии: под верстаком и под лодкой человек лежит, в ящике и в сене сидит, подтянув колени. Глаза в точке ex,ey,ez, взгляд yaw и pitch
 export function stow(v, g, a, dt, yaw, ex, ey, ez, pitch = 0, seen = false) {
   const h = g.hid, S = v.st ||= newStow(); v.t += dt; S.fresh = S.h !== h; S.h = h; S.neck = seen ? 1.5 : 0.8; v.fresh = true; v.root.visible = true; v.vel.x = v.vel.z = 0; Object.assign(v.p, { act: 0, thr: 0, air: 0, sn: 0 });
-  if (h.k === 'table' || h.k === 'boat') prone(v, g, dt, yaw, pitch, ex, ey, ez, S); else sit(v, g, dt, yaw, ex, ey, ez, pitch);
+  if (h.k === 'lock') upright(v, g, dt, yaw, ex, ey, ez, pitch); else if (UNDER(h.k) || h.k === 'boat') prone(v, g, dt, yaw, pitch, ex, ey, ez, S); else sit(v, g, dt, yaw, ex, ey, ez, pitch);
 }
 // наклон тела вперёд и дорога каждой стопы: доля, расстояние от середины ящика, высота, вбок, носок вниз. Правая идёт первой
 const LEAN = { in: [[0, 0], [0.08, 0.4], [0.28, 0.3], [0.5, 0.85], [0.66, 0.35], [0.8, 0], [1, 0]], out: [[0, 0], [0.24, 0.1], [0.5, 0.8], [0.66, 0.35], [0.85, 0.1], [1, 0]] }, STEPS = {
@@ -182,6 +184,32 @@ function sit(v, g, dt, yaw, ex, ey, ez, pitch) {
     } else if (io) {   // сено раздвигают: кисти сходятся перед лицом, входят в солому и разводят её в стороны
       const e = inn ? s0 : s0 * 1.5, w = ss(0, 0.14, e) * (1 - ss(0.72, 0.98, e)), o = ss(0.24, 0.62, e), fw = mix(0.4, 0.3, o); pole.set(ex + sy * fw + cy * s * mix(0.07, 0.34, o), ey - 0.14 + 0.05 * o, ez + cy * fw - sy * s * mix(0.07, 0.34, o)); P.p.lerp(pole, w); P.f.lerp(pole.set(sy + cy * s * 0.5 * o, 0.12, cy - sy * s * 0.5 * o), w); P.n.lerp(pole.set(cy * s, -0.1, -sy * s), w); if (w > 0.4) P.K = 'flat';
     } else if (pk > 0.05) { pole.set(ex + look[0] * 0.3 + look[1] * 0.16 * s, ey - 0.13, ez + look[1] * 0.3 - look[0] * 0.16 * s); P.p.lerp(pole, pk); P.f.lerp(pole.set(look[0] + look[1] * 0.5 * s, 0.25, look[1] - look[0] * 0.5 * s), pk); P.n.lerp(pole.set(look[1] * s, -0.2, -look[0] * s), pk); }
+    if (hu > 0.02) { P.p.lerp(pole.set(ex + look[0] * 0.17 - look[1] * 0.05, ey - 0.15, ez + look[1] * 0.17 + look[0] * 0.05), hu); P.f.lerp(pole.set(look[1] * 0.9 + look[0] * 0.2, 0.25, -look[0] * 0.9 + look[1] * 0.2), hu); P.n.lerp(pole.set(-look[0], 0, -look[1]), hu); if (hu > 0.4) P.K = 'limp'; }
+    P.p.y += tr; P.f.normalize(); P.n.normalize();
+  }
+}
+// Стоит в шкафу. Распахнул створку правой, шагнул через порожек, развернулся и притянул её за собой; внутри голова пригнута, ладонь лежит на двери
+const step = () => ({ p: new V(), a: new V(), s: 1 });
+function upright(v, g, dt, yaw, ex, ey, ez, pitch) {
+  const h = g.hid, b = v.b, R = v.root, t = v.t, k = (s) => 1 - Math.exp(-dt * s), s0 = cl(h.t / h.T, 0, 1), on = h.ph === 'on', inn = h.ph === 'in', A = Math.atan2(h.n[0], h.n[1]), tn = on ? 1 : h.ph === 'out' ? 1 : way(LOCK.in, s0, 4), fl = on ? 0.07 : way(LOCK[h.ph], s0, 3), pk = h.peek || 0; if (v.su !== h) { v.su = h; v.sy = inn ? yaw : A; v.ft = null; }
+  const to = A + PI * (1 - tn) + (on ? cl(wrap(yaw - A), -0.5, 0.5) * 0.6 : 0); v.sy += wrap(to - v.sy) * k(tn > 0 && tn < 1 ? 16 : 9); const dy = wrap(yaw - v.sy), low = cl((1.6 + fl - ey) / 0.17, 0, 1.2), br = Math.sin(t * (h.hush ? 0 : 2.4 + h.fear * 2)) * (h.hush ? 0 : 0.014 + 0.014 * h.fear), tr = h.fear * Math.sin(t * 41) * 0.0016;
+  v.hy = v.yaw = v.sy; qR.setFromEuler(E.set(0.05 * low, v.sy, 0, 'YXZ')); R.quaternion.copy(qR); v.pivot.position.set(0, 0, 0); v.pivot.rotation.set(0, 0, 0); b.hips.position.set(0, 0.925, 0); b.hips.rotation.set(-0.1 * low, 0, 0); b.spine.rotation.set(0.2 * low, cl(dy, -0.6, 0.6) * 0.2, 0); b.chest.rotation.set(0.24 * low + br, cl(dy, -0.6, 0.6) * 0.25, 0);
+  const qH = b.hips.quaternion; v.pS.copy(b.spine.position).applyQuaternion(qH).add(b.hips.position); v.qS.copy(qH).multiply(b.spine.quaternion); v.pC.copy(b.chest.position).applyQuaternion(v.qS).add(v.pS); v.qC.copy(v.qS).multiply(b.chest.quaternion); v.pH.copy(b.head.position).applyQuaternion(v.qC).add(v.pC);
+  qW.setFromEuler(E.set(cl(-pitch, -0.7, 1), v.sy + cl(dy, -1.2, 1.2), 0, 'YXZ')); b.head.quaternion.copy(q0.copy(qR).multiply(v.qC).invert().multiply(qW)); R.position.copy(v.pH).applyQuaternion(qR).add(jv.copy(EYE).applyQuaternion(qW)).negate(); R.position.x += ex; R.position.y += ey; R.position.z += ez; v.y = R.position.y; qI.copy(qR).invert();
+  // стопы стоят, пока таз не уйдёт от них на полшага
+  const sy = Math.sin(v.sy), cy = Math.cos(v.sy); ov.copy(b.hips.position).applyQuaternion(qR).add(R.position); const F = v.ft ||= [step(), step()].map((q, i) => { const s = i ? -1 : 1; q.p.set(ov.x + cy * 0.1 * s, fl, ov.z - sy * 0.1 * s); return q; });
+  for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, q = F[i], o = F[1 - i], wx = ov.x + cy * 0.105 * s + sy * (i ? 0.05 : -0.05), wz = ov.z - sy * 0.105 * s + cy * (i ? 0.05 : -0.05), d = Math.hypot(wx - q.p.x, wz - q.p.z); if (q.s >= 1 && o.s >= 0.65 && d > (on ? 0.14 : 0.2)) { q.s = 0; q.a.copy(q.p); } let up = 0; if (q.s < 1) { q.s = Math.min(1, q.s + dt / 0.27); const e = q.s * q.s * (3 - 2 * q.s); q.p.set(mix(q.a.x, wx, e), 0, mix(q.a.z, wz, e)); up = Math.sin(PI * q.s); } const ins = (q.p.x - h.c.x) * h.n[0] + (q.p.z - h.c.z) * h.n[1] < 0.4 ? 0.09 : 0; q.y = (q.y ?? ins) + (ins - (q.y ?? ins)) * k(18);
+    tg.set(q.p.x, q.y + 0.075 + 0.13 * up, q.p.z).sub(R.position).applyQuaternion(qI); jv.set(s * 0.12, 0.1, 1); v.legs[i].reach(b.hips.position, qH, tg, jv); b['foot' + N1(i)].rotation.x = 0.12 * low + 0.4 * up; }
+  // створка: hx,hz - петля, ex1 - вдоль неё, mx - наружу
+  const an = leafAt(h), H = LEAF, ca = Math.cos(A), sa = Math.sin(A), hx = h.c.x + ca * H.u + sa * H.v, hz = h.c.z - sa * H.u + ca * H.v, e1 = Math.cos(A - an), e2 = -Math.sin(A - an), m1 = Math.sin(A - an), m2 = Math.cos(A - an), look = [Math.sin(yaw), Math.cos(yaw)]; v.hush = (v.hush || 0) + ((h.hush ? 1 : 0) - (v.hush || 0)) * k(7); const HP = v.hp ||= [part(), part()];
+  for (let i = 0; i < 2; i++) {
+    const s = i ? -1 : 1, P = HP[i], hu = i ? v.hush : 0; P.pole = P.pl ||= [0, 0, 0]; P.pole[0] = s * 0.7; P.pole[1] = -0.8; P.pole[2] = -0.4;
+    P.p.set(ex + sy * 0.03 + cy * 0.21 * s, ey - 0.8, ez + cy * 0.03 - sy * 0.21 * s); P.K = 'limp'; P.f.set(sy * 0.25, -1, cy * 0.25); P.n.set(-cy * s, 0, sy * s);
+    // r - от петли, y - высота, o - с какой стороны створки (1 снаружи), fr, fy - куда пальцы: вдоль створки и вверх
+    const put = (w, r, y, o, fr, fy, back, K) => { if (w < 0.01) return; const m = 1 / Math.hypot(fr, fy), fx = e1 * fr * m, fh = fy * m, fz = e2 * fr * m; tg.set(hx + e1 * r + m1 * (o * 0.03 + 0.008) - fx * back, y - fh * back, hz + e2 * r + m2 * (o * 0.03 + 0.008) - fz * back); P.p.lerp(tg, w); P.f.lerp(pole.set(fx, fh, fz), w); P.n.lerp(pole.set(-m1 * o, 0, -m2 * o), w); if (w > 0.4) P.K = K; };
+    if (inn) { if (i) { put(ss(0, 0.05, s0) * (1 - ss(0.2, 0.3, s0)), 0.84, 1.08, 1.9, -0.25, 1, 0.07, 'hook'); put(ss(0.62, 0.74, s0), mix(0.46, 0.62, ss(0.74, 0.96, s0)), 1.14, -1, 1, 0.25, 0.08, s0 < 0.96 ? 'rim' : 'flat'); } else put(ss(0.3, 0.4, s0) * (1 - ss(0.52, 0.62, s0)), 0.9, 1.2, -1, 0.5, 0.8, 0.07, 'rim'); }
+    else if (on) { if (!i) { put(1, mix(0.66, 0.84, ss(0, 0.4, pk)), 1.12 + br * 0.4, -1, mix(0.15, 0.55, pk), 1, 0.09, 'flat'); } else put((1 - ss(0.1, 0.5, pk)) * (1 - hu), 0.3, 1.06 + br * 0.4, -1, -0.2, 1, 0.09, 'flat'); }
+    else put((1 - ss(0.26, 0.42, s0)) * (i ? 0.9 : 1), i ? 0.4 : 0.78, i ? 1.06 : 1.14, -1, i ? -0.2 : 0.2, 1, 0.09, 'flat');
     if (hu > 0.02) { P.p.lerp(pole.set(ex + look[0] * 0.17 - look[1] * 0.05, ey - 0.15, ez + look[1] * 0.17 + look[0] * 0.05), hu); P.f.lerp(pole.set(look[1] * 0.9 + look[0] * 0.2, 0.25, -look[0] * 0.9 + look[1] * 0.2), hu); P.n.lerp(pole.set(-look[0], 0, -look[1]), hu); if (hu > 0.4) P.K = 'limp'; }
     P.p.y += tr; P.f.normalize(); P.n.normalize();
   }

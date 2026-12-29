@@ -23,6 +23,13 @@ export const GRIPS = {
   drag: { w: 4.4, weak: 'x', arms: false, p: -PI * 0.46, yaw: PI, limbs: 1, y: 0 },
   head: { w: 4.3, weak: 'x', arms: false, p: 0, yaw: PI, limbs: 1, y: 0.06 },   // за голову одной лапой, лицом к себе: из этого хвата не вырваться
 };
+// Что откусит. Пять мест: голова, рука с плечом, нога, бок, голова вместе с плечом и рукой. Мешок с пятью жребиями перемешан: подряд одно и то же не выпадет.
+// lift - насколько поднять тело, чтобы это место оказалось у пасти
+export const MAUL = { head: { lift: -0.04 }, arm: { lift: 0.1 }, leg: { lift: 0.5 }, side: { lift: 0.24 }, half: { lift: 0.02 } };
+export function maul(S) {
+  const B = (S.mauls ||= []), r = S.Ri || S.R; if (!B.length) { B.push(...Object.keys(MAUL)); for (let i = B.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [B[i], B[j]] = [B[j], B[i]]; } if (B[B.length - 1] === S.mauled) B.unshift(B.pop()); }
+  return { k: (S.mauled = B.pop()), side: r() < 0.5 ? 1 : -1, seed: r() };
+}
 const LIE = 0.24;   // высота середины тела, когда его волокут по полу
 
 const K0 = { drag: -PI * 0.46, leg: -PI * 0.5, arm: 0.9 };   // как лежит тот, кого тянут из укрытия: ногами или руками вперёд
@@ -40,7 +47,7 @@ export function seize(S, m, g, from) {
   const h = m.grab = g.grip = { m: m.id, g: g.id, k, side, from: from || '', ph: from === 'hide' ? 'pull' : 'seize', t: 0, pt: 0, c: [g.x, g.y + (g.hid ? 0.3 : 0.95), g.z], v: [g.vx, g.vy, g.vz], yaw: g.yaw, p: 0, r: 0, vp: 0, vr: 0, sx: 0, sz: 0, lift: 0, slip: 0, slack: 0, snag: 0, fight: 0, fx: 0, fz: 0, tug: 0, fend: 0, bite: 0, shone: false, tight: 0,
     str: B.force * (0.88 + 0.26 * r()) * (1 + 0.16 * (g.grabs || 0)) * (g.hurt ? 1.12 : 1) * (live ? D.grip ?? 1 : 1.25), live, near,
     stay: live ? (2.3 + r() * 2.3) * (D.stay ?? 1) : near ? 0.35 + r() * 1.1 : 0.05, wind: live ? 0.85 : near ? 0.42 : 0.3, shift: 0, flip: from === 'hide' ? -1 : 1, px: g.x, py: g.y + 0.95, pz: g.z, pyaw: g.yaw, pp: 0, pr: 0 };
-  if (g.hid) { const c = g.hid.c; let b = c.at[0], bs = 1e9; for (const a of c.at) { const d = hyp(a.x - m.x, a.z - m.z) + hyp(a.x - g.x, a.z - g.z) * 0.6; if (d < bs) { bs = d; b = a; } } h.from0 = h.c.slice(); h.exit = [b.x + b.nx * 0.1, b.z + b.nz * 0.1]; h.T = 0.6; h.p = K0[k] ?? 0; h.cling = 0; h.cover = c.k; if (g.torch?.on && r() < 0.5) g.torch.on = false; }
+  if (g.hid) { const c = g.hid.c; let b = c.at[0], bs = 1e9; for (const a of c.at) { const d = hyp(a.x - m.x, a.z - m.z) + hyp(a.x - g.x, a.z - g.z) * 0.6; if (d < bs) { bs = d; b = a; } } h.from0 = h.c.slice(); h.exit = [b.x + b.nx * 0.1, b.z + b.nz * 0.1]; h.T = 0.6; h.p = K0[k] ?? 0; h.cling = 0; h.cover = c.k; h.box = c.k === 'lock' ? c.prop : null; if (g.torch?.on && r() < 0.5) g.torch.on = false; }
   if (low) { h.stay = 0.12; h.wind = 0.55; h.c[1] = g.y + 0.3; h.p = K0[k] ?? 0; h.done = true; g.down = 0; }   // лежачего добивает сразу
   h.shift = k === 'head' || low ? 0 : live && B.next[k] && B.next[k] !== k ? h.stay * (0.4 + 0.25 * r()) : near && B.next[k] && B.next[k] !== k && r() < 0.35 ? 0.01 : 0;   // вдали от игрока перехвата никто не видит: он только отнимал у чудовища секунду
   if (live && m.bot && !S.pilot) g.stamina = Math.max(g.stamina, RULES.live.grit);   // страх придаёт сил: в лапах всегда есть чем бороться
@@ -60,6 +67,7 @@ export function letGo(S, m, how, v = null) {
 // Сколько ноша отнимает у шага
 export const haul = (S, m) => { const h = m.grab; if (!h) return 1; return h.k === 'head' ? (h.ph === 'hurl' ? 0.25 : h.ph === 'seize' ? 0.5 : Z.haul) * (1 - 0.6 * h.snag) : (h.ph === 'pull' ? 0 : h.ph === 'seize' ? 0.25 : h.ph === 'bite' ? 0.12 : h.ph === 'shift' ? 0.45 : h.ph === 'shake' ? 0.2 : 1) * anat(S).haul * (1 - 0.75 * h.snag) * (h.post ? 0.4 : 1); };
 const phase = (S, h, p) => { h.ph = p; h.pt = 0; };
+const gape = (S, m, g, h) => { phase(S, h, 'bite'); if (S.kill && !S.kill.plague) h.maul ||= maul(S); S.emit({ t: 'maw', id: g.id, m: m.id, k: h.maul?.k, x: m.x, y: m.y + anat(S).maw[1], z: m.z }); };
 
 // Один такт хвата. bite(S, m, g, h) решает, чем кончился укус: раной, заражением или смертью
 export function stepGrip(S, m, dt, bite) {
@@ -85,7 +93,8 @@ export function stepGrip(S, m, dt, bite) {
 
   // ---- середина тела тянется за лапой, как груз на пружине
   const D = (lying ? 1.5 : B.D * (h.k === 'arm' ? 1.12 : 1)) * (1 - (lying ? 0.3 : 0.42) * h.tuck), off = (h.k === 'arm' ? 0.42 * h.side : head ? 0.34 * h.side : h.k === 'leg' || h.k === 'waist' ? 0.12 * h.side : 0) * (1 - h.tuck), near = h.ph === 'bite' ? ss(0.1, 0.9, h.pt / h.wind) * Math.min(0.22, B.D - 0.68) : 0, hop = h.k === 'leg' ? 0.02 : 0;
-  let tx, tz, ty = lying ? fl + LIE : m.y + mix(0.95, B.H + K.y + hop + h.lift, up);
+  h.raise = (h.raise || 0) + ((h.maul && h.ph === 'bite' ? MAUL[h.maul.k].lift : 0) - (h.raise || 0)) * Math.min(1, dt * 7);
+  let tx, tz, ty = lying ? fl + LIE : m.y + mix(0.95, B.H + K.y + hop + h.lift + h.raise, up);
   if (lying) { let ax = h.c[0] - m.x, az = h.c[2] - m.z, l = hyp(ax, az) || 1; const q = Math.min(l, D); tx = m.x + ax / l * q; tz = m.z + az / l * q; }   // волочится следом, куда тянут
   else { tx = m.x + sy * (D - near) + cy * off; tz = m.z + cy * (D - near) - sy * off; }
   const w = (lying ? 9 : 14) * (0.45 + 0.55 * up), z = lying ? 0.9 : 0.42, ox = h.v[0], oz = h.v[2]; const soft = (i, to) => { const a = (to - h.c[i]) * w * w - 2 * z * w * (h.v[i] - (i === 1 ? 0 : i ? m.vz : m.vx)); h.v[i] += a * dt; h.c[i] += h.v[i] * dt; }; soft(0, tx); soft(1, ty); soft(2, tz);
@@ -123,15 +132,15 @@ export function stepGrip(S, m, dt, bite) {
 
   // ---- чего хочет чудовище
   const J = m.in, hand = !m.bot && !S.pilot;
-  if (h.done && h.ph === 'hold') { if (h.pt > h.stay) { phase(S, h, 'bite'); S.emit({ t: 'maw', id: g.id, m: m.id, x: m.x, y: m.y + B.maw[1], z: m.z }); } }
+  if (h.done && h.ph === 'hold') { if (h.pt > h.stay) { gape(S, m, g, h); } }
   else if (head) {
     if (h.ph === 'seize') { if (h.pt > 0.22) phase(S, h, 'hold'); } else if (h.ph === 'hold') { if ((hand ? J.grab || J.lunge : h.go) || h.pt > Z.hold) { J.grab = J.lunge = false; phase(S, h, 'hurl'); S.emit({ t: 'heave', id: g.id, m: m.id, x: m.x, y: m.y + 2, z: m.z }); } } else if (h.pt >= Z.heave) return release(S, m);
   }
   else if (h.ph === 'seize') { if (h.pt > (hand ? 0.2 : h.live ? 0.42 : 0.3)) phase(S, h, 'hold'); }
   else if (h.ph === 'hold') {
-    if (hand) { h.stay = Math.max(h.stay, 9); if (J.sense) { J.sense = false; phase(S, h, 'hold'); return toss(S, m, 8.2); } if (J.lunge || h.t > 7) { J.lunge = false; h.wind = 0.3; phase(S, h, 'bite'); S.emit({ t: 'maw', id: g.id, m: m.id, x: m.x, y: m.y + B.maw[1], z: m.z }); } else if (h.t > 3.2 && S.R() < dt * 0.16) return letGo(S, m, 'free', [sy * 3, 2, cy * 3]); }
+    if (hand) { h.stay = Math.max(h.stay, 9); if (J.sense) { J.sense = false; phase(S, h, 'hold'); return toss(S, m, 8.2); } if (J.lunge || h.t > 7) { J.lunge = false; h.wind = 0.3; gape(S, m, g, h); } else if (h.t > 3.2 && S.R() < dt * 0.16) return letGo(S, m, 'free', [sy * 3, 2, cy * 3]); }
     else if (h.shift && h.pt > h.shift) { h.shift = 0; phase(S, h, 'shift'); S.emit({ t: 'shift', id: g.id, m: m.id, x: h.c[0], y: h.c[1], z: h.c[2] }); }
-    else if (h.pt > h.stay) { phase(S, h, 'bite'); S.emit({ t: 'maw', id: g.id, m: m.id, x: m.x, y: m.y + B.maw[1], z: m.z }); }
+    else if (h.pt > h.stay) { gape(S, m, g, h); }
   } else if (h.ph === 'shift') { if (h.pt > (live ? 0.5 : 0.25)) { h.k = h.shut > 0.12 ? h.k : B.next[h.k] || h.k; h.shut = 0; h.stay = Math.max(0.7, h.stay * 0.5); phase(S, h, 'hold'); } else if (h.pt > 0.22 && !h.swap) { h.swap = true; } }
   else if (h.ph === 'shake') { const q = Math.sin(h.pt * 34) * 9; h.vr += q * dt * 5; h.vp += q * dt * 3; if (h.pt > 0.5) { h.slip *= 0.62; h.str *= 1.05; phase(S, h, 'hold'); h.stay = Math.max(0.6, h.stay * 0.5); } }
   else if (h.ph === 'bite') { h.bite = cl(h.pt / h.wind); if (h.pt >= h.wind) { const c = h.c.slice(); bite(S, m, g, h); if (hand) m.cd = Math.min(m.cd, 0.4); if (m.grab) { if (g.state === 'held') { g.state = 'free'; toss(S, m, hand ? 2.4 : live ? 5.2 : 3.6); } else letGo(S, m, 'drop', [sy * 0.8, 0, cy * 0.8]); } void c; } return; }
