@@ -97,3 +97,7 @@ select{font:inherit;color:var(--ink);background:#171d1e;border:0;border-radius:1
 @media(max-height:600px){#hint{max-width:34vw;font-size:15px}}
 #pProbe{margin:0;font-size:15px;line-height:1.45;color:#cfcabb;white-space:pre-line;user-select:text;-webkit-user-select:text;max-width:64ch}
 @media(max-height:480px) and (orientation:landscape){#sets{grid-template-columns:repeat(4,minmax(0,1fr))!important}#sets b{font-size:13px}#sets span{min-height:44px;padding:4px}#how{font-size:13px;line-height:1.35;min-height:0}#setup{gap:7px}#go{min-height:50px;position:sticky;bottom:0}}
+/* начало ночи: ампулы. Веки, фраза и кнопка пропуска */
+.lid{position:fixed;left:-20vw;right:-20vw;height:62vh;background:#000;pointer-events:none;visibility:hidden;will-change:transform;filter:blur(9px)}#lidT{top:0;border-radius:0 0 50% 50%/0 0 34% 34%}#lidB{bottom:0;border-radius:50% 50% 0 0/26% 26% 0 0}
+#line{position:fixed;left:24px;right:24px;bottom:calc(5vh + var(--b));margin:0;text-align:center;font:400 clamp(24px,4.6vmin,36px)/1.2 Yeseva,Georgia,serif;text-wrap:balance;color:#efe9da;text-shadow:0 0 14px #000,0 2px 3px #000;opacity:0;transition:opacity .35s;pointer-events:none}#line.on{opacity:1}
+#skip{position:fixed;top:calc(14px + var(--t));right:calc(18px + var(--r));min-height:52px;padding:0 20px;border:0;border-radius:4px;background:rgba(8,10,11,.55);color:#cfc9ba;font:600 17px/1.2 Onest,system-ui,sans-serif}

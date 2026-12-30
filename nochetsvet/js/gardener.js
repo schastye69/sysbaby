@@ -234,7 +234,8 @@ export class GardenerView {
   }
   // какую сетку показать: свою, подробную или простую
   shown(cam) {
-    this.lod[1].visible = true; if (this.own) { this.lod[0].visible = false; return; } const near = cam.position.distanceTo(this.root.position) < NEAR.m; this.lod[0].visible = near; { const f = this.lod[1]; if (f.userData.only !== near) { f.userData.only = near; f.layers.mask = near ? 4 : 5; } }   // тень всегда от простой сетки: разницы не видно, а вершин вчетверо меньше
+    this.lod[1].visible = true; if (this.own) { this.lod[0].visible = false; return; } const near = !this.off && cam.position.distanceTo(this.root.position) < NEAR.m, only = near || !!this.off; this.lod[0].visible = near; { const f = this.lod[1]; if (f.userData.only !== only) { f.userData.only = only; f.layers.mask = only ? 4 : 5; } }   // off - за краем кадра: от него нужна только тень
+      // тень всегда от простой сетки: разницы не видно, а вершин вчетверо меньше
   }
   // укушенного ломает: спина выгибается дугой, руки и ноги бьются сами по себе
   fit(w, t) {

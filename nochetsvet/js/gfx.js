@@ -12,7 +12,7 @@ import { frostTexture, puffTexture } from './scenery.js';
 export const QUALITY = {
   turbo:  { name: 'Турбо',    dpr: 1,    msaa: 2, lod: [0, 6, 0],    fog: 32, shadow: 2048, dyn: 384,  torch: 0,    far: 25, leafFar: 14, aniso: 1, foliage: 0.32, tex: 512,  bloom: 2, geo: 2, near: 2.5 },
   low:    { name: 'Скорость', dpr: 1,    msaa: 2, lod: [0, 12, 12], fog: 44, shadow: 2048, dyn: 512,  torch: 0,    far: 30, leafFar: 20, aniso: 2, foliage: 0.5,  tex: 512,  bloom: 3, geo: 1, near: 5 },
-  medium: { name: 'Баланс',   dpr: 1.35, msaa: 2, lod: [11, 17, 17], fog: 56, shadow: 3072, dyn: 768,  torch: 768,  far: 38, leafFar: 27, aniso: 4, foliage: 0.75, tex: 1024, bloom: 4, geo: 0, near: 9 },
+  medium: { name: 'Баланс',   dpr: 1.35, msaa: 2, lod: [11, 17, 17], fog: 56, shadow: 3072, dyn: 768,  torch: 768,  far: 38, leafFar: 27, aniso: 4, foliage: 0.75, tex: 1024, bloom: 4, geo: 0, own: 1, near: 7 },
   high:   { name: 'Красота',  dpr: 1.8,  msaa: 4, lod: [20, 25, 28], fog: 84, shadow: 4096, dyn: 1024, torch: 1024, far: 48, leafFar: 36, aniso: 8, foliage: 1,    tex: 1024, bloom: 4, geo: 0, near: 13 },
 };
 
@@ -312,6 +312,7 @@ export function makeEnv(renderer) {
 const FS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const pass = (frag, uniforms, defines) => new THREE.ShaderMaterial({ vertexShader: FS, fragmentShader: 'precision highp float; varying vec2 vUv;\n' + frag, uniforms, defines: defines || {}, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false });
 
+const FR = new THREE.Frustum(), PM = new THREE.Matrix4();
 export class Gfx {
   constructor(canvas, q) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
@@ -336,7 +337,7 @@ export class Gfx {
     const b = gl.createRenderbuffer(), f = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 2, gl.R11F_G11F_B10F, 8, 8); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, b);
     const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE && !gl.getError(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null); gl.deleteFramebuffer(f); gl.deleteRenderbuffer(b); return ok;
   }
-  shapes() { detail(this.q.geo); NEAR.m = this.q.near; this.scene.traverse((o) => { if (o.userData.fur) o.geometry.instanceCount = o.userData.fur / (this.q.geo === 2 ? 2 : 1); }); }
+  shapes() { detail(this.q.geo, this.q.own || 0); NEAR.m = this.q.near; this.scene.traverse((o) => { if (o.userData.fur) o.geometry.instanceCount = o.userData.fur / (this.q.geo === 2 ? 2 : 1); }); }
   setQuality(k) { const was = this.q; this.q = QUALITY[k]; this.scale = 1; this.dispose(); this.setup(); this.size = [0, 0]; this.sh.resize(this.q); if (was.shadow !== this.q.shadow && this.sh.map) this.sh.bake(this.q.shadow, this.focus); this.density(); this.shapes(); }
   // Густота травы меняется на ходу: лишние кустики просто не рисуются
   density() { for (const im of this.thin) im.count = Math.max(1, Math.round(im.userData.all * this.q.foliage)); }
@@ -407,15 +408,17 @@ export class Gfx {
   }
   // Всё, что дальше тумана, не рисуется вовсе: туман к этому расстоянию уже непрозрачен
   cull() {
-    if (!this.far) { this.far = []; this.scene.updateMatrixWorld(); this.scene.traverse((o) => { const c = o.userData.cull; if (c) { if (!o.boundingSphere && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = o.boundingSphere || o.geometry.boundingSphere, e = o.matrixWorld.elements; this.far.push([o, s.center.x + e[12], s.center.z + e[14], s.radius, c !== 'wall' && c !== 'wood']); } }); }
-    const { x, z } = this.cam.position, a = this.q.far, b = this.q.leafFar; for (const [o, ox, oz, r, leaf] of this.far) { const d = (leaf ? b : a) + r, dx = ox - x, dz = oz - z; o.visible = dx * dx + dz * dz < d * d; }
+    if (!this.far) { this.far = []; this.whole = []; this.scene.updateMatrixWorld(); this.scene.traverse((o) => { const c = o.userData.cull; if (o.userData.parts) { const S = this.sight, u = 0.9; for (const q of o.userData.parts) { const B = [q.box.min.x - u, q.box.min.z - u, q.box.max.x + u, q.box.max.z + u]; q.in = S?.inside(...B) ? B : null; } this.whole.push(o); } else if (c) { if (!o.boundingSphere && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = o.boundingSphere || o.geometry.boundingSphere, e = o.matrixWorld.elements; const q = [o, s.center.x + e[12], s.center.z + e[14], s.radius, c !== 'wall' && c !== 'wood', null]; if (this.sight) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox, u = 0.9; const b = [B.min.x + e[12] - u, B.min.z + e[14] - u, B.max.x + e[12] + u, B.max.z + e[14] + u]; if (!o.isInstancedMesh && this.sight.inside(...b)) q[5] = b; } this.far.push(q); } }); }
+    const { x, z } = this.cam.position, a = this.q.far, b = this.q.leafFar, S = this.sight; S?.look(x, z, a + 14); for (const [o, ox, oz, r, leaf, B] of this.far) { const d = (leaf ? b : a) + r, dx = ox - x, dz = oz - z; o.visible = dx * dx + dz * dz < d * d && (!B || S.box(B[0], B[1], B[2], B[3])); }
+    if (!this.whole.length) return; this.cam.updateMatrixWorld(); const F = FR.setFromProjectionMatrix(PM.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse)), seen = [];
+    for (const o of this.whole) { seen.length = 0; const lim = o.userData.cull === 'wall' ? a : b; for (const q of o.userData.parts) { const d = Math.hypot(q.x - x, q.z - z) - q.r; if (d < lim && F.intersectsBox(q.box) && (!q.in || S.box(q.in[0], q.in[1], q.in[2], q.in[3]))) { q.d = d; seen.push(q); } } seen.sort((p, q) => p.d - q.d); o.visible = seen.length > 0; o._multiDrawCount = seen.length; for (let i = 0; i < seen.length; i++) { o._multiDrawStarts[i] = seen[i].s; o._multiDrawCounts[i] = seen[i].n; } }
   }
   // После добавления чего угодно в сцену: туман в материалы, тени для подвижного
   adopt() { this.scene.traverse((o) => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) fogged(m); }); this.sh.scan(this.scene); this.shapes(); if (!this.sh.map) { this.scene.updateMatrixWorld(); this.sh.bake(this.q.shadow, this.focus); this.density(); } }
   // Убрать прежнюю карту целиком и освободить её память. Возвращает пустую корзину для новой
   ground(M) {
     if (this.world) { this.world.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.userData.mine) o.material.dispose(); o.userData.roof?.dispose(); }); this.scene.remove(this.world); this.world.parent = null; }
-    this.far = null; this.thin.length = 0; this.sh.clear([2, 2, M.W - 2, M.H - 2], !!M.big); U.uMap.value.set(M.W, M.H); this.scene.add(this.world = new THREE.Group()); return this.world;
+    this.far = this.sight = null; this.thin.length = 0; this.sh.clear([2, 2, M.W - 2, M.H - 2], !!M.big); U.uMap.value.set(M.W, M.H); this.scene.add(this.world = new THREE.Group()); return this.world;
   }
   // Собрать все программы и отправить на видеокарту все текстуры до начала игры, чтобы не было рывков при первом появлении
   warm() {
@@ -429,7 +432,7 @@ export class Gfx {
   }
   blit(m, t) { this.quad.material = m; this.r.setRenderTarget(t); this.r.render(this.qs, this.qc); }
   render(all) {
-    const r = this.r, c = this.cam, sc = this.scene; this.frame++; r.info.reset(); if (!all && (this.frame & 3) === 1) this.cull(); sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; c.updateMatrixWorld();
+    const r = this.r, c = this.cam, sc = this.scene; this.frame++; r.info.reset(); if (!all && (this.sight || (this.frame & 3) === 1)) this.cull(); sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; c.updateMatrixWorld();
     this.sh.update(sc, this.focus, this.torch, this.own, all); this.lights();
     const vu = this.mFog.uniforms; vu.uInv.value.copy(c.matrixWorld).multiply(c.projectionMatrixInverse); vu.uCam.value.copy(c.position); c.getWorldDirection(vu.uFwd.value);
     vu.uTorchP.value.copy(this.torch.position); vu.uTorchD.value.copy(this.torch.target.position).sub(this.torch.position).normalize(); vu.uTorch.value = this.torch.intensity * 0.0034;

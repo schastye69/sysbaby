@@ -10,8 +10,9 @@ import { puffTexture } from './scenery.js';
 import { GATE } from './config.js';
 import { cl, ss } from './motion.js';
 import { leafAt } from './cover.js';
+import { Sight } from './sight.js';
 
-const PI = Math.PI, CH = 20, V = THREE.Vector3, TAP = 1.62, UVS = Object.values(MARK).map(markUV);
+const PI = Math.PI, CH = 10, V = THREE.Vector3, TAP = 1.62, UVS = Object.values(MARK).map(markUV);
 const YAW = { s: 0, n: PI, e: PI / 2, w: -PI / 2 }, SIDE = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
 export const LOCKER = { d: 0.84, w: 0.98, h: 2.08 };   // глубина, ширина и высота шкафа
 
@@ -45,7 +46,7 @@ const loft = (n, m, f, uw = 1, uh = 1) => { const P = [], UV = [], I = []; for (
 const cyl = (r0, r1, h, n = 12) => new THREE.CylinderGeometry(r0, r1, h, n), tor = (r, t, n = 22) => new THREE.TorusGeometry(r, t, 6, n);
 
 export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
-  const { W, H } = M, I = (x, z) => z * W + x, R = rng(6151), scene = gfx.world, mats = stock(gfx, tex), B = new Batch(), ty = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? T.VOID : M.type[I(x, z)]), rg = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? 0 : M.region[I(x, z)]);
+  const { W, H } = M, I = (x, z) => z * W + x, R = rng(6151), scene = gfx.world, mats = stock(gfx, tex), B = new Batch(CH), ty = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? T.VOID : M.type[I(x, z)]), rg = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? 0 : M.region[I(x, z)]);
   const full = (x, z) => ty(x, z) === T.WALL && M.top[I(x, z)] > 5, open = (x, z) => { const t = ty(x, z); return t !== T.VOID && !full(x, z); }, gate = (x, z) => M.gate[I(x, z)], hole = new Set(M.holes.map((h) => I(h.x, h.z)));
   await nap(0.1);
 
@@ -214,12 +215,12 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
 
   // снаружи: снег до самого неба
   B.box('snow', -60, -0.4, -60, W + 60, -0.3, 2.9, 0.1, 1); B.box('snow', -60, -0.4, H - 2.9, W + 60, -0.3, H + 60, 0.1, 1); B.box('snow', -60, -0.4, 2.9, 2.9, -0.3, H - 2.9, 0.1, 1); B.box('snow', W - 2.9, -0.4, 2.9, W + 60, -0.3, H - 2.9, 0.1, 1);
-  CASTS(B, gfx.sh); B.flush(scene, mats); await nap(0.9);
+  CASTS(B, gfx.sh); B.whole(scene, mats); await nap(0.9);
 
   // ---------- живое: светящиеся колбы, кнопки, полотна, дверцы ----------
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), up = new V(0, 1, 0), v3 = new V(), v1 = new V(1, 1, 1), col = new THREE.Color(), basic = () => new THREE.MeshBasicMaterial({ color: 0xffffff });
   { const bulb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 10, 8).scale(1, 1.3, 1), basic(), lit.length), cage = new THREE.InstancedMesh(cyl(0.12, 0.12, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0x1b1a17, roughness: 0.7, metalness: 0.6, wireframe: true }), lit.length); lit.forEach(([x, y, z, c], i) => { m4.makeTranslation(x, y, z); bulb.setMatrixAt(i, m4); cage.setMatrixAt(i, m4); bulb.setColorAt(i, col.setRGB(c[0] * 4, c[1] * 4, c[2] * 4)); }); for (const o of [bulb, cage]) { o.userData.mine = true; o.frustumCulled = false; scene.add(o); } }
-  const kn = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.042, 0.048, 0.035, 18).rotateX(PI / 2), basic(), btns.length), halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 v; varying vec3 c; void main(){ v=uv*2.-1.; c=instanceColor; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; varying vec3 c; void main(){ float r=1.-length(v); if(r<=0.) discard; gl_FragColor=vec4(c*r*r*.22,1.); }' }), btns.length);
+  const kn = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.042, 0.048, 0.035, 10).rotateX(PI / 2), basic(), btns.length), halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 v; varying vec3 c; void main(){ v=uv*2.-1.; c=instanceColor; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; varying vec3 c; void main(){ float r=1.-length(v); if(r<=0.) discard; gl_FragColor=vec4(c*r*r*.22,1.); }' }), btns.length);
   const setBtn = (i, k) => { const b = btns[i], s = Math.sin(b.yaw), c = Math.cos(b.yaw), y = 1.29; m4.compose(v3.set(b.x + s * (0.014 - k * 0.018), y, b.z + c * (0.014 - k * 0.018)), qt.setFromAxisAngle(up, b.yaw), v1); kn.setMatrixAt(i, m4); }; btns.forEach((b, i) => { setBtn(i, 0); kn.setColorAt(i, col.setRGB(0, 1, 0)); m4.compose(v3.set(b.x + Math.sin(b.yaw) * 0.004, 1.29, b.z + Math.cos(b.yaw) * 0.004), qt.setFromAxisAngle(up, b.yaw), v1); halo.setMatrixAt(i, m4); halo.setColorAt(i, col); }); for (const o of [kn, halo]) { o.userData.mine = true; o.frustumCulled = false; scene.add(o); } halo.renderOrder = 6;
 
   // полотно шторы: ламели, внизу тяжёлая кромка с резиной. Когда его рвут, оно выгибается
@@ -252,6 +253,7 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
   const pts = (n, size, vert, frag) => { const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = R(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uC: { value: new V() }, uLF: U.uLF, uMap: U.uMap, uPx: { value: 600 } }, vertexShader: `uniform float uTime,uPx; uniform vec3 uC; varying float a; varying vec2 w; void main(){ vec3 p=position; ${vert} w=p.xz; vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(uPx*${size}/-v.z,1.,14.); a*=smoothstep(.4,1.6,-v.z); }`, fragmentShader: `uniform sampler2D uLF; uniform vec2 uMap; varying float a; varying vec2 w; void main(){ float d=length(gl_PointCoord-.5); if(a<=0.) discard; ${frag} }` })); m.frustumCulled = false; m.renderOrder = 6; m.userData.mine = true; scene.add(m); return m; };
   const snow = pts(900, 0.055, 'vec3 s=vec3(40.,12.,40.); p=p*s; p.y-=uTime*(1.1+fract(position.x*7.)); p.x+=uTime*.6; p=mod(p-uC,s)-s*.5+uC; a=(p.x<3.2||p.z<3.2||p.x>96.8||p.z>60.8)?1.:0.;', 'gl_FragColor=vec4(vec3(.5,.6,.75)*smoothstep(.5,.1,d)*a*.5,1.);');
   const dust = pts(1300, 0.016, 'vec3 s=vec3(20.,4.,20.); p=p*s; p+=vec3(sin(uTime*.21+position.y*30.),sin(uTime*.17+position.x*40.)*.4-uTime*.02,cos(uTime*.19+position.x*30.)); p=mod(p-uC,s)-s*.5+uC; a=.7*smoothstep(0.,.3,p.y)*smoothstep(4.1,3.8,p.y);', 'vec3 l=texture2D(uLF,w/uMap).rgb*1.3+vec3(.03,.04,.05); gl_FragColor=vec4(l*smoothstep(.5,.0,d)*a,1.);');
+  gfx.sight = new Sight(M, 5);
   return { mats, water: null, ripples: null, sky, snow, dust, live };
 }
 // Тень отбрасывает всё плотное; мелочь на полу и следы нет

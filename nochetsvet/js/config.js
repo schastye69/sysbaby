@@ -76,8 +76,9 @@ export const MONSTER = {
 export const MODES = {
   dawn: { name: 'Рассвет' },
   // hatch - через сколько секунд от начала ночи падает тот, кто вошёл уже укушенным; turn - сколько его ломает, rise - сколько он встаёт
+  // flee - начало с ампулами: сколько секунд у людей есть, пока выпивший вирус встаёт. Укуса и ожидания там нет
   // clock - вся ночь по часам на экране, time - сколько из неё в среднем приходится на охоту: остальное укушенный ещё ходит человеком
-  kill: { name: 'Выживание', hatch: [26, 36], turn: 3.4, rise: 1.4, clock: 300, time: 264, heal: 8, jars: 5, tire: 0.3, healRadius: 6, lampBurn: 45, limp: 0.82, woundImm: 1.3, woundBoost: 1.5, woundEat: 0.8, last: 75, speed: 1.02, rage: 0.012, fury: 0.05, still: 14, bleed: 45, senseCd: 11, cd: 0.8, frenzy: 7, haste: 1.1, frenzyCd: 0.45 },
+  kill: { name: 'Выживание', hatch: [26, 36], turn: 3.4, rise: 1.4, flee: 3, clock: 300, time: 264, heal: 8, jars: 5, tire: 0.3, healRadius: 6, lampBurn: 45, limp: 0.82, woundImm: 1.3, woundBoost: 1.5, woundEat: 0.8, last: 75, speed: 1.02, rage: 0.012, fury: 0.05, still: 14, bleed: 45, senseCd: 11, cd: 0.8, frenzy: 7, haste: 1.1, frenzyCd: 0.45 },
   // «Заражение»: укус один, раны нет. Укушенный ещё brew секунд ходит среди людей, потом turn секунд бьётся на полу и встаёт таким же чудовищем.
   // rise - сколько он поднимается, kin - насколько заражённый слабее первого, boost - насколько горящая лампа торопит утро, glare - как свет вяжет ноги чудовищам,
   // lone - последний выживший меньше устаёт, pack - на каком расстоянии стая слышит зов

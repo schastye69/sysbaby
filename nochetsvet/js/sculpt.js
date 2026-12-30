@@ -91,10 +91,11 @@ export function easyGrid(g, tubes) {
   } }); return g;
 }
 // своя сетка, которая сама знает, как себя проредить
-export function lods(g, make) { ALL.push({ g, ix: [g.index], make }); return g; }
-function apply(o) { const n = level + (o.up || 0); if (!o.ix[n]) { const I = o.make(n); o.ix[n] = new (o.g.attributes.position.count > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(I, 1); } o.g.setIndex(o.ix[n]); }
+export function lods(g, make, own) { ALL.push({ g, ix: [g.index], make, own }); return g; }
+function apply(o) { const n = level + (o.own ? mine : o.up || 0); if (!o.ix[n]) { const I = o.make(n); o.ix[n] = new (o.g.attributes.position.count > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(I, 1); } o.g.setIndex(o.ix[n]); }
 // вызывается и после постройки новых фигур: сами они рождаются подробными
-export function detail(n = level) { level = n; for (const o of ALL) apply(o); }
+// own - насколько проще своё тело и перчатки: на них смотрят в упор, но складки там держит рельеф, а не сетка
+let mine = 0; export function detail(n = level, own = mine) { level = n; mine = own; for (const o of ALL) apply(o); }
 export function fold(g, c, src = ALL.find((o) => o.g === g).ix[0].array) {
   const P = g.attributes.position.array, N = g.attributes.normal.array, tag = g.userData.tag, n = P.length / 3, cl = new Map(), key = new Array(n), best = new Int32Array(n);
   for (let i = 0; i < n; i++) {

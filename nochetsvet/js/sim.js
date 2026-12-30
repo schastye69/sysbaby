@@ -25,9 +25,10 @@ export function world(k = now) { return (shared[mapKey(k)] ||= (() => { const ma
 // bite - ночь начинают девять человек, и один из них уже укушен: чудовище встанет из него. host - кто именно, без него решает семя ночи, шанс у всех равный
 // gear - есть ли в матче настоящие вещи: они нужны только живому игроку, ночи одних ботов от них не меняются
 // S.mons - все чудовища, S.mon - то, о котором сейчас речь: для человека ближайшее, для чудовища оно само, между тактами - своё или ближайшее к игроку
-export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false, mode = 'kill', pilot = null, bite = false, host = null, big = false, where = big ? 'big' : 'small', body = 'root', gear = !bots } = {}) {
+// lot - ночь начинается за столом с ампулами: девять человек вокруг него, один уже Подкидыш и сейчас встанет. lot[i] - какое место у i-го, true - по порядку
+export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false, mode = 'kill', pilot = null, bite = false, lot = null, host = null, big = false, where = big ? 'big' : 'small', body = 'root', gear = !bots } = {}) {
   const { map, nav } = world(where), RULE = big ? { ...MODES.estate, time: MODES.estate.nights[difficulty] } : MODES[mode];
-  const R = rng(seed), mi = { dawn: 0, kill: 1, plague: 2 }[mode], crowd = big ? RULE.crowd : RULES.gardeners + (bite ? 1 : 0), sick = bite ? host ?? (R() * crowd) | 0 : -1, ill = [sick]; while (big && ill.length < RULE.hosts) { const q = (R() * crowd) | 0; if (!ill.includes(q) && !(host && q === 0)) ill.push(q); }
+  if (lot) bite = true; const R = rng(seed), mi = { dawn: 0, kill: 1, plague: 2 }[mode], crowd = big ? RULE.crowd : RULES.gardeners + (bite ? 1 : 0), sick = bite ? host ?? (R() * crowd) | 0 : -1, ill = [sick]; while (big && ill.length < RULE.hosts) { const q = (R() * crowd) | 0; if (!ill.includes(q) && !(host && q === 0)) ill.push(q); }
   const claw = role === 'monster' || pilot || (ill.includes(0) && !bots);
   const S = {
     mode, body, where, ward: !!map.ward, doors: resetGates(map, nav), level: difficulty, tempo: 0, goal: big ? RULE.goal[difficulty] : DIFF[difficulty].goal[mi][claw ? 1 : 0], night: claw && !big ? DIFF[difficulty].night[mi] : 1, kill: mi ? RULE : null, pilot, crew: claw ? DIFF[difficulty].crew : DIFF.normal.crew, kin: claw ? DIFF.normal : DIFF[difficulty], born: claw && !pilot ? 'monster' : role, bite, host: sick, pack: mode === 'plague' ? [] : null, big, crowd, start: crowd - (bite ? ill.length : 0), frost: big ? RULE.frost.from : 0, camps: big ? map.camps.map((c) => ({ ...c, lit: true })) : [],
@@ -46,10 +47,11 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
 
   // люди стоят вразброс посреди теплицы, кто к кому боком: у каждого есть кого осмотреть
   const spin = bite ? R() * 6.283 : 0, place = (i) => { const a = spin + (i + R() * 0.5 - 0.25) * 6.283 / crowd, r = 2.5 + R() * 1.9; const c = map.start || { x: 51.4, z: 66.4 }; return { x: c.x + Math.sin(a) * r * 1.2, z: c.z + Math.cos(a) * r, yaw: a + Math.PI + (R() - 0.5) * 2.6 }; };
+  const seat = (i) => { const c = map.lot, a = (Array.isArray(lot) ? lot[i] : i) * 6.2832 / crowd + (i ? (R() - 0.5) * 0.4 : 0), r = i === sick ? 1.45 : i ? 1.75 + R() * 1.1 : 1.35, p = { x: c.x + Math.sin(a) * r, z: c.z + Math.cos(a) * r, yaw: i && i !== sick ? a + (R() - 0.5) * 0.8 : a + Math.PI }; map.collide(p, i === sick ? K.r : G.r, G.step); return p; };
   // в усадьбе ночь начинается у костров: людей раскидывает по группам, и кто из соседей укушен, не знает никто
   const mix = big ? Array.from({ length: crowd }, (_, i) => ({ i, k: R() })).sort((a, b) => a.k - b.k).map((q) => q.i) : null, ring = (i) => { const k = mix.indexOf(i), n = map.camps.length, c = map.camps[k % n], s = Math.ceil((crowd - k % n) / n), a = ((k / n) | 0) * 6.283 / s + (k % n) * 1.7 + (R() - 0.5) * 0.5, r = 2.5 + R() * 1.1; return { x: c.x + Math.sin(a) * r, z: c.z + Math.cos(a) * r, yaw: a + Math.PI + (R() - 0.5) * 0.9, jar: k < n }; };
   for (let i = 0; i < crowd; i++) {
-    const p = big ? ring(i) : bite ? place(i) : map.spawnG[i], c = CREW[i % CREW.length], yaw = p.yaw ?? Math.PI;
+    const p = big ? ring(i) : lot ? seat(i) : bite ? place(i) : map.spawnG[i], c = CREW[i % CREW.length], yaw = p.yaw ?? Math.PI;
     S.g.push({
       id: i, name: big ? NAMES[i] : c.name, look: c, bot: S.human !== i, state: 'free',
       x: p.x, y: 0, z: p.z, px: p.x, py: 0, pz: p.z, vx: 0, vy: 0, vz: 0, yaw, pyaw: yaw,
@@ -64,9 +66,11 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
   if (S.gear) scatter(S, seed);
   S.mon = beast(S, { id: 100, bot: S.human !== 100, x: map.spawnM.x, z: map.spawnM.z, px: map.spawnM.x, pz: map.spawnM.z, ...(bite ? { hid: true, sleep: 1e9 } : {}) });
   S.mons.push(S.mon);
-  S.ends = big ? RULE.time : mode === 'kill' ? RULE.clock * S.night - (bite ? 0 : 29) : 0;
-  if (bite) for (const i of ill) { const g = S.g[i]; g.host = true; infect(S, g, S.kill.hatch, !!S.pack && R() < 0.6); }
+  S.ends = big ? RULE.time : mode === 'kill' ? RULE.clock * S.night - (bite && !lot ? 0 : 29) : 0;
+  if (lot) { const g = S.g[sick]; g.host = true; S.bite = false; rise(S, g, RULE.flee); } else if (bite) for (const i of ill) { const g = S.g[i]; g.host = true; infect(S, g, S.kill.hatch, !!S.pack && R() < 0.6); }
   for (const g of S.g) g.brain = gardenerBrain(S, g);
+  // все видели, кого ломало: бегут сразу и знают, от кого
+  if (lot) for (const g of S.g) if (g.id !== sick) { g.brain.know = { x: S.mon.x, z: S.mon.z, t: 0, vx: 0, vz: 0, sure: true }; g.brain.scare = 17; }
   return S;
 }
 
@@ -93,10 +97,10 @@ export function infect(S, g, span, any) {
 // Видно ли укус с этого места: он повёрнут сюда и его не прячет трава
 export function shows(S, g, x, z) { const a = g.yaw + g.mark.turn * g.mark.side, d = hyp(x - g.x, z - g.z) || 1, low = g.mark.key === 'leg' || g.mark.key === 'shin' || g.mark.key === 'calf'; return ((x - g.x) * Math.sin(a) + (z - g.z) * Math.cos(a)) / d > 0.05 && !(low && S.map.grassAt(g.x, g.z)); }
 // Укушенный встаёт. В узком лазу чудовищу не поместиться, тогда оно поднимается рядом
-function rise(S, g) {
+function rise(S, g, nap = S.kill.rise) {
   const N = S.nav, i = (g.z | 0) * S.map.W + (g.x | 0), c = N.big.ok[i] ? -1 : N.nearest(N.big, g.x, g.z), x = c < 0 ? g.x : (c % S.map.W) + 0.5, z = c < 0 ? g.z : ((c / S.map.W) | 0) + 0.5, y = S.map.ground(x, z, 0.45, g.y + K.step), yaw = g.yaw;
   const kin = (g.host ? 1 : S.kill.kin) * (S.big && S.born === 'monster' && S.human !== g.id ? S.kill.mates[S.level] : 1);
-  if (S.mons[0].hid) { const m = S.mons[0]; if (S.big) m.kin = kin; Object.assign(m, { hid: false, name: g.name, man: g.id, bot: S.human !== g.id, x, y, z, px: x, py: y, pz: z, yaw, pyaw: yaw, sleep: S.kill.rise, senseCd: 2 }); g.state = 'out'; g.risen = true; if (!m.bot) { S.human = m.id; S.role = 'monster'; } emit(S, { t: 'turned', id: g.id, m: m.id, x, y, z }); noise(S, x, z, 20, m.id); return; }
+  if (S.mons[0].hid) { const m = S.mons[0]; if (S.big) m.kin = kin; Object.assign(m, { hid: false, name: g.name, man: g.id, bot: S.human !== g.id, x, y, z, px: x, py: y, pz: z, yaw, pyaw: yaw, sleep: nap, senseCd: nap + 0.6 }); g.state = 'out'; g.risen = true; if (!m.bot) { S.human = m.id; S.role = 'monster'; } emit(S, { t: 'turned', id: g.id, m: m.id, x, y, z }); noise(S, x, z, 20, m.id); return; }
   const m = beast(S, { id: 101 + g.id, from: g.id, name: g.name, bot: S.human !== g.id, x, y, z, px: x, py: y, pz: z, yaw, pyaw: yaw, sleep: S.kill.rise, kin, chief: g.host, senseCd: 2 });
   g.state = 'out'; g.risen = true; S.mons.push(m); if (!m.bot) { S.human = m.id; S.role = 'monster'; }
   emit(S, { t: 'turned', id: g.id, m: m.id, x, y, z }); noise(S, x, z, 20, m.id);

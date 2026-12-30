@@ -116,9 +116,12 @@ export function buildHospital() {
   for (const [x, z] of [[27, 30], [72, 30], [7, 30], [92, 30]]) solid('bench', x, z, 1, 3, x % 4 ? 'w' : 'e', 0.46);
   chair(54.4, 18); chair(26, 44.4); chair(74.6, 24.4);
 
+  // столик с ампулами в операционной: с него начинается ночь (draw9.js), а потом он просто стоит на пути
+  const lot = { x: 62.6, z: 11.2 }; disc('lot', lot.x, lot.z, 0.48, 0.93, 0);
+
   wire(); const buckets = index(discs, W, H);
   const M = { W, H, ward: true, dome: { x: -99, z: -99, r: 0.1 }, pond: { x: -99, z: -99, rx: 0.1, rz: 0.1 }, type, region, top, sight, grass, arc, glass, face, gate, doors, holes, windows, rooms, props, discs, lamps, valves: [], jars, buckets, water: () => false, roof: () => CEIL,
-    start: { x: 50, z: 33 }, spawnG: [], spawnM: { x: 50, z: 33, y: 0 }, names: Q_NAMES };
+    lot, start: { x: 50, z: 33 }, spawnG: [], spawnM: { x: 50, z: 33, y: 0 }, names: Q_NAMES };
   // сколько ночного неба доходит до места: у окна светлее, в глубине коридора почти ничего
   const room = (x, z) => rooms.find((r) => x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1);
   M.dusk = (x, z) => { const r = room(x, z); let v = 0.36; for (const w of windows) { const wx = w.dir === 'e' ? w.x + 1 : w.x, wz = w.dir === 's' ? w.z + 1 : w.z; if (room(wx + (w.dir === 'e' ? 0.5 : w.dir === 'w' ? -0.5 : 0), wz + (w.dir === 's' ? 0.5 : w.dir === 'n' ? -0.5 : 0)) !== r) continue; v = Math.max(v, 0.36 + 0.7 * Math.max(0, 1 - Math.hypot(x - wx, z - wz) / 9)); } return v; };

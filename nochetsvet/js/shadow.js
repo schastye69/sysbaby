@@ -58,7 +58,9 @@ export class Shadows {
   update(scene, focus, torch, own, all) {
     this.at = focus; this.roll(focus);
     const n = this.n++, lit = this.lamp && torch.intensity > 0;
-    if (all || n < 4 || n & 1) {
+    // still: действие в одной комнате под лампой, луна туда не достаёт, стены никому свет не загораживают. Считаем тень только от людей и рук
+    if (this.still) { if (this.still === 1) { this.still = 2; this.r.setRenderTarget(this.dyn); this.r.clear(true, true, false); } }
+    else if (all || n < 4 || n & 1) {
       const [ax, ay, az] = this.ax, s = SPAN / this.dynSize; v.set(0, 0, 0).addScaledVector(ax, Math.round(focus.x * ax.x / s + focus.z * ax.z / s) * s).addScaledVector(ay, Math.round((focus.x * ay.x + focus.y * ay.y + focus.z * ay.z) / s) * s).addScaledVector(az, focus.x * az.x + focus.y * az.y + focus.z * az.z + 30);
       { this.place(this.dynCam, v); this.uSdM.copy(HALF).multiply(this.dynCam.projectionMatrix).multiply(this.dynCam.matrixWorldInverse); this.people(this.dyn, scene, this.dynCam, true); }
     }
@@ -66,7 +68,7 @@ export class Shadows {
     if (this.blank) { this.blank = false; this.r.setRenderTarget(this.lamp); this.r.clear(true, true, false); }
     if (lit && (all || n < 4 || !(n & 1))) {
       const c = this.torchCam; c.fov = Math.min(100, torch.angle * 2 * 57.3 + 3); c.updateProjectionMatrix(); c.position.copy(torch.position); c.up.set(0, 1, 0); c.lookAt(torch.target.position); c.updateMatrix(); c.matrixWorld.copy(c.matrix); c.matrixWorldInverse.copy(c.matrix).invert(); this.uStM.copy(HALF).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
-      const m = c.layers.mask; this.draw(this.lamp, this.fixed, c, true); c.layers.set(2); const vis = own?.visible; if (own) own.visible = false; this.people(this.lamp, scene, c, false); if (own) own.visible = vis; c.layers.mask = m;
+      const m = c.layers.mask; if (this.still) { this.r.setRenderTarget(this.lamp); this.r.clear(true, true, false); } else this.draw(this.lamp, this.fixed, c, true); c.layers.set(2); const vis = own?.visible; if (own) own.visible = false; this.people(this.lamp, scene, c, false); if (own) own.visible = vis; c.layers.mask = m;
     }
   }
 }

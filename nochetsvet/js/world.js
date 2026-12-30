@@ -8,9 +8,11 @@ import { decay, makeMarks } from './decay.js';
 
 const THIN = new Set(['grass', 'reed', 'stalk', 'fern', 'broad', 'vine', 'dead', 'ivy', 'seed']);
 const CH = 20, CAST = new Set(['brick', 'wood', 'stone', 'bark', 'iron', 'cloth', 'root', 'straw']);
+// Сетка, которую three рисует списком участков [начало в байтах, число вершин]. Один материал не должен служить и таким сеткам, и обычным: переключение между ними дорого
+export const ranged = (m, s, n) => Object.assign(m, { isBatchedMesh: true, _multiDrawStarts: Int32Array.from(s), _multiDrawCounts: Int32Array.from(n), _multiDrawCount: n.length, _multiDrawInstances: null, _colorsTexture: null, _matricesTexture: null, _indirectTexture: null });
 export class Batch {
-  constructor() { this.m = new Map(); }
-  get(mat, x, z) { const k = `${mat}|${(x / CH) | 0}|${(z / CH) | 0}`; let b = this.m.get(k); if (!b) this.m.set(k, (b = { mat, p: [], n: [], u: [], c: [], i: [] })); return b; }
+  constructor(ch = CH) { this.m = new Map(); this.ch = ch; }
+  get(mat, x, z) { const k = `${mat}|${(x / this.ch) | 0}|${(z / this.ch) | 0}`; let b = this.m.get(k); if (!b) this.m.set(k, (b = { mat, p: [], n: [], u: [], c: [], i: [] })); return b; }
   // четырёхугольник с текстурой в метрах
   quad(mat, a, b, c, d, s = 0.5, col = 1, uvs) {
     const B = this.get(mat, a[0], a[2]), e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
@@ -44,6 +46,18 @@ export class Batch {
   cast(sh) {
     const g = new Map(); for (const [k, b] of this.m) { if (!CAST.has(b.mat)) continue; const c = k.slice(k.indexOf('|')); for (let i = 0; i < b.i.length; i += 3) { const y = Math.min(b.p[b.i[i] * 3 + 1], b.p[b.i[i + 1] * 3 + 1], b.p[b.i[i + 2] * 3 + 1]), key = c + (y > 4.2 ? 'r' : 'w'); let q = g.get(key); if (!q) g.set(key, (q = [])); for (let j = 0; j < 3; j++) { const v = b.i[i + j] * 3; q.push(b.p[v], b.p[v + 1], b.p[v + 2]); } } }
     for (const [k, q] of g) { const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); o.computeBoundingSphere(); sh.add(o, k.endsWith('w')); }
+  }
+  // Всё одного материала - одна сетка и одна команда видеокарте: сама карта разрезана на участки (parts), и cull() каждый кадр называет ей только видимые, ближние раньше.
+  // three умеет такой вызов для BatchedMesh; матрицы участкам не нужны, поэтому хватает обычной сетки с теми же полями
+  whole(scene, mats) {
+    const by = new Map(); for (const b of this.m.values()) { if (!b.i.length) continue; const L = by.get(b.mat); if (L) L.push(b); else by.set(b.mat, [b]); }
+    for (const [mat, L] of by) {
+      let nv = 0, ni = 0; for (const b of L) { nv += b.p.length / 3; ni += b.i.length; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), UV = new Float32Array(nv * 2), C = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), parts = [], by4 = I.BYTES_PER_ELEMENT; let v = 0, k = 0;
+      for (const b of L) { P.set(b.p, v * 3); N.set(b.n, v * 3); UV.set(b.u, v * 2); C.set(b.c, v * 3); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < b.p.length; i++) { const a = i % 3; if (b.p[i] < lo[a]) lo[a] = b.p[i]; if (b.p[i] > hi[a]) hi[a] = b.p[i]; } for (let i = 0; i < b.i.length; i++) I[k + i] = b.i[i] + v; parts.push({ s: k * by4, n: b.i.length, box: new THREE.Box3(new THREE.Vector3(...lo), new THREE.Vector3(...hi)), x: (lo[0] + hi[0]) / 2, z: (lo[2] + hi[2]) / 2, r: Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) / 2, d: 0 }); v += b.p.length / 3; k += b.i.length; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+      const m = new THREE.Mesh(g, mats[mat]); m.matrixAutoUpdate = m.frustumCulled = false; m.userData.cull = mat === 'mark' ? 'mark' : 'wall'; m.userData.parts = parts; if (mat === 'glass') m.renderOrder = 5; if (mat === 'mark') m.renderOrder = 1;
+      scene.add(ranged(m, parts.map((q) => q.s), parts.map((q) => q.n)));
+    }
   }
   flush(scene, mats) {
     for (const b of this.m.values()) {
