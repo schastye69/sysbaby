@@ -63,10 +63,11 @@ const skin = (o, uni, x = {}) => surf(new THREE.MeshStandardMaterial({ vertexCol
 const late = (m) => { const h = m.onBeforeCompile; m.onBeforeCompile = (s) => { h(s); s.fragmentShader = s.fragmentShader.replace('void main() {', BUMP + 'void main() {'); }; const k = m.customProgramCacheKey; m.customProgramCacheKey = () => k() + 'bmp'; return m; };
 
 // кожа щупалец одна на всех: и у самого Подкидыша, и у тех, что лезут из рукава за столом жребия
+// рельеф соразмерен толщине (rk): на тонком кончике те же бугры были бы мельче точки экрана и рябили
 export function feelers(scene, n, seg, rad, uni) {
   const T = new Tubes(scene, n, seg, rad, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, envMapIntensity: 1.3 }), { np: 8, plane: true, uniforms: uni, fhead: 'uniform float uHeat,uPulse,uGone;\n' + NOISE, rim: 0.6,
       color: 'if(sn(vWP*9.)<uGone) discard; vec3 tp=vec3(cos(vA)*1.6,sin(vA)*1.6,vT*(vR<8.?26.:9.)+vR*7.); float und=smoothstep(.15,.75,-cos(vA)), mo=sn(tp*1.3)*.6+sn(tp*4.)*.4; vec2 sc=vec2(abs(vA-3.1416)-.42,fract(vT*(vR<8.?30.:14.))-.5); sc.x*=1.25; float sd=length(sc), cup=smoothstep(.40,.33,sd)-smoothstep(.27,.12,sd)*1.5; cup*=step(abs(vA-3.1416),1.0)*smoothstep(.02,.12,vT); vec3 tc=mix(vec3(.018,.011,.016),vec3(.062,.034,.042),mo); tc=mix(tc,vec3(.17,.115,.11),und*.8); tc=mix(tc,vec3(.05,.01,.012),smoothstep(.24,.16,sd)*und); tc=mix(tc,vec3(.15,.085,.08),smoothstep(.1,.0,vT)*.6); if(vR>11.5) tc=mix(tc,vec3(.2,.075,.075),.5); diffuseColor.rgb=tc;',
-      emit: '{ float f1=px1(); normal=bmp(normal,(cup*.0085*(vR<8.?1.:.35)+sin(vT*(vR<8.?150.:60.))*.0012)*smoothstep(.016,.003,f1)+sn(tp*7.)*.0026*smoothstep(.006,.0015,f1)+mo*.006,1.); roughnessFactor=.3+mo*.3+smoothstep(.003,.012,f1)*.12; } { float sr=pow(1.-max(dot(normalize(vViewPosition),normal),0.),2.); totalEmissiveRadiance+=vec3(.4,.2,.22)*uSky*sr*.3; }' });
+      emit: '{ float f1=px1(), rk=clamp(vRad/.05,.02,1.), f2=f1/rk; normal=bmp(normal,rk*((cup*.0085*(vR<8.?1.:.35)+sin(vT*(vR<8.?150.:60.))*.0012)*smoothstep(.016,.003,f2)+sn(tp*7.)*.0026*smoothstep(.006,.0015,f2)+mo*.006*smoothstep(.024,.006,f2)),1.); roughnessFactor=.3+mo*.3+smoothstep(.003,.012,f1)*.12; } { float sr=pow(1.-max(dot(normalize(vViewPosition),normal),0.),2.); totalEmissiveRadiance+=vec3(.4,.2,.22)*uSky*sr*.3; }' });
   late(T.mesh.material); return T;
 }
 
@@ -114,7 +115,7 @@ export class ChildView extends Beast {
   update(m, a, dt, t, prey) {
     const B = this.base(m, a, dt, t, prey), { x, z, yaw, sp, sy, cy, rise, k } = B, H = this.heat.value, O = this.open.value, rc = Math.max(0, this.reach), wd = Math.max(0, -this.reach), mv = Math.min(1, sp / 2.5);
     // спокойный стоит на полу босиком; в движении и на охоте его поднимают щупальца
-    const own = this.own, E = this.eye; this.lift = Math.max(0, this.sp1.rise.to(Math.max(mv * 0.72, cl(O * 1.35), own ? 0.66 : 0) * this.wake, dt)); const up = this.lift, bob = up * (Math.sin(t * 2.3) * 0.03 + this.foot.drop.x * 2.4);
+    const own = this.own, E = this.eye; this.T.own.value = own ? 1 : 0; this.lift = Math.max(0, this.sp1.rise.to(Math.max(mv * 0.72, cl(O * 1.35), own ? 0.66 : 0) * this.wake, dt)); const up = this.lift, bob = up * (Math.sin(t * 2.3) * 0.03 + this.foot.drop.x * 2.4);
     this.root.position.set(x, this.y + up * 1.02 + bob + (m.eat > 0 ? 0.12 : 0) - rc * 0.22 - this.stun * 0.25 - (1 - rise) * 0.5, z); this.root.rotation.y = yaw + Math.sin(t * 0.9) * 0.08;
     this.body.rotation.set((up * 0.16 + this.lean * (m.eat > 0 ? 0.35 : 0.75)) * (own ? 0.4 : 1) + (1 - rise) * 0.5 + this.dangF * up * 0.5, this.twist + Math.sin(t * 1.3) * 0.06 * up, this.bank + this.dangS * up * -0.5 + this.foot.roll.x * 1.8 * up + Math.sin(t * 1.05) * 0.04 + this.stun * Math.sin(t * 43) * 0.16); if (own) this.body.rotation.y += Math.atan2(Math.sin(E.yaw - this.root.rotation.y), Math.cos(E.yaw - this.root.rotation.y)) * 0.8 - this.twist;
     // голова живёт отдельно: замирает набок, срывается, мелко трясётся
