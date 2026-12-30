@@ -39,6 +39,6 @@ async function boot() {
   $('go').addEventListener('click', () => begin(url.get('fate'))); $('again').addEventListener('click', () => begin(null)); for (const b of document.querySelectorAll('[data-f]')) b.addEventListener('click', () => begin(b.dataset.f));
   window.__draw = { D, gfx, gov, snd, T, begin, draw, kid, wv, freeze(v) { frozen = v; } };
 }
-function draw(dt) { U.uTime.value += dt; D.tick(dt); fit(); gfx.render(); }
-function loop(now) { requestAnimationFrame(loop); const ms = Math.max(0, now - last); last = now; if (frozen || document.hidden) return; draw(Math.min(0.05, ms / 1000)); gov.tick(ms); }
+function draw(dt) { U.uTime.value += dt; for (let t = dt; t > 1e-4; t -= 0.04) D.tick(Math.min(0.04, t)); fit(); gfx.render(); }
+function loop(now) { requestAnimationFrame(loop); const ms = Math.max(0, now - last); last = now; if (frozen || document.hidden) return; draw(Math.min(0.3, ms / 1000)); gov.tick(ms); }
 boot().catch((e) => { console.error(e); $('err').hidden = false; $('err').textContent = 'Не запустилось: ' + e.message + '. Нужен Safari или Chrome с WebGL 2.'; });
