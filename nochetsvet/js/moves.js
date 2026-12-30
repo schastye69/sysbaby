@@ -48,7 +48,7 @@ export function floored(v, g, dt, t) {
 const LIES = {
   side: { hy: 0.15, hz: 0.18, hips: [0.62, 0.25, -1.32], spine: [0.3, 0.1, 0.16], chest: [0.24, 0.22, 0.2], head: [0.05, 0.3, -0.32], legL: [-1.05, 0, 0.12], shinL: [1.5, 0, 0], footL: [0.3, 0, 0], legR: [-0.42, 0, -0.08], shinR: [0.8, 0, 0], footR: [0.4, 0, 0], armL: [-0.95, 0, -0.75], foreL: [-1.05, 0, 0], handL: [-0.35, 0, 0], armR: [-1.5, 0, 0.55], foreR: [-0.35, 0, 0], handR: [0.3, 0, 0] },
   back: { hy: 0.135, hz: -0.2, hips: [-1.5, 0.12, 0.05], spine: [-0.06, 0.12, 0.1], chest: [-0.04, 0.12, 0.1], head: [0.05, 0.75, 0.2], legL: [-0.62, 0, 0.42], shinL: [1.2, 0, 0], footL: [0.35, 0, 0.2], legR: [-0.04, 0, -0.17], shinR: [0.1, 0, 0], footR: [0.55, 0, -0.3], armL: [-0.08, 0, 0.62], foreL: [-0.75, 0, 0.3], handL: [0.35, 0, 0], armR: [0.06, 0, 0.05], foreR: [-0.3, 0, -0.15], handR: [0.45, 0, 0] },
-  front: { hy: 0.125, hz: 0.3, hips: [1.53, -0.08, -0.05], spine: [0.02, 0.05, 0.12], chest: [0, 0.1, 0.12], head: [-0.12, 1.05, 0.1], legL: [-0.3, 0, 0.36], shinL: [0.8, 0, 0], footL: [0.9, 0, 0], legR: [0.02, 0, -0.1], shinR: [0.06, 0, 0], footR: [1.05, 0, 0], armL: [-2.5, 0, 0.18], foreL: [-0.85, 0, 0], handL: [0.1, 0, 0], armR: [0.12, 0, 0.1], foreR: [-0.12, 0, -0.2], handR: [0.2, 0, 0] },
+  front: { hy: 0.125, hz: 0.3, hips: [1.53, -0.08, -0.05], spine: [0.02, 0.05, 0.12], chest: [0, 0.1, 0.12], head: [-0.12, 1.05, 0.1], legL: [-0.12, 0, 0.36], shinL: [0.16, 0, 0], footL: [1.0, 0, 0], legR: [0.02, 0, -0.1], shinR: [0.06, 0, 0], footR: [1.05, 0, 0], armL: [-2.5, 0, 0.18], foreL: [-0.85, 0, 0], handL: [0.1, 0, 0], armR: [0.12, 0, 0.1], foreR: [-0.12, 0, -0.2], handR: [0.2, 0, 0] },
 };
 // рана всегда на виду: откушенный бок и плечо сверху, без головы - на спине или ничком
 export const lies = (m) => { if (!m) return ['side', 1]; const e = (m.seed * 7919) % 1, up = m.side > 0 ? -1 : 1; return m.k === 'head' ? [e < 0.45 ? 'back' : e < 0.75 ? 'front' : 'side', m.side] : m.k === 'leg' ? [e < 0.55 ? 'back' : 'side', e < 0.55 ? -m.side : up] : m.k === 'half' ? [e < 0.6 ? 'back' : 'side', up] : m.k === 'arm' ? [e < 0.5 ? 'side' : 'back', up] : [e < 0.7 ? 'side' : 'back', up]; };
@@ -56,7 +56,21 @@ export const lies = (m) => { if (!m) return ['side', 1]; const e = (m.seed * 791
 export function collapse(v, t, m, hung) {
   const [name, f] = lies(m); let T = LIES[name]; const b = v.b, q = hung ? 0.6 : 1, k1 = ss(0, 0.34 * q, t) ** 1.5, k2 = cl((t - 0.24 * q) / (0.42 * q), 0, 1) ** 2, hit = Math.max(0, t - 0.66 * q), bn = Math.exp(-hit * 9) * Math.sin(hit * 26) * 0.05 * (hit > 0 ? 1 : 0), w = (v.fw = Math.min(1, t / 0.12)), jk = t < 5 ? Math.max(0, Math.sin(t * 3.7) - 0.55) * (1 - t / 5) * k2 : 0, sw = (n) => (f > 0 ? n : n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n);
   const S = (n, a, x1 = 0) => { const o = sw(n), p = T[n], lay = n === 'hips' ? k2 + bn : k2; E.set(mix(a * k1, p[0], lay) + x1, p[1] * k2 * f, p[2] * lay * f, b[o].rotation.order); b[o].quaternion.slerp(q2.setFromEuler(E), w); };
-  if (m && (m.k === 'side' || m.k === 'arm')) T = name === 'side' ? { ...T, armR: [-2.55, 0, 0.5], foreR: [-0.7, 0, 0], spine: [0.18, -0.25, 0.1], chest: [0.1, -0.3, 0.05] } : { ...T, armR: [-2.3, 0, 0.75], foreR: [-0.8, 0, 0] };   // рука закинута и не закрывает рану
+  if (m && m.k === 'arm') T = { ...T, armR: [0, 0, 0], foreR: [0, 0, 0] };   // руки нет: то, что осталось у плеча, не тянется за пустой костью
+  if (m && m.k === 'side') T = name === 'side' ? { ...T, armR: [-2.2, 0, 1], foreR: [-0.3, 0, 0], spine: [0.18, -0.25, 0.1], chest: [0.1, -0.3, 0.05] } : { ...T, armR: [-3.1, 0, 0.7], foreR: [-0.7, 0, 0] };   // рука закинута и не закрывает рану
   v1.set(0.05 * k2 * f, mix(0.93, mix(0.5, T.hy, k2), k1) + Math.abs(bn) * 0.3, mix(0, 0.12, k1) * (1 - k2) + T.hz * k2); b.hips.position.lerp(v1, w); const nod = mix(0, 0.45, ss(0.5, 0.75, t) * (1 - ss(0.75, 1.1, t)));
   S('hips', 0.12, jk * 0.05); S('spine', 0.42, -jk * 0.12); S('chest', 0.34, -jk * 0.1); S('head', 0.55, nod * (name === 'back' ? -0.6 : 0.5)); S('legL', -0.5, -jk * 0.25); S('shinL', 1.75, jk * 0.5); S('footL', 0.7); S('legR', -0.2, jk * 0.12 * Math.sin(t * 31)); S('shinR', 1.6); S('footR', 0.75); S('armL', 0.2, jk * 0.2 * Math.sin(t * 27)); S('foreL', -0.4); S('handL', -0.35, jk * 0.8); S('armR', 0.15); S('foreR', -0.5, -jk * 0.4); S('handR', 0);
+  if (!hung && k2 > 0.02) settle(v, k2);
+}
+// Ничто не уходит под пол: сустав, который оказался ниже своей толщины, поднимается вместе с тем, что за ним
+const CH = [['legL', 'shinL', 0.085], ['shinL', 'footL', 0.075], ['legR', 'shinR', 0.085], ['shinR', 'footR', 0.075], ['armL', 'foreL', 0.075], ['foreL', 'handL', 0.055], ['armR', 'foreR', 0.075], ['foreR', 'handR', 0.055]], TIP = [['footL', 0.004, -0.045, 0.15, 0.045], ['footR', -0.004, -0.045, 0.15, 0.045], ['handL', 0.04, -0.12, 0.02, 0.035], ['handR', -0.04, -0.12, 0.02, 0.035]];
+const a0 = new V(), a1 = new V(), a2 = new V(), qp = new Q(), qr = new Q();
+function lift(b, y, w) {   // повернуть кость b так, чтобы точка a1 поднялась до высоты y
+  a2.copy(a1).sub(a0); const L = a2.length(), h = Math.hypot(a2.x, a2.z), up = Math.min(L * 0.98, y - a0.y); if (up <= a2.y || L < 1e-4) return; a1.copy(a2).divideScalar(L); const f = Math.sqrt(Math.max(1e-6, L * L - up * up)) / Math.max(1e-4, h); a2.set(a2.x * f, up, a2.z * f).divideScalar(L);
+  qr.identity().slerp(q2.setFromUnitVectors(a1, a2), w); b.parent.getWorldQuaternion(qp); b.quaternion.premultiply(q2.copy(qp).invert().multiply(qr).multiply(qp)); b.updateWorldMatrix(false, true);
+}
+function settle(v, w) {
+  v.root.updateMatrixWorld(true); const f = v.root.position.y, B = v.b;
+  for (const [n, c, r] of CH) { a0.setFromMatrixPosition(B[n].matrixWorld); a1.setFromMatrixPosition(B[c].matrixWorld); if (a1.y < f + r) lift(B[n], f + r, w); }
+  for (const [n, x, y, z, r] of TIP) { a0.setFromMatrixPosition(B[n].matrixWorld); a1.set(x, y, z).applyMatrix4(B[n].matrixWorld); if (a1.y < f + r) lift(B[n], f + r, w); }
 }

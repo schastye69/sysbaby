@@ -111,14 +111,50 @@ vec4 surf(vec2 u,float h){ float d=fbm(u,6.,6),l=vn2(u,vec2(5.,240.)); vec3 a=mi
   slat: `
 float height(vec2 u){ float f=fract(u.y*40.); float r=sqrt(max(0.,1.-pow(abs(f-.5)*2.,2.6))); return r*.55+fbm(u,36.,4)*.08-smoothstep(.62,.7,fbm(u+.2,9.,6))*.05; }
 vec4 surf(vec2 u,float h){ float f=fract(u.y*40.),d=fbm(u,13.,6),j=smoothstep(.16,.0,min(f,1.-f)); vec3 a=mix(vec3(.052,.062,.058),vec3(.098,.106,.098),d); float w=smoothstep(.75,1.,1.-abs(f-.5)*2.)*smoothstep(.4,.6,fbm(u+.6,17.,5)); a=mix(a,vec3(.15,.15,.142),w*.45); float r=smoothstep(.48,.72,fbm(vec2(u.x*2.,u.y)+.1,7.,7)*.8+fbm(u,26.,3)*.2+j*.14); a=mix(a,mix(vec3(.048,.022,.012),vec3(.105,.05,.026),d),r*.8); a*=1.-j*.8; return vec4(a,mix(.38,.86,r)); }`,
+  // ---- белая больница: всё новое, вымыто, ни пятна ----
+  // Моющаяся краска: след валика виден только вплотную
+  paint: `
+float height(vec2 u){ return .5+(fbm(u,64.,3)-.5)*.16+(fbm(u,5.,3)-.5)*.05; }
+vec4 surf(vec2 u,float h){ return vec4(vec3(.80,.815,.825)*(.975+.05*fbm(u,4.,4)),.46+.08*fbm(u,30.,3)); }`,
+  // Бесшовный медицинский линолеум: мелкая крошка, раз в два метра сварной шов
+  vinyl: `
+float height(vec2 u){ return .5+(fbm(u,4.,3)-.5)*.10+(vn(u*190.,190.)-.5)*.018-smoothstep(.0016,.0,abs(u.x-.5))*.05; }
+vec4 surf(vec2 u,float h){ vec3 a=mix(vec3(.60,.628,.64),vec3(.70,.722,.73),fbm(u,7.,5)); float c=h21(floor(u*230.)),d=h21(floor(u*170.)+7.); a*=1.-.13*step(.9,c); a=mix(a,vec3(.84),step(.93,d)*.4); a*=1.-.16*smoothstep(.0018,.0,abs(u.x-.5)); return vec4(a,.17+.07*fbm(u,9.,4)); }`,
+  // Крупная белая плитка с тонким светлым швом
+  tilew: `
+float cell(vec2 u){ vec2 p=u*vec2(4.,8.), f=(.5-abs(fract(p)-.5))/vec2(4.,8.); return min(f.x,f.y); }
+float height(vec2 u){ return smoothstep(.0006,.0032,cell(u))*.5+(fbm(u,3.,3)-.5)*.05; }
+vec4 surf(vec2 u,float h){ float t=smoothstep(.0008,.0018,cell(u)),k=h21(floor(u*vec2(4.,8.))+3.); return vec4(mix(vec3(.47,.49,.50),vec3(.80,.82,.83)*(.97+.05*k),t),mix(.7,.09,t)); }`,
+  // Подвесной потолок: модули 60 на 60 в белой рейке
+  ceil: `
+float cell(vec2 u){ vec2 f=(.5-abs(fract(u*4.)-.5))*.25; return min(f.x,f.y); }
+float height(vec2 u){ float t=smoothstep(.0044,.0062,cell(u)); return .5+(1.-t)*.28-smoothstep(.0012,.0,abs(cell(u)-.0052))*.4-t*smoothstep(.62,.7,fbm(u,46.,3))*.10; }
+vec4 surf(vec2 u,float h){ float e=cell(u),t=smoothstep(.0044,.0062,e); vec3 a=vec3(.80,.81,.81)*(.98+.04*fbm(u,8.,3)); a*=1.-.30*smoothstep(.0014,.0,abs(e-.0052)); a*=1.-.10*t*smoothstep(.62,.7,fbm(u,46.,3)); return vec4(a,mix(.4,.93,t)); }`,
+  // Порошковая эмаль и пластик
+  gloss: `
+float height(vec2 u){ return .5+(fbm(u,48.,3)-.5)*.05+(fbm(u,3.,3)-.5)*.04; }
+vec4 surf(vec2 u,float h){ return vec4(vec3(.78,.797,.81)*(.985+.03*fbm(u,5.,3)),.25+.06*fbm(u,12.,3)); }`,
+  // Чистая нержавейка: только шлифовка
+  inox: `
+float height(vec2 u){ return .5+vn2(u,vec2(6.,220.))*.035; }
+vec4 surf(vec2 u,float h){ float l=vn2(u,vec2(5.,240.)); return vec4(mix(vec3(.50,.515,.525),vec3(.61,.62,.625),l),.2+l*.12); }`,
+  // Выглаженное бельё
+  linen: `
+float height(vec2 u){ return fbm(u,3.,4)*.5+ridge(u+vec2(fbm(u,3.,3))*.1,2.,2)*.14+vn(u*180.,180.)*.03; }
+vec4 surf(vec2 u,float h){ return vec4(vec3(.79,.80,.80)*(.96+.07*fbm(u,6.,4)),.86); }`,
+  // Белая рольставня: ровные ламели
+  slatw: `
+float height(vec2 u){ float f=fract(u.y*40.); return sqrt(max(0.,1.-pow(abs(f-.5)*2.,2.6)))*.55; }
+vec4 surf(vec2 u,float h){ float f=fract(u.y*40.),j=smoothstep(.14,.0,min(f,1.-f)); return vec4(vec3(.70,.718,.73)*(.985+.03*fbm(u,6.,3))*(1.-j*.62),.32); }`,
 };
-const DEPTH = { tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 2.6, stone: 4.2, oil: 2.4, lime: 2.2, glaze: 2, metl: 1.8, enamel: 1.3, steel: 0.7, slat: 5 };
+const DEPTH = { paint: 0.5, vinyl: 0.22, tilew: 1.1, ceil: 1.4, gloss: 0.3, inox: 0.4, linen: 2.2, slatw: 5,  tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 2.6, stone: 4.2, oil: 2.4, lime: 2.2, glaze: 2, metl: 1.8, enamel: 1.3, steel: 0.7, slat: 5 };
 
 export function makeTextures(renderer, size = 1024, aniso = 8, scans = {}) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
   const out = {};
-  const target = (srgb) => {
+  const SMALL = new Set(['paint', 'gloss', 'inox', 'linen', 'slatw']);   // ровным поверхностям хватает половины: четверть памяти
+  const target = (srgb, size) => {
     const t = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
     t.texture.anisotropy = aniso; if (srgb) t.texture.colorSpace = THREE.SRGBColorSpace;
     return t;
@@ -126,15 +162,15 @@ export function makeTextures(renderer, size = 1024, aniso = 8, scans = {}) {
   // рисуется при первом обращении: чего на этой карте нет, то не занимает ни времени, ни памяти
   for (const k in M) Object.defineProperty(out, k, { enumerable: true, configurable: true, get() { const v = scans[k] || draw(k); Object.defineProperty(out, k, { value: v, enumerable: true }); return v; } });
   const draw = (k) => {
-    const prev = renderer.getRenderTarget(), pass = (main, srgb) => {
-      const t = target(srgb);
+    const sz = SMALL.has(k) ? size >> 1 : size, prev = renderer.getRenderTarget(), pass = (main, srgb) => {
+      const t = target(srgb, sz);
       quad.material = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: NOISE + M[k] + main, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
       renderer.setRenderTarget(t); renderer.render(scene, cam); quad.material.dispose();
       return t.texture;
     };
     const map = pass('void main(){ float h=height(vUv); vec4 s=surf(vUv,h); gl_FragColor=vec4(max(s.rgb,0.),1.); }', true);
     // нормаль + шероховатость + затенение впадин в одном снимке
-    const nrm = pass(`void main(){ float e=1./${size}.; float h=height(vUv),a=height(vUv+vec2(e,0.)),b=height(vUv+vec2(0.,e)); vec3 n=normalize(vec3((h-a)*${DEPTH[k].toFixed(1)}*24.,(h-b)*${DEPTH[k].toFixed(1)}*24.,8.)); gl_FragColor=vec4(n*.5+.5,1.); }`);
+    const nrm = pass(`void main(){ float e=1./${sz}.; float h=height(vUv),a=height(vUv+vec2(e,0.)),b=height(vUv+vec2(0.,e)); vec3 n=normalize(vec3((h-a)*${DEPTH[k].toFixed(1)}*24.,(h-b)*${DEPTH[k].toFixed(1)}*24.,8.)); gl_FragColor=vec4(n*.5+.5,1.); }`);
     const orm = pass('void main(){ float h=height(vUv); vec4 s=surf(vUv,h); gl_FragColor=vec4(smoothstep(-.1,.62,h),clamp(s.a,.04,1.),0.,1.); }');
     renderer.setRenderTarget(prev); return { map, normalMap: nrm, orm };
   };

@@ -95,9 +95,12 @@ export class Draw {
     this.beast = { id: 100, x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vx: 0, vz: 0, yaw: 0, pyaw: 0, sleep: 0, stun: 0, wind: 0, lunge: 0, eat: 0, sense: 0, act: 0, chasing: true, reach: 0 }; this.show2(false); this.root.visible = false;
   }
   // столик остаётся стоять в операционной и после сцены
+  // отделка карты сменилась: столик красится её же металлом
+  dress(mats) { for (const q of this.metal) { q.material.dispose(); q.material = this.alloy(mats, q.userData.k); } }
+  alloy(mats, k) { const m = mats[k].clone(); m.uniforms = mats[k].uniforms; return m; }
   table(S, mats) {
-    const M = {}; for (const k of ['steel', 'iron']) { M[k] = mats[k].clone(); M[k].uniforms = mats[k].uniforms; }   // стены рисуются этими же материалами, но другим вызовом (ranged в world.js): делить один материал им нельзя
-    const add = (geo, m, x, y, z, u = 1) => { if (u !== 1) { const t = geo.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, t.getX(i) * u, t.getY(i) * u); } if (!geo.attributes.color) geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 3).map((_, i) => (i % 3 ? 0 : this.tone)), 3)); const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; S.add(q); return q; };
+    const M = { steel: 'steel', iron: 'iron' }; this.metal = [];   // стены рисуются этими же материалами, но другим вызовом (ranged в world.js): делить один материал им нельзя
+    const add = (geo, m, x, y, z, u = 1) => { if (u !== 1) { const t = geo.attributes.uv; for (let i = 0; i < t.count; i++) t.setXY(i, t.getX(i) * u, t.getY(i) * u); } if (!geo.attributes.color) geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 3).map((_, i) => (i % 3 ? 0 : this.tone)), 3)); const q = new THREE.Mesh(geo, this.alloy(mats, m)); q.userData.k = m; this.metal.push(q); q.position.set(x, y, z); q.castShadow = true; S.add(q); return q; };
     this.tone = 0.36; add(new THREE.CylinderGeometry(C.r, C.r, 0.02, 56), M.steel, C.x, C.h - 0.01, C.z, 3); this.tone = 0.9; add(new THREE.TorusGeometry(C.r, 0.012, 7, 64).rotateX(PI / 2), M.steel, C.x, C.h + 0.004, C.z); this.tone = 0.7; add(new THREE.CylinderGeometry(0.03, 0.035, C.h, 12), M.steel, C.x, C.h / 2, C.z); add(new THREE.CylinderGeometry(0.24, 0.27, 0.03, 28), M.iron, C.x, 0.015, C.z, 2);
   }
   // лампа на длинном шнуре: качается, как настоящий маятник, и светит туда, куда смотрит

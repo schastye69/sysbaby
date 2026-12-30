@@ -2,6 +2,7 @@
 // Рисуется прямо в шейдере одежды по месту на теле в позе покоя, поэтому одинаково виден и себе, и другим.
 import * as THREE from '../vendor/three.min.js';
 import { BITES } from './config.js';
+import { REDLIT } from './gfx.js';
 
 const V = THREE.Vector3;
 // c - середина и размер, n - куда смотрит рана и насколько зашла зараза (0 - укуса нет), u - вдоль кости и рисунок, w - куда течёт кровь и глубина слоя
@@ -26,7 +27,7 @@ export const COLOR = `if(uBn.w>0.){ vec3 bd=vBP-uBc.xyz; float bw=dot(bd,uBn.xyz
     vec2 dn=uBw.xy; float al=dot(q,dn),ac=dot(q,vec2(dn.y,-dn.x));
     // кровь впиталась в ткань и стекла вниз: у самой дыры мокрая, по краю пятна уже подсохла
     float st=smoothstep(2.+k*.5,.85,R+(n1-.5)*1.7+(n2-.5)*.6+(n3-.5)*.25); float dc=ac*2.1+(bnz(vec2(al*1.1,sd))-.5)*1.3,di=floor(dc),dr=bh(vec2(di,sd)),dl=1.2+dr*3.6; float dp=smoothstep(.34+.1*n2,.16,abs(fract(dc)-.5)+al*.02)*step(.34,dr)*step(abs(di+.5),2.5)*smoothstep(dl,dl-.5,al)*step(0.,al); float wt=max(st,dp);
-    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.3,.045,.035)+vec3(.016,.0009,.0008)*(.5+n2),wt*.96); biR=mix(-1.,.5-.12*st,step(.35,wt)); biS=wt*.4;
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.04,.03)+vec3(.25,.0042,.0045)*(.45+n2),wt*.97); biR=mix(-1.,.5-.12*st,step(.35,wt)); biS=wt*.4;
     // дыра: ткань рвали вбок, край лохматый
     vec2 dg=vec2(cos(sd),sin(sd)),dq=vec2(dot(q,dg),dot(q,vec2(-dg.y,dg.x))); float e=length(dq*vec2(.86,1.13))+(n1-.5)*.85+(n2-.5)*.4+(n3-.5)*.2+(n4-.5)*.08, ho=smoothstep(1.03,1.03-max(.05,px*1.5),e), rim=smoothstep(1.32,1.05,e)*(1.-ho);
     diffuseColor.rgb*=1.-rim*.45;
@@ -38,9 +39,9 @@ export const COLOR = `if(uBn.w>0.){ vec3 bd=vBP-uBc.xyz; float bw=dot(bd,uBn.xyz
       for(int j=-1;j<=1;j++){ float id=i0+float(j),a1=(id+.5)*3.14159/(N*1.9),hz=bh(vec2(id,sd+2.)),h2=bh(vec2(id+9.,sd)); if(abs(sin(a1))<.2||hz<.13) continue; vec2 c1=ab*vec2(cos(a1),sin(a1))*(.93+.17*h2),d1=q-c1; float cn=step(.55,abs(sin(a1)))*step(abs(sin(a1)),.86),l=dot(d1,dg),s1=(.055+.03*hz+.03*cn)*(1.+(n3-.5)*.5); vec2 e1=vec2(l*(l>0.?.34+.3*h2:1.1),dot(d1,vec2(-dg.y,dg.x))*1.15); float v1=length(e1); pt=max(pt,smoothstep(s1,s1*.45,v1)); ri=max(ri,smoothstep(s1*2.3,s1*.9,v1)); }
       // между дугами вырвано мясо
       float gl=length((dq-vec2(.06,-.02))/vec2(.62,.3))+(n1-.5)*.9+(n2-.5)*.5,gu=smoothstep(1.,.72,gl),fb=mix(.5,bnz(vec2(dq.x*5.,dq.y*30.)+sd),fn);
-      sk=mix(sk,vec3(.105,.012,.013),ri*.8); sk=mix(sk,mix(vec3(.115,.0075,.006),vec3(.03,.0016,.0016),fb),gu); sk=mix(sk,vec3(.006,.0004,.0006),max(pt,gu*smoothstep(.62,.2,gl)*.6));
-      float cl=smoothstep(.52,.66,bnz(s2*2.9+11.)*.8+n3*.2+max(gu,ri)*.24+max(0.,al)*.1-R*.05); sk=mix(sk,vec3(.034,.0016,.0016),cl*.9);
+      sk=mix(sk,vec3(.34,.018,.018),ri*.85); sk=mix(sk,mix(vec3(.42,.022,.018),vec3(.17,.004,.004),fb),gu); sk=mix(sk,vec3(.05,.001,.0012),max(pt,gu*smoothstep(.62,.2,gl)*.5));
+      float cl=smoothstep(.52,.66,bnz(s2*2.9+11.)*.8+n3*.2+max(gu,ri)*.24+max(0.,al)*.1-R*.05); sk=mix(sk,vec3(.27,.004,.0045),cl*.92);
       diffuseColor.rgb=mix(diffuseColor.rgb,sk*(1.-dk*.55),ho); biR=mix(biR,mix(.6,.32,max(max(gu,cl),pt)),ho); biS=mix(biS,.6,ho); biH=((1.-ho)*.055*wt+ho*(ri*.02-pt*.07-gu*(.05+fb*.02)+cl*.012+n4*.004))*uBc.w*fn; }
     else biH=(.055*wt+(n3-.5)*.012*wt)*uBc.w*fn; } }`;
 // рельеф и мокрый блеск: после расчёта нормали. Наклон ограничен, чтобы края не искрили
-export const EMIT = `if(uBn.w>0.){ if(biR>=0.) roughnessFactor=biR; vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition),r1=cross(sY,normal),r2=cross(normal,sX); float dt9=dot(sX,r1)*faceDirection; vec3 g9=sign(dt9)*(dFdx(biH)*r1+dFdy(biH)*r2)*1.5; g9*=min(1.,abs(dt9)*.6/(length(g9)+1e-12)); normal=normalize(abs(dt9)*normal-g9); }`;
+export const EMIT = `if(uBn.w>0.){ if(biR>=0.){ roughnessFactor=biR; ${REDLIT} } vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition),r1=cross(sY,normal),r2=cross(normal,sX); float dt9=dot(sX,r1)*faceDirection; vec3 g9=sign(dt9)*(dFdx(biH)*r1+dFdy(biH)*r2)*1.5; g9*=min(1.,abs(dt9)*.6/(length(g9)+1e-12)); normal=normalize(abs(dt9)*normal-g9); }`;

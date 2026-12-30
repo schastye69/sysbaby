@@ -95,7 +95,8 @@ export function skin(g) {
       const side = n.endsWith('L') ? 1 : n.endsWith('R') ? -1 : 0; if (side && x * side < -0.015) return;
       const [a, b] = SEG[n]; let d = Math.max(0.004, cap(x, y, z, a, b, 0, 0));
       const isArm = /arm|fore|hand/.test(n), isLeg = /leg|shin|foot/.test(n);
-      if (isArm && Math.abs(x) < 0.15) d += 0.3; const hip = y < 1.06 && Math.abs(x) < 0.34; if (isArm && (y < 0.8 || hip)) d += 1; if (!isArm && !hip && Math.abs(x) > 0.24 && y > 0.85) d += (Math.abs(x) - 0.24) * 5;
+      if (isArm && Math.abs(x) < 0.15) d += 0.3; if (isArm && Math.abs(x) < 0.27 && y < 1.4) d += Math.max(0, d - 0.112) * 5;   // бок и ранец держатся за корпус, а не за руку
+      const hip = y < 1.06 && Math.abs(x) < 0.34; if (isArm && (y < 0.8 || hip)) d += 1; if (!isArm && !hip && Math.abs(x) > 0.24 && y > 0.85) d += (Math.abs(x) - 0.24) * 5;
       if (n === 'head' && y < 1.5) d += (1.5 - y) * 3; if (n !== 'head' && y > 1.56) d += 1; if (n === 'chest' && y > 1.46) d += 0.05;
       if (isLeg && y > 0.86) d += 0.25; if (n === 'hips' && y < 0.86 && Math.abs(x) < 0.38) d = 0.05 + (0.86 - y) * 0.34; if (!isArm && Math.abs(x) > 0.42) d += 2;
       if (/shin/.test(n) && y > 0.44 && Math.hypot(x, z) > 0.17) d += 0.12;
@@ -111,7 +112,7 @@ export function skin(g) {
 const kits = {};
 export function gardenerKit(tex, fine, outfit) {
   if (kits[outfit]) return kits[outfit];
-  const s = OUTFITS[outfit](), box = [[-0.62, -0.02, -0.36], [0.62, 1.84, 0.29]];
+  const s = OUTFITS[outfit](), box = [[-0.62, -0.09, -0.36], [0.62, 1.92, 0.29]];
   const near = skin(sculpt(s.f, ...box, fine ? 0.0135 : 0.017, s.paint)), far = skin(sculpt((x, y, z) => s.f(x, y, z) - 0.008, ...box, 0.034, s.paint));
   const lantern = lanternGeo();
   return (kits[outfit] = { near, far, tex, lantern, f: s.f });

@@ -16,7 +16,7 @@ const hyp = Math.hypot;
 export const blankInput = () => ({ mx: 0, mz: 0, sprint: false, sneak: false, jump: false, roll: false, act: false, throw: false, put: 0, light: false, lunge: false, grab: false, sense: false, tap: false, tug: false, yaw: 0, pitch: 0 });
 
 // Три карты: больница и оранжерея для «Выживания», усадьба вокруг оранжереи для «Заражения». Каждая считается один раз
-const MAPS = { small: () => buildMap(), big: buildEstate, ward: buildHospital }, shared = {}; let now = 'small';
+const MAPS = { small: () => buildMap(), big: buildEstate, ward: buildHospital, clean: () => Object.assign(buildHospital(), { clean: true, dusk: () => 1 }) }, shared = {}; let now = 'small';
 export const mapKey = (k) => (k === true ? 'big' : k || 'small');
 export const land = (k) => { now = mapKey(k); };       // какая карта сейчас на экране
 export function world(k = now) { return (shared[mapKey(k)] ||= (() => { const map = MAPS[mapKey(k)](); return { map, nav: buildNav(map) }; })()); }
