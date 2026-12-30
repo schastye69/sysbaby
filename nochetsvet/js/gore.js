@@ -29,7 +29,7 @@ function bloodTexture(S = 1024) {
   cell(C.drag, () => { for (let k = 0; k < 46; k++) { let px = R(1, -1); px *= Math.abs(px) * 76; const w = R(8, 2), y0 = R() < 0.6 ? -128 : R(100, -128), y1 = R() < 0.6 ? 128 : R(128, -40); for (let y = y0; y < y1; y += 4) blob(px + Math.sin(y * 0.02 + k) * 3, y, w, 0.2 + 0.1 * Math.sin(y * 0.09 + k * 2)); } });
   cell(C.boot, () => { for (let y = -84; y < 20; y += 11) for (let u = -1; u <= 1; u++) blob(u * (17 - Math.abs(y + 32) * 0.1), y + Math.abs(u) * 3, 10.5, R(0.75, 0.35), 1.15); for (let y = 48; y < 92; y += 11) for (const u of [-0.8, 0, 0.8]) blob(u * 15, y, 10, R(0.75, 0.35), 1.2); });
   cell(C.hand, () => { blob(-4, 32, 32, 0.6); blob(15, 44, 24, 0.5); blob(-4, 8, 26, 0.45, 1.5); for (const [a, l, w, o] of [[-0.36, 62, 10, -32], [-0.13, 76, 11, -13], [0.05, 80, 11, 5], [0.24, 71, 11, 23]]) for (let t = 0.2; t < 1; t += 0.12) blob(o + Math.sin(a) * l * t, -Math.cos(a) * l * t, w, 0.5, 1.3, a - PI / 2); for (let t = 0.4; t < 1.1; t += 0.14) blob(34 + 32 * t, 34 - 36 * t, 11, 0.5); for (let k = 0; k < 9; k++) { const q = R(34, -34); for (let y = 40, L = 60 + R(60); y < L; y += 3) blob(q, y, 3.4, 0.3); } });
-  cell(C.lens, () => { blob(0, 0, 74, 0.95, 1.1); blob(26, 26, 54, 0.6); blob(-34, 14, 46, 0.5); blob(52, -40, 26, 0.8); blob(-60, -46, 18, 0.9); blob(-20, 74, 24, 0.8, 1.6, PI / 2); blob(70, 44, 14, 0.9); });
+  cell(C.lens, () => { blob(0, -34, 60, 0.95, 1.06); blob(10, -18, 50, 0.6); blob(-16, -46, 40, 0.45); for (let y = 0; y < 92; y += 5) blob(5 + Math.sin(y * 0.045) * 4, y, 21 * (1 - 0.5 * y / 92), 0.42); blob(9, 94, 17, 0.7, 1.35, PI / 2); blob(66, -62, 10, 0.8); blob(-74, 6, 8, 0.85); blob(52, 38, 6, 0.9); });
   cell(C.mist, () => { for (let k = 0; k < 520; k++) { const a = R(6.283), d = R() ** 0.75 * 118; blob(Math.cos(a) * d, Math.sin(a) * d, R() ** 5 * 6 + 1.5, 0.8); } });
   // лужа: не круг, а затёкшее по полу пятно. Считается по точкам, чтобы росла языками
   const I = x.getImageData(0, 0, S, S), D = I.data, G = new Float32Array(4096).map(() => R()), nz = (a, b) => { const i = Math.floor(a), j = Math.floor(b), f = a - i, g = b - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), h = (p, q) => G[((q & 63) << 6) + (p & 63)]; return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
@@ -38,7 +38,7 @@ function bloodTexture(S = 1024) {
   atlas = new THREE.DataTexture(r, S, S, THREE.RedFormat, THREE.UnsignedByteType); atlas.minFilter = THREE.LinearMipmapLinearFilter; atlas.magFilter = THREE.LinearFilter; atlas.generateMipmaps = true; atlas.anisotropy = 4; atlas.unpackAlignment = 1; atlas.needsUpdate = true; return atlas;
 }
 
-const POOLS = 20, BIG = 150, SMALL = 380, N = POOLS + BIG + SMALL;
+const POOLS = 20, BIG = 150, SMALL = 380, OLD = 280, N = POOLS + BIG + SMALL + OLD;
 const FLAT = new THREE.Quaternion().setFromAxisAngle(new V(1, 0, 0), -PI / 2), Y = new V(0, 1, 0), Zz = new V(0, 0, 1), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), p0 = new V(), s0 = new V(), m0 = new THREE.Matrix4();
 export class Gore {
   constructor(scene) {
@@ -48,18 +48,28 @@ export class Gore {
     // капли на глазах: рисуются поверх кадра, у краёв, и сползают
     const e = new THREE.PlaneGeometry(2, 2); this.ln = new THREE.InstancedBufferAttribute(new Float32Array(14 * 4), 4).setUsage(THREE.DynamicDrawUsage); e.setAttribute('aL', this.ln); this.drops = [];
     this.lens = new THREE.InstancedMesh(e, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uB: { value: bloodTexture() }, uX: { value: 1 }, uA: { value: 1 } },
-      vertexShader: 'attribute vec4 aL; uniform float uA; varying vec2 u; varying float k; void main(){ float s=sin(aL.x*31.),c=cos(aL.x*31.); u=mat2(c,s,-s,c)*position.xy*.5+.5; k=aL.w; gl_Position=vec4(aL.xy+position.xy*aL.z*vec2(1./uA,1.),0.,1.); }',
-      fragmentShader: `precision highp float; uniform sampler2D uB; uniform float uX; varying vec2 u; varying float k; float B(vec2 p){ return texture2D(uB,(vec2(${C.lens % 4}.,${3 - (C.lens / 4 | 0)}.)+clamp(p,.01,.99))*.25).r; } void main(){ float f=B(u),e=.92-.72*k; float a=smoothstep(e-.03,e+.05,f); if(a<.01) discard; vec2 g=vec2(B(u+vec2(.03,0.)),B(u+vec2(0.,.03)))-f; float t=smoothstep(e,e+.5,f), hl=smoothstep(.02,.1,dot(g,vec2(.5,-.85)))*(1.-t); gl_FragColor=vec4((mix(vec3(.34,.004,.005),vec3(.10,.001,.002),t)+hl*vec3(.35,.12,.12))/uX,a*.93*smoothstep(0.,.25,k)); }` }), 14);
+      vertexShader: 'attribute vec4 aL; uniform float uA; varying vec2 u; varying float k; void main(){ float r=(fract(aL.x*7.3+aL.y*3.1)-.5)*.7,s=sin(r),c=cos(r); u=mat2(c,s,-s,c)*position.xy*vec2(fract(aL.z*37.)<.5?-.5:.5,.5)+.5; k=aL.w; gl_Position=vec4(aL.xy+position.xy*aL.z*vec2(1./uA,1.),0.,1.); }',
+      fragmentShader: `precision highp float; uniform sampler2D uB; uniform float uX; varying vec2 u; varying float k; float B(vec2 p){ return texture2D(uB,(vec2(${C.lens % 4}.,${3 - (C.lens / 4 | 0)}.)+clamp(p,.01,.99))*.25).r; } void main(){ float f=B(u),e=.92-.72*k; float a=smoothstep(e-.07,e+.13,f); if(a<.01) discard; vec2 g=vec2(B(u+vec2(.03,0.)),B(u+vec2(0.,.03)))-f; float t=smoothstep(e,e+.5,f), hl=smoothstep(.02,.1,dot(g,vec2(.5,-.85)))*(1.-t); gl_FragColor=vec4((mix(vec3(.34,.004,.005),vec3(.10,.001,.002),t)+hl*vec3(.35,.12,.12))/uX,a*.93*smoothstep(0.,.25,k)); }` }), 14);
     this.lens.material.userData.fx = 1; this.lens.frustumCulled = false; this.lens.renderOrder = 90; this.lens.count = 0; this.lens.visible = false; scene.add(this.lens);
   }
-  clear() { this.mesh.instanceMatrix.array.fill(0); this.b.array.fill(0); this.dirty = true; this.i = [0, 0, 0]; this.ids.clear(); this.shoe.clear(); this.trail = -1; this.wells = []; if (this.drops) this.drops.length = 0; }
+  clear() { this.mesh.instanceMatrix.array.fill(0); this.b.array.fill(0); this.dirty = true; this.i = [0, 0, 0, 0]; this.ids.clear(); this.shoe.clear(); this.trail = -1; this.wells = []; if (this.drops) this.drops.length = 0; }
   map(M) { this.M = M; const u = this.mat.uniforms; u.uPn.value = M?.clean ? 0.9 : 0; u.uPan.value = U.uPan.value; }   // в белой больнице в лужах отражаются потолочные панели
+  // Что случилось здесь до нас: в заброшенной больнице кровь есть с первой минуты. Места каждую ночь другие. Лежит в своём запасе, свежая её не вытесняет
+  old() {
+    const M = this.M; if (!M?.ward || M.clean) return; this.past = true; const at = [], ok = (x, z) => { for (const [a, b] of [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) if (this.solid(x + a, z + b) || M.top[((z + b) | 0) * M.W + ((x + a) | 0)] > 0.1 || M.type[((z + b) | 0) * M.W + ((x + a) | 0)] === 0) return false; return true; };
+    for (let n = 0; n < 900 && at.length < 21; n++) {
+      const x = rn(4, M.W - 4), z = rn(4, M.H - 4); if (!ok(x, z) || at.some((p) => hyp(p[0] - x, p[1] - z) < 8.5)) continue; const k = at.length % 3; at.push([x, z]);
+      if (k === 0) { this.burst(x, 0, z, rn(0.35, 0.75)); this.pool('o' + n, x, 0, z, rn(1, 1.7)); }   // убили
+      else if (k === 1) { let a = rn(0, 6.28), px = x, pz = z; this.pool('o' + n, x, 0, z, rn(0.7, 1.1)); for (let i = 0, m = rn(4, 9) | 0; i < m; i++) { const H = this.wallAt(px, pz, Math.sin(a), Math.cos(a), 1.5); if (H) { a += PI * 0.6; continue; } this.floor(1, C.drag, px + Math.sin(a) * 0.55, 0, pz + Math.cos(a) * 0.55, 0.3, 0.72, a, 0, { e: 0.24 + i * 0.03 }); px += Math.sin(a) * 1.15; pz += Math.cos(a) * 1.15; a += rn(-0.35, 0.35); if (i % 2) this.hand(px + rn(-0.5, 0.5), 0, pz + rn(-0.5, 0.5), a + PI); } }   // уволокли
+      else for (let i = 0, a0 = rn(0, 6.28), m = 0; i < 8 && m < 2; i++) { const a = a0 + i * PI / 4, H = this.wallAt(x, z, Math.sin(a), Math.cos(a), 5); if (!H || !this.wall(H, rn(1.2, 1.9), rn(0.7, 1.15), C.run[i % 2])) continue; m++; const s = H.nz ? [1, 0] : [0, 1], fx = H.x + H.nx * 0.75, fz = H.z + H.nz * 0.75; for (let j = 0; j < 3; j++) { const t = rn(-1.1, 1.1); this.wall({ ...H, x: H.x + s[0] * t, z: H.z + s[1] * t }, rn(0.9, 1.6), 0.19, C.hand, 0); } if (ok(fx, fz)) { this.pool('o' + n + '.' + m, fx, 0, fz, rn(0.6, 1)); this.floor(1, C.splat[m], fx, 0, fz, 0.8, 0.8, a); } }   // ударили о стену
+    }
+    this.past = false; }
   // тип: 0 лужи, 1 большие, 2 мелкие. kind: 0 просто пятно, 1 растёт, 2 стекает, 3 след раненого (чудовище видит, как он светится)
   put(type, c, x, y, z, w, h, q, kind = 0, o = {}) {
-    const L = [POOLS, BIG, SMALL][type], i = [0, POOLS, POOLS + BIG][type] + this.i[type]; this.i[type] = (this.i[type] + 1) % L; m0.compose(p0.set(x, y, z), q, s0.set(w, h, 1)); this.mesh.setMatrixAt(i, m0);
-    this.a.setXYZW(i, (c % 4) + (3 - (c / 4 | 0)) * 4, this.now, kind, o.a ?? 1); this.b.setXY(i, o.e ?? 0.24, o.t ?? 3); this.dirty = true;
+    if (this.past) type = 3; const L = [POOLS, BIG, SMALL, OLD][type], i = [0, POOLS, POOLS + BIG, POOLS + BIG + SMALL][type] + this.i[type]; this.i[type] = (this.i[type] + 1) % L; m0.compose(p0.set(0, 0, 0.008 * (1 - i / N)).applyQuaternion(q).add(s0.set(x, y, z)), q, s0.set(w, h, 1)); this.mesh.setMatrixAt(i, m0);   // кто рисуется раньше, тот лежит выше: лужа закрывает брызги под собой
+    this.a.setXYZW(i, (c % 4) + (3 - (c / 4 | 0)) * 4, this.past ? -300 : this.now, kind, o.a ?? 1); this.b.setXY(i, o.e ?? 0.24, o.t ?? 3); this.dirty = true;
   }
-  floor(type, c, x, y, z, w, h, yaw, kind, o) { this.put(type, c, x, y + 0.012 + Math.random() * 0.006, z, w, h, q0.setFromAxisAngle(Y, yaw).multiply(FLAT), kind, o); }
+  floor(type, c, x, y, z, w, h, yaw, kind, o) { this.put(type, c, x, y + 0.012, z, w, h, q0.setFromAxisAngle(Y, yaw).multiply(FLAT), kind, o); }
   solid(x, z) { const M = this.M, i = (z | 0) * M.W + (x | 0); return !(M.top[i] <= 3); }
   // первая стена по лучу
   wallAt(x, z, dx, dz, far) { const M = this.M; if (!M?.ward) return null; let px = x | 0, pz = z | 0; for (let d = 0.05; d < far; d += 0.05) { const a = x + dx * d, b = z + dz * d, cx = a | 0, cz = b | 0; if (cx === px && cz === pz) continue; if (this.solid(a, b)) { const nx = cx !== px ? px - cx : 0, nz = nx ? 0 : pz - cz; return { d, x: nx ? (nx > 0 ? cx + 1 : cx) : a, z: nx ? b : nz > 0 ? cz + 1 : cz, nx, nz, cx, cz }; } const g = M.gate[cz * M.W + cx]; if (g && g.y <= 0.5) return null; px = cx; pz = cz; } return null; }
@@ -67,7 +77,7 @@ export class Gore {
   wall(H, y, r, c, kind = 2, o = {}) {
     const M = this.M, X = H.nz !== 0, at = X ? H.x : H.z, ok = (t) => { const a = X ? t : H.cx + 0.5, b = X ? H.cz + 0.5 : t; return this.solid(a, b) && !this.solid(a + H.nx, b + H.nz) && !M.gate[((b + H.nz) | 0) * M.W + ((a + H.nx) | 0)]; }; let s = r; while (s > 0.18 && !(ok(at - s * 0.8) && ok(at + s * 0.8))) s *= 0.75; if (s <= 0.18) return false;
     const dir = H.nz ? (H.nz > 0 ? 's' : 'n') : H.nx > 0 ? 'e' : 'w'; for (const w of M.windows || []) if (w.dir === dir && (X ? w.z : w.x) === (X ? H.cz : H.cx) && Math.abs((X ? w.x : w.z) - at) < w.w / 2 + s * 0.75) return false;
-    y = Math.max(s * 0.98 + 0.02, Math.min(4.05 - s, y)); this.put(s > 0.35 ? 1 : 2, c, H.x + H.nx * (0.02 + Math.random() * 0.006), y, H.z + H.nz * (0.02 + Math.random() * 0.006), s * (Math.random() < 0.5 ? -1 : 1), s, q1.setFromUnitVectors(Zz, s0.set(H.nx, 0, H.nz)).clone(), kind, o); return true;
+    y = Math.max(s * 0.98 + 0.02, Math.min(4.05 - s, y)); this.put(s > 0.35 ? 1 : 2, c, H.x + H.nx * 0.02, y, H.z + H.nz * 0.02, s * (Math.random() < 0.5 ? -1 : 1), s, q1.setFromUnitVectors(Zz, s0.set(H.nx, 0, H.nz)).clone(), kind, o); return true;
   }
   // разорвало рядом: во все стороны по полу, а где близко стена - по ней. k - сила 0..1, dir - куда ударило
   burst(x, y, z, k = 1, dir = null) {
@@ -77,7 +87,7 @@ export class Gore {
   }
   // лужа под телом: сколько пола вокруг свободно, столько и займёт
   pool(id, x, y, z, r, tau = 6) {
-    if (this.ids.has(id)) return; this.ids.add(id); let q = r; if (this.M?.ward) for (let i = 0; i < 8; i++) { const a = i * PI / 4, H = this.wallAt(x, z, Math.sin(a), Math.cos(a), r); if (H) q = Math.min(q, H.d + 0.95); } this.floor(0, C.pool, x, y, z, q, q, rn(0, 6.28), 1, { e: 0.13, t: tau }); this.wells.push({ x, z, r: q * 0.62, t: this.now });
+    if (this.ids.has(id)) return; this.ids.add(id); let q = r; if (this.M?.ward) for (let i = 0; i < 8; i++) { const a = i * PI / 4, H = this.wallAt(x, z, Math.sin(a), Math.cos(a), r); if (H) q = Math.min(q, H.d + 0.95); } this.floor(0, C.pool, x, y, z, q, q, rn(0, 6.28), 1, { e: 0.13, t: tau }); this.wells.push({ x, z, r: q * 0.62, t: this.past ? -300 : this.now });
   }
   has(id) { return this.ids.has(id); }
   // капля долетела до пола

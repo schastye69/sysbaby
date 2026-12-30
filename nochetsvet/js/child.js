@@ -1,7 +1,8 @@
 // Четвёртое чудовище: Подкидыш. Ребёнок в грязной ночной рубашке, которого носят над полом
 // щупальца, выросшие из его спины. Тело вылеплено в sculpt.js, щупальца - Tubes из beasts.js.
 import * as THREE from '../vendor/three.min.js';
-import { surf, U, REDLIT } from './gfx.js';
+import { surf as lit, U, REDLIT } from './gfx.js';
+const surf = (m, o = {}) => lit(m, { kin: 0.25, ...o });   // в белой больнице Подкидыш остаётся темнее людей
 import { smin, cap, ell, n3, sculpt, easyGrid, keep } from './sculpt.js';
 import { Beast, Tubes, NOISE, floor } from './beasts.js';
 import { spotOf } from './hold.js';

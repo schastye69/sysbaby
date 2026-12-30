@@ -99,6 +99,7 @@ export const U = {
   uLF: { value: null }, uMap: { value: new THREE.Vector2(104, 80) }, uTime: { value: 0 }, uDawn: { value: 0 },
   uPush: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 1)) }, uSky: { value: new THREE.Color(0.1, 0.14, 0.2) }, uCore: { value: new THREE.Vector4(0, 0, 1, 1) }, uFrost: { value: 1e6 },   // стены оранжереи и на сколько метров от них ещё нет мороза
   uWood: { value: 30 },   // до какого расстояния видны ели
+  uKin: { value: 1 },   // сколько отсвета стен получают тела и вещи: в белой комнате вдвое больше
   uPan: { value: null }, uReg: { value: null },   // белая больница: где на потолке горят панели и какой комнате принадлежит клетка
 };
 
@@ -261,7 +262,8 @@ export function glassMaterial(neat) {   // neat - вымытое стекло
 // Красной остаётся под любой лампой: свет берётся по яркости, а не по цвету, иначе под зелёной она стала бы чёрной
 export const REDLIT = `{ vec4 rl=texture2D(uLF,vWP.xz/uMap); float rr=max(0.,diffuseColor.r-2.*max(diffuseColor.g,diffuseColor.b)); totalEmissiveRadiance+=vec3(rr,rr*.018,rr*.02)*(max(0.,dot(rl.rgb,vec3(.25,.6,.15))-rl.r)*.3+.035); }`;
 export function bloodMaterial(tex) {
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6, uniforms: { uB: { value: tex }, uNow: { value: 0 }, uEye: { value: 0 }, uPn: { value: 0 }, uPan: { value: null }, uLF: U.uLF, uMap: U.uMap, ...LGT },
+  // кровь непрозрачна: край сглаживает сама видеокарта (alphaToCoverage), а под верхним слоем нижние не считаются вовсе
+  const m = new THREE.ShaderMaterial({ alphaToCoverage: true, depthFunc: THREE.LessDepth, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6, uniforms: { uB: { value: tex }, uNow: { value: 0 }, uEye: { value: 0 }, uPn: { value: 0 }, uPan: { value: null }, uLF: U.uLF, uMap: U.uMap, ...LGT },
     vertexShader: `attribute vec4 aG; attribute vec2 aH; uniform float uNow; varying vec2 vU; varying vec3 vP,vN,vT; varying float vA,vE,vK,vO; flat varying vec2 vC; void main(){ vec4 p=instanceMatrix*vec4(position,1.); if(aH.y==0.){ gl_Position=vec4(2.,2.,2.,1.); return; } vU=uv; vC=vec2(mod(aG.x,4.),floor(aG.x*.25)); vA=uNow-aG.y; vK=aG.z; vO=aG.w; vE=aG.z==1.?mix(.97,aH.x,1.-exp(-vA/aH.y)):aH.x; vN=normalize(instanceMatrix[2].xyz); vT=normalize(instanceMatrix[0].xyz); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`,
     fragmentShader: `precision highp float; uniform sampler2D uB,uLF,uPan; uniform vec2 uMap,uTK; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG; uniform float uEL,uEI,uEye,uPn; uniform vec4 uPP[3]; uniform vec3 uPC[3]; uniform samplerCube uEnv; ${SHADOW} ${FOGF} ${AMB}
       varying vec2 vU; varying vec3 vP,vN,vT; varying float vA,vE,vK,vO; flat varying vec2 vC;
@@ -271,7 +273,7 @@ export function bloodMaterial(tex) {
         float w=clamp(fwidth(f),.006,.2), a=smoothstep(vE-w,vE+w,f); if(a<.02) discard; float t=clamp((f-vE)/(.62-vE*.5),0.,1.);
         vec3 V=cameraPosition-vP; float vd=length(V); V/=vd; vec3 N0=vN; if(dot(N0,V)<0.) N0=-N0; vec3 N=N0;
         if(vd<14.){ float e=.006+vd*.0008, h0=smoothstep(vE-.02,vE+.3,f), hx=smoothstep(vE-.02,vE+.3,B(vU+vec2(e,0.)))-h0, hy=smoothstep(vE-.02,vE+.3,B(vU+vec2(0.,e)))-h0; vec3 bt=cross(N0,vT); N=normalize(N0-(vT*hx+bt*hy)*(.0085/e)*smoothstep(14.,6.,vd)); }
-        vec3 alb=mix(vec3(.50,.005,.005),vec3(.31,.002,.003),smoothstep(0.,.7,t)); float nv=max(dot(N,V),0.); vec3 D=vec3(0.),S=vec3(0.); const vec3 LU=vec3(.25,.6,.15);
+        vec3 alb=mix(vec3(.42,.004,.004),vec3(.25,.0015,.002),smoothstep(0.,.75,t))*(1.+.28*uPn); if(vK==1.) alb*=.76; float nv=max(dot(N,V),0.); vec3 D=vec3(0.),S=vec3(0.); const vec3 LU=vec3(.25,.6,.15);
         #define SP(L,c) { vec3 H=normalize(L+V); float nh=max(dot(N,H),0.),lh=max(dot(L,H),0.),g=nh*nh*(.0009-1.)+1.00001; S+=(c)*min(24.,.0009/(g*g*max(.1,lh*lh)*2.12)); }
         { vec3 q=uTP-vP; float d=length(q); vec3 L=q/d; float cn=smoothstep(uTK.x,uTK.y,dot(L,uTD)), nl=dot(N,L); if(cn>0.&&nl>0.){ vec3 c=uTC*(cn*(.45+1.1*cn*cn)*nl*shTorch1(vP+N0*.03)*win(d,24.)/max(d*sqrt(d),.62)); D+=c; SP(L,c) } }
         { float nl=dot(N0,uMD); if(nl>0.) D+=uMC*(nl*shMoon(vP,N0,vd)); }
@@ -280,7 +282,7 @@ export function bloodMaterial(tex) {
         float lum=max(max(dot(E,LU),E.r),.055); vec3 R=reflect(-V,N); float fr=.028+.3*pow(1.-nv,5.); vec3 col=alb*(lum*.3183);
         vec3 gl=textureLod(uEnv,R,uEL*.16).rgb*uEI*.7*lf.a+textureLod(uLF,(vP.xz+R.xz*3.2)/uMap,0.).rgb*(fall*.14); if(uPn>0.&&R.y>.05){ vec2 hp=vP.xz+R.xz*((4.08-vP.y)/R.y); gl+=vec3(1.,1.04,1.08)*(uPn*textureLod(uPan,hp/uMap,1.).r); }
         col+=gl*fr*mix(.35,1.,t)+S*.0127; if(vK==3.) col+=uEye*vec3(.075,.0016,.002)*exp(-vA*.07)*(.8+.2*sin(vA*3.));
-        vec4 ff=fogF(); gl_FragColor=vec4(col*ff.a+ff.rgb,a*mix(.95,.99,t)*vO); }` }); m.userData.fx = 1; return m;
+        vec4 ff=fogF(); gl_FragColor=vec4(col*ff.a+ff.rgb,a*vO); }` }); m.userData.fx = 1; return m;
 }
 
 // Встраивает световую карту в любой MeshStandardMaterial
@@ -305,7 +307,7 @@ export function surf(mat, o = {}) {
       vWP=(modelMatrix*w4).xyz; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', 'PhysicalMaterial material; material.diffuseColor=diffuseColor.rgb; material.diffuseContribution=diffuseColor.rgb*(1.-metalnessFactor);')
       .replace('#include <lights_fragment_begin>', lighting(!!o.leaf)).replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('void main() {', LIGHTS + 'void main() {');
-    s.fragmentShader = VARY + `uniform sampler2D uLF; uniform vec2 uMap; uniform float uTime,uDawn; uniform vec3 uSky;\n` + AMB + SHADOW + (o.fhead || '') + '\n' + s.fragmentShader;
+    s.fragmentShader = VARY + `uniform sampler2D uLF; uniform vec2 uMap; uniform float uTime,uDawn,uKin; uniform vec3 uSky;\n` + AMB + SHADOW + (o.fhead || '') + '\n' + s.fragmentShader;
     if (o.orm) s.fragmentShader = s.fragmentShader
       .replace('#include <roughnessmap_fragment>', 'vec4 ormT=texture2D(roughnessMap,vRoughnessMapUv); float roughnessFactor=roughness*ormT.g; float cav=ormT.r;');
     if (o.color) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + o.color);
@@ -318,7 +320,7 @@ export function surf(mat, o = {}) {
         float fall=exp(-max(hy-2.4,0.)*.3); float occ=mix(1.,lf.a,exp(-hy*.55));
         ${o.orm ? 'occ*=mix(.45,1.,cav);' : ''}
         reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ*occ;
-        vec3 lamp=lf.rgb*fall; vec3 alb=material.diffuseContribution*RECIPROCAL_PI;
+        vec3 lamp=lf.rgb*(fall${o.neat ? '' : `*mix(1.,uKin,${(o.kin ?? 1).toFixed(2)})`}); vec3 alb=material.diffuseContribution*RECIPROCAL_PI;
         float shade1=1.;
         ${o.leaf ? '' : `{ const vec3 LU=vec3(.3,.6,.1); vec2 pu=(vWP.xz+nW.xz)/uMap; float l0=dot(lf.rgb,LU); vec2 gr=vec2(dot(texture2D(uLF,pu+vec2(.9,0.)/uMap).rgb,LU),dot(texture2D(uLF,pu+vec2(0.,.9)/uMap).rgb,LU))-l0; float gl1=length(gr); vec3 ld=normalize(vec3(gr.x,gl1*.55+1e-5,gr.y)); float st=smoothstep(.0,.05,gl1/(l0+.004)); shade1=mix(.8,pow(max(0.,dot(nW,ld)*.62+.38),1.5)*1.75,st); ${o.neat ? 'shade1=max(shade1,.7);' : ''} }`}
         reflectedLight.indirectDiffuse+=lamp*alb*shade1*${o.orm ? 'mix(.5,1.,cav)' : '1.'};
@@ -328,7 +330,7 @@ export function surf(mat, o = {}) {
       }`);
     if (o.rim) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float rf=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.); outgoingLight+=uSky*rf*${o.rim.toFixed(2)}; }\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => JSON.stringify([o.wind, o.orm, o.leaf, o.rim, o.color, o.emit, o.vert, o.vnorm, o.fhead, o.vhead, o.mute, o.ownNormal, o.neat]);
+  mat.customProgramCacheKey = () => JSON.stringify([o.wind, o.orm, o.leaf, o.rim, o.color, o.emit, o.vert, o.vnorm, o.fhead, o.vhead, o.mute, o.ownNormal, o.neat, o.kin]);
   return mat;
 }
 
