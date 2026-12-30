@@ -67,7 +67,7 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
   S.mon = beast(S, { id: 100, bot: S.human !== 100, x: map.spawnM.x, z: map.spawnM.z, px: map.spawnM.x, pz: map.spawnM.z, ...(bite ? { hid: true, sleep: 1e9 } : {}) });
   S.mons.push(S.mon);
   S.ends = big ? RULE.time : mode === 'kill' ? RULE.clock * S.night - (bite && !lot ? 0 : 29) : 0;
-  if (lot) { const g = S.g[sick]; g.host = true; S.bite = false; rise(S, g, RULE.flee); } else if (bite) for (const i of ill) { const g = S.g[i]; g.host = true; infect(S, g, S.kill.hatch, !!S.pack && R() < 0.6); }
+  if (lot) { const g = S.g[sick]; g.host = true; S.bite = false; rise(S, g, RULE.flee + (g.bot ? RULE.gasp : 0)); } else if (bite) for (const i of ill) { const g = S.g[i]; g.host = true; infect(S, g, S.kill.hatch, !!S.pack && R() < 0.6); }
   for (const g of S.g) g.brain = gardenerBrain(S, g);
   // все видели, кого ломало: бегут сразу и знают, от кого
   if (lot) for (const g of S.g) if (g.id !== sick) { g.brain.know = { x: S.mon.x, z: S.mon.z, t: 0, vx: 0, vz: 0, sure: true }; g.brain.scare = 17; }
