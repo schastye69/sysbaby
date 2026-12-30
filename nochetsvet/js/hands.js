@@ -33,7 +33,7 @@ export async function ownKit(outfit, q) {
   const list = [s, [other(s[0]), s[1], s[2]], l, [other(l[0]), l[1], l[2]], c], body = merge(list.map((o) => o[0])); for (const o of list) o[0].userData.src ||= o[0].index.array.slice();
   const far = { sleeve: [1.3, 1.9, 2.5, 3], leg: [1.35, 2.2, 3, 3.4], coat: [1.2, 1.5, 1.8, 2.2] }; const skirt = body.userData.skirt = {}, cut = (n) => { const I = []; let at = 0, from = 0; for (const [o, cell, k] of list) { if (k === 'coat') from = I.length; const J = fold(o, cell * far[k][n], o.userData.src); for (const j of J) I.push(j + at); at += o.attributes.position.count; } skirt[I.length] = from; return I; }; body.setIndex(cut(0)); lods(body, cut);
   if (!TILE.torch) { const t = build(PARTS('props')[0]); t.userData.src = t.index.array.slice(); lods(t, (n) => fold(t, 0.0019 * fine[n], t.userData.src)); TILE.torch = t; }
-  return (kits[outfit] = { gloves: [g[0], right], body, torch: TILE.torch, prop: cloth(pr, lea, lea, 'leather', NONE), hand: cloth(h, lea, c0, CLOTH[outfit][0], NONE), wear: cloth(b, lea, c1, CLOTH[outfit][1], MINE) });
+  return (kits[outfit] = { gloves: [g[0], right], body, torch: TILE.torch, prop: cloth(pr, lea, lea, 'leather', NONE), hand: cloth(h, lea, c0, CLOTH[outfit][0], NONE), rotten: (x) => cloth(h, lea, c0, CLOTH[outfit][0], NONE, x), wear: cloth(b, lea, c1, CLOTH[outfit][1], MINE) });
 }
 function merge(list) {
   const g = new THREE.BufferGeometry(), I = []; let at = 0; for (const o of list) { for (const j of o.userData.src || o.index.array) I.push(j + at); at += o.attributes.position.count; }
@@ -43,13 +43,13 @@ function merge(list) {
 const BNC = { uBnc: { value: new THREE.Color(0, 0, 0) }, uBd: { value: new THREE.Vector3(0, -1, 0) } };
 // свой укус: один на всю одежду; у перчаток и вещей его нет
 const MINE = { ...BITE.wound(), ...MAUL.cutter() }, NONE = { ...BITE.wound(), ...MAUL.cutter() };
-const cloth = ([map, data], lea, clo, name, bite) => surf(new THREE.MeshStandardMaterial({ map, normalMap: data, roughness: 0.8, envMapIntensity: 0.7 }), {
-  uniforms: { tLea: { value: lea }, tClo: { value: clo }, uKt: { value: new THREE.Vector2(1 / SIZE.leather, 1 / SIZE[name]) }, ...BNC, ...bite }, vhead: 'attribute vec2 aK; varying vec2 vMt; varying vec3 vBP;\n', vert: 'vMt=uv*aK; vBP=position;', rim: 0.05, mute: 1, ownNormal: true,
-  fhead: BITE.HEAD + MAUL.HEAD + 'uniform sampler2D tLea,tClo; uniform vec2 uKt; uniform vec3 uBnc,uBd; varying vec2 vMt; varying vec3 vBP;\n', color: BITE.COLOR + MAUL.COLOR,
+const cloth = ([map, data], lea, clo, name, bite, x = {}) => surf(new THREE.MeshStandardMaterial({ map, normalMap: data, roughness: 0.8, envMapIntensity: 0.7 }), {
+  uniforms: { tLea: { value: lea }, tClo: { value: clo }, uKt: { value: new THREE.Vector2(1 / SIZE.leather, 1 / SIZE[name]) }, ...BNC, ...bite, ...x.uniforms }, vhead: (x.vhead || '') + 'attribute vec2 aK; varying vec2 vMt; varying vec3 vBP;\n', vert: 'vMt=uv*aK; vBP=position;' + (x.vert || ''), rim: 0.05, mute: 1, ownNormal: true,
+  fhead: (x.fhead || '') + BITE.HEAD + MAUL.HEAD + 'uniform sampler2D tLea,tClo; uniform vec2 uKt; uniform vec3 uBnc,uBd; varying vec2 vMt; varying vec3 vBP;\n', color: BITE.COLOR + MAUL.COLOR,
   emit: `{ vec4 oD=texture2D(normalMap,vNormalMapUv); float lea=smoothstep(.2,.4,oD.a),met=smoothstep(.72,.95,oD.a); vec4 dt=mix(texture2D(tClo,vMt*uKt.y),texture2D(tLea,vMt*uKt.x),lea);
     vec2 on=oD.xy*2.-1.; on+=(dt.xy*2.-1.)*mix(.85,.75,lea)*(1.-met); normal=normalize(tbn*vec3(on*1.15,sqrt(max(.08,1.-dot(on,on)))));
     roughnessFactor=clamp(oD.b+(dt.w-.5)*.45*(1.-met),.2,1.); metalnessFactor=met*.75; float lu=1.+(dt.z-.5)*mix(1.1,.65,lea)*(1.-met); diffuseColor.rgb*=mix(lu,1.,min(1.,biS*1.6)); ${BITE.EMIT} ${MAUL.EMIT}
-    vec3 nB=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=diffuseColor.rgb*uBnc*(.25+.75*max(0.,dot(nB,uBd))); }\n`,
+    vec3 nB=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=diffuseColor.rgb*uBnc*(.25+.75*max(0.,dot(nB,uBd))); }\n` + (x.emit || ''),
 });
 
 // позы пальцев: сгибы трёх фаланг у четырёх пальцев и у большого
@@ -74,14 +74,18 @@ const cnv = (w, h, f) => { const c = document.createElement('canvas'); c.width =
 let GS, LB; const grain = () => (GS ||= (() => { const t = cnv(256, 256, (x, w) => { const d = x.createImageData(w, w); for (let i = 0; i < w * w; i++) { const v = 150 + Math.random() * 60 + (Math.random() < 0.06 ? 45 : 0) - (Math.random() < 0.08 ? 70 : 0); d.data.set([v, v, v * 1.01, 255], i * 4); } x.putImageData(d, 0, 0); }); t.repeat.set(3, 2); return t; })());
 const label = () => (LB ||= cnv(256, 128, (x, w, h) => { x.fillStyle = '#a8977a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${60 + Math.random() * 40},${40 + Math.random() * 25},20,${Math.random() * 0.09})`; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, Math.random() * 26, Math.random() * 9, Math.random() * 3, 0, 7); x.fill(); } x.strokeStyle = 'rgba(40,24,12,.55)'; x.lineWidth = 2; x.strokeRect(9, 9, w - 18, h - 18); x.fillStyle = 'rgba(26,18,14,.86)'; x.font = 'italic 700 62px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.save(); x.translate(w / 2, h / 2 + 3); x.rotate(-0.045); x.fillText('Соль', 0, 0); x.restore(); }));
 
+// кисть со своими костями: i - 0 левая, 1 правая. Нужна и рукам перед глазами, и девяти рукам за столом жребия
+export function palmOf(K, i, mat = K.hand) {
+    const root = new THREE.Bone(), s = i ? -1 : 1, bones = [root]; LINES.forEach((L, k) => { let p = root; for (let n = 0; n < 3; n++) { const o = new THREE.Bone(); if (!n) { o.position.set(L.P[0][0] * s, L.P[0][1], L.P[0][2]); if (L.th) { const y = a.set(-L.d[0] * s, -L.d[1], -L.d[2]).clone(), x = new V(0.42 * s, 0.35, 0.84).addScaledVector(y, -new V(0.42 * s, 0.35, 0.84).dot(y)).normalize(); if (i) x.negate(); const z = new V().crossVectors(x, y); o.userData.q = new Q().setFromRotationMatrix(m4.makeBasis(x, y, z)); } else { o.userData.q = new Q().setFromAxisAngle(new V(1, 0, 0), -FAN[k]); } o.quaternion.copy(o.userData.q); } else o.position.set(0, -L.l[n - 1], 0); p.add(o); bones.push(o); p = o; } });
+    const wr = new THREE.Bone(); root.add(wr); bones.push(wr); root.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones), mesh = new THREE.SkinnedMesh(K.gloves[i], mat); mesh.bind(sk, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.add(root);
+    return { root, bones, mesh, s, wr, cur: POSE.calm.map((q) => q.slice()), sp: [new Spring(3.6, 0.78), new Spring(3.6, 0.78), new Spring(3.2, 0.82)], q: new Q(), on: false };
+}
+export { face, LINES };
+
 export class Own {
   constructor(scene, outfit, tex) {
     const K = this.kit = kits[outfit]; this.outfit = outfit; this.view = null;
-    this.h = [0, 1].map((i) => {   // кисть со своими костями
-      const root = new THREE.Bone(), s = i ? -1 : 1, bones = [root]; LINES.forEach((L, k) => { let p = root; for (let n = 0; n < 3; n++) { const o = new THREE.Bone(); if (!n) { o.position.set(L.P[0][0] * s, L.P[0][1], L.P[0][2]); if (L.th) { const y = a.set(-L.d[0] * s, -L.d[1], -L.d[2]).clone(), x = new V(0.42 * s, 0.35, 0.84).addScaledVector(y, -new V(0.42 * s, 0.35, 0.84).dot(y)).normalize(); if (i) x.negate(); const z = new V().crossVectors(x, y); o.userData.q = new Q().setFromRotationMatrix(m4.makeBasis(x, y, z)); } else { o.userData.q = new Q().setFromAxisAngle(new V(1, 0, 0), -FAN[k]); } o.quaternion.copy(o.userData.q); } else o.position.set(0, -L.l[n - 1], 0); p.add(o); bones.push(o); p = o; } });
-      const wr = new THREE.Bone(); root.add(wr); bones.push(wr); root.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones), mesh = new THREE.SkinnedMesh(K.gloves[i], K.hand); mesh.bind(sk, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.add(root);
-      return { root, bones, mesh, s, wr, cur: POSE.calm.map((q) => q.slice()), sp: [new Spring(3.6, 0.78), new Spring(3.6, 0.78), new Spring(3.2, 0.82)], q: new Q(), on: false };
-    });
+    this.h = [0, 1].map((i) => palmOf(K, i));
     const iron = surf(new THREE.MeshStandardMaterial({ color: 0x747a70, metalness: 0.35, roughness: 0.38, envMapIntensity: 1.8 }), {}), lathe = (P, n = 26) => new THREE.LatheGeometry(P.map((p) => new THREE.Vector2(...p)), n).rotateX(PI / 2);
     // фонарик: корпус с насечкой, раструб, стекло
     this.lamp = new THREE.Group(); this.lamp.add(new THREE.Mesh(K.torch, K.prop)); this.glass = new THREE.Mesh(new THREE.CircleGeometry(0.0188, 24).translate(0, 0, 0.0765), new THREE.MeshBasicMaterial({ color: 0xffffff })); this.lamp.add(this.glass);

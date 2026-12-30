@@ -195,10 +195,19 @@ export class Sound {
   }
   // старый колокол на башне за оранжереей
   toll(v, delay = 0) { this.play('bellv', { x: this.bell?.x ?? 52, y: 26, z: this.bell?.z ?? -30, v: v * 9, reach: 400, wet: 1.4, delay, flat: true }); }
+  // куда повёрнута голова
+  hear() {
+    const t = this.c.currentTime, e = this.ear, L = this.c.listener, cp = Math.cos(e.pitch), fx = Math.sin(e.yaw) * cp, fy = -Math.sin(e.pitch), fz = Math.cos(e.yaw) * cp;
+    if (L.positionX) { const q = (n, v) => n.setTargetAtTime(v, t, 0.015); q(L.positionX, e.x); q(L.positionY, e.y); q(L.positionZ, e.z); q(L.forwardX, fx); q(L.forwardY, fy); q(L.forwardZ, fz); if (!this.up) { this.up = 1; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; } } else { L.setPosition(e.x, e.y, e.z); L.setOrientation(fx, fy, fz, 0, 1, 0); }
+  }
+  // за столом жребия: гудит нить лампы, за окном ветер; calm - насколько всё притихло
+  listen(lum, calm) {
+    if (!this.on) return; this.hear(); if (!this.hm) { const c = this.c; this.hm = this.gain(0); for (const [f, v] of [[100, 1], [200, 0.45], [300, 0.22], [600, 0.05]]) { const o = c.createOscillator(), g = this.gain(v); o.frequency.value = f; this.chain(o, g, this.hm); o.start(); } this.chain(this.hm, this.filt('lowpass', 900, 0.5), this.master); }
+    this.set(this.hm, 0.014 * lum * (1 - 0.6 * calm), 0.05); this.set(this.wl.g, 0.03 * (1 - 0.85 * calm), 0.8); this.set(this.wr.g, 0.022 * (1 - 0.85 * calm), 0.9);
+  }
   // каждый кадр: где ухо, что с телом, где чудовище
   frame(dt, o) {
-    if (!this.on) return; const c = this.c, t = c.currentTime, e = this.ear, L = c.listener, cp = Math.cos(e.pitch), fx = Math.sin(e.yaw) * cp, fy = -Math.sin(e.pitch), fz = Math.cos(e.yaw) * cp;
-    if (L.positionX) { const q = (n, v) => n.setTargetAtTime(v, t, 0.015); q(L.positionX, e.x); q(L.positionY, e.y); q(L.positionZ, e.z); q(L.forwardX, fx); q(L.forwardY, fy); q(L.forwardZ, fz); if (!this.up) { this.up = 1; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; } } else { L.setPosition(e.x, e.y, e.z); L.setOrientation(fx, fy, fz, 0, 1, 0); }
+    if (!this.on) return; const t = this.c.currentTime, e = this.ear; this.hear();
     this.hall(KIND[o.room] || 'glass');
     // тишина перед тем, как оно придёт: ветер стихает. Замерло в нескольких шагах - стихает сразу; в ящике мир идёт сквозь доски
     const m = o.mon, md = m ? Math.hypot(m.x - e.x, m.z - e.z) : 99; this.held = m && !m.chase && m.v !== undefined && m.v < 0.35 && md < 9 ? this.held + dt : 0; this.box += ((o.box || 0) - this.box) * Math.min(1, dt * 5); this.hole = Math.max(0, this.hole - dt);

@@ -59,6 +59,14 @@ const skin = (o, uni, x = {}) => surf(new THREE.MeshStandardMaterial({ vertexCol
 // bmp использует vViewPosition, а она объявлена позже: вставляем функцию перед main
 const late = (m) => { const h = m.onBeforeCompile; m.onBeforeCompile = (s) => { h(s); s.fragmentShader = s.fragmentShader.replace('void main() {', BUMP + 'void main() {'); }; const k = m.customProgramCacheKey; m.customProgramCacheKey = () => k() + 'bmp'; return m; };
 
+// кожа щупалец одна на всех: и у самого Подкидыша, и у тех, что лезут из рукава за столом жребия
+export function feelers(scene, n, seg, rad, uni) {
+  const T = new Tubes(scene, n, seg, rad, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, envMapIntensity: 1.3 }), { np: 8, plane: true, uniforms: uni, fhead: 'uniform float uHeat,uPulse,uGone;\n' + NOISE, rim: 0.6,
+      color: 'if(sn(vWP*9.)<uGone) discard; vec3 tp=vec3(cos(vA)*1.6,sin(vA)*1.6,vT*(vR<8.?26.:9.)+vR*7.); float und=smoothstep(.15,.75,-cos(vA)), mo=sn(tp*1.3)*.6+sn(tp*4.)*.4; vec2 sc=vec2(abs(vA-3.1416)-.42,fract(vT*(vR<8.?30.:14.))-.5); sc.x*=1.25; float sd=length(sc), cup=smoothstep(.40,.33,sd)-smoothstep(.27,.12,sd)*1.5; cup*=step(abs(vA-3.1416),1.0)*smoothstep(.02,.12,vT); vec3 tc=mix(vec3(.018,.011,.016),vec3(.062,.034,.042),mo); tc=mix(tc,vec3(.17,.115,.11),und*.8); tc=mix(tc,vec3(.05,.01,.012),smoothstep(.24,.16,sd)*und); tc=mix(tc,vec3(.15,.085,.08),smoothstep(.1,.0,vT)*.6); if(vR>11.5) tc=mix(tc,vec3(.2,.075,.075),.5); diffuseColor.rgb=tc;',
+      emit: '{ float f1=px1(); normal=bmp(normal,(cup*.0085*(vR<8.?1.:.35)+sin(vT*(vR<8.?150.:60.))*.0012)*smoothstep(.016,.003,f1)+sn(tp*7.)*.0026*smoothstep(.006,.0015,f1)+mo*.006,1.); roughnessFactor=.3+mo*.3+smoothstep(.003,.012,f1)*.12; } { float sr=pow(1.-max(dot(normalize(vViewPosition),normal),0.),2.); totalEmissiveRadiance+=vec3(.4,.2,.22)*uSky*sr*.3; }' });
+  late(T.mesh.material); return T;
+}
+
 export class ChildView extends Beast {
   constructor(scene, tex) {
     super(scene); const uni = { uHeat: this.heat, uPulse: this.pulse, uGone: this.gone }, R = rnd(77); this.root.scale.setScalar(SIZE);
@@ -97,10 +105,7 @@ export class ChildView extends Beast {
     this.arms = [1, -1].map((s) => { const q = mkA(); q.g.position.set(0.128 * s, 0.685, 0); q.g.scale.x = s; q.s = s; return q; }); this.legs = [1, -1].map((s) => { const q = mkL(); q.g.position.set(0.062 * s, 0.374, -0.005); q.g.scale.x = s; q.s = s; return q; });
 
     // щупальца: 8 больших из спины, 4 из дыры в животе, 5 изо рта
-    this.T = new Tubes(scene, 17, 40, 11, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, envMapIntensity: 1.3 }), { np: 8, plane: true, uniforms: uni, fhead: 'uniform float uHeat,uPulse,uGone;\n' + NOISE, rim: 0.6,
-      color: 'if(sn(vWP*9.)<uGone) discard; vec3 tp=vec3(cos(vA)*1.6,sin(vA)*1.6,vT*(vR<8.?26.:9.)+vR*7.); float und=smoothstep(.15,.75,-cos(vA)), mo=sn(tp*1.3)*.6+sn(tp*4.)*.4; vec2 sc=vec2(abs(vA-3.1416)-.42,fract(vT*(vR<8.?30.:14.))-.5); sc.x*=1.25; float sd=length(sc), cup=smoothstep(.40,.33,sd)-smoothstep(.27,.12,sd)*1.5; cup*=step(abs(vA-3.1416),1.0)*smoothstep(.02,.12,vT); vec3 tc=mix(vec3(.018,.011,.016),vec3(.062,.034,.042),mo); tc=mix(tc,vec3(.17,.115,.11),und*.8); tc=mix(tc,vec3(.05,.01,.012),smoothstep(.24,.16,sd)*und); tc=mix(tc,vec3(.15,.085,.08),smoothstep(.1,.0,vT)*.6); if(vR>11.5) tc=mix(tc,vec3(.2,.075,.075),.5); diffuseColor.rgb=tc;',
-      emit: '{ float f1=px1(); normal=bmp(normal,(cup*.0085*(vR<8.?1.:.35)+sin(vT*(vR<8.?150.:60.))*.0012)*smoothstep(.016,.003,f1)+sn(tp*7.)*.0026*smoothstep(.006,.0015,f1)+mo*.006,1.); roughnessFactor=.3+mo*.3+smoothstep(.003,.012,f1)*.12; } { float sr=pow(1.-max(dot(normalize(vViewPosition),normal),0.),2.); totalEmissiveRadiance+=vec3(.4,.2,.22)*uSky*sr*.3; }' }); this.extra.push(this.T.mesh);
-    late(this.T.mesh.material);
+    this.T = feelers(scene, 17, 40, 11, uni); this.extra.push(this.T.mesh);
     this.foot = new Crawl(4, (i) => (i === 0 || i === 3 ? 0 : 1), (i) => (i % 2 ? -1 : 1)); this.face = [this.hd]; this.im = new THREE.Matrix4(); this.qx = new THREE.Quaternion(); this.qz = new THREE.Quaternion();
   }
   update(m, a, dt, t, prey) {

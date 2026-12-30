@@ -50,7 +50,7 @@ export class Shadows {
     const n = Math.min(size, this.r.capabilities.maxTextureSize); t ||= target(n, Math.round(n * h / w));
     return { t, m: new THREE.Matrix4().copy(HALF).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse), tx: [0.75 / t.width, 0.75 / t.height] };
   }
-  resize(q) { this.dyn?.dispose(); this.lamp?.dispose(); this.dyn = target(q.dyn, q.dyn); this.lamp = q.torch ? target(q.torch, q.torch) : null; this.dynSize = q.dyn; this.n = 0; }
+  resize(q) { this.dyn?.dispose(); this.lamp?.dispose(); this.dyn = target(q.dyn, q.dyn); this.lamp = q.torch ? target(q.torch, q.torch) : null; this.dynSize = q.dyn; this.n = 0; this.blank = !!this.lamp; }
   draw(t, scene, cam, clear) { const r = this.r, a = r.autoClear; r.setRenderTarget(t); r.autoClear = false; if (clear) r.clear(true, true, false); r.render(scene, cam); r.autoClear = a; }
   people(t, scene, cam, clear) {
     const f = this.at; for (const m of this.movers) { m.was = m.o.material; m.o.material = m.d; if (m.o.isSkinnedMesh) { const e = m.o.matrixWorld.elements; m.o.layers.mask = m.o.userData.only ? 4 : Math.hypot(e[12] - f.x, e[14] - f.z) < 19 ? 5 : 1; } } this.draw(t, scene, cam, clear); for (const m of this.movers) m.o.material = m.was; }
@@ -62,6 +62,8 @@ export class Shadows {
       const [ax, ay, az] = this.ax, s = SPAN / this.dynSize; v.set(0, 0, 0).addScaledVector(ax, Math.round(focus.x * ax.x / s + focus.z * ax.z / s) * s).addScaledVector(ay, Math.round((focus.x * ay.x + focus.y * ay.y + focus.z * ay.z) / s) * s).addScaledVector(az, focus.x * az.x + focus.y * az.y + focus.z * az.z + 30);
       { this.place(this.dynCam, v); this.uSdM.copy(HALF).multiply(this.dynCam.projectionMatrix).multiply(this.dynCam.matrixWorldInverse); this.people(this.dyn, scene, this.dynCam, true); }
     }
+    // пока свет не зажигали, картинка тени пуста, но она обязана существовать: иначе видеокарта не рисует ничего, что на неё смотрит
+    if (this.blank) { this.blank = false; this.r.setRenderTarget(this.lamp); this.r.clear(true, true, false); }
     if (lit && (all || n < 4 || !(n & 1))) {
       const c = this.torchCam; c.fov = Math.min(100, torch.angle * 2 * 57.3 + 3); c.updateProjectionMatrix(); c.position.copy(torch.position); c.up.set(0, 1, 0); c.lookAt(torch.target.position); c.updateMatrix(); c.matrixWorld.copy(c.matrix); c.matrixWorldInverse.copy(c.matrix).invert(); this.uStM.copy(HALF).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
       const m = c.layers.mask; this.draw(this.lamp, this.fixed, c, true); c.layers.set(2); const vis = own?.visible; if (own) own.visible = false; this.people(this.lamp, scene, c, false); if (own) own.visible = vis; c.layers.mask = m;
