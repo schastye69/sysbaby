@@ -115,21 +115,24 @@ vec4 surf(vec2 u,float h){ float f=fract(u.y*40.),d=fbm(u,13.,6),j=smoothstep(.1
   // Моющаяся краска: след валика виден только вплотную
   paint: `
 float height(vec2 u){ return .5+(fbm(u,64.,3)-.5)*.16+(fbm(u,5.,3)-.5)*.05; }
-vec4 surf(vec2 u,float h){ return vec4(vec3(.80,.815,.825)*(.975+.05*fbm(u,4.,4)),.46+.08*fbm(u,30.,3)); }`,
+vec4 surf(vec2 u,float h){ vec2 f=.5-abs(fract(u)-.5); float s=min(f.x,f.y); return vec4(vec3(.815,.83,.84)*(.985+.03*fbm(u,3.,3))*(1.-.34*smoothstep(.0021,.0011,s)),.46); }`,
+  // Светлый дуб: поручни, скамьи, стойки
+  oak: `
+float height(vec2 u){ return .5; }
+vec4 surf(vec2 u,float h){ float w=fbm(u*vec2(1.,1.)+vec2(0.,fbm(u,2.,3)*.05),4.,3), g=vn2(vec2(u.x+w*.02,u.y),vec2(4.,150.)), r=sin((u.y*11.+w*3.6)*6.283)*.5+.5; vec3 a=mix(vec3(.46,.335,.215),vec3(.60,.465,.325),g*.55+r*.3); a*=1.-.10*smoothstep(.75,.95,vn2(u,vec2(9.,260.))); return vec4(a,.4); }`,
   // Бесшовный медицинский линолеум: мелкая крошка, раз в два метра сварной шов
   vinyl: `
 float height(vec2 u){ return .5+(fbm(u,4.,3)-.5)*.10+(vn(u*190.,190.)-.5)*.018-smoothstep(.0016,.0,abs(u.x-.5))*.05; }
-vec4 surf(vec2 u,float h){ vec3 a=mix(vec3(.60,.628,.64),vec3(.70,.722,.73),fbm(u,7.,5)); float c=h21(floor(u*230.)),d=h21(floor(u*170.)+7.); a*=1.-.13*step(.9,c); a=mix(a,vec3(.84),step(.93,d)*.4); a*=1.-.16*smoothstep(.0018,.0,abs(u.x-.5)); return vec4(a,.17+.07*fbm(u,9.,4)); }`,
+vec4 surf(vec2 u,float h){ vec3 a=mix(vec3(.665,.69,.70),vec3(.72,.742,.75),fbm(u,5.,4)); float c=h21(floor(u*230.)); a*=1.-.045*step(.92,c); return vec4(a,.15); }`,
   // Крупная белая плитка с тонким светлым швом
   tilew: `
 float cell(vec2 u){ vec2 p=u*vec2(4.,8.), f=(.5-abs(fract(p)-.5))/vec2(4.,8.); return min(f.x,f.y); }
 float height(vec2 u){ return smoothstep(.0006,.0032,cell(u))*.5+(fbm(u,3.,3)-.5)*.05; }
 vec4 surf(vec2 u,float h){ float t=smoothstep(.0008,.0018,cell(u)),k=h21(floor(u*vec2(4.,8.))+3.); return vec4(mix(vec3(.47,.49,.50),vec3(.80,.82,.83)*(.97+.05*k),t),mix(.7,.09,t)); }`,
-  // Подвесной потолок: модули 60 на 60 в белой рейке
+  // Потолок: большие гладкие панели с тонким швом
   ceil: `
-float cell(vec2 u){ vec2 f=(.5-abs(fract(u*4.)-.5))*.25; return min(f.x,f.y); }
-float height(vec2 u){ float t=smoothstep(.0044,.0062,cell(u)); return .5+(1.-t)*.28-smoothstep(.0012,.0,abs(cell(u)-.0052))*.4-t*smoothstep(.62,.7,fbm(u,46.,3))*.10; }
-vec4 surf(vec2 u,float h){ float e=cell(u),t=smoothstep(.0044,.0062,e); vec3 a=vec3(.80,.81,.81)*(.98+.04*fbm(u,8.,3)); a*=1.-.30*smoothstep(.0014,.0,abs(e-.0052)); a*=1.-.10*t*smoothstep(.62,.7,fbm(u,46.,3)); return vec4(a,mix(.4,.93,t)); }`,
+float height(vec2 u){ return .5; }
+vec4 surf(vec2 u,float h){ vec2 f=.5-abs(fract(u*vec2(2.,1.))-.5); float e=min(f.x*.5,f.y); return vec4(vec3(.82,.83,.835)*(1.-.30*smoothstep(.0022,.0012,e)),.9); }`,
   // Порошковая эмаль и пластик
   gloss: `
 float height(vec2 u){ return .5+(fbm(u,48.,3)-.5)*.05+(fbm(u,3.,3)-.5)*.04; }
@@ -147,13 +150,13 @@ vec4 surf(vec2 u,float h){ return vec4(vec3(.79,.80,.80)*(.96+.07*fbm(u,6.,4)),.
 float height(vec2 u){ float f=fract(u.y*40.); return sqrt(max(0.,1.-pow(abs(f-.5)*2.,2.6)))*.55; }
 vec4 surf(vec2 u,float h){ float f=fract(u.y*40.),j=smoothstep(.14,.0,min(f,1.-f)); return vec4(vec3(.70,.718,.73)*(.985+.03*fbm(u,6.,3))*(1.-j*.62),.32); }`,
 };
-const DEPTH = { paint: 0.5, vinyl: 0.22, tilew: 1.1, ceil: 1.4, gloss: 0.3, inox: 0.4, linen: 2.2, slatw: 5,  tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 2.6, stone: 4.2, oil: 2.4, lime: 2.2, glaze: 2, metl: 1.8, enamel: 1.3, steel: 0.7, slat: 5 };
+const DEPTH = { oak: 0.4, paint: 0.5, vinyl: 0.22, tilew: 1.1, ceil: 1.4, gloss: 0.3, inox: 0.4, linen: 2.2, slatw: 5,  tile: 2.2, brick: 4.2, soil: 4.5, sand: 2.4, wood: 2.6, iron: 1.6, bark: 6.5, cloth: 1.5, crease: 2.6, stone: 4.2, oil: 2.4, lime: 2.2, glaze: 2, metl: 1.8, enamel: 1.3, steel: 0.7, slat: 5 };
 
 export function makeTextures(renderer, size = 1024, aniso = 8, scans = {}) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene();
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
   const out = {};
-  const SMALL = new Set(['paint', 'gloss', 'inox', 'linen', 'slatw']);   // ровным поверхностям хватает половины: четверть памяти
+  const SMALL = new Set(['oak', 'gloss', 'inox', 'linen', 'slatw']);   // ровным поверхностям хватает половины: четверть памяти
   const target = (srgb, size) => {
     const t = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
     t.texture.anisotropy = aniso; if (srgb) t.texture.colorSpace = THREE.SRGBColorSpace;
@@ -168,11 +171,11 @@ export function makeTextures(renderer, size = 1024, aniso = 8, scans = {}) {
       renderer.setRenderTarget(t); renderer.render(scene, cam); quad.material.dispose();
       return t.texture;
     };
-    const map = pass('void main(){ float h=height(vUv); vec4 s=surf(vUv,h); gl_FragColor=vec4(max(s.rgb,0.),1.); }', true);
+    let nm, om; const later = (f) => { const was = renderer.getRenderTarget(), t = f(); renderer.setRenderTarget(was); return t; }; const map = pass('void main(){ float h=height(vUv); vec4 s=surf(vUv,h); gl_FragColor=vec4(max(s.rgb,0.),1.); }', true);
     // нормаль + шероховатость + затенение впадин в одном снимке
-    const nrm = pass(`void main(){ float e=1./${sz}.; float h=height(vUv),a=height(vUv+vec2(e,0.)),b=height(vUv+vec2(0.,e)); vec3 n=normalize(vec3((h-a)*${DEPTH[k].toFixed(1)}*24.,(h-b)*${DEPTH[k].toFixed(1)}*24.,8.)); gl_FragColor=vec4(n*.5+.5,1.); }`);
-    const orm = pass('void main(){ float h=height(vUv); vec4 s=surf(vUv,h); gl_FragColor=vec4(smoothstep(-.1,.62,h),clamp(s.a,.04,1.),0.,1.); }');
-    renderer.setRenderTarget(prev); return { map, normalMap: nrm, orm };
+    const nrm = () => pass(`void main(){ float e=1./${sz}.; float h=height(vUv),a=height(vUv+vec2(e,0.)),b=height(vUv+vec2(0.,e)); vec3 n=normalize(vec3((h-a)*${DEPTH[k].toFixed(1)}*24.,(h-b)*${DEPTH[k].toFixed(1)}*24.,8.)); gl_FragColor=vec4(n*.5+.5,1.); }`);
+    const orm = () => pass('void main(){ float h=height(vUv); vec4 s=surf(vUv,h); gl_FragColor=vec4(smoothstep(-.1,.62,h),clamp(s.a,.04,1.),0.,1.); }');
+    renderer.setRenderTarget(prev); return { map, get normalMap() { return (nm ||= later(nrm)); }, get orm() { return (om ||= later(orm)); } };   // неровности и блеск считаются, только если их спросят
   };
   return out;
 }

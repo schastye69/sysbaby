@@ -10,10 +10,10 @@ import { frostTexture, puffTexture } from './scenery.js';
 // Настроено под планшеты: у чипов Apple сглаживание почти бесплатно, а полноэкранные проходы - нет
 // geo - насколько прорежены сетки фигур (0 - полные), near - с какого расстояния человек рисуется подробно, m
 export const QUALITY = {
-  turbo:  { name: 'Турбо',    dpr: 1,    msaa: 2, lod: [0, 6, 0],    fog: 32, shadow: 2048, dyn: 384,  torch: 0,    far: 25, leafFar: 14, aniso: 1, foliage: 0.32, tex: 512,  bloom: 2, geo: 2, near: 2.5 },
-  low:    { name: 'Скорость', dpr: 1,    msaa: 2, lod: [0, 12, 12], fog: 44, shadow: 2048, dyn: 512,  torch: 0,    far: 30, leafFar: 20, aniso: 2, foliage: 0.5,  tex: 512,  bloom: 3, geo: 1, near: 5 },
-  medium: { name: 'Баланс',   dpr: 1.35, msaa: 2, lod: [11, 17, 17], fog: 56, shadow: 3072, dyn: 768,  torch: 768,  far: 38, leafFar: 27, aniso: 4, foliage: 0.75, tex: 1024, bloom: 4, geo: 0, own: 1, near: 7 },
-  high:   { name: 'Красота',  dpr: 1.8,  msaa: 4, lod: [20, 25, 28], fog: 84, shadow: 4096, dyn: 1024, torch: 1024, far: 48, leafFar: 36, aniso: 8, foliage: 1,    tex: 1024, bloom: 4, geo: 0, near: 13 },
+  turbo:  { name: 'Турбо',    dpr: 1,    msaa: 2, lod: [0, 6, 0],    fog: 32, shadow: 2048, dyn: 384,  torch: 0,    far: 25, leafFar: 14, aniso: 1, foliage: 0.32, tex: 512,  bloom: 2, geo: 2, near: 2.5, key: 512 },
+  low:    { name: 'Скорость', dpr: 1,    msaa: 2, lod: [0, 12, 12], fog: 44, shadow: 2048, dyn: 512,  torch: 0,    far: 30, leafFar: 20, aniso: 2, foliage: 0.5,  tex: 512,  bloom: 3, geo: 1, near: 5, key: 640 },
+  medium: { name: 'Баланс',   dpr: 1.35, msaa: 2, lod: [11, 17, 17], fog: 56, shadow: 3072, dyn: 768,  torch: 768,  far: 38, leafFar: 27, aniso: 4, foliage: 0.75, tex: 1024, bloom: 4, geo: 0, own: 1, near: 7, key: 1024 },
+  high:   { name: 'Красота',  dpr: 1.8,  msaa: 4, lod: [20, 25, 28], fog: 84, shadow: 4096, dyn: 1024, torch: 1024, far: 48, leafFar: 36, aniso: 8, foliage: 1,    tex: 1024, bloom: 4, geo: 0, near: 13, key: 1536 },
 };
 
 export const MOON_DIR = new THREE.Vector3(-0.42, 0.8, -0.38).normalize();
@@ -21,7 +21,7 @@ export const MOON_DIR = new THREE.Vector3(-0.42, 0.8, -0.38).normalize();
 // Световая карта: две точки на метр. На большой карте на видеокарту уходят только изменившиеся строки
 export class Lightfield {
   constructor(map) {
-    this.map = map; const LW = this.w = map.W * 2, LH = this.h = map.H * 2; this.big = !!map.big;
+    this.map = map; const LW = this.w = map.W * 2, LH = this.h = map.H * 2; this.big = !!(map.big || map.clean);
     this.data = new Uint16Array(LW * LH * 4);
     this.tex = new THREE.DataTexture(this.data, LW, LH, THREE.RGBAFormat, THREE.HalfFloatType);
     this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter; this.tex.wrapS = this.tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -31,9 +31,9 @@ export class Lightfield {
   }
   blocked(x, z) { const { W, H, sight } = this.map, tx = x | 0, tz = z | 0; if (tx < 0 || tz < 0 || tx >= W || tz >= H) return true; return sight[tz * W + tx] > 2.2; }
   // Маска одной лампы: затухание, умноженное на видимость с мягким краем. Хранится только её квадрат
-  mask(lx, lz, rad) {
+  mask(lx, lz, rad, soft) {
     const LW = this.w, LH = this.h, x0 = Math.max(0, ((lx - rad) * 2) | 0), x1 = Math.min(LW - 1, ((lx + rad) * 2) | 0), z0 = Math.max(0, ((lz - rad) * 2) | 0), z1 = Math.min(LH - 1, ((lz + rad) * 2) | 0);
-    const w = x1 - x0 + 1, out = new Float32Array(w * (z1 - z0 + 1)), src = [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]];
+    const w = x1 - x0 + 1, out = new Float32Array(w * (z1 - z0 + 1)), src = soft ? [[0, 0], [0.4, 0.4], [-0.4, -0.4]] : [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]];
     for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
       const x = (i + 0.5) / 2, z = (j + 0.5) / 2, d = Math.hypot(x - lx, z - lz);
       if (d > rad) continue;
@@ -44,12 +44,26 @@ export class Lightfield {
         v += ok;
       }
       const f = 1 - d / rad;
-      out[(j - z0) * w + i - x0] = v / src.length * f * f / (0.35 + d * d * 0.055);
+      out[(j - z0) * w + i - x0] = v / src.length * f * f / (soft ? 0.5 + d * d * 0.045 : 0.35 + d * d * 0.055);
     }
     return { m: out, w, x0, x1, z0, z1 };
   }
   add(x, z, rad, r, g, b) { const { m, w, x0, x1, z0, z1 } = this.mask(x, z, rad), o = this.base; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const v = m[(j - z0) * w + i - x0], q = (j * this.w + i) * 3; if (v) { o[q] += v * r; o[q + 1] += v * g; o[q + 2] += v * b; } } }
-  lamp(x, z, rad, color) { this.masks.push({ ...this.mask(x, z, rad), c: color }); this.levels.push(0); this.last.push(-1); }
+  lamp(x, z, rad, color, soft) { this.masks.push({ ...this.mask(x, z, rad, soft), c: color }); this.levels.push(0); this.last.push(-1); return this.masks.length - 1; }
+  // достаёт ли лампа k до точки
+  reach(k, x, z) { const { m, w, x0, x1, z0, z1 } = this.masks[k], i = (x * 2) | 0, j = (z * 2) | 0; return i < x0 || i > x1 || j < z0 || j > z1 ? 0 : m[(j - z0) * w + i - x0]; }
+  // докуда от лампы видно по прямой: туда и ложится тень. Считается один раз на лампу
+  view(lx, lz, R = 20) {
+    const LW = this.w, LH = this.h, x0 = Math.max(0, ((lx - R) * 2) | 0), x1 = Math.min(LW - 1, ((lx + R) * 2) | 0), z0 = Math.max(0, ((lz - R) * 2) | 0), z1 = Math.min(LH - 1, ((lz + R) * 2) | 0), w = x1 - x0 + 1, m = new Uint8Array(w * (z1 - z0 + 1));
+    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const dx = (i + 0.5) / 2 - lx, dz = (j + 0.5) / 2 - lz, d = Math.hypot(dx, dz); if (d > R) continue; const n = Math.ceil(d / 0.45); let ok = 1; for (let s = 1; s < n; s++) if (this.blocked(lx + dx * s / n, lz + dz * s / n)) { ok = 0; break; } if (ok) m[(j - z0) * w + i - x0] = 255 * Math.min(1, (1 - d / R) * 2.2); }
+    return { m, w, x0, x1, z0, z1 };
+  }
+  // насколько темна тень в каждой клетке: на ярком месте её размывает свет соседних ламп
+  share(v) {
+    const LW = this.w, t = (this.ks ||= (() => { const q = new THREE.DataTexture(new Uint8Array(LW * this.h), LW, this.h, THREE.RedFormat, THREE.UnsignedByteType); q.minFilter = q.magFilter = THREE.LinearFilter; q.unpackAlignment = 1; return q; })()), D = t.image.data, A = this.acc; D.fill(0);
+    const { m, w, x0, x1, z0, z1 } = v; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const q = m[(j - z0) * w + i - x0]; if (q) D[j * LW + i] = q * (0.97 - 0.27 * Math.min(1, A[(j * LW + i) * 3 + 1] / 2)); }
+    t.needsUpdate = true; return t;
+  }
   // Затенение у стен и под мебелью + сколько неба видно из комнаты
   occlusion() {
     const M = this.map, { W, H } = M, LW = this.w, LH = this.h, YARD = (r) => r === Z.YARD || r === Z.ICE;
@@ -104,17 +118,23 @@ export const U = {
 };
 
 // Рассеянный свет окружения: косинусное среднее makeEnv для верха, горизонта и низа, посчитано заранее вместо выборки из куба
-const AMB = 'vec3 envAmb(float y){ return y>0.?mix(vec3(.048,.0455,.0518),vec3(.0926,.1099,.1455),y):mix(vec3(.048,.0455,.0518),vec3(.0053,.0059,.0065),-y); }\n';
+export const AMB = 'vec3 envAmb(float y){ return y>0.?mix(vec3(.048,.0455,.0518),vec3(.0926,.1099,.1455),y):mix(vec3(.048,.0455,.0518),vec3(.0053,.0059,.0065),-y); }\n';
 const VARY = 'varying vec3 vWP;\n';
 // Тени: неподвижная карта луны на всю оранжерею, малая карта для живых и карта фонарика
-const SHADOW = `
+export const SHADOW = `
 uniform highp sampler2DShadow uSh,uSd,uSt; uniform mat4 uShM,uSdM,uStM; uniform vec4 uTx; uniform vec3 uLod;
 bool inb(vec3 a){ return all(greaterThan(a,vec3(0.)))&&all(lessThan(a,vec3(1.))); }
 float shFix(vec3 p){ vec3 a=(uShM*vec4(p,1.)).xyz; a.z-=.0005; return inb(a)?textureLod(uSh,a,0.):1.; }
-float shMoon(vec3 p,vec3 n,float vd){ vec3 a=(uShM*vec4(p+n*.045,1.)).xyz; float s=1.; a.z-=.0004; if(inb(a)){ s=textureLod(uSh,a+vec3(uTx.x,uTx.y*.5,0.),0.); if(vd<uLod.x) s=(s+textureLod(uSh,a+vec3(-uTx.x*.8,uTx.y*.4,0.),0.)+textureLod(uSh,a+vec3(-uTx.x*.1,-uTx.y,0.),0.))*.3333; }
+float shMoon(vec3 p,vec3 n,float vd){ vec3 a=(uShM*vec4(p+n*.045,1.)).xyz; float s=1.; a.z-=.0004; if(inb(a)){ s=textureLod(uSh,a+vec3(uTx.x,uTx.y*.5,0.),0.); if(s>0.&&vd<uLod.x) s=(s+textureLod(uSh,a+vec3(-uTx.x*.8,uTx.y*.4,0.),0.)+textureLod(uSh,a+vec3(-uTx.x*.1,-uTx.y,0.),0.))*.3333; }
   if(s>0.){ vec3 b=(uSdM*vec4(p+n*.035,1.)).xyz; b.z-=.0008; if(inb(b)) s*=vd<uLod.x?(textureLod(uSd,b+vec3(uTx.z,uTx.z*.4,0.),0.)+textureLod(uSd,b-vec3(uTx.z*.4,uTx.z,0.),0.))*.5:textureLod(uSd,b,0.); } return s; }
 float shTorch1(vec3 p){ if(uTx.w==0.) return 1.; vec4 q=uStM*vec4(p,1.); if(q.w<.3) return 1.; vec3 a=q.xyz/q.w; a.z-=.0012/q.w; return inb(a)?textureLod(uSt,a,0.):1.; }
 float shTorch(vec3 p,vec3 n){ if(uTx.w==0.) return 1.; vec4 q=uStM*vec4(p+n*.03,1.); if(q.w<.3) return 1.; vec3 a=q.xyz/q.w; a.z-=.0012/q.w; if(!inb(a)) return 1.; float w=uTx.w*(1.+q.w*.06); return (textureLod(uSt,a+vec3(w,w*.4,0.),0.)+textureLod(uSt,a+vec3(-w*.8,w*.6,0.),0.)+textureLod(uSt,a+vec3(-w*.1,-w,0.),0.))*.3333; }
+`;
+// Тень от одной потолочной лампы, той, что ближе к чудовищу. uKs - какую долю света в этом месте даёт именно она: за стеной ноль, и тень туда не протекает
+export const KEYSH = `
+uniform highp sampler2DShadow uSk; uniform mat4 uSkM; uniform vec4 uKey; uniform sampler2D uKs;
+float keySh(vec3 p,vec3 n){ if(uKey.x<=0.) return 1.; vec4 q=uSkM*vec4(p+n*.035,1.); if(q.w<.3) return 1.; vec3 a=q.xyz/q.w; a.z-=.0011/q.w; vec2 e=abs(a.xy-.5); float m=max(e.x,e.y); if(m>.5||a.z>1.) return 1.; float w=uKey.y*(1.+q.w*.10);
+  float s=(textureLod(uSk,a+vec3(w,w*.4,0.),0.)+textureLod(uSk,a+vec3(-w*.8,w*.6,0.),0.)+textureLod(uSk,a+vec3(-w*.1,-w,0.),0.))*.3333; if(s>=1.) return 1.; return 1.-(1.-s)*smoothstep(.5,.42,m)*uKey.x*min(1.,textureLod(uKs,(p.xz+n.xz*.6)/uMap,0.).r*uKey.z); }
 `;
 // Туман посчитан заранее в грубом объёме перед камерой, материал лишь берёт из него две точки.
 // Поэтому кадру больше не нужна глубина: ни сохранять её, ни читать.
@@ -123,7 +143,7 @@ export const FOG = `
 uniform sampler2D uFx; uniform vec4 uFr;
 vec4 fxT(float k,vec2 u){ return textureLod(uFx,(vec2(mod(k,4.),floor(k*.25))+clamp(u,uFr.zw,1.-uFr.zw))*.25,0.); }
 vec4 fogUV(vec2 u,float z){ float s=min(sqrt(max(z,0.)*${(1 / FAR).toFixed(7)})*16.,15.99),k=floor(s); vec4 b=fxT(k,u); return k<1.?mix(vec4(0.,0.,0.,1.),b,s):mix(fxT(k-1.,u),b,s-k); }
-`, FOGF = FOG + 'vec4 fogF(){ return fogUV(gl_FragCoord.xy*uFr.xy,1./gl_FragCoord.w); }\n';
+`; export const FOGF = FOG + 'vec4 fogF(){ return fogUV(gl_FragCoord.xy*uFr.xy,1./gl_FragCoord.w); }\n';
 // Дописывает туман в конец любого материала
 export function fogged(m) {
   if (!m || m.userData.fx || m.colorWrite === false) return; m.userData.fx = 1; const end = m.blending === THREE.AdditiveBlending ? 'gl_FragColor.rgb*=fogF().a;' : m.blending === THREE.CustomBlending ? '{ vec4 ff=fogF(); gl_FragColor.rgb=gl_FragColor.rgb*ff.a+ff.rgb*gl_FragColor.a; }' : '{ vec4 ff=fogF(); gl_FragColor.rgb=gl_FragColor.rgb*ff.a+ff.rgb; }';
@@ -169,6 +189,7 @@ export const LGT = {
   uMD: { value: MOON_DIR }, uMC: { value: c3() }, uSh: { value: null }, uSd: { value: null }, uSt: { value: null }, uShM: { value: new THREE.Matrix4() }, uSdM: { value: new THREE.Matrix4() }, uStM: { value: new THREE.Matrix4() }, uTx: { value: new THREE.Vector4() }, uLod: { value: new THREE.Vector3(11, 17, 17) },
   uFx: { value: null }, uFr: { value: new THREE.Vector4() }, uBl: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uTP: { value: c3() }, uTD: { value: c3() }, uTC: { value: c3() }, uTK: { value: new THREE.Vector2(0.88, 0.97) },
   uPP: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uPC: { value: [c3(), c3(), c3()] }, uHS: { value: c3() }, uHG: { value: c3() }, uFar: { value: 25 }, uEnv: { value: null }, uEL: { value: 5 }, uEI: { value: 1 },
+  uSk: { value: null }, uSkM: { value: new THREE.Matrix4() }, uKey: { value: new THREE.Vector4() }, uKs: { value: null },
 };
 export function leafMaterial(atlas, far = LGT.uFar) {
   const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, toneMapped: false, uniforms: { map: { value: atlas }, uLF: U.uLF, uMap: U.uMap, uTime: U.uTime, uPush: U.uPush, uSky: U.uSky, ...LGT, uFar: far, uLoose: { value: far === LGT.uFar ? 0.55 : 0 } },
@@ -289,7 +310,7 @@ export function bloodMaterial(tex) {
 export function surf(mat, o = {}) {
   const extra = o.uniforms || {};
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, extra); for (const k of ['uSh', 'uSd', 'uSt', 'uShM', 'uSdM', 'uStM', 'uTx', 'uLod']) s.uniforms[k] = LGT[k];
+    Object.assign(s.uniforms, U, extra); for (const k of ['uSh', 'uSd', 'uSt', 'uShM', 'uSdM', 'uStM', 'uTx', 'uLod', 'uSk', 'uSkM', 'uKey', 'uKs']) s.uniforms[k] = LGT[k];
     s.vertexShader = VARY + (o.wind ? WIND : '') + (o.vhead || '') + '\n' + s.vertexShader;
     if (o.wind) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -307,7 +328,7 @@ export function surf(mat, o = {}) {
       vWP=(modelMatrix*w4).xyz; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', 'PhysicalMaterial material; material.diffuseColor=diffuseColor.rgb; material.diffuseContribution=diffuseColor.rgb*(1.-metalnessFactor);')
       .replace('#include <lights_fragment_begin>', lighting(!!o.leaf)).replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('void main() {', LIGHTS + 'void main() {');
-    s.fragmentShader = VARY + `uniform sampler2D uLF; uniform vec2 uMap; uniform float uTime,uDawn,uKin; uniform vec3 uSky;\n` + AMB + SHADOW + (o.fhead || '') + '\n' + s.fragmentShader;
+    s.fragmentShader = VARY + `uniform sampler2D uLF; uniform vec2 uMap; uniform float uTime,uDawn,uKin; uniform vec3 uSky;\n` + AMB + SHADOW + (o.key ? KEYSH : '') + (o.fhead || '') + '\n' + s.fragmentShader;
     if (o.orm) s.fragmentShader = s.fragmentShader
       .replace('#include <roughnessmap_fragment>', 'vec4 ormT=texture2D(roughnessMap,vRoughnessMapUv); float roughnessFactor=roughness*ormT.g; float cav=ormT.r;');
     if (o.color) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + o.color);
@@ -320,7 +341,7 @@ export function surf(mat, o = {}) {
         float fall=exp(-max(hy-2.4,0.)*.3); float occ=mix(1.,lf.a,exp(-hy*.55));
         ${o.orm ? 'occ*=mix(.45,1.,cav);' : ''}
         reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ*occ;
-        vec3 lamp=lf.rgb*(fall${o.neat ? '' : `*mix(1.,uKin,${(o.kin ?? 1).toFixed(2)})`}); vec3 alb=material.diffuseContribution*RECIPROCAL_PI;
+        vec3 lamp=lf.rgb*(fall${o.key ? '*keySh(vWP,nW)' : ''}${o.neat ? '' : `*mix(1.,uKin,${(o.kin ?? 1).toFixed(2)})`}); vec3 alb=material.diffuseContribution*RECIPROCAL_PI;
         float shade1=1.;
         ${o.leaf ? '' : `{ const vec3 LU=vec3(.3,.6,.1); vec2 pu=(vWP.xz+nW.xz)/uMap; float l0=dot(lf.rgb,LU); vec2 gr=vec2(dot(texture2D(uLF,pu+vec2(.9,0.)/uMap).rgb,LU),dot(texture2D(uLF,pu+vec2(0.,.9)/uMap).rgb,LU))-l0; float gl1=length(gr); vec3 ld=normalize(vec3(gr.x,gl1*.55+1e-5,gr.y)); float st=smoothstep(.0,.05,gl1/(l0+.004)); shade1=mix(.8,pow(max(0.,dot(nW,ld)*.62+.38),1.5)*1.75,st); ${o.neat ? 'shade1=max(shade1,.7);' : ''} }`}
         reflectedLight.indirectDiffuse+=lamp*alb*shade1*${o.orm ? 'mix(.5,1.,cav)' : '1.'};
@@ -330,7 +351,7 @@ export function surf(mat, o = {}) {
       }`);
     if (o.rim) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float rf=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.); outgoingLight+=uSky*rf*${o.rim.toFixed(2)}; }\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => JSON.stringify([o.wind, o.orm, o.leaf, o.rim, o.color, o.emit, o.vert, o.vnorm, o.fhead, o.vhead, o.mute, o.ownNormal, o.neat, o.kin]);
+  mat.customProgramCacheKey = () => JSON.stringify([o.wind, o.orm, o.leaf, o.rim, o.color, o.emit, o.vert, o.vnorm, o.fhead, o.vhead, o.mute, o.ownNormal, o.neat, o.kin, o.key]);
   return mat;
 }
 
@@ -348,12 +369,12 @@ const pass = (frag, uniforms, defines) => new THREE.ShaderMaterial({ vertexShade
 const FR = new THREE.Frustum(), PM = new THREE.Matrix4();
 export class Gfx {
   constructor(canvas, q) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
+    const r = this.r = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
     r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     // ближнее рисуется первым: закрытое им видеокарта отбросит, не считая свет
     r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(72, 1, 0.08, 260);
-    this.q = QUALITY[q]; this.scale = 1; this.frame = 0; this.thin = [];
+    this.q = QUALITY[q]; this.scale = 1; this.frame = 0; this.thin = []; this.veil = [];   // veil - кого не видно, а тень его видна: он за углом
     this.moon = new THREE.DirectionalLight(0xa9c4ff, 1.5); this.focus = new THREE.Vector3(); this.own = null;
     this.hemi = new THREE.HemisphereLight(0x5a7396, 0x1c1814, 0.5);
     this.torch = new THREE.SpotLight(0xffd9a2, 0, 24, 0.5, 0.75, 1.5);
@@ -434,7 +455,7 @@ export class Gfx {
   lights() {
     LGT.uLod.value.fromArray(this.q.lod); const L = LGT, col = (v, l) => v.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.visible ? l.intensity : 0), sh = this.sh;
     col(L.uMC.value, this.moon); L.uSh.value = sh.map.depthTexture; L.uSd.value = sh.dyn.depthTexture; L.uSt.value = sh.lamp ? sh.lamp.depthTexture : sh.dyn.depthTexture; L.uShM.value.copy(sh.uShM); L.uSdM.value.copy(sh.uSdM); L.uStM.value.copy(sh.uStM); L.uTx.value.set(sh.tx[0], sh.tx[1], 0.7 / this.q.dyn, sh.lamp && this.torch.intensity > 0 ? 1.1 / this.q.torch : 0);
-    L.uFar.value = this.q.leafFar; U.uWood.value = this.q.far + 60; const ev = this.scene.environment; if (ev) { L.uEnv.value = ev; L.uEL.value = Math.max(1, (ev.mipmaps?.length || 6) - 1); L.uEI.value = this.scene.environmentIntensity; }
+    const K = sh.key; L.uSk.value = sh.one.depthTexture; L.uSkM.value.copy(sh.uKeyM); L.uKey.value.set(K ? K.k : 0, 1.1 / this.q.key, K?.shift ? 1.5 : K?.r > 2.8 ? 1.3 : 1, 0); L.uFar.value = this.q.leafFar; U.uWood.value = this.q.far + 60; const ev = this.scene.environment; if (ev) { L.uEnv.value = ev; L.uEL.value = Math.max(1, (ev.mipmaps?.length || 6) - 1); L.uEI.value = this.scene.environmentIntensity; }
     L.uTP.value.copy(this.torch.position); L.uTD.value.copy(this.torch.position).sub(this.torch.target.position).normalize(); col(L.uTC.value, this.torch); L.uTK.value.set(Math.cos(this.torch.angle), Math.cos(this.torch.angle * (1 - this.torch.penumbra)));
     for (let i = 0; i < 3; i++) { const l = i ? i > 1 ? this.near : this.maw : this.hero; L.uPP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); col(L.uPC.value[i], l); }
     const h = this.hemi, k = h.intensity; L.uHS.value.set(h.color.r, h.color.g, h.color.b).multiplyScalar(k); L.uHG.value.set(h.groundColor.r, h.groundColor.g, h.groundColor.b).multiplyScalar(k);
@@ -466,7 +487,7 @@ export class Gfx {
   blit(m, t) { this.quad.material = m; this.r.setRenderTarget(t); this.r.render(this.qs, this.qc); }
   render(all) {
     const r = this.r, c = this.cam, sc = this.scene; this.frame++; r.info.reset(); if (!all && (this.sight || (this.frame & 3) === 1)) this.cull(); sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; c.updateMatrixWorld();
-    this.sh.update(sc, this.focus, this.torch, this.own, all); this.lights();
+    for (const [v] of this.veil) v.show(true); this.sh.update(sc, this.focus, this.torch, this.own, all); for (const [v, on] of this.veil) v.show(on); this.lights();
     const vu = this.mFog.uniforms; vu.uInv.value.copy(c.matrixWorld).multiply(c.projectionMatrixInverse); vu.uCam.value.copy(c.position); c.getWorldDirection(vu.uFwd.value);
     vu.uTorchP.value.copy(this.torch.position); vu.uTorchD.value.copy(this.torch.target.position).sub(this.torch.position).normalize(); vu.uTorch.value = this.torch.intensity * 0.0034;
     vu.uMaw.value.copy(this.maw.position); vu.uMawI.value = this.maw.intensity * 0.05; // в лёгких наборах туман считается через кадр, в очередь с тенью: он мягкий, отставания на 1/60 с не видно

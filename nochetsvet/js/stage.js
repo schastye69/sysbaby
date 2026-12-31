@@ -5,7 +5,7 @@ export const bare = (x, z) => Math.hypot(x - SPOT.x, z - SPOT.z) < 9;
 export class Stage {
   // at - где на карте стоит оранжерея
   constructor(gfx, lf, wv, at = { x: 0, z: 0 }) {
-    const C = this.c = { x: SPOT.x + at.x, z: SPOT.z + at.z }; this.gfx = gfx; this.lf = lf; this.wv = wv; this.slot = lf.levels.length - 1; this.lt = 0; this.low = lf.map?.ward;
+    const C = this.c = { x: SPOT.x + at.x, z: SPOT.z + at.z }; this.gfx = gfx; this.lf = lf; this.wv = wv; this.slot = lf.slot ?? lf.levels.length - 1; this.lt = 0; this.low = lf.map?.ward;
     this.mon = { x: C.x + 0.7, y: 0, z: C.z - 0.35, px: C.x + 0.7, py: 0, pz: C.z - 0.35, vx: 0, vz: 0, yaw: -0.12, pyaw: -0.12, sleep: 0, stun: 0, wind: 0, lunge: 0, eat: 0, sense: 0, act: 0, chasing: false };
     this.man = { id: 1, state: 'free', x: C.x - 1.25, y: 0, z: C.z + 0.95, vx: 0, vy: 0, vz: 0, yaw: 0.35, ground: true, roll: 0, sneak: false, acting: 0, landT: 0, fear: 0 };
   }
