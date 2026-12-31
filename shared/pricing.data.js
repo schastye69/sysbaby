@@ -66,15 +66,15 @@
   var TIERS = [
     {
       "id": "opinion",
-      "amount": 250,
+      "amount": 290,
       "group": "design",
       "credit": true,
       "display": {
-        "en": "€250",
-        "ru": "€250",
-        "ee": "250 €",
-        "fi": "250 €",
-        "ka": "250 €"
+        "en": "€290",
+        "ru": "€290",
+        "ee": "290 €",
+        "fi": "290 €",
+        "ka": "290 €"
       }
     },
     {
@@ -96,9 +96,9 @@
       "from": true,
       "group": "design",
       "creditMax": {
-        "card": 200,
-        "showcase": 360,
-        "frontdesk": 900
+        "card": 158,
+        "showcase": 356,
+        "frontdesk": 876
       },
       "display": {
         "en": "from €490",
@@ -107,104 +107,109 @@
         "fi": "alk. 490 €",
         "ka": "მინ. 490 €"
       },
-      "perPage": 100
+      "perPage": 120,
+      "creditShare": 0.2
     },
     {
       "id": "systemDesign",
-      "amount": 2000,
+      "amount": 2500,
       "from": true,
       "group": "design",
       "creditMax": {
-        "office": 1000
+        "office": 1780
       },
       "screens": 10,
-      "perScreen": 200,
+      "perScreen": 250,
       "display": {
-        "en": "from €2,000",
-        "ru": "от €2\u00A0000",
-        "ee": "alates 2000 €",
-        "fi": "alk. 2\u00A0000 €",
-        "ka": "მინ. 2\u00A0000 €"
-      }
+        "en": "from €2,500",
+        "ru": "от €2\u00A0500",
+        "ee": "alates 2500 €",
+        "fi": "alk. 2\u00A0500 €",
+        "ka": "მინ. 2\u00A0500 €"
+      },
+      "creditShare": 0.2
     },
     {
       "id": "brand",
-      "amount": 1200,
+      "amount": 1400,
       "from": true,
       "group": "design",
       "display": {
-        "en": "from €1,200",
-        "ru": "от €1\u00A0200",
-        "ee": "alates 1200 €",
-        "fi": "alk. 1\u00A0200 €",
-        "ka": "მინ. 1\u00A0200 €"
+        "en": "from €1,400",
+        "ru": "от €1\u00A0400",
+        "ee": "alates 1400 €",
+        "fi": "alk. 1\u00A0400 €",
+        "ka": "მინ. 1\u00A0400 €"
       },
       "creditPlans": [
         "frontdesk",
         "office"
-      ]
+      ],
+      "creditMinBase": {
+        "frontdesk": 4380
+      }
     },
     {
       "id": "process",
-      "amount": 1200,
+      "amount": 1680,
       "from": true,
       "group": "automation",
-      "monthly": 100,
+      "monthly": 140,
       "display": {
-        "en": "from €1,200",
-        "ru": "от €1\u00A0200",
-        "ee": "alates 1200 €",
-        "fi": "alk. 1\u00A0200 €",
-        "ka": "მინ. 1\u00A0200 €"
+        "en": "from €1,680",
+        "ru": "от €1\u00A0680",
+        "ee": "alates 1680 €",
+        "fi": "alk. 1\u00A0680 €",
+        "ka": "მინ. 1\u00A0680 €"
       }
     },
     {
       "id": "card",
-      "amount": 690,
+      "amount": 790,
       "group": "twin",
       "display": {
-        "en": "€690",
-        "ru": "€690",
-        "ee": "690 €",
-        "fi": "690 €",
-        "ka": "690 €"
+        "en": "€790",
+        "ru": "€790",
+        "ee": "790 €",
+        "fi": "790 €",
+        "ka": "790 €"
       }
     },
     {
       "id": "showcase",
-      "amount": 1200,
+      "amount": 1780,
       "group": "twin",
       "display": {
-        "en": "€1,200",
-        "ru": "€1\u00A0200",
-        "ee": "1200 €",
-        "fi": "1\u00A0200 €",
-        "ka": "1\u00A0200 €"
+        "en": "€1,780",
+        "ru": "€1\u00A0780",
+        "ee": "1780 €",
+        "fi": "1\u00A0780 €",
+        "ka": "1\u00A0780 €"
       }
     },
     {
       "id": "frontdesk",
-      "amount": 3000,
+      "amount": 4380,
       "group": "twin",
       "display": {
-        "en": "€3,000",
-        "ru": "€3\u00A0000",
-        "ee": "3000 €",
-        "fi": "3\u00A0000 €",
-        "ka": "3\u00A0000 €"
+        "en": "€4,380",
+        "ru": "€4\u00A0380",
+        "ee": "4380 €",
+        "fi": "4\u00A0380 €",
+        "ka": "4\u00A0380 €"
       }
     },
     {
       "id": "office",
-      "amount": 6000,
+      "amount": 8900,
       "from": true,
       "group": "twin",
       "display": {
-        "en": "from €6,000",
-        "ru": "от €6\u00A0000",
-        "ee": "alates 6000 €",
-        "fi": "alk. 6\u00A0000 €",
-        "ka": "მინ. 6\u00A0000 €"
+        "en": "from €8,900",
+        "ru": "от €8\u00A0900",
+        "ee": "alates 8900 €",
+        "fi": "alk. 8\u00A0900 €",
+        "ka": "მინ. 8\u00A0900 €"
       }
     }
   ];
@@ -215,36 +220,36 @@
   var PLANS = [
     {
       "id": "card",
-      "amount": 59,
+      "amount": 69,
       "hours": 0.5,
       "langs": 2,
-      "buyoutBase": 690,
+      "buyoutBase": 790,
       "launchWeeks": "2–4",
       "pages": 1
     },
     {
       "id": "showcase",
-      "amount": 100,
+      "amount": 149,
       "hours": 1,
       "langs": 2,
-      "buyoutBase": 1200,
+      "buyoutBase": 1780,
       "launchWeeks": "4–6"
     },
     {
       "id": "frontdesk",
-      "amount": 250,
+      "amount": 365,
       "hours": 2,
       "langs": 3,
-      "buyoutBase": 3000,
+      "buyoutBase": 4380,
       "launchWeeks": "6–10",
       "recommended": true
     },
     {
       "id": "office",
-      "amount": 500,
+      "amount": 745,
       "hours": 6,
       "langs": 4,
-      "buyoutBase": 6000,
+      "buyoutBase": 8900,
       "launchWeeks": null,
       "from": true,
       "priority": true,
@@ -286,16 +291,16 @@
       "id": "lang",
       "share": 0.1,
       "oneoff": {
-        "card": 69,
-        "showcase": 120,
-        "frontdesk": 300,
-        "office": 600
+        "card": 79,
+        "showcase": 178,
+        "frontdesk": 438,
+        "office": 890
       },
       "monthly": {
-        "card": 6,
-        "showcase": 10,
-        "frontdesk": 25,
-        "office": 50
+        "card": 7,
+        "showcase": 15,
+        "frontdesk": 37,
+        "office": 75
       }
     },
     {
@@ -304,15 +309,15 @@
     },
     {
       "id": "seoStart",
-      "oneoff": 400
+      "oneoff": 490
     },
     {
       "id": "seoMonthly",
-      "monthly": 120
+      "monthly": 290
     },
     {
       "id": "maps",
-      "oneoff": 80
+      "oneoff": 120
     },
     {
       "id": "mail",
@@ -320,7 +325,7 @@
     },
     {
       "id": "booking",
-      "oneoff": 160
+      "oneoff": 180
     },
     {
       "id": "move",
@@ -349,20 +354,20 @@
         "id": "birth",
         "prices": {
           "card": [
-            450,
-            39
+            580,
+            49
           ],
           "showcase": [
-            790,
-            69
+            1180,
+            99
           ],
           "frontdesk": [
-            2100,
-            175
+            2980,
+            249
           ],
           "office": [
-            4200,
-            350
+            5900,
+            495
           ]
         },
         "langs": {
@@ -370,27 +375,39 @@
           "showcase": 1,
           "frontdesk": 2,
           "office": 3
+        },
+        "hours": {
+          "card": 0.5,
+          "showcase": 0.75,
+          "frontdesk": 1.5,
+          "office": 4
         }
       },
       {
         "id": "grow",
         "prices": {
           "card": [
-            690,
-            59
+            790,
+            69
           ],
           "showcase": [
-            1200,
-            100
+            1780,
+            149
           ],
           "frontdesk": [
-            3000,
-            250
+            4380,
+            365
           ],
           "office": [
-            6000,
-            500
+            8900,
+            745
           ]
+        },
+        "hours": {
+          "card": 0.5,
+          "showcase": 1,
+          "frontdesk": 2,
+          "office": 6
         }
       },
       {
@@ -401,16 +418,16 @@
             95
           ],
           "showcase": [
-            1900,
-            160
+            2580,
+            215
           ],
           "frontdesk": [
-            4800,
-            400
+            5980,
+            499
           ],
           "office": [
-            9600,
-            800
+            12900,
+            1075
           ]
         },
         "langs": {
@@ -418,6 +435,12 @@
           "showcase": 3,
           "frontdesk": 4,
           "office": 5
+        },
+        "hours": {
+          "card": 0.75,
+          "showcase": 1.5,
+          "frontdesk": 3,
+          "office": 8
         }
       }
     ]
@@ -518,8 +541,12 @@
     var t = tierById(tierId);
     if (!t) return 0;
     if (t.credit === true) return t.amount;
-    if (t.creditPlans) return t.creditPlans.indexOf(planId) !== -1 ? t.amount : 0;   /* r10: целиком — только в этих планах */
-    if (t.creditMax) return t.creditMax[planId] || 0;
+    var pl = planById(planId);
+    if (t.creditPlans) {   /* r10: целиком — только в этих планах; creditMinBase — начиная с уровня с такой разовой ценой */
+      if (t.creditMinBase && t.creditMinBase[planId] && !(pl && pl.buyoutBase >= t.creditMinBase[planId])) return 0;
+      return t.creditPlans.indexOf(planId) !== -1 ? t.amount : 0;
+    }
+    if (t.creditMax && t.creditMax[planId]) return t.creditShare && pl ? Math.round(pl.buyoutBase * t.creditShare) : t.creditMax[planId];   /* D-1932: доля разовой цены выбранного уровня */
     return 0;
   }
   function creditFor(tierId, planId, paid) {
@@ -539,8 +566,8 @@
     SHARE_LO: 0.30,
     SHARE_HI: 0.50,
     MAX_PAYBACK: 18,
-    PRICE_LO: 3000,
-    PRICE_HI: 6000,
+    PRICE_LO: 4380,
+    PRICE_HI: 8900,
     tierById: tierById,
     priceOf: function (id, lang) {
       var tier = tierById(id);
@@ -551,11 +578,11 @@
       return tier.display[lang] || tier.display.en;
     },
     plans: PLANS,
-    planTermMonths: 6,
+    planTermMonths: 12,
     buyoutShare: SHARE,
     ownAfterMonths: 24,
     priceLockMonths: 24,
-    capacityPerMonth: 3,
+    capacityPerMonth: 2,
     capacityCardsPerMonth: 2,
     creditDays: 60,
     creditCap: "buyoutBase",
@@ -608,8 +635,10 @@
       var p = planById(id);
       if (!p || p.hours == null) return "";
       /* ka: «წთ» (წუთი) и «სთ» (საათი) — принятые грузинские сокращения минуты и часа */
-      if (p.hours < 1) return Math.round(p.hours * 60) + (lang === "ru" ? " \u043C\u0438\u043D" : lang === "ka" ? " \u10EC\u10D7" : " min");
-      return p.hours + (lang === "ru" ? " \u0447" : lang === "ka" ? " \u10E1\u10D7" : " h");
+      var hh = Math.floor(p.hours), mm = Math.round((p.hours - hh) * 60), out = [];
+      if (hh) out.push(hh + (lang === "ru" ? " \u0447" : lang === "ka" ? " \u10E1\u10D7" : " h"));
+      if (mm) out.push(mm + (lang === "ru" ? " \u043C\u0438\u043D" : lang === "ka" ? " \u10EC\u10D7" : " min"));
+      return out.join(" ");
     },
     oneoffFrom: function (lang) {
       var lo = null;
@@ -628,6 +657,13 @@
         var v = careAmount(lvl.plans[k]);
         if (v != null && (lo === null || v < lo)) lo = v;
       }
+      /* D-1932: «от …» — самый доступный уровень, как у planFrom и oneoffFrom */
+      LEVELS.list.forEach(function (l) {
+        lvl.plans.forEach(function (pid) {
+          var v = l.prices[pid] ? Math.ceil(l.prices[pid][1] * (1 - SHARE)) : null;
+          if (v !== null && (lo === null || v < lo)) lo = v;
+        });
+      });
       return lo === null ? "" : fromWord(lang) + " " + fmtAmount(lang, lo) + "\u00A0" + unitOf(lang);
     },
     buyout: {

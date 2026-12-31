@@ -1,46 +1,26 @@
-/* ===========================================================================
-   KAHJUABI24 — production stylesheet
-
-   ONE GRAMMAR: THE SHIELD.
-   The client's 2026 mark is an open shield — two strokes with a gap and a
-   notch. Everything here is derived from it and nothing competes with it:
-   the angle (14px chamfer), the seam, the two grounds, the gradient edge.
-   Palette is measured from the Illustrator vector, not chosen:
-   purple #3C267B, amber #F3A30F, flame #F1481C.
-
-   Grounds:  NIGHT (outside, exposed) · PAPER (inside, in order)
-             PURPLE (the institution)
-   =========================================================================== */
 
 :root{
   --c-paper:#F5F3F0; --c-paper-raised:#FCFBFA; --c-paper-sunk:#E9E5E1;
   --c-ink:#17141A; --c-ink-muted:#4E4A53; --c-ink-faint:#615C67;
   --c-rule:#D8D3D0; --c-rule-strong:#8B8589;
-
-  /* night — the facade. Faintly purple-tinted so it belongs to the mark. */
   --c-asphalt:#17141A; --c-asphalt-raised:#221E27; --c-asphalt-sunk:#100D13;
   --c-ink-inv:#F5F3F0; --c-ink-inv-muted:#A5A0AA; --c-ink-inv-faint:#8B8693;
   --c-rule-inv:#302B36; --c-rule-inv-strong:#666070;
-
-  /* brand — taken from the 2026 logo (Illustrator vector) */
-  --c-purple:#3C267B;         /* wordmark */
+  --c-purple:#3C267B;         
   --c-purple-deep:#2A1B57;
-  --c-amber:#F3A30F;          /* shield gradient, warm end */
-  --c-flame:#F1481C;          /* shield gradient, hot end */
-  --c-hivis:#F3A30F;          /* accent on night */
-  --c-hivis-deep:#A3540A;     /* text-safe accent on paper */
-  --c-blue:#3C267B;           /* links on paper = brand purple */
+  --c-amber:#F3A30F;          
+  --c-flame:#F1481C;          
+  --c-hivis:#F3A30F;          
+  --c-hivis-deep:#A3540A;     
+  --c-blue:#3C267B;           
   --c-settled:#1B6A4A; --c-alert:#94271A;
-
   --g-bg:var(--c-paper); --g-bg-raised:var(--c-paper-raised); --g-bg-sunk:var(--c-paper-sunk);
   --g-fg:var(--c-ink); --g-fg-muted:var(--c-ink-muted); --g-fg-faint:var(--c-ink-faint);
   --g-rule:var(--c-rule); --g-rule-strong:var(--c-rule-strong);
   --g-accent:var(--c-hivis-deep); --g-link:var(--c-blue);
-
   --f-display:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
   --f-text:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-
   --t-d0:clamp(2.5rem,1.1rem + 6.2vw,5.75rem);
   --t-d1:clamp(1.875rem,1.28rem + 2.6vw,3.25rem);
   --t-d2:clamp(1.5rem,1.2rem + 1.35vw,2.25rem);
@@ -49,41 +29,34 @@
   --t-body:clamp(1rem,0.97rem + 0.13vw,1.0625rem);
   --t-small:.9375rem; --t-mono:.75rem; --t-mono-sm:.6875rem;
   --tr-mono:.14em;
-
   --s-1:.25rem;--s-2:.5rem;--s-3:.75rem;--s-4:1rem;--s-5:1.5rem;
   --s-6:2rem;--s-7:3rem;--s-8:4rem;--s-9:6rem;
   --s-section:clamp(3.25rem,1.9rem + 5.5vw,7rem);
   --s-band:clamp(2.25rem,1.6rem + 3vw,4.5rem);
-
   --grid-max:1480px;
   --grid-gutter:clamp(1rem,.55rem + 2vw,2.25rem);
   --grid-margin:clamp(1.125rem,.2rem + 4.2vw,4.25rem);
   --measure:64ch;
-
   --r-input:2px;
   --ease-settle:cubic-bezier(.2,.8,.2,1);
   --ease-rule:cubic-bezier(.16,1,.3,1);
   --d-instant:90ms;--d-quick:160ms;--d-settle:260ms;--d-draw:620ms;
   --focus-c:var(--c-hivis-deep);
   --callbar-h:0px;
-  --scroll:0;              /* 0→1, written by app.js */
+  --scroll:0;              
 }
-
 [data-ground="roadside"]{
   --g-bg:var(--c-asphalt); --g-bg-raised:var(--c-asphalt-raised); --g-bg-sunk:var(--c-asphalt-sunk);
   --g-fg:var(--c-ink-inv); --g-fg-muted:var(--c-ink-inv-muted); --g-fg-faint:var(--c-ink-inv-faint);
   --g-rule:var(--c-rule-inv); --g-rule-strong:var(--c-rule-inv-strong);
   --g-accent:var(--c-hivis); --g-link:var(--c-hivis); --focus-c:var(--c-hivis);
 }
-
 @media (prefers-reduced-motion:reduce){
   :root{--d-instant:1ms;--d-quick:1ms;--d-settle:1ms;--d-draw:1ms}
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;
     transition-duration:1ms!important;scroll-behavior:auto!important}
 }
 @media (forced-colors:active){ .hair{forced-color-adjust:none;background:CanvasText} }
-
-/* ── reset ───────────────────────────────────────────────────────────────── */
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;background:var(--c-paper);color:var(--c-ink);
@@ -98,8 +71,6 @@ a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--focus-c);outline-offset:3px}
 ::selection{background:var(--c-hivis);color:var(--c-ink)}
-
-/* ── layout ──────────────────────────────────────────────────────────────── */
 .ground{background:var(--g-bg);color:var(--g-fg)}
 .shell{width:100%;max-width:var(--grid-max);margin-inline:auto;padding-inline:var(--grid-margin)}
 .section{padding-block:var(--s-section)}
@@ -109,14 +80,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stack-lg>*+*{margin-top:var(--s-5)}
 .hair{height:1px;background:var(--g-rule);border:0;margin:0}
 .nowrap{white-space:nowrap}
-
 .ledger{display:grid;gap:var(--s-4) var(--grid-gutter);grid-template-columns:1fr}
 @media (min-width:1000px){
   .ledger{grid-template-columns:8.5rem minmax(0,1fr) 15rem}
   .ledger--duo{grid-template-columns:8.5rem minmax(0,1fr)}
 }
-
-/* ── type ────────────────────────────────────────────────────────────────── */
 .mono{font-family:var(--f-mono);font-size:var(--t-mono);letter-spacing:var(--tr-mono);
   line-height:1.35;text-transform:uppercase;font-weight:500;font-variant-numeric:tabular-nums}
 .mono--sm{font-size:var(--t-mono-sm)}
@@ -138,35 +106,24 @@ button,input,select,textarea{font:inherit;color:inherit}
   border-bottom:2px solid transparent;padding-bottom:2px;
   transition:border-color var(--d-quick) var(--ease-settle)}
 .link:hover{border-bottom-color:var(--c-hivis)}
-
 .bullets{display:grid;gap:0;margin-top:var(--s-2)}
 .bullets li{position:relative;padding:var(--s-3) 0 var(--s-3) var(--s-6);
   border-top:1px solid var(--g-rule);max-width:var(--measure)}
 .bullets li:last-child{border-bottom:1px solid var(--g-rule)}
 .bullets li::before{content:"";position:absolute;left:0;top:1.45em;
   width:var(--s-4);height:2px;background:var(--c-hivis)}
-
-/* index marker + road-marking scroll line */
 .index{font-family:var(--f-mono);font-size:var(--t-mono-sm);font-weight:500;
   letter-spacing:var(--tr-mono);text-transform:uppercase;color:var(--g-fg-faint);
   display:flex;align-items:baseline;gap:var(--s-3);position:relative}
 .index--inv{color:var(--c-hivis)}
 .index--lg{font-size:var(--t-mono)}
 @media (min-width:1000px){.index{position:sticky;top:5.75rem;align-self:start}}
-
-/* ── skip / barrier ──────────────────────────────────────────────────────── */
 .skip{position:absolute;left:var(--s-4);top:-5rem;z-index:120;background:var(--c-ink);
   color:var(--c-paper);padding:var(--s-3) var(--s-5);transition:top var(--d-quick) var(--ease-settle)}
 .skip:focus{top:var(--s-3)}
-
-/* EFFECT — barrier. On navigation an amber boom-barrier sweeps down and lifts,
-   the way the gate at a service yard does. Only when the browser supports
-   View Transitions; otherwise nothing happens and navigation is normal. */
 .barrier.is-down{animation:barrier .5s var(--ease-rule) forwards}
 @keyframes barrier{0%{transform:scaleX(0)}55%{transform:scaleX(1)}
   56%{transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}
-
-/* ── masthead ────────────────────────────────────────────────────────────── */
 .masthead{position:sticky;top:0;z-index:60;background:rgb(244 242 238 /.9);
   backdrop-filter:saturate(1.5) blur(16px);border-bottom:1px solid var(--c-rule)}
 .masthead__bar{display:flex;align-items:center;justify-content:space-between;
@@ -175,7 +132,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand img{height:34px;width:auto}
 .brand--inv img{filter:brightness(0) invert(1)}
 .masthead__right{display:flex;align-items:center;gap:var(--s-3)}
-
 .nav{display:none}
 @media (min-width:1180px){
   .nav{display:flex;align-items:center;gap:var(--s-5);flex:1;justify-content:center}
@@ -189,9 +145,6 @@ button,input,select,textarea{font:inherit;color:inherit}
   .nav a:hover::after,.nav a[aria-current="page"]::after{transform:scaleX(1)}
   .nav a[aria-current="page"]{color:var(--c-ink)}
 }
-
-/* EFFECT — live open/closed, computed in Europe/Tallinn from the hours the
-   client publishes. An effect that is also information. */
 .chip{display:none;align-items:center;min-height:26px;gap:var(--s-2);font-family:var(--f-mono);
   font-size:var(--t-mono-sm);letter-spacing:var(--tr-mono);text-transform:uppercase;
   font-weight:500;padding:.3rem .6rem;border:1px solid var(--g-rule-strong);
@@ -205,7 +158,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip[data-state="weekend"]{color:var(--c-hivis-deep);border-color:currentColor}
 [data-ground="roadside"] .chip[data-state="weekend"]{color:var(--c-hivis)}
 @keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}
-
 .lang{display:flex;gap:1px;background:var(--c-rule-strong);
   border:1px solid var(--c-rule-strong);width:max-content;justify-self:start}
 .lang a{display:flex;align-items:center;min-height:26px;padding:.25rem .6rem;background:var(--c-paper);text-decoration:none;
@@ -213,7 +165,6 @@ button,input,select,textarea{font:inherit;color:inherit}
   text-transform:uppercase;color:var(--c-ink-muted);transition:background var(--d-quick)}
 .lang a:hover{background:var(--c-paper-sunk);color:var(--c-ink)}
 .lang a[aria-current="true"]{background:var(--c-ink);color:var(--c-paper)}
-
 .burger{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);
   min-height:44px;min-width:44px;padding:0 var(--s-3);border:1px solid var(--c-rule-strong);
   border-radius:var(--r-input);cursor:pointer;background:transparent;
@@ -227,7 +178,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .burger__ico span:nth-child(1){top:0}.burger__ico span:nth-child(2){bottom:0}
 [aria-expanded="true"] .burger__ico span:nth-child(1){transform:translateY(4px) rotate(45deg)}
 [aria-expanded="true"] .burger__ico span:nth-child(2){transform:translateY(-4px) rotate(-45deg)}
-
 .drawer{position:fixed;inset:0;z-index:70;background:var(--c-asphalt);color:var(--c-ink-inv);
   display:flex;flex-direction:column;transform:translateY(-100%);visibility:hidden;
   transition:transform var(--d-settle) var(--ease-settle),visibility 0s linear var(--d-settle);
@@ -246,8 +196,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .drawer .lang{background:var(--c-rule-inv-strong);border-color:var(--c-rule-inv-strong)}
 .drawer .lang a{background:var(--c-asphalt-raised);color:var(--c-ink-inv-muted)}
 .drawer .lang a[aria-current="true"]{background:var(--c-hivis);color:var(--c-ink)}
-
-/* ── buttons ─────────────────────────────────────────────────────────────── */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-3);
   min-height:54px;padding:var(--s-3) var(--s-6);font-weight:600;font-size:1.0625rem;
   letter-spacing:-.006em;border-radius:var(--r-input);cursor:pointer;text-decoration:none;
@@ -263,8 +211,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn--ghost:hover{border-color:var(--g-fg);background:var(--g-bg-raised)}
 .btn--lg{min-height:64px;font-size:1.125rem;width:100%}
 @media (min-width:600px){.btn--lg{width:auto;min-width:17rem}}
-
-/* ── hero ────────────────────────────────────────────────────────────────── */
 .hero{padding-block:clamp(2.5rem,1rem + 6vw,5.5rem) clamp(2.5rem,1rem + 4vw,4rem)}
 .hero__grid{display:grid;gap:var(--s-6) var(--grid-gutter);grid-template-columns:1fr;
   align-items:end}
@@ -274,8 +220,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero__cta{display:flex;flex-wrap:wrap;gap:var(--s-3);margin-top:var(--s-6)}
 .hero__fig{position:relative;overflow:hidden;background:var(--c-paper-sunk)}
 .hero__fig img{width:100%;height:auto;filter:grayscale(1) contrast(1.08)}
-/* EFFECT — appraiser's overlay. A measuring grid and two corner marks fade in
-   over the photograph, the way an assessor frames a vehicle before valuing it. */
 .hero__scan{position:absolute;inset:0;pointer-events:none;opacity:0;
   background:
     linear-gradient(90deg,var(--c-hivis) 0 2px,transparent 2px) 0 0/25% 100%,
@@ -283,8 +227,6 @@ button,input,select,textarea{font:inherit;color:inherit}
   mask-image:radial-gradient(120% 90% at 50% 50%,#000 20%,transparent 72%);
   animation:scan 1.1s var(--ease-settle) .35s forwards}
 @keyframes scan{to{opacity:.28}}
-
-/* ── SOS band ────────────────────────────────────────────────────────────── */
 .sos{position:relative;overflow:hidden;border-top:0;
   background:linear-gradient(180deg,#1B1720,var(--c-asphalt))}
 .sos::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;z-index:4;
@@ -295,8 +237,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sos__hours{margin-top:var(--s-6);padding-top:var(--s-4);
   border-top:1px solid var(--g-rule);color:var(--g-fg-muted);
   text-transform:none;letter-spacing:.02em;line-height:1.6}
-
-/* ── service tiles ───────────────────────────────────────────────────────── */
 .tiles{display:grid;gap:1px;background:var(--g-rule);border:1px solid var(--g-rule);
   grid-template-columns:1fr}
 @media (min-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}}
@@ -313,8 +253,6 @@ button,input,select,textarea{font:inherit;color:inherit}
   background:var(--c-hivis);transform:scaleX(0);transform-origin:left;
   transition:transform var(--d-settle) var(--ease-rule)}
 .tile:hover::after{transform:scaleX(1)}
-
-/* ── checklist ───────────────────────────────────────────────────────────── */
 .checklist{display:grid;gap:0;counter-reset:c}
 .check{position:relative;display:grid;gap:var(--s-2) var(--s-5);align-items:center;
   grid-template-columns:auto 40px 1fr auto;padding-block:var(--s-4);
@@ -337,8 +275,6 @@ button,input,select,textarea{font:inherit;color:inherit}
   .check{grid-template-columns:auto 1fr auto}
   .check__ico{display:none}
 }
-
-/* ── insurers ────────────────────────────────────────────────────────────── */
 .insurers{display:grid;gap:1px;background:var(--g-rule);border:1px solid var(--g-rule);
   grid-template-columns:repeat(2,1fr)}
 @media (min-width:600px){.insurers{grid-template-columns:repeat(5,1fr)}}
@@ -348,8 +284,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .insurers img{max-height:38px;width:auto;filter:grayscale(1);opacity:.62;
   transition:filter var(--d-settle) var(--ease-settle),opacity var(--d-settle) var(--ease-settle)}
 .insurers li:hover img{filter:none;opacity:1}
-
-/* ── figures ─────────────────────────────────────────────────────────────── */
 .figstack{display:grid;gap:1px;background:var(--g-rule);border:1px solid var(--g-rule)}
 @media (max-width:999px){.figstack{grid-template-columns:1fr 1fr}}
 .figstack{position:relative}
@@ -363,7 +297,6 @@ button,input,select,textarea{font:inherit;color:inherit}
   background:linear-gradient(150deg,rgb(60 38 123 /.55),rgb(241 72 28 /.22));
   mix-blend-mode:screen}
 .figstack:hover img{filter:grayscale(.15) contrast(1.06) brightness(1);transform:scale(1.015)}
-
 .fleet{display:grid;gap:var(--s-5);grid-template-columns:1fr}
 @media (min-width:640px){.fleet{grid-template-columns:repeat(3,1fr)}}
 .car figure{margin:0;position:relative;overflow:hidden}
@@ -373,8 +306,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .car figcaption{display:flex;align-items:baseline;gap:var(--s-3);padding-top:var(--s-3);
   border-top:2px solid var(--c-hivis);margin-top:var(--s-3);font-weight:600}
 .car figcaption .num{color:var(--g-fg-faint)}
-
-/* ── link rows ───────────────────────────────────────────────────────────── */
 .links{display:grid}
 .linkrow{display:grid;grid-template-columns:auto 34px 1fr auto;gap:var(--s-4);
   align-items:center;padding-block:var(--s-4);border-top:1px solid var(--g-rule);
@@ -392,13 +323,9 @@ button,input,select,textarea{font:inherit;color:inherit}
   transition:transform var(--d-settle) var(--ease-rule)}
 .linkrow:hover .linkrow__go{transform:translate(3px,-3px)}
 @media (max-width:639px){.linkrow{grid-template-columns:auto 1fr auto}.linkrow__ico{display:none}}
-
-/* ── page head ───────────────────────────────────────────────────────────── */
 .pagehead{padding-block:clamp(2.25rem,1rem + 5vw,4.5rem) clamp(1.5rem,1rem + 2vw,2.5rem)}
 .pagehead .d0{margin-top:var(--s-4);max-width:20ch}
 .pagehead__sub{margin-top:var(--s-5)}
-
-/* ── contact / form ──────────────────────────────────────────────────────── */
 .contact{display:grid;gap:1px;background:var(--g-rule);border:1px solid var(--g-rule)}
 @media (min-width:760px){.contact{grid-template-columns:repeat(3,1fr)}}
 .contact__c{background:var(--g-bg);padding:var(--s-5);display:grid;gap:var(--s-2);
@@ -406,7 +333,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .contact__c a{font-size:1.125rem;font-weight:600;text-decoration:none;letter-spacing:-.01em}
 .contact__c a:hover{color:var(--g-link)}
 .contact__co{font-family:var(--f-display);font-size:1.375rem;font-weight:700;letter-spacing:-.02em}
-
 .form{display:grid;gap:var(--s-5);max-width:44rem;margin-top:var(--s-5)}
 .field{display:flex;flex-direction:column;gap:var(--s-2)}
 .field__l{font-family:var(--f-mono);font-size:var(--t-mono-sm);letter-spacing:var(--tr-mono);
@@ -420,11 +346,8 @@ textarea.field__c{min-height:9rem;resize:vertical;line-height:1.55}
 .form__status{padding:var(--s-4) var(--s-5);border-left:3px solid var(--c-settled);
   background:#E9F1EC;font-size:var(--t-small)}
 .form__status[data-state="error"]{border-left-color:var(--c-alert);background:#F7EAE7}
-
 .note{border-left:3px solid var(--c-hivis);padding-left:var(--s-4);display:grid;gap:var(--s-2);
   align-content:start}
-
-/* ── call bar ────────────────────────────────────────────────────────────── */
 .callbar{position:fixed;left:0;right:0;bottom:0;z-index:65;display:flex;
   background:var(--c-asphalt);border-top:2px solid var(--c-flame);
   padding-bottom:env(safe-area-inset-bottom)}
@@ -437,8 +360,6 @@ textarea.field__c{min-height:9rem;resize:vertical;line-height:1.55}
 .callbar a.is-primary{background:linear-gradient(100deg,var(--c-amber),var(--c-flame));color:#17141A}
 body:has(.callbar){--callbar-h:60px}
 @media (min-width:1180px){body:has(.callbar){--callbar-h:0px}}
-
-/* ── footer ──────────────────────────────────────────────────────────────── */
 .foot{position:relative;border-top:0}
 .foot::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;
   background:linear-gradient(90deg,var(--c-purple),var(--c-flame) 45%,var(--c-amber))}
@@ -459,26 +380,16 @@ body:has(.callbar){--callbar-h:60px}
 .powered:hover{color:var(--c-hivis)}
 .powered:hover strong{color:var(--c-hivis)}
 .powered:hover{border-bottom-color:var(--c-hivis)}
-
 .badges{display:flex;gap:var(--s-4);align-items:center;margin-top:var(--s-2)}
 .badges img{height:52px;width:auto}
-
-/* ── reveal ──────────────────────────────────────────────────────────────── */
 .reveal{opacity:0;transform:translateY(12px);
   transition:opacity var(--d-draw) var(--ease-settle),transform var(--d-draw) var(--ease-settle)}
 .reveal.is-in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
 .no-js .reveal{opacity:1;transform:none}
 .no-js .hero__scan{animation:none;opacity:.28}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   2026 REBRAND — dark facade, three doors, partner grid, gallery
-   ═══════════════════════════════════════════════════════════════════════════ */
-
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;
   overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-
-/* ── dark facade ─────────────────────────────────────────────────────────── */
 .masthead{background:rgb(23 20 26 /.92);border-bottom:1px solid var(--c-rule-inv);
   --g-fg:var(--c-ink-inv);color:var(--c-ink-inv)}
 .masthead .nav a{color:var(--c-ink-inv-muted)}
@@ -495,7 +406,6 @@ body:has(.callbar){--callbar-h:60px}
 .brand img{height:46px;width:auto}
 @media (max-width:1179px){.brand img{height:42px}}
 @media (max-width:399px){.brand img{height:36px}}
-
 .navdl{display:none}
 @media (min-width:1180px){
   .navdl{display:inline-flex;align-items:center;gap:var(--s-2);white-space:nowrap;
@@ -507,8 +417,6 @@ body:has(.callbar){--callbar-h:60px}
 .drawer__nav .navdl{display:flex;border:0;border-bottom:1px solid var(--c-rule-inv);
   border-radius:0;padding:var(--s-4) 0;font-family:var(--f-display);font-size:1.375rem;
   font-weight:600;letter-spacing:-.02em;color:var(--c-amber)}
-
-/* hero on night */
 .hero{background:var(--c-asphalt);color:var(--c-ink-inv);position:relative;overflow:hidden;
   --g-fg:var(--c-ink-inv);--g-fg-muted:var(--c-ink-inv-muted);--g-rule:var(--c-rule-inv)}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;
@@ -523,8 +431,6 @@ body:has(.callbar){--callbar-h:60px}
 .hero .btn--ghost{border-color:var(--c-rule-inv-strong);color:var(--c-ink-inv)}
 .hero .btn--ghost:hover{border-color:var(--c-ink-inv);background:rgb(255 255 255 /.06)}
 .hero .index{color:var(--c-ink-inv-faint)}
-
-/* ── three doors ─────────────────────────────────────────────────────────── */
 .gates{background:var(--c-asphalt-sunk);border-top:0}
 .gates__grid{display:grid;gap:1px;background:var(--c-rule-inv);
   border-block:1px solid var(--c-rule-inv);grid-template-columns:1fr}
@@ -546,8 +452,6 @@ body:has(.callbar){--callbar-h:60px}
 .gate__go{position:absolute;right:var(--s-5);bottom:var(--s-5);font-size:1.5rem;
   color:var(--c-amber);transition:transform var(--d-settle) var(--ease-rule)}
 .gate:hover .gate__go{transform:translateX(6px)}
-
-/* ── social rail ─────────────────────────────────────────────────────────── */
 .rail{display:none}
 @media (min-width:1280px){
   .rail{display:grid;gap:var(--s-3);position:fixed;left:14px;top:50%;translate:0 -50%;
@@ -557,8 +461,6 @@ body:has(.callbar){--callbar-h:60px}
     transition:border-color var(--d-quick),background var(--d-quick)}
   .rail a:hover{border-color:var(--c-flame);background:var(--c-flame)}
 }
-
-/* ── insurer claim cards ─────────────────────────────────────────────────── */
 .claimgrid{display:grid;gap:1px;background:var(--g-rule);border:1px solid var(--g-rule);
   grid-template-columns:repeat(2,1fr)}
 @media (min-width:640px){.claimgrid{grid-template-columns:repeat(5,1fr)}}
@@ -575,8 +477,6 @@ body:has(.callbar){--callbar-h:60px}
   background:linear-gradient(90deg,var(--c-amber),var(--c-flame));transform:scaleX(0);
   transform-origin:left;transition:transform var(--d-settle) var(--ease-rule)}
 .claimcard:hover::after,.claimcard:focus-visible::after{transform:scaleX(1)}
-
-/* ── gallery ─────────────────────────────────────────────────────────────── */
 .gallery{display:grid;gap:var(--s-4);grid-template-columns:1fr}
 @media (min-width:640px){.gallery{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:1000px){.gallery{grid-template-columns:repeat(3,1fr)}}
@@ -587,18 +487,9 @@ body:has(.callbar){--callbar-h:60px}
 .shot:hover img{filter:none;transform:scale(1.03)}
 .shot figcaption{position:absolute;left:0;bottom:0;padding:var(--s-2) var(--s-3);
   background:var(--c-asphalt);color:var(--c-amber)}
-
-/* brand gradient rule reused as a section divider on paper */
 .hair--brand{height:2px;background:linear-gradient(90deg,
   var(--c-purple),var(--c-flame) 50%,var(--c-amber))}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   THE SHIELD CLOSES — art direction pass
-   The client's mark is an open shield. Everything below is that one shape
-   used as architecture: the angle, the seal, the interior.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-:root{ --seal:0; }               /* 0 = open, 1 = closed. Written by app.js. */
+:root{ --seal:0; }               
 [data-ground="purple"]{
   --g-bg:var(--c-purple-deep); --g-bg-raised:#33206A; --g-bg-sunk:#211444;
   --g-fg:#FFFFFF; --g-fg-muted:#C3B8E4; --g-fg-faint:#A79AD2;
@@ -606,8 +497,6 @@ body:has(.callbar){--callbar-h:60px}
   --g-accent:var(--c-amber); --g-link:var(--c-amber); --focus-c:var(--c-amber);
   background:var(--c-purple-deep); color:#FFFFFF;
 }
-
-/* ── the mark, drawn at architectural scale ──────────────────────────────── */
 .shield{position:absolute;inset:auto;pointer-events:none;overflow:visible}
 .shield path{fill:none;stroke:currentColor;stroke-width:5.5;
   stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -621,8 +510,6 @@ body:has(.callbar){--callbar-h:60px}
   .shield__l,.shield__r{transform:none;opacity:1}
   .shield__v{opacity:1;transform:none}
 }
-
-/* ── hero: typography and geometry, no stock photography ─────────────────── */
 .hero{position:relative;overflow:hidden;background:var(--c-asphalt);
   color:var(--c-ink-inv);isolation:isolate;
   --g-fg:var(--c-ink-inv);--g-fg-muted:var(--c-ink-inv-muted);--g-rule:var(--c-rule-inv);
@@ -632,19 +519,9 @@ body:has(.callbar){--callbar-h:60px}
   background:
     radial-gradient(64% 74% at 50% 34%,rgb(60 38 123 /.5),transparent 72%),
     linear-gradient(180deg,#1B1720,#100D13)}
-/* The signature: the real logo at institutional scale, with the shield
-   closing around it. The mark is the origin of the grammar, so the grammar
-   returns to the mark. Nothing else shares this space. */
-/* The signature: the real logo, alone, in deliberate negative space.
-   Nothing is drawn behind it — the mark already contains its own shield;
-   a second one would be repetition. */
 .signature{position:relative;display:grid;justify-items:start;
   width:min(100%,40rem);margin-bottom:clamp(2rem,1.2rem + 2.6vw,3.25rem)}
 .signature__mark{width:min(100%,36rem);height:auto}
-
-/* The shield as ARCHITECTURE: the boundary of the opening screen itself,
-   drawn at the far edges and closing as the visitor descends. Not a badge —
-   the room the visitor is standing in. */
 .shield--hero{position:absolute;left:50%;top:50%;translate:-50% -50%;
   width:min(154%,96rem);height:auto;color:var(--c-amber);z-index:0;opacity:.34;
   filter:drop-shadow(0 0 90px rgb(241 72 28 /.22))}
@@ -671,8 +548,6 @@ body:has(.callbar){--callbar-h:60px}
 .hero__hours{margin-top:var(--s-7);padding-top:var(--s-4);
   border-top:1px solid var(--c-rule-inv);color:var(--c-ink-inv-muted);
   text-transform:none;letter-spacing:.03em;line-height:1.6;max-width:52ch}
-
-/* ── the brand angle: sections meet along the shield's edge ──────────────── */
 .gates{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
 .gates::before{content:"";display:block;height:clamp(28px,4vw,64px);
   background:var(--c-asphalt-sunk);
@@ -681,8 +556,6 @@ body:has(.callbar){--callbar-h:60px}
 .partners::before{content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(60% 80% at 82% 20%,rgb(241 72 28 /.20),transparent 68%)}
 .partners>*{position:relative}
-
-/* ── services as an index, not a card grid ──────────────────────────────── */
 .svc{display:grid;counter-reset:s}
 .svc__row{position:relative;display:grid;align-items:center;gap:var(--s-2) var(--s-5);
   grid-template-columns:3.25rem 2.75rem 1fr;padding-block:var(--s-5);min-height:5.25rem;
@@ -695,7 +568,6 @@ body:has(.callbar){--callbar-h:60px}
 .svc__ico svg{width:40px;height:40px;display:block}
 .svc__t{font-family:var(--f-display);font-weight:600;
   font-size:clamp(1.0625rem,.98rem + .5vw,1.5rem);letter-spacing:-.016em;line-height:1.22}
-/* the shield's edge sweeps in from the left — the angle, again */
 .svc__edge{position:absolute;left:0;top:0;bottom:0;width:4px;
   background:linear-gradient(180deg,var(--c-amber),var(--c-flame));
   transform:scaleY(0);transform-origin:top;
@@ -708,8 +580,6 @@ body:has(.callbar){--callbar-h:60px}
   .svc__row{grid-template-columns:2.5rem 1fr;gap:var(--s-2) var(--s-4)}
   .svc__ico{display:none}
 }
-
-/* ── partner ecosystem on the brand purple ──────────────────────────────── */
 .partners .insurers{background:transparent;border:0;gap:var(--s-3)}
 .partners .insurers li{background:#FBFAF9;min-height:6.25rem;
   clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);
@@ -721,29 +591,19 @@ body:has(.callbar){--callbar-h:60px}
 .partners .index{color:var(--g-fg-faint)}
 .partners .roadline{background:repeating-linear-gradient(180deg,
   var(--c-amber) 0 18px, transparent 18px 72px)}
-
-/* ── inline icons elsewhere ─────────────────────────────────────────────── */
 .check__ico{color:var(--c-purple);display:block}
 .check__ico svg{width:32px;height:32px;display:block}
 .linkrow__ico{color:var(--c-purple);display:block}
 .linkrow__ico svg{width:28px;height:28px;display:block}
 .linkrow:hover .linkrow__ico{color:var(--c-flame)}
 .check:hover .check__ico{color:var(--c-flame)}
-
-/* ── buttons carry the mark's notch ─────────────────────────────────────── */
 .btn--primary,.btn--ghost{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
 .btn--lg{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
-
-/* ── focus in the brand's hot end ───────────────────────────────────────── */
 :focus-visible{outline:2px solid var(--c-flame);outline-offset:3px}
 [data-ground="roadside"] :focus-visible,[data-ground="purple"] :focus-visible{
   outline-color:var(--c-amber)}
-
-/* ── kill dead space between stacked blocks ─────────────────────────────── */
 .section + .section{padding-top:0}
 .partners .section{padding-top:var(--s-section)}
-
-/* ── portrait: one frame, chamfered, held by the brand field ────────────── */
 .portrait{position:relative;align-self:start}
 .portrait img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:50% 12%;
   background:var(--c-purple-deep);filter:grayscale(1) contrast(1.16) brightness(.9);
@@ -756,8 +616,6 @@ body:has(.callbar){--callbar-h:60px}
 .portrait::before{content:"";position:absolute;left:-10px;bottom:-10px;width:64px;height:2px;
   background:linear-gradient(90deg,var(--c-amber),var(--c-flame));z-index:1}
 .portrait:hover img{filter:grayscale(.1) contrast(1.04) brightness(1)}
-
-/* ── gallery as evidence: a lead frame, then pairs ──────────────────────── */
 .gallery{display:grid;gap:var(--s-4);grid-template-columns:1fr}
 @media (min-width:700px){
   .gallery{grid-template-columns:repeat(2,1fr);align-items:start}
@@ -780,15 +638,6 @@ body:has(.callbar){--callbar-h:60px}
 .shot figcaption{position:absolute;left:0;bottom:0;padding:var(--s-2) var(--s-4);
   background:var(--c-asphalt);color:var(--c-amber);
   clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
-
-/* ── места, которых ещё нет ──────────────────────────────────────────────────
-   Пустое место обязано выглядеть намеренно пустым, а не сломанным. Разница —
-   в трёх вещах: у него есть подпись, есть объяснение, чего не хватает, и есть
-   рамка. Серый прямоугольник без подписи читается как «не загрузилось»;
-   рамка с номером и строчкой текста — как «сюда встанет кадр».
-
-   Появляется только на площадке разработки. PUBLIC=1 убирает эти блоки со
-   страниц и останавливает сборку, пока они есть (build.mjs).                 */
 .pending{
   border:1px dashed color-mix(in srgb, currentColor 34%, transparent);
   border-radius:var(--r-2,14px);
@@ -827,21 +676,12 @@ body:has(.callbar){--callbar-h:60px}
 @media (max-width:560px){
   .frames{ grid-template-columns:repeat(2,1fr); }
 }
-
-/* Полоса, в которой десктопное меню включается, но ещё не помещается.
-   Замерено развёрткой по всем ширинам 360…1600 с шагом 20: страница
-   «Kahjukäsitlus» переполнялась на 20 px при 1180. Прежняя проверка стояла на
-   трёх точках — 390 / 834 / 1440 — и полосу между ними не видела вовсе.
-   Три точки это не диапазон.                                                */
 @media (min-width:1180px) and (max-width:1439px){
   .nav{gap:var(--s-4)}
   .nav a{font-size:.875rem}
 }
 .nav{min-width:0}
 .svc__more{margin-top:var(--s-5)}
-
-/* Заметка о переводе — на английских страницах. Спокойная, не тревожная: это
-   не предупреждение об ошибке, а честное указание, какая версия главная. */
 .xlnote{
   margin:var(--s-4,16px) 0 0;
   padding:10px 0 0;
@@ -851,8 +691,6 @@ body:has(.callbar){--callbar-h:60px}
   opacity:.62;
   max-width:var(--measure,68ch);
 }
-
-/* IBM Plex Sans / Mono, SIL OFL 1.1 (assets/fonts/OFL.txt), local woff2: latin, latin-ext (Estonian), cyrillic */
 @font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(/kahjuabi24/assets/fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(/kahjuabi24/assets/fonts/ibm-plex-sans-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(/kahjuabi24/assets/fonts/ibm-plex-sans-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -871,15 +709,9 @@ body:has(.callbar){--callbar-h:60px}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/kahjuabi24/assets/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/kahjuabi24/assets/fonts/ibm-plex-mono-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/kahjuabi24/assets/fonts/ibm-plex-mono-cyrillic-500-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-/* ═══════════════════════════════════════════════════════════════════════════
-   v12 — client edits (Evdokiia) + council review
-   Roadside-first mobile, readable small text, colour insurer logos,
-   cards, steps, tow-truck card, contacts with map, request form.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
 :root{
-  --c-ink-inv-muted:#B9B4BF;      /* ≥ 8:1 on asphalt */
-  --c-ink-inv-faint:#A29DAA;      /* ≥ 6:1 on asphalt */
+  --c-ink-inv-muted:#B9B4BF;      
+  --c-ink-inv-faint:#A29DAA;      
   --t-mono:.8125rem; --t-mono-sm:.75rem;
   --callbar-h:0px;
 }
@@ -888,8 +720,6 @@ body:has(.callbar){--callbar-h:60px}
 }
 .ico{width:22px;height:22px;flex:none;display:inline-block}
 .btn .ico{width:22px;height:22px}
-
-/* readable meta text: address, hours, notes are sans, not tiny mono */
 .hero__hours,.sos__hours{font-family:var(--f-text);font-size:1rem;letter-spacing:0;text-transform:none}
 .foot__bot{font-size:.8125rem}
 @media (max-width:719px){.foot__bot{font-size:.875rem}}
@@ -897,8 +727,6 @@ body:has(.callbar){--callbar-h:60px}
 .foot a{min-height:44px}
 .foot__list{gap:0}
 .foot__list>p{margin-bottom:var(--s-2)}
-
-/* tap targets ≥ 44px */
 .link{min-height:44px}
 .link--inline{min-height:0;display:inline;border-bottom:2px solid var(--c-hivis);padding-bottom:0}
 .link--inv{color:var(--c-amber)}
@@ -907,8 +735,6 @@ body:has(.callbar){--callbar-h:60px}
 @media (max-width:719px){.masthead .lang a{min-height:44px;min-width:42px;padding-inline:.4rem}}
 .chip{min-height:30px}
 .skip{min-height:44px}
-
-/* ── hero ────────────────────────────────────────────────────────────────── */
 .hero__t{font-weight:700;font-size:clamp(1.875rem,1.1rem + 3vw,3.5rem);line-height:1.08;
   letter-spacing:-.03em;max-width:22ch}
 .hero__sub{margin-top:var(--s-5);font-size:clamp(1.0625rem,.98rem + .45vw,1.375rem);line-height:1.5;
@@ -929,8 +755,6 @@ body:has(.callbar){--callbar-h:60px}
   .signature__mark{width:min(72%,20rem)}
   .hero__cta .btn{width:100%}
 }
-
-/* ── three doors: real cards with icons ─────────────────────────────────── */
 .gates{padding-bottom:var(--s-7)}
 .gates__h{color:var(--c-amber);margin-bottom:var(--s-4)}
 .gates__grid{gap:var(--s-3);background:transparent;border:0}
@@ -950,8 +774,6 @@ body:has(.callbar){--callbar-h:60px}
 .gate:hover .gate__go{transform:none}
 .gate__go span{transition:transform var(--d-settle) var(--ease-rule)}
 .gate:hover .gate__go span{transform:translateX(5px)}
-
-/* ── tow strip (replaces the repeated "questions?" block) ──────────────── */
 .towstrip{position:relative;background:linear-gradient(180deg,#1B1720,var(--c-asphalt));
   border-top:1px solid var(--c-rule-inv)}
 .towstrip::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
@@ -970,8 +792,6 @@ body:has(.callbar){--callbar-h:60px}
 .towstrip__a{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-5);align-items:center;grid-column:1 / -1}
 @media (min-width:900px){.towstrip__a{grid-column:auto;flex-direction:column;align-items:flex-start}}
 @media (max-width:599px){.towstrip__a .btn{width:100%}}
-
-/* ── neutral brand panel instead of the stock photo ─────────────────────── */
 .process{align-self:start;background:var(--c-purple-deep);color:#fff;padding:var(--s-5);
   clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);position:relative;
   background-image:radial-gradient(90% 70% at 100% 0,rgb(241 72 28 /.28),transparent 70%)}
@@ -986,8 +806,6 @@ body:has(.callbar){--callbar-h:60px}
   border-top:1px solid #4C3A86;color:#D9D1F0;font-size:.9375rem}
 .process__f .ico{width:18px;height:18px;color:var(--c-amber)}
 @media (max-width:999px){.process{max-width:30rem}}
-
-/* ── service cards ──────────────────────────────────────────────────────── */
 .cards{display:grid;gap:var(--s-3);margin-top:var(--s-6);grid-template-columns:1fr}
 @media (min-width:640px){.cards{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:1100px){.cards{grid-template-columns:repeat(4,1fr)}}
@@ -1006,8 +824,6 @@ body:has(.callbar){--callbar-h:60px}
 .card__t{font-family:var(--f-display);font-size:1.125rem;font-weight:700;line-height:1.28;letter-spacing:-.012em}
 .card__p{color:var(--c-ink-muted);font-size:.9875rem;line-height:1.55}
 .card__more{margin-top:auto}
-
-/* ── steps (claims page) ────────────────────────────────────────────────── */
 .steps{display:grid;gap:var(--s-4);margin-top:var(--s-6);counter-reset:st}
 .step{display:grid;grid-template-columns:auto 1fr;gap:var(--s-4) var(--s-5);padding:var(--s-5);
   background:var(--c-paper-raised);border:1px solid var(--c-rule);
@@ -1038,8 +854,6 @@ body:has(.callbar){--callbar-h:60px}
   .step__n{width:44px;height:44px;font-size:1.125rem}
   .step__a .btn{width:100%}
 }
-
-/* ── tow card ───────────────────────────────────────────────────────────── */
 .towcard{display:grid;gap:0;grid-template-columns:1fr;
   clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);
   background:linear-gradient(160deg,#221E27,var(--c-asphalt) 60%);position:relative}
@@ -1068,8 +882,6 @@ body:has(.callbar){--callbar-h:60px}
 .towcard__list b{color:#fff;font-weight:600}
 .towcard__li{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;
   border:1px solid var(--c-rule-inv-strong);color:var(--c-amber)}
-
-/* ── contacts + map ─────────────────────────────────────────────────────── */
 .visit{display:grid;gap:var(--s-5);margin-top:var(--s-6);grid-template-columns:1fr}
 @media (min-width:960px){.visit{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}}
 .visit__info{display:grid;gap:0;align-content:start}
@@ -1095,8 +907,6 @@ a.visit__v:hover{color:var(--c-purple)}
 .msgr__b{display:inline-flex;align-items:center;gap:var(--s-2);min-height:48px;padding:0 var(--s-4);
   border-radius:999px;color:#fff;text-decoration:none;font-weight:600}
 .msgr__b--vb{background:#665CAC}.msgr__b--tg{background:#1F7DB8}
-
-/* ── form ───────────────────────────────────────────────────────────────── */
 .form{max-width:46rem}
 .form[hidden]{display:none}
 .form__req{font-size:.9375rem;color:var(--c-ink-muted)}
@@ -1142,8 +952,6 @@ select.field__c{appearance:none;-webkit-appearance:none;padding-right:2.2rem;cur
 .form__done-a{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-2)}
 .form__done-a .btn{min-height:48px;font-size:1rem;padding-inline:var(--s-5)}
 .form__done-a [hidden]{display:none}
-
-/* ── fixed call bar on phones / tablets ─────────────────────────────────── */
 .callbar{display:grid;grid-template-columns:1.35fr 1fr;border-top:0;background:var(--c-asphalt);
   padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -6px 24px rgb(0 0 0 /.28)}
 @media (min-width:1180px){.callbar{display:none}}
@@ -1163,22 +971,14 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .drawer__foot .btn{min-height:56px}
 .btn--tow{color:var(--c-ink-inv);border-color:var(--c-rule-inv-strong)}
 .btn--tow .ico{color:var(--c-amber)}
-
-/* ── insurer logos: in colour, legible ──────────────────────────────────── */
 .insurers img,.partners .insurers img,.claimcard img{filter:none;opacity:1;max-height:54px;width:auto;max-width:100%}
 .partners .insurers li{min-height:7rem;padding:var(--s-4)}
 .insurers li,.claimcard{background:#fff}
 .claimcard{min-height:7.5rem}
 .claimcard__go{opacity:1;color:var(--c-ink-faint)}
 @media (max-width:599px){.insurers img,.claimcard img{max-height:48px}}
-
-/* gallery: three frames, lead full width */
 @media (min-width:1100px){.gallery--three .shot--lead{grid-column:1 / -1}}
-
-/* section markers stay readable */
 .index{font-size:var(--t-mono)}
-
-/* QA pass */
 .brand{min-height:44px;display:flex;align-items:center}
 @media (max-width:719px){.masthead .lang a{min-width:44px}}
 .foot__bot a{min-width:44px;justify-content:center}
@@ -1207,8 +1007,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 @media (min-width:1000px){.hero__t{max-width:26ch}}
 #paring{scroll-margin-top:84px}
 .xlnote{margin-bottom:var(--s-6)}
-
-/* ── static map card (the guest CSP has no frame-src for Google): a dark sketch, the address, one big link ── */
 .mapcard{position:relative;overflow:hidden;border-radius:var(--r-card,10px);background:#111015;min-height:320px;
   display:flex;align-items:flex-end;isolation:isolate;box-shadow:inset 0 0 0 1px rgb(255 255 255 /.06)}
 .mapcard__art{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
@@ -1219,8 +1017,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .mapcard__btn{margin-top:var(--s-2)}
 @media (max-width:959px){.mapcard{min-height:0;aspect-ratio:4/3.4}}
 @media (max-width:599px){.mapcard__btn{width:100%}}
-
-/* ── drafts written for the client's review: one class, remove with .draft-note{display:none} ── */
 .draft-note{display:inline-flex;align-items:center;gap:.5em;width:max-content;max-width:100%;margin:0 0 var(--s-3);
   padding:.3rem .6rem;border:1px dashed currentColor;border-radius:4px;color:#6E4600;background:#FBEFD6;
   font-size:.875rem;letter-spacing:.06em;text-transform:uppercase}
@@ -1231,7 +1027,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 @media (min-width:760px){.worklist{grid-template-columns:1fr 1fr;column-gap:var(--s-6)}}
 .worklist li{position:relative;padding-left:1.5rem}
 .worklist li::before{content:"";position:absolute;left:0;top:.6em;width:.8rem;height:2px;background:var(--c-amber)}
-/* FAQ: native details, no script */
 .faq{display:grid;border-top:1px solid var(--c-rule)}
 .faq__i{border-bottom:1px solid var(--c-rule)}
 .faq__q{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:var(--s-4);align-items:center;
@@ -1241,8 +1036,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
   border:1px solid var(--c-rule);color:var(--c-purple);font-weight:500}
 .faq__i[open] .faq__q::after{content:"–"}
 .faq__a{padding-bottom:var(--s-4);max-width:64ch;color:var(--c-ink-muted)}
-
-/* ── desktop call button in the sticky masthead (≥1180 the bottom callbar is hidden) ── */
 .mhcall{display:none}
 @media (min-width:1180px){
   .mhcall{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;flex:none;height:44px;min-width:44px;padding:0 .75rem;
@@ -1254,23 +1047,11 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
   .mhcall__t{display:none}
 }
 @media (min-width:1760px){.mhcall__t{display:inline}}
-/* room for it: the open/closed chip stays in the contact blocks; the narrowest desktop gets a tighter nav */
 @media (min-width:1180px) and (max-width:1759px){.masthead .chip,.masthead .chip[data-state]{display:none}}
 @media (min-width:1180px) and (max-width:1279px){.masthead .nav{gap:.7rem}.masthead .nav a{font-size:.78rem}.masthead .navdl{padding:.35rem .5rem;font-size:.78rem}}
-
 .msgr__b--wa{background:#17733F}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   v12 MAGIC — four quiet moves for "night, road, help".
-   Only transform and opacity animate. Nothing delays text or buttons.
-   prefers-reduced-motion switches all of it off (bottom of this block).
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* 1 ─ the opening shot: see hero-fog.css (empty road in a living fog), appended after this file */
 .hero>.shield--hero{display:none}
 .hero::after{display:none}
-
-/* typography: the first question speaks, the rest is quieter */
 .hero__in{max-width:var(--grid-max)}
 .hero__in>*{max-width:44rem}
 .hero__t{font-size:clamp(1.3125rem,1.05rem + .9vw,2rem);font-weight:500;line-height:1.28;
@@ -1282,8 +1063,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .signature__mk{width:min(78%,26rem)}
 @media (max-width:719px){.signature__mk{width:min(70%,14.25rem)}.signature{margin-bottom:var(--s-4)}}
 .hero__eyebrow{letter-spacing:.24em}
-
-/* 2 ─ the shield breathes colour: a slow purple-amber sheen across the mark ─ */
 .signature__mk{position:relative;display:block}
 .signature__mk .signature__mark{width:100%}
 .sheen{position:absolute;inset:0;overflow:hidden;pointer-events:none;
@@ -1294,8 +1073,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
     rgb(255 214 140 /.95) 52%,rgb(241 72 28 /.7) 70%,transparent 92%);
   transform:translate3d(-130%,0,0);animation:sheen 8s cubic-bezier(.45,.05,.35,1) 1.4s infinite;will-change:transform}
 @keyframes sheen{0%{transform:translate3d(-130%,0,0)}48%,100%{transform:translate3d(300%,0,0)}}
-
-/* 3 ─ "what to do": a road marking draws itself from step to step ────────── */
 .steps{position:relative;padding-left:30px;--p:0;--h:0px}
 @media (min-width:760px){.steps{padding-left:44px}}
 .steps__road{position:absolute;left:9px;top:28px;bottom:28px;width:4px;list-style:none;
@@ -1314,14 +1091,11 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
   border:2px solid var(--c-amber);opacity:0;transform:scale(.8);
   transition:opacity .5s var(--ease-settle),transform .5s var(--ease-settle)}
 .step.is-reached .step__n::after{opacity:1;transform:none}
-
-/* 4 ─ the call button breathes light, calmly (no blinking) ──────────────── */
 .btn--breathe{position:relative;isolation:isolate;overflow:hidden}
 .btn--breathe::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(70% 140% at 18% 50%,rgb(255 248 230 /.55),transparent 70%);
   opacity:0;animation:breathe 4.2s ease-in-out 1s infinite;will-change:opacity}
 @keyframes breathe{0%,100%{opacity:0}50%{opacity:1}}
-
 @media (prefers-reduced-motion:reduce){
   .sheen{display:none}
   .btn--breathe::after{animation:none;opacity:0}
@@ -1330,11 +1104,7 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
   .steps__dot{display:none}
   .step__n::after{transition:none}
 }
-
-/* honeypot: off-screen for people, still in the DOM for bots */
 .hp{position:absolute!important;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
-
-/* ── premium details: thin luminous edges, soft depth, one radius ─────────── */
 :root{--r-card:10px}
 .gate,.card,.step,.towcard,.process{clip-path:none;border-radius:var(--r-card)}
 .gate{border:1px solid transparent;
@@ -1364,9 +1134,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .process{box-shadow:0 22px 50px -28px rgb(42 27 87 /.75)}
 .partners .insurers li{border-radius:8px;clip-path:none;box-shadow:0 10px 26px -18px rgb(0 0 0 /.6)}
 .visit__map{clip-path:none;border-radius:var(--r-card);overflow:hidden;box-shadow:0 18px 44px -26px rgb(60 38 123 /.4)}
-
-/* ── v13 first screen: empty road in a living fog (generated by tools/hero_b.py, mode B1b) ── */
-/* ── fog demo: the scene sits at the top, behind the masthead and the logo, and dissolves towards the text ── */
 .hero{--padT:clamp(2.5rem,100svh - 44rem,26rem);margin-top:-75px;min-height:100svh;align-items:start;
   padding-block:calc(75px + var(--padT)) clamp(2.5rem,1.4rem + 3vw,4rem)}
 @media (max-width:999px){.hero{--padT:clamp(2.5rem,100svh - 46rem,33rem)}}
@@ -1376,7 +1143,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .signature__mk{width:min(78%,26rem)}
 @media (max-width:719px){.signature__mk{width:min(70%,14.25rem)}}
 .scene{position:absolute;left:0;right:0;top:0;height:var(--fadeB,75%);z-index:0;pointer-events:none;overflow:hidden}
-/* fade to the page colour with a plain overlay (much cheaper to composite than a mask) */
 .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(11 11 14 /0) var(--fadeA,45%),
   rgb(11 11 14 /.35) calc(var(--fadeA,45%) + (var(--fadeB,75%) - var(--fadeA,45%))*.35),rgb(11 11 14 /.8) calc(var(--fadeA,45%) + (var(--fadeB,75%) - var(--fadeA,45%))*.7),#0B0B0E 100%)}
 .scene__cam{position:absolute;inset:0;transform-origin:var(--vxp,60%) var(--hyp,25%)}
@@ -1388,20 +1154,11 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 @media (prefers-reduced-motion:reduce){.scene *{animation:none!important}}
 .masthead .nav{min-width:0}
 @media (min-width:1180px) and (max-width:1439px){.masthead .chip,.masthead .chip[data-state]{display:none}.nav{gap:.9rem}.nav a{font-size:.8125rem}.navdl{padding:.35rem .55rem}}
-
-/* the rescuers in front: logo and actions a touch brighter against the dark (static filters, painted once) */
 .hero .signature__mark{filter:brightness(1.1) saturate(1.3)}
 .hero .btn--primary{filter:saturate(1.18) brightness(1.07)}
 .hero .btn--ghost{border-color:rgb(245 243 240 /.55)}
 .scrim{background:linear-gradient(90deg,rgb(11 11 14 /.82) 0,rgb(11 11 14 /.6) 34%,rgb(11 11 14 /.12) 60%,transparent 74%)}
 @media (max-width:999px){.scrim{background:none}}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   v21 — owner's call 24.11: the three doors in the first screen, one logo,
-   the workshop button in the header, the 4-step path, the workshop page.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* ── first screen: doors under the headline (phones), right of the text (wide) ── */
 .hero__in--doors{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
 .hero__in--doors>*{min-width:0}
 .hero__in--doors>.hgates{max-width:none}
@@ -1417,7 +1174,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .hgates .gate__note{font-size:.9375rem;line-height:1.4}
 .hgates .gate__go{margin-top:2px;min-height:0;font-size:.9375rem}
 .hgates .gate__arr{display:none}
-/* phone held upright: the doors right under the headline, above the call bar (title + explanation, arrow) */
 @media (max-width:639px){
   .hgates{margin-top:var(--s-3)}
   .hgates__list{gap:6px}
@@ -1432,14 +1188,10 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 }
 #kaardid{scroll-margin-top:88px}
 .hero__cta{margin-top:var(--s-5)}
-
-/* tablet held upright: the three doors side by side under the headline */
 @media (min-width:640px) and (max-width:999px) and (orientation:portrait){
   .hgates__list{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hgates .gate{grid-template-columns:1fr;padding:var(--s-4)}
 }
-
-/* wide screens and a phone on its side: text left, doors right, over the road and the fog */
 @media (min-width:1000px),(orientation:landscape) and (min-width:640px){
   .hero__in--doors{grid-template-columns:minmax(0,1fr) minmax(18rem,26rem);column-gap:clamp(1.5rem,4vw,5rem);
     grid-template-rows:repeat(4,auto) 1fr}
@@ -1455,7 +1207,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
   .hgates .gate__note{font-size:1rem}
   .hgates .gate__go{font-size:1rem;margin-top:var(--s-1)}
 }
-/* a phone on its side has ~200 px of first screen: titles only, everything else stays one tap away */
 @media (orientation:landscape) and (min-width:640px) and (max-height:500px){
   .hero{--padT:.75rem}
   .hero__in--doors{grid-template-columns:minmax(0,1fr) minmax(16rem,21rem);column-gap:var(--s-5)}
@@ -1470,13 +1221,9 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
   .hero__t-lead{font-size:1.75rem}
   .hero__t{font-size:1.125rem}
 }
-
-/* ── header: the framed workshop button where the old PDF button was ── */
 .masthead .navdl--ws{color:var(--c-ink-inv)}
 .masthead .navdl--ws::after{display:none}
 .masthead .navdl--ws[aria-current="page"]{border-color:var(--c-amber);color:var(--c-amber)}
-
-/* ── home: how it works, 4 steps ── */
 .how4__list{display:grid;gap:var(--s-3);margin-top:var(--s-6);grid-template-columns:minmax(0,1fr)}
 @media (min-width:640px){.how4__list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:1100px){.how4__list{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -1491,8 +1238,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .how4__p{color:var(--c-ink-muted);font-size:.9875rem;line-height:1.55}
 .how4__go{margin-top:var(--s-5)}
 @media (max-width:599px){.how4__go .btn{width:100%}}
-
-/* ── workshop page: a site within the site ── */
 .wsnav{border-block:1px solid var(--c-rule);background:var(--c-paper-sunk)}
 .wsnav__in{display:flex;flex-wrap:wrap;gap:var(--s-2);padding-block:var(--s-3)}
 .wsnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--s-4);border:1px solid rgb(60 38 123 /.28);
@@ -1530,14 +1275,9 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .wscont__n{max-width:62ch;color:var(--c-ink-muted)}
 .wscont .section{padding-top:var(--s-6)}
 @media (max-width:599px){.ba__pair .phf__in span{font-size:.875rem}}
-
-/* ── v22: one logo, in the top bar; it carries the sheen the hero logo had (magic.css .sheen) ── */
 .masthead .brand__mk{position:relative;display:block;line-height:0}
 .masthead .brand__mk .sheen::before{animation-duration:9s;animation-delay:1.2s}
 @media (prefers-reduced-motion:reduce){.masthead .brand__mk .sheen{display:none}.masthead .brand__mk .sheen::before{animation:none}}
-/* ═══ v24 — founder's pick: demo D4e (demo-kartochki/v6/2.png), the three doors written on the hero's road.
-   Copied from demo-kartochki/_src/D4e.css (rw-core.css + D4d/D4e parts). ═══ */
-/* ── road writing core (D3–D5): projected by rw-core.js onto the hero's own road; plain list without JS / on narrow screens ── */
 .hgates--onroad svg[data-road]{display:none}
 .hgates--onroad .hgates__list{display:grid;gap:var(--s-2)}
 .rw{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;
@@ -1565,22 +1305,17 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .is-road .rw__go{font-size:var(--fg);margin-top:calc(var(--fg) * .22)}
 .is-road .rw__b{gap:calc(var(--fg) * .1)}
 .is-road .rw__arr{width:calc(var(--fg) * 2);height:calc(var(--fg) * .8)}
-/* short blocks (far away): title + action only; the explanation stays for screen readers */
 .is-road .rw--short .rw__note{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rw:focus-visible{outline:none}
 .is-road .rw:focus-visible::after{background:#F6A92A}
-
 .rw-plane{display:none}
 .is-road .rw-plane{display:block;position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
-
-/* ── Demo D4 «ДТП во всю ширину»: as D2, but the accident writing spans the whole road, big — the first thing you read ── */
 .is-road .rw__wet{fill:url(#rwWet);mix-blend-mode:screen}
 .is-road .rw__edge{filter:url(#rwGlow)}
 .is-road .rw__edge--l{fill:url(#rwL)}.is-road .rw__edge--r{fill:url(#rwR)}
 .is-road .rw::after{filter:drop-shadow(0 0 4px rgb(255 240 215 /.25))}
 .is-road .rw__note{color:#CBC6D0}
 .is-road .rw__pic,.is-road .rw__l,.is-road .rw__go{filter:drop-shadow(0 0 4px rgb(255 240 215 /.3))}
-/* the near block: centred, title across the road */
 .is-road .rw[data-row="0"]{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;align-content:center}
 .is-road .rw[data-row="0"] .rw__pic{display:none}
 .is-road .rw[data-row="0"] .rw__b{justify-items:center}
@@ -1594,17 +1329,11 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .rw:hover,.rw:focus-visible{color:#fff}
 .rw:hover .rw__l,.rw:hover .rw__go,.rw:hover .rw__pic,.rw:focus-visible .rw__l{filter:drop-shadow(0 0 7px rgb(255 232 200 /.65))}
 .rw:hover .rw__arr,.rw:focus-visible .rw__arr{transform:translateX(5px)}
-
 .is-road .rw{align-content:center}
-
-/* the group heading hangs in the fog above the horizon, on the road's axis */
 .is-road .gates__h.is-fog{font-size:.8125rem;letter-spacing:.32em;color:rgb(246 190 90 /.9);
   text-shadow:0 0 12px rgb(0 0 0 /.6),0 0 22px rgb(243 163 15 /.25);filter:blur(.2px)}
-/* every block spans the road edge to edge; its writing centred */
 .is-road .rw--short{justify-content:center;grid-template-columns:auto auto}
 .is-road .rw--short .rw__b{justify-items:start}
-
-/* one layout for all three: centred title (+ pictogram), the action under it */
 .is-road .rw{grid-template-columns:minmax(0,1fr)!important;justify-items:center;text-align:center;align-content:center}
 .is-road .rw .rw__pic{display:none}
 .is-road .rw .rw__b{justify-items:center}
@@ -1615,11 +1344,7 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .is-road .rw[data-row="1"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='12' y='9' width='24' height='31' rx='2.5'/%3E%3Cpath d='M18 6.5h12v5H18z'/%3E%3Cpath d='m17.5 25.5 4.5 4.5 8.5-9'/%3E%3C/g%3E%3C/svg%3E")}
 .is-road .rw[data-row="2"]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M34.6 7.6a8.4 8.4 0 0 0-10.4 10.4L10.6 31.6a2.9 2.9 0 0 0 4.1 4.1l13.6-13.6a8.4 8.4 0 0 0 10.4-10.4l-5.1 5.1-3.8-1-1-3.8z'/%3E%3C/svg%3E")}
 .is-road .rw--short .rw__b{justify-items:center}
-
-/* the warning triangle in the same white paint as the rest */
 .is-road .rw[data-row="0"] .rw__l::before{background:currentColor}
-
-/* v24: phone held upright (the demo's plain road-paint list), a touch tighter so all three doors fit above the call bar */
 @media (max-width:639px){
   .hgates--onroad:not(.is-road) .hgates__list{gap:4px}
   .hgates--onroad:not(.is-road) .rw{gap:12px;padding:8px 4px 10px;border-bottom-width:3px}
@@ -1629,17 +1354,8 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
   .hgates--onroad:not(.is-road) .rw__go{font-size:.875rem;margin-top:2px}
 }
 @media (prefers-reduced-motion:reduce){.rw::before,.rw__arr{transition:none}}
-
-/* v25: no grey rule above the tow line in the hero (it cut across the road scene); spacing kept even */
 .hero .hero__tow{border-top:0;padding-top:0;margin-top:var(--s-4)}
-
-/* v26: the painted bars between the doors stop inside the road's side lines at every depth.
-   A block spans X = ±3.1 m and the side lines sit at ±3.06…3.14 m; along a line of constant depth the projection is
-   linear, so a 1.62 % inset on each side ends every bar at X = ±3.0 m, just inside the inner edge of the lines. */
 .is-road .rw::after{left:1.62%;right:1.62%}
-
-/* v28: the doors lie on the road on every screen — a tall screen (phone, upright tablet) gets a stage under the headline;
-   rw-core lays the same uniform blocks on it in perspective, the hero scene paints its road on the same stage. */
 .hgates--onroad.is-road.is-road--tall{position:relative;left:auto;top:auto;width:auto;height:clamp(300px,100vw,600px);margin:var(--s-2) 0 0;z-index:2}
 .hero.hero--roadtall{--padT:.75rem}
 .is-road--tall .gates__h.is-fog{font-size:.75rem;letter-spacing:.28em}
@@ -1647,27 +1363,15 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .hero.hero--roadtall .hero__in--doors>*{grid-column:1/-1;grid-row:auto}
 .hero.hero--roadtall .hero__in--doors>.hgates{align-self:auto;margin-top:var(--s-2)}
 .hero.hero--roadtall .scrim{background:none}
-
-/* v29 (founder 08.12): centre line before and after the doors; on a tall screen the road enters the stage wide,
-   the stage hugs the doors, the scene above the stage stays dark behind the headline */
 .hgates--onroad.is-road.is-road--tall{overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8px);mask-image:linear-gradient(180deg,transparent 0,#000 8px)}
-
-/* v29b (founder 08.12): no glowing coloured side lines (white painted side lines are in the scene plate); the hero's road scene runs on behind the headline on
-   small screens (the text stands above the horizon); a tighter bottom on wide screens */
 .is-road .rw__edge{display:none}
 .hero.hero--roadtall .scene{-webkit-mask-image:none;mask-image:none}
 @media (min-width:1000px),(orientation:landscape) and (min-height:560px){.hero{padding-bottom:1.25rem}}
-/* v29c (founder 08.12): the question «Juhtus liiklusõnnetus?» leaves the screen (kept for screen readers and search);
-   «Kuidas saame aidata?» stands in the fog over the road on every screen */
 .hero__t-lead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .hgates.is-road .gates__h{width:auto;height:auto;overflow:visible;clip:auto;clip-path:none}
-/* v29c (founder 08.12): where the call bar is at the bottom, the hero's own call button would repeat it — it goes */
 @media (max-width:1179px){.hero .hero__cta>.btn--primary{display:none}}
-/* v29d (founder 08.12): on tall screens the block above the road is centred like the road and its question */
 .hero.hero--roadtall .hero__eyebrow,.hero.hero--roadtall .hero__t{text-align:center;margin-inline:auto}
-.is-road--tall .rw__wet{display:none}   /* v29d: the stage is narrower than the screen: its lit band would end in vertical edges */
-/* v29e (founder 08.12): on a large screen the tow line is its own button under the call button (the call bar is hidden
-   there); on smaller screens the call bar carries both numbers, so this button and the line stay as before */
+.is-road--tall .rw__wet{display:none}   
 .hero .hero__cta .btn--tow{display:none}
 @media (min-width:1180px){
   .hero .hero__cta{flex-direction:column;align-items:flex-start}
@@ -1677,7 +1381,6 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
   .hero .hero__cta .btn--tow:hover{border-color:#F5F3F0;background:rgb(255 255 255 /.09)}
   .hero .hero__tow{display:none}
 }
-/* v29e (founder 08.12): large screens — the two call buttons are one size; a quiet line under them says the tow runs 24/7 */
 .hero__247{display:none}
 @media (min-width:1180px){
   .hero .hero__cta{display:inline-flex;align-items:stretch;width:max-content;max-width:100%;justify-self:start}
@@ -1688,10 +1391,7 @@ html{scroll-padding-bottom:calc(var(--callbar-h) + 16px)}
 .hero .hero__hours+.hero__247{margin-top:var(--s-1)}
 .hero .hero__cta .hero__hours,.hero .hero__cta .hero__247{border:0;padding:0}
 .hero .hero__cta .hero__hours+.hero__247{margin-top:-6px}
-/* v29g (founder 08.12): the company line in bright white — no longer paired with the orange question */
 .hero .hero__eyebrow{color:#F5F3F0;font-weight:600}
-
-/* ── v30 (founder 08.12): the big logo docks into the top bar ───────────────────────────────────────────────────── */
 .dockfly{position:fixed;left:0;top:0;z-index:61;pointer-events:none;transform-origin:0 0;will-change:transform}
 .dockfly img{display:block;width:100%;height:auto}
 html:not(.has-dock) .dockfly{display:none}
@@ -1702,53 +1402,39 @@ html:not(.has-dock) .dockfly{display:none}
 .has-dock .masthead .brand__mk{position:relative}
 .has-dock .masthead .brand__mk::after{content:"";position:absolute;pointer-events:none;opacity:calc(1 - var(--dp,0))}
 .has-dock.is-docked .masthead .brand__mk::after{opacity:0}
-/* 1 · the parking bay: road-paint lines the logo parks between */
 [data-dock="bay"] .masthead .brand__mk::after{inset:-7px -10px -7px -10px;border:2px solid rgb(236 233 226 /.55);border-top:0;
   box-shadow:0 0 10px rgb(255 240 215 /.12)}
 [data-dock="bay"] .masthead .brand__mk::before{content:"";position:absolute;left:50%;top:50%;width:2px;height:60%;transform:translate(-50%,-50%);
   background:repeating-linear-gradient(180deg,rgb(246 190 90 /.75) 0 5px,transparent 5px 10px);opacity:calc(1 - var(--dp,0))}
 .has-dock.is-docked[data-dock="bay"] .masthead .brand__mk::before{opacity:0}
-/* 2 · headlights in the fog: two warm lights in the empty place, brighter as the logo comes */
 [data-dock="lights"] .masthead .brand__mk::after{inset:-16px -4px;opacity:calc(.7 + .3 * var(--dp,0));
   background:radial-gradient(closest-side,#FFF8EC,rgb(255 226 170 /.85) 22%,rgb(255 190 110 /.28) 55%,transparent) 20% 50%/38% 100% no-repeat,
              radial-gradient(closest-side,#FFF8EC,rgb(255 226 170 /.85) 22%,rgb(255 190 110 /.28) 55%,transparent) 80% 50%/38% 100% no-repeat,
              radial-gradient(closest-side,rgb(255 220 160 /.22),transparent) 50% 50%/100% 70% no-repeat;
   transform:scale(calc(.75 + .25 * var(--dp,0)))}
-/* 3 · the road line: a dashed marking runs along the bar's lower edge as you scroll, ending where the logo parks */
 [data-dock="line"] .masthead::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none;
   background:repeating-linear-gradient(90deg,rgb(236 233 226 /.85) 0 22px,transparent 22px 40px);
   clip-path:inset(0 calc((1 - var(--dp,0)) * 100%) 0 0);opacity:calc(1 - var(--dp,0) * .65)}
 [data-dock="line"] .masthead .brand__mk::after{inset:-6px -8px;border:1.5px dashed rgb(236 233 226 /.4);border-radius:2px}
 .has-dock.is-docked[data-dock="line"] .masthead::after{opacity:.0;transition:opacity .6s}
-
-/* 4 · the Estonian direction sign (founder 08.12): a yellow chevron plate holds the place, pointing the way the logo comes */
 [data-dock="sign"] .masthead .brand__mk::after{inset:50% auto auto 0;height:min(100%,40px);aspect-ratio:262/88;transform:translateY(-50%) translateX(calc(var(--dp,0) * -12px));
   background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 262 88'><rect width='262' height='88' fill='%23F5CF16'/><rect x='9.5' y='9.5' width='186' height='69' rx='11' fill='none' stroke='%23111' stroke-width='5'/><rect x='34' y='35' width='136' height='18' rx='9' fill='%23111'/><path d='M203 9 L254 44 L203 79 L228 44 Z' fill='%23111'/></svg>") center/contain no-repeat;box-shadow:0 0 0 1px rgb(0 0 0 /.4),0 0 18px rgb(245 207 22 /.18);border-radius:2px}
-
-/* v31 (founder 08.12): three quiet slot marks, no yellow next to the yellow language */
-/* A · the white sign: the Estonian chevron plate drawn as thin white lines only */
 [data-dock="wsign"] .masthead .brand__mk::after{inset:50% auto auto 0;height:min(78%,34px);aspect-ratio:262/88;transform:translateY(-50%) translateX(calc(var(--dp,0) * -10px));
   background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 262 88'><rect x='3' y='3' width='256' height='82' rx='6' fill='none' stroke='%23ECE9E2' stroke-opacity='.55' stroke-width='3'/><rect x='34' y='38' width='132' height='12' rx='6' fill='%23ECE9E2' fill-opacity='.5'/><path d='M200 18 L238 44 L200 70' fill='none' stroke='%23ECE9E2' stroke-opacity='.7' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/contain no-repeat}
-/* B · the silhouette: the logo's own shape, pressed faintly into the bar, waiting to be filled */
 [data-dock="ghost"] .masthead .brand__mk::after{inset:0;background:rgb(236 233 226 /.13);
   -webkit-mask:var(--logoUrl) center/contain no-repeat;mask:var(--logoUrl) center/contain no-repeat}
-/* C · the marked place: four thin corner marks, like a parking space painted for it */
 [data-dock="marks"] .masthead .brand__mk::after{inset:-1px -7px;--c:rgb(236 233 226 /.5);
   background:linear-gradient(var(--c),var(--c)) 0 0/12px 1.5px,linear-gradient(var(--c),var(--c)) 0 0/1.5px 12px,
    linear-gradient(var(--c),var(--c)) 100% 0/12px 1.5px,linear-gradient(var(--c),var(--c)) 100% 0/1.5px 12px,
    linear-gradient(var(--c),var(--c)) 0 100%/12px 1.5px,linear-gradient(var(--c),var(--c)) 0 100%/1.5px 12px,
    linear-gradient(var(--c),var(--c)) 100% 100%/12px 1.5px,linear-gradient(var(--c),var(--c)) 100% 100%/1.5px 12px;background-repeat:no-repeat;
   transform:scale(calc(1.06 - .06 * var(--dp,0)))}
-
-/* v32 (founder 08.12) · «menu»: the menu starts at the left edge, in the logo's place, and moves over as the logo arrives */
 [data-dock="menu"] .masthead .dockmove{transform:translateX(calc(var(--navShift,0px) * (var(--dp,0) - 1)));will-change:transform}
 [data-dock="menu"] .masthead .brand__mk::after{content:none}
-/* v32 · «parking»: an Estonian parking bay — white painted bay lines and the blue P sign (Parkla) */
 [data-dock="parking"] .masthead .brand__mk::after{inset:-3px -14px -3px -44px;
   background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect x='1' y='5' width='30' height='30' rx='4' fill='%23ffffff'/><rect x='3' y='7' width='26' height='26' rx='3' fill='%230B5CAD'/><text x='16' y='28.5' font-family='Arial,Helvetica,sans-serif' font-weight='700' font-size='21' fill='%23ffffff' text-anchor='middle'>P</text></svg>") 0 50%/auto 34px no-repeat,
    linear-gradient(#ECE9E2,#ECE9E2) 44px 0/2.5px 100%,linear-gradient(#ECE9E2,#ECE9E2) 100% 0/2.5px 100%,linear-gradient(#ECE9E2,#ECE9E2) 44px 100%/calc(100% - 44px) 2.5px;
   background-repeat:no-repeat;opacity:calc(.8 - .8 * var(--dp,0))}
-/* v36 (founder 08.12): the narrowest phones — the whole top bar fits, the menu button is never cut off */
 @media (max-width:374px){
   .masthead .masthead__bar{gap:8px}
   .masthead .brand{flex:0 1 auto;min-width:0}
@@ -1758,60 +1444,37 @@ html:not(.has-dock) .dockfly{display:none}
   .masthead .lang a{min-width:0;width:36px;padding-left:0;padding-right:0}
   .masthead .burger{width:40px;min-width:40px}
 }
-
-/* ═══ v37 — founder 09.12 ═══ */
-/* the menu shows the logo exactly as it is */
 .brand--inv img{filter:none}
-/* top bar: the languages always hold the right edge; the menu stands to their left (and first in the logo's place) */
 .masthead .chip{order:1}.masthead .mhcall{order:2}.masthead .burger{order:3}.masthead .lang{order:4}
-/* status: open until 18:00 by day; at night and at weekends «Tow truck 24/7» — a tap calls the tow line */
-/* the status wherever it fits: a phone shows it while the logo is still on the road, and lets it go as the logo arrives */
-/* (a phone has no room for it next to the logo's place: there the call bar below carries «Puksiir 24h») */
 [data-dock="menu"] .masthead .chip{transform:translateX(calc(var(--menuW,0px) * (1 - var(--dp,0))))}
-/* maps: Apple Maps and Waze next to Google */
 .mapcard__alt{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-2)}
 .mapcard__alt .btn{flex:1 1 0;min-width:8.5rem;width:auto;justify-content:center;margin-top:0;min-height:46px;padding:.6rem 1rem;white-space:nowrap}
 .mapcard__alt .btn--ghost{color:var(--c-ink-inv);border-color:var(--c-rule-inv-strong)}
 .mapcard__alt .btn--ghost:hover{border-color:var(--c-ink-inv);background:rgb(255 255 255 /.06)}
-/* v38: when the menu would not fit, the chip steps out first, then the call button keeps only its icon (app.js fit) */
 .masthead.mh-t1 .chip,.masthead.mh-t1 .chip[data-state]{display:none}
 .masthead.mh-t2 .mhcall__t{display:none}
-/* v38: a short wide screen whose first screen would not fit (ru, et): the hero's inner spacing tightens (app.js measure) */
 .hero.hero--snug .hero__t{margin-top:10px}.hero.hero--snug .hero__sub{margin-top:10px}.hero.hero--snug .hero__cta{margin-top:16px}
-/* v40: the tow line under the buttons is always amber, right under «open / closed» */
 .hero .hero__247--tow{color:var(--c-amber)}
 .chip[data-fx="hours"]{display:none!important}
-/* v40: the menu with four languages: one more step before anything overlaps (app.js fit) */
 .masthead.mh-t3 .nav{gap:.45rem}.masthead.mh-t3 .navdl{padding:.3rem .45rem}
-/* v41 (09.12): four languages (FI) — on phones up to 479px the top bar keeps to the screen width, no sideways scroll */
 @media (max-width:479px){
   .masthead .masthead__right{flex:0 0 auto;gap:6px}
   .masthead .lang a{min-width:0;width:36px;padding-left:0;padding-right:0}
   .drawer .lang a{min-width:0;width:40px;padding-left:0;padding-right:0}
 }
-/* v46 (founder 09.12): the page overture — M2 «Без деревьев» (assets/kload.js) */
-/* kahjuabi24 · page overtures round 2 (kload2.js) — the cover from the first paint; pure CSS gives up at 12 s */
-html.kl2-on::after{content:"";position:fixed;inset:0;z-index:2147483600;background:#07080b url(/kahjuabi24/assets/kpost-l.jpg) center/cover no-repeat;pointer-events:none;animation:kl2-gone 0s linear 12s forwards}
+html.kl2-on::after{content:"";position:fixed;inset:0;z-index:2147483600;background:#07080b none center/cover no-repeat;pointer-events:none;animation:kl2-gone 0s linear 12s forwards}
 html.kl2-canvas::after{content:none}
 #kl2{position:fixed;inset:0;width:100%;height:100%;z-index:2147483601;display:block;touch-action:none;background:#07080b;animation:kl2-gone 0s linear 12.5s forwards}
 @keyframes kl2-gone{to{visibility:hidden;pointer-events:none}}
-@media (orientation:portrait){html.kl2-on::after{background-image:url(/kahjuabi24/assets/kpost-p.jpg)}}   /* v48e: no dark wait — the opening shot of the road stands there until the flight is drawn */
+@media (orientation:portrait){html.kl2-on::after{background-image:none}}   
 @media print{html.kl2-on::after,#kl2{display:none!important}}
-
-@media (orientation:portrait) and (max-width:599px){html.kl2-on::after{background-image:url(/kahjuabi24/assets/kpost-mp.jpg)}}
-@media (orientation:landscape) and (max-height:599px){html.kl2-on::after{background-image:url(/kahjuabi24/assets/kpost-ml.jpg)}}   /* v48y: a phone opens on the road, low, the car ahead */
-
-/* ── v51 ─────────────────────────────────────────────────────────────────
-   1. Waiting on the client: hidden and kept in the markup. To switch one on, remove `hidden` from the element with
-      that data-pending (messengers, photos-before-after, photos-workshop, videos-before-after, workshop-address). */
+@media (orientation:portrait) and (max-width:599px){html.kl2-on::after{background-image:none}}
+@media (orientation:landscape) and (max-height:599px){html.kl2-on::after{background-image:none}}   
 [data-pending][hidden]{display:none!important}
-/* 2. The dock on inner pages: room for the logo above the page head; the logo is drawn for light ground below the
-      bar's edge and for the dark bar above it (cut exactly at the edge). */
 .has-dock.dock-page .pagehead{padding-top:max(clamp(2.25rem,1rem + 5vw,4.5rem),calc(var(--dockH,0px) + .25rem))}
 .dock-page .dockfly{isolation:isolate}
 .dock-page .dockfly>img:first-child{clip-path:inset(0 0 calc(100% - var(--cut,0px)) 0)}
 .dock-page .dockfly>.dk-l{position:absolute;left:0;top:0;width:100%;height:auto;clip-path:inset(var(--cut,0px) 0 0 0)}
-/* 3. Photos in the request form */
 .field__h{margin:.15rem 0 .5rem;font-size:.9375rem;color:var(--c-ink-muted);max-width:60ch}
 .field__file{min-height:auto;padding:.75rem;cursor:pointer;line-height:1.4}
 .photos{list-style:none;margin:.75rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}

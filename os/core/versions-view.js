@@ -59,10 +59,9 @@
       '<p class="st-ver-n">' + esc(tt("set.about.versionsCount", { n: count })) + '<span class="st-ver-age">' + esc((o.name || "sys.baby") + " \u2014 " + tt("set.about.versionDay", { n: day(todayIso(), o.start) })) + "</span></p>" +
       (o.home ? '<p class="st-ver-home">' + esc(o.home) + "</p>" : "") + (o.extra || "") +
       '<div class="st-ver-all" id="' + id + 'List"' + (o.open ? "" : " hidden") + ">" + list.map(function (v, i) {
-        /* ОТКАТ: запись версии без строк на языке системы — английские строки той же версии (летопись пишется по-английски первой). */
-        var lines = v[key] || v.en || [];
+        /* строки описания — из ядра (sbVersionsLines, D-1941-VERSIONS-ONE-CORE): то же, что у печатей Born */
         return '<details class="st-ver"' + (i === 0 ? " open" : "") + "><summary>" + seal(v) + '<span class="st-ver-name">' + esc((v.approx ? "\u2248 " : "") + tt("set.about.versionDay", { n: day(v.date, o.start) })) + "</span></summary>" +
-          '<ul class="st-ver-list">' + lines.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></details>";
+          window.sbVersionsLines(v, key, "st-ver-list") + "</details>";
       }).join("") + "</div></section>";
   }
   function wire(host, id) {

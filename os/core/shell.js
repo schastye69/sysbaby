@@ -468,7 +468,7 @@
   }, true);
   window.setTheme = function (t, opts) {
     var mode = THEMES.indexOf(t) !== -1 ? t : THEMES[0];
-    if (window.sbIncognitoActive) mode = "dark";            /* incognito forces dark */
+    if (window.sbIncognitoActive) mode = window.SB_EDITION && window.SB_EDITION.mode === "light" ? "light" : "dark";            /* incognito forces dark; гость издания — в его светлой комнате (D-1936) */
     var prev = root.getAttribute("data-theme") || THEMES[0];
     /* Выбранная тема известна сразу, хотя надевается она на следующем кадре
        перехода: читатели (Настройки, панель) спрашивают её, а не атрибут. */
@@ -6565,7 +6565,7 @@
     /* Режим по умолчанию — у издания (spec/data/os-editions.json → core/edition.js, D-1731): business home светлый, пока
        человек не выбрал сам. У personal издания нет — по умолчанию тёмный, как было. */
     var edMode = window.SB_EDITION && window.SB_EDITION.mode === "light" && savedTheme == null ? "light" : "dark";
-    root.setAttribute("data-theme", window.sbIncognitoActive ? "dark" : (savedTheme === "light" ? "light" : (savedTheme === "dark" ? "dark" : edMode)));
+    root.setAttribute("data-theme", window.sbIncognitoActive ? (window.SB_EDITION && window.SB_EDITION.mode === "light" ? "light" : "dark") : (savedTheme === "light" ? "light" : (savedTheme === "dark" ? "dark" : edMode)));
     /* Шов ставит сама комната: applyMood → wpStart → wpTick. */
     applyMood(window.sbGetWallpaperMood());
     ["motion", "dnd", "autohide", "transparency"].forEach(function (k) { applyControl(k, window.sbGetControlToggle(k)); });

@@ -24,16 +24,30 @@
   var allowed = Object.create(null);
   D.apps.forEach(function (id) { allowed[id] = true; });
   var turnedAway = [];
+  /* ИТОГОВЫЙ СТОЛ (основатель 19.12.2026, данные editions.business.desk): снятые со стола комнаты остаются в наборе, но без
+     значка (def.hidden — тот же признак, что у скрытых комнат ядра); значки встают в порядке стола. Порядок — сам реестр
+     (SysBaby.order), переставленный на месте: стол, док и полка читают его как прежде. */
+  var desk = D.desk || {}, rank = Object.create(null), off = Object.create(null);
+  (desk.order || []).forEach(function (id, i) { rank[id] = i + 1; });
+  (desk.off || []).forEach(function (id) { off[id] = true; });
+  function byDesk(order) {
+    if (!order || !order.sort) return;
+    var was = order.slice();
+    order.sort(function (a, b) { return ((rank[a] || 999) - (rank[b] || 999)) || (was.indexOf(a) - was.indexOf(b)); });   /* ОТКАТ: комнаты без места в порядке стола (скрытые ядра) — за последним значком, в прежнем порядке регистрации */
+  }
 
   window.SB_EDITION = { id: D.id, name: D.name, lockup: D.lockup || "", born: D.born || "", apps: D.apps.slice(), mode: D.mode === "light" ? "light" : "dark", claim: D.claim || "",
     /* D-1783: значки стола — размером как у personal: порог считается по значкам этого списка */
-    deskSizeAs: Array.isArray(D.deskSizeAs) ? D.deskSizeAs.slice() : null };
+    deskSizeAs: Array.isArray(D.deskSizeAs) ? (desk.sizeAs && desk.sizeAs.length ? desk.sizeAs : D.deskSizeAs).slice() : null };
 
   var reg = window.registerApp;
   if (typeof reg === "function") {
     window.registerApp = function (id, def) {
       if (!allowed[id]) { if (turnedAway.indexOf(id) === -1) turnedAway.push(id); return; }
-      return reg.apply(this, arguments);
+      if (off[id] && def) def.hidden = true;
+      var r = reg.apply(this, arguments);
+      byDesk(window.SysBaby && window.SysBaby.order);
+      return r;
     };
   }
   /* Что не вошло — видно прибору (закон), а не человеку. */
@@ -62,4 +76,11 @@
       }
     });
   }
+  /* порядок узлов стола: значок, созданный раньше других (записи, хранилище), стоял первым — после загрузки узлы встают по списку */
+  if (desk.order) window.addEventListener("load", function () {
+    var h = document.getElementById("sbIconLayer"), o = (window.SysBaby && window.SysBaby.order) || [];
+    if (!h) return;
+    o.forEach(function (id) { var n = h.querySelector('.desk-icon[data-app="' + id + '"]'); if (n) h.appendChild(n); });
+    window.dispatchEvent(new Event("resize"));
+  });
 })();

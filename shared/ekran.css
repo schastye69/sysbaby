@@ -1,0 +1,48 @@
+/* sys.baby Born — первый экран: док без панели, одна строка подписей, планшет стоя (решения 249, 250, 251) */
+/* решение 250: черты между первым экраном и нижними блоками нет */
+html .hero .hero-spec::before,html .hero .hero-spec::after{content:none!important;display:none!important}
+/* решение 249: док без панели, приложения без плиток, значки крупнее и выровнены на глаз */
+html #dock{background:none!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html #dock::before,html #dock::after{display:none!important}
+html #dock .tile{background:none!important;box-shadow:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html #dock .tile::before,html #dock .tile::after{display:none!important}
+html #dock .tile svg{--k:1;--o:.913;width:calc(100%*var(--k)*var(--o))!important;height:calc(100%*var(--k)*var(--o))!important;max-width:none!important;filter:drop-shadow(0 2px 5px rgba(6,4,3,.75));transition:filter .22s}
+html #dock .dock-item:nth-of-type(2) .tile svg{--k:.98}html #dock .dock-item:nth-of-type(3) .tile svg{--k:.96}html #dock .dock-item:nth-of-type(4) .tile svg{--k:.8}html #dock .dock-item:nth-of-type(6) .tile svg{--k:.92}
+html #dock .dock-item:active .tile svg,html #dock .dock-item:focus-visible .tile svg{filter:drop-shadow(0 2px 5px rgba(6,4,3,.75)) brightness(1.35)}@media (hover:hover){:where(html:not([data-input="touch"])) #dock .dock-item:hover .tile svg{filter:drop-shadow(0 2px 5px rgba(6,4,3,.75)) brightness(1.18)}}
+html #dock .lbl{color:rgba(250,246,240,.94)!important;text-shadow:0 1px 2px rgba(6,4,3,.95),0 0 10px rgba(6,4,3,.8)!important}
+@media (orientation:portrait){html #dock .tile svg{--o:.895}}
+/* подсказка одной строкой, шириной с кнопку, на линии подписей */
+.b5-cap.odn{left:var(--pl)!important;top:var(--pt)!important;right:auto!important;bottom:auto!important;width:max-content!important;max-width:none!important;display:block!important;white-space:nowrap;text-align:left!important;font:400 var(--pf)/1.5 Inter,system-ui,sans-serif!important;letter-spacing:0;color:rgba(250,246,240,.94)!important;text-shadow:0 1px 2px rgba(6,4,3,.95),0 0 10px rgba(6,4,3,.8)!important}.b5-cap.odn br{display:none}
+/* страница, которая прокручивается, растворяется выше приложений */
+html #hero.dkm{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - var(--dm) - 30px),transparent calc(100% - var(--dm)));mask-image:linear-gradient(180deg,#000 calc(100% - var(--dm) - 30px),transparent calc(100% - var(--dm)))}
+/* решение 251: планшет стоя. Одна ширина и одни края у всего: слоганы, кнопки, три столбца, «выбрать систему», приложения */
+@media (min-width:600px) and (orientation:portrait){
+html .hero .hero-inner{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"obj" "head" "text" "cta" "rest"!important;align-items:start!important;column-gap:0!important;max-width:780px}
+html .hero .hero-object{justify-self:center!important}html .hero .cta-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html .hero #heroTitle{white-space:nowrap!important;font-size:var(--tf,49px)!important}
+html .hero .cta-row{justify-self:stretch!important}
+html .hero p.hero-text{margin-bottom:30px!important}
+html .hero .hero-object{margin-bottom:26px!important;width:var(--lw,160px)!important;height:var(--lw,160px)!important}html .hero .hero-object .hero-lamp{position:static!important;transform:none!important;width:var(--lw,160px)!important;height:var(--lw,160px)!important;margin:0!important}
+html .hero .hero-spec{max-width:none!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(3,auto) auto!important}html #heroSpec>.sbm{order:9;grid-column:1/-1;grid-row:4;margin-top:26px;width:100%}
+#b5Fore .b5-cap::before{content:none!important}
+html #dock{left:calc(50% + var(--dx,0px))!important;width:var(--dw)!important;max-width:none!important;padding-left:0!important;padding-right:0!important;justify-content:space-between!important}
+.hs-lead .tch{display:block;overflow:hidden}.hs-lead .tch>span{display:flex;flex-wrap:wrap;margin-left:-1em}.hs-lead .tch i{font-style:normal;position:relative;padding-left:1em;white-space:nowrap}.hs-lead .tch i::before{content:"·";position:absolute;left:.36em}
+#b5Fore .b5-cap{left:var(--kl,54px)!important;right:auto!important;top:62px!important;bottom:auto!important;display:block!important;width:max-content!important;max-width:none!important;text-align:left!important;font:400 11.5px/1.5 Inter,system-ui,sans-serif!important;letter-spacing:0;color:rgba(250,246,240,.94)!important;text-shadow:0 1px 2px rgba(6,4,3,.95),0 0 10px rgba(6,4,3,.85)!important}}
+
+.win-body{--gas:min(26px,var(--dock-room,0px));-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - var(--dock-room,0px) - var(--gas)),transparent calc(100% - var(--dock-room,0px)));mask-image:linear-gradient(180deg,#000 calc(100% - var(--dock-room,0px) - var(--gas)),transparent calc(100% - var(--dock-room,0px)))}
+
+/* Кнопка первого экрана: окно в космос в тёмной стальной оправе */
+html .hero .hero-inner .cta-row{grid-template-columns:minmax(0,1fr)!important}
+html .hero .cta-row .cta-glow,html .hero #ctaExplore{display:none!important}
+html .hero .hero-inner .cta-row #ctaRequest.zh{height:60px!important;border:0!important;background:none!important;border-radius:22px!important;box-shadow:0 14px 26px -16px rgba(0,0,0,.85)!important;overflow:visible!important;position:relative;filter:none!important;transform:none!important}
+html .hero .hero-inner .cta-row #ctaRequest{height:60px!important}
+#ctaRequest.zh::before,#ctaRequest.zh::after,html .hero .cta-row::before,html .hero .cta-row::after{content:none!important}
+#ctaRequest canvas.sm{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#ctaRequest.zh .btn-label{color:transparent!important;text-shadow:none!important}#ctaRequest.zh>:not(canvas):not(.btn-label){display:none!important}
+#ctaRequest:focus-visible{outline:2px solid #fae6d0!important;outline-offset:4px}
+
+/* до живого космоса и без WebGL2: та же стальная оправа, тёмное небо, живые буквы */
+html .hero .hero-inner .cta-row #ctaRequest{border:2px solid #3a3c41!important;border-radius:22px!important;background:linear-gradient(180deg,#0b0d13,#06070b 60%,#0a0b10)!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.9),0 14px 26px -16px rgba(0,0,0,.85)!important;color:#fdf3e6!important;width:100%!important}
+#ctaRequest canvas.sm{left:-.6px;right:auto;width:calc(100% + .8px);opacity:0;transition:opacity .7s ease}#ctaRequest.zh canvas.sm{opacity:1}
+html .hero .cta-row #ctaRequest .btn-label{font:600 19px/1.2 Inter,system-ui,sans-serif;color:#fdf3e6}
+@media (max-width:479px){html .hero .cta-row #ctaRequest .btn-label{font-size:17px}}
+@media (prefers-reduced-motion:reduce){#ctaRequest canvas.sm{transition:none}}
+#heroSpec>.sbm{position:relative;width:100%}
