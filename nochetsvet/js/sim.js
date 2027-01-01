@@ -170,6 +170,9 @@ function wane(S, g, dt) {
   return false;
 }
 
+// стоит ли человек у пульта лицом к мониторам
+export const atPost = (p, g, yaw) => g.x > p.x1 - 0.1 && g.y < 0.3 && hyp(g.x - Math.min(p.x1, g.x), g.z - Math.max(p.z0, Math.min(p.z1, g.z))) < 1.05 && Math.cos(yaw - Math.atan2(p.wall - g.x, p.z - g.z)) > 0.55;
+
 function stepGardener(S, g, dt) {
   const I = g.in, M = S.map; if (!g.bot) { I.tap = I.act && !g.was; g.was = I.act; I.tug = g.state === 'held' && (I.jump || I.roll); }
   g.px = g.x; g.py = g.y; g.pz = g.z; g.pyaw = g.yaw;
@@ -182,6 +185,7 @@ function stepGardener(S, g, dt) {
     if (g.podT <= 0) { g.state = 'out'; g.dead = S.t; emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z }); }
     return;
   }
+  if (g.watch && (g.state !== 'free' || g.hid || g.flung || g.down > 0 || I.tap || hyp(I.mx, I.mz) > 0.35 || I.jump || I.roll || g.hurt > g.watch.hurt)) { g.watch = null; g.wait = true; I.tap = I.jump = I.roll = false; }   // от пульта отрывают кнопка, шаг, рана и чужие лапы
   if (g.state !== 'free') return;
   if (g.hid) { if (wane(S, g, dt)) return; stepHide(S, g, dt); chillStill(S, g, dt); return; }
   g.daze = Math.max(0, (g.daze || 0) - dt);
@@ -215,8 +219,11 @@ function stepGardener(S, g, dt) {
     if (b && !f) f = { k: 'gate', o: b.d, q: b.q };
   }
   if (real && (!f || f.k === 'gate') && S.kill && g.ground && g.roll <= 0 && !(g.daze > 0)) { const c = offer(S, g, I.look ?? I.yaw); if (c) { f = { k: 'hide', o: c }; if (I.tap) { g.focus = null; enter(S, g, c); I.tap = false; return; } } }
+  // пульт охраны: встать к нему и смотреть чужими глазами. Тело остаётся здесь, стоит спиной к двери и слышит только эту комнату
+  if (real && M.post && !g.watch && (!f || f.k === 'gate') && g.ground && g.roll <= 0 && !(g.daze > 0) && atPost(M.post, g, I.look ?? I.yaw)) { f = { k: 'post', o: M.post }; if (I.tap) { g.watch = { t: 0, hurt: g.hurt || 0 }; I.tap = false; g.wait = true; emit(S, { t: 'watch', id: g.id, x: g.x, y: 1, z: g.z }); } }
+  if (g.watch) { g.watch.t += dt; f = null; mx = mz = ml = 0; I.yaw = turn(g.yaw, M.post.yaw, 9 * dt); I.sneak = false; }
   g.focus = f;
-  const busy = I.act && f && f.k !== 'item' && f.k !== 'hide' && f.k !== 'gate' && !(real && g.wait) && g.ground && g.roll <= 0;
+  const busy = I.act && f && f.k !== 'item' && f.k !== 'hide' && f.k !== 'gate' && f.k !== 'post' && !(real && g.wait) && g.ground && g.roll <= 0;
   g.acting = busy ? g.acting + dt : 0;
   if (busy) {
     ml = 0; mx = mz = 0;

@@ -221,6 +221,7 @@ export class GardenerView {
     }
     if (g.slap) {   // ладонью по кнопке с ходу
       const s = g.slap, i = g.hold || (s.x - x) * ch - (s.z - z) * sy > 0.12 ? 0 : 1, h = this.hold[i], dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz) || 1, q = Math.min(d - 0.1, 0.62) / d; h.t.set((dx * ch - dz * sy) * q, s.y - this.y + 0.04, (dx * sy + dz * ch) * q); h.w = Math.max(h.w, ss(0, 0.13, s.t) * (1 - ss(0.22, 0.42, s.t))); }
+    if (g.watch) { const w = ss(0, 0.5, g.watch.t); for (let i = 0; i < 2; i++) { const h = this.hold[i], r = 0.46; h.t.set((i ? -0.2 : 0.2), 0.9 - this.y + g.y, r); h.w = Math.max(h.w, w * 0.95); } }   // ладони на пульте
     if (hurt > 0.02 && act < 0.5) { const h = this.hold[1]; q3.set(-0.08, -0.22, 0.17).applyQuaternion(this.qC).add(this.pC); h.t.copy(q3); h.w = Math.max(h.w, hurt * (0.9 - run * 0.35) * (1 - air)); }
     for (let i = 0; i < 2; i++) { const h = this.hold[i]; if (h.w > 0.01) { q3.set(i ? -0.75 : 0.75, -0.8, -0.35); this.arms[i].reach(this.pC, this.qC, h.t, q3, h.w); } }
     // взгляд: голова держит горизонт, что бы ни делал корпус

@@ -17,6 +17,7 @@ import { modern, monitors } from './modern.js';
 import { Power, HALLS } from './power.js';
 import { Rigs } from './rigs.js';
 import { Drapes } from './drapes.js';
+import { Cctv, furnish } from './cctv.js';
 
 const PI = Math.PI, CH = 10, V = THREE.Vector3, TAP = 1.62, UVS = Object.values(MARK).map(markUV);
 const YAW = { s: 0, n: PI, e: PI / 2, w: -PI / 2 }, SIDE = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
@@ -157,6 +158,7 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
   };
   KIND.lock = (p) => { const o = kit(p), { d, w, h } = LOCKER, t = 0.015, c = 0.85 + (p.s % 0.3); const e = (1 - w) / 2; o.b('locker', e, 0.08, 0.01, 1 - e, h, 0.01 + t, c * 0.7); o.b('locker', e, 0.08, 0.01, e + t, h, d, c); o.b('locker', 1 - e - t, 0.08, 0.01, 1 - e, h, d, c); o.b('locker', e, h - t, 0.01, 1 - e, h, d, c); o.b('locker', e, 0.06, 0.01, 1 - e, 0.08 + t, d, c * 0.8); o.b('iron', e + 0.03, 0, 0.05, 1 - e - 0.03, 0.06, d - 0.04, 0.3); o.b('locker', e, h - 0.05, d - 0.03, 1 - e, h - t, d, c); o.b('iron', e + 0.02, 1.86, 0.03, 1 - e - 0.02, 1.88, 0.34, 0.5); o.tube('iron', [[e + 0.02, 1.8, 0.4], [1 - e - 0.02, 1.8, 0.4]], 0.01, 0.6, 6); if (p.s > 0.72) { o.g('sheet', pad(0.36, 0.95, 0.1, o.sd, 0.02, 0.05, 20), 0.26, 1.3, 0.2, 0.9); } if (p.s > 0.8) o.g('hide', pad(0.3, 0.16, 0.24, o.sd + 1, 0, 0.06, 12), 0.5, 1.96, 0.2, 0.8); };
 
+  furnish(KIND, { kit, cyl }, M);
   const scr = neat ? modern(KIND, { kit, pad, drape, cyl, tor, caster, bottle, R, full, CEIL }) : [];
 
   // ---------- следы ----------
@@ -215,10 +217,12 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
   for (const r of M.rooms) if (r.r !== Q.HALL) { const nx = Math.max(1, Math.round((r.x1 - r.x0) / 6)), nz = Math.max(1, Math.round((r.z1 - r.z0) / 7)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = r.x0 + (r.x1 - r.x0) * (i + 0.5) / nx, z = r.z0 + (r.z1 - r.z0) * (j + 0.5) / nz; if (!full(x | 0, z | 0)) lampOf(x, z, r.x1 - r.x0 > r.z1 - r.z0, 0, R() < 0.18 ? 0.6 + R() * 0.5 : 0); } }
 
   if (neat) {
-    const dim = { [Q.WARD]: 0.5, [Q.CHAPEL]: 0.5, [Q.ARCHIVE]: 0.55, [Q.XRAY]: 0.55, [Q.BOILERS]: 0.55, [Q.STAFF]: 0.6, [Q.CELLS]: 0.7, [Q.DINING]: 0.6 };
+    const dim = { [Q.WARD]: 0.5, [Q.CHAPEL]: 0.5, [Q.ARCHIVE]: 0.55, [Q.XRAY]: 0.55, [Q.BOILERS]: 0.55, [Q.STAFF]: 0.045, [Q.CELLS]: 0.7, [Q.DINING]: 0.6 };
     for (const z of [19, 45]) for (let x = 6; x < 95; x += 4) if (Math.abs(x - 30.5) > 0.8 && Math.abs(x - 70.5) > 0.8) panel(x, z, true, 1, 'line'); for (const x0 of [4, 24, 72, 92]) for (const z of [24, 28, 32, 36, 40]) panel(x0 + 2, z, false, 1, 'line'); for (const x of [46.5, 53.5]) for (const z of [25, 32, 39]) panel(x, z, true, 1.15, 'ring');
     for (const r of M.rooms) if (r.r !== Q.HALL && r.r !== Q.LOBBY) { const w = r.x1 - r.x0, d = r.z1 - r.z0, nx = Math.max(1, Math.round(w / 4.6)), nz = Math.max(1, Math.round(d / 5)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = r.x0 + w * (i + 0.5) / nx, z = r.z0 + d * (j + 0.5) / nz; if (!full(x | 0, z | 0)) panel(x, z, w > d, (dim[r.r] || 0.95) * 1.35, 'frame'); } }
   }
+  // пост охраны: верхний свет притушен, комнату освещает стена мониторов
+  { const p = M.post; for (const o of [-1.3, 1.3]) lf.add(p.wall + 1.1, p.z + o, 7, 0.16, 0.2, 0.235); }
   // постоянный свет: редкие аварийные фонари, между ними темнота. Цвет говорит, где ты: жёлтый у выходов из коридоров, зелёный у палат, красный в котельной
   const C = { a: [1.35, 0.72, 0.26], g: [0.28, 0.62, 0.46], r: [1.5, 0.3, 0.1], b: [0.3, 0.5, 0.72] };
   const post = (x, z, k, rad = 9, y = 2.5) => { const c = C[k]; lf.add(x, z, rad, c[0] * 0.9, c[1] * 0.9, c[2] * 0.9); lit.push([x, y, z, c]); };
@@ -226,7 +230,7 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
   await nap(0.7);
 
   // таблички над проёмами комнат
-  { const names = M.names, L = [], used = {}; for (const d of M.doors) { if (d.hall) continue; const X = d.ax === 'x', l = X ? d.z0 : d.x0; for (const s of [-1, 1]) { const o = -s, [ox, oz] = X ? [d.x, l + 0.5 + o] : [l + 0.5 + o, d.z], [px, pz] = X ? [d.x, l + 0.5 + s] : [l + 0.5 + s, d.z]; const to = rg(ox | 0, oz | 0), here = rg(px | 0, pz | 0); if (to === Q.HALL || here === to && to !== Q.WARD) continue; let t = names[to] || ''; if (to === Q.WARD) { const r = M.rooms.findIndex((q) => ox >= q.x0 && ox < q.x1 && oz >= q.z0 && oz < q.z1); used[r] ||= Object.keys(used).length + 1; t += ' № ' + used[r]; } L.push({ t, x: X ? d.x : l + (s > 0 ? 1 : 0) + s * (neat ? 0.05 : 0.115), z: X ? l + (s > 0 ? 1 : 0) + s * (neat ? 0.05 : 0.115) : d.z, yaw: X ? (s > 0 ? 0 : PI) : s > 0 ? PI / 2 : -PI / 2 }); } }
+  { const names = M.names, L = []; for (const d of M.doors) { if (d.hall) continue; const X = d.ax === 'x', l = X ? d.z0 : d.x0; for (const s of [-1, 1]) { const o = -s, [ox, oz] = X ? [d.x, l + 0.5 + o] : [l + 0.5 + o, d.z], [px, pz] = X ? [d.x, l + 0.5 + s] : [l + 0.5 + s, d.z]; const to = rg(ox | 0, oz | 0), here = rg(px | 0, pz | 0); if (to === Q.HALL || here === to && to !== Q.WARD) continue; let t = names[to] || ''; if (to === Q.WARD) t += ' № ' + M.rooms.find((q) => ox >= q.x0 && ox < q.x1 && oz >= q.z0 && oz < q.z1).no; L.push({ t, x: X ? d.x : l + (s > 0 ? 1 : 0) + s * (neat ? 0.05 : 0.115), z: X ? l + (s > 0 ? 1 : 0) + s * (neat ? 0.05 : 0.115) : d.z, yaw: X ? (s > 0 ? 0 : PI) : s > 0 ? PI / 2 : -PI / 2 }); } }
     const T0 = [...new Set(L.map((q) => q.t))], c = document.createElement('canvas'), rows = 16, cols = 2; c.width = 1024; c.height = 1024; const x = c.getContext('2d'), rr = rng(77); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 1024);
     T0.forEach((t, i) => { const X = (i % cols) * 512, Y = (i / cols | 0) * 64; x.fillStyle = neat ? '#f3f6f7' : '#b9b39c'; x.fillRect(X, Y, 512, 64); if (neat) { x.fillStyle = '#1f7d8c'; x.fillRect(X, Y, 64, 64); x.fillStyle = '#fff'; x.fillRect(X + 26, Y + 14, 12, 36); x.fillRect(X + 14, Y + 26, 36, 12); x.fillStyle = '#1d3b44'; x.textAlign = 'left'; x.textBaseline = 'middle'; let f = 42; do x.font = `600 ${f--}px Onest,"PT Sans",Arial,sans-serif`; while (x.measureText(t).width > 420); x.fillText(t, X + 82, Y + 34); return; } x.strokeStyle = '#23251f'; x.lineWidth = 3; x.strokeRect(X + 7, Y + 7, 498, 50); x.fillStyle = neat ? '#24454f' : '#1d1f1a'; x.textAlign = 'center'; x.textBaseline = 'middle'; let f = 40; do x.font = `700 ${f--}px "PT Sans Narrow","Arial Narrow",Arial,sans-serif`; while (x.measureText(t.toUpperCase()).width > 460); x.fillText(t.toUpperCase(), X + 256, Y + 34); if (!neat) for (let k = 0; k < 26; k++) { x.fillStyle = `rgba(${rr() < 0.5 ? '60,28,10' : '20,18,12'},${rr() * 0.4})`; x.beginPath(); x.ellipse(X + rr() * 512, Y + rr() * 64, rr() * 22, rr() * 7, rr() * 3, 0, 7); x.fill(); } });
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const P = [], N = [], UV = [], Ix = []; for (const q of L) { const i = T0.indexOf(q.t), u0 = (i % cols) / cols, v1 = 1 - (i / cols | 0) / rows, b = P.length / 3, s = Math.sin(q.yaw), k = Math.cos(q.yaw), w = 0.62, h = 0.0775 * 2; for (const [a, e] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(q.x + k * a * w, LINTEL + (neat ? 0.165 : 0.21) + e * h / 2, q.z - s * a * w); N.push(s, 0, k); UV.push(u0 + (a + 1) / 2 / cols, v1 - (1 - (e + 1) / 2) / rows); } Ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
@@ -304,6 +308,7 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
   const snow = pts(900, 0.055, 'vec3 s=vec3(40.,12.,40.); p=p*s; p.y-=uTime*(1.1+fract(position.x*7.)); p.x+=uTime*.6; p=mod(p-uC,s)-s*.5+uC; a=(p.x<3.2||p.z<3.2||p.x>96.8||p.z>60.8)?1.:0.;', 'gl_FragColor=vec4(vec3(.5,.6,.75)*smoothstep(.5,.1,d)*a*.5,1.);');
   const dust = pts(neat ? 160 : 1300, 0.016, 'vec3 s=vec3(20.,4.,20.); p=p*s; p+=vec3(sin(uTime*.21+position.y*30.),sin(uTime*.17+position.x*40.)*.4-uTime*.02,cos(uTime*.19+position.x*30.)); p=mod(p-uC,s)-s*.5+uC; a=.7*smoothstep(0.,.3,p.y)*smoothstep(4.1,3.8,p.y);', 'vec3 l=texture2D(uLF,w/uMap).rgb*1.3+vec3(.03,.04,.05); gl_FragColor=vec4(l*smoothstep(.5,.0,d)*a,1.);');
   gfx.sight = new Sight(M, 5);
+  live.cctv = new Cctv(gfx, M, lf, neat);
   return { mats, water: null, ripples: null, sky, snow, dust, live };
 }
 // Тень отбрасывает всё плотное; мелочь на полу и следы нет

@@ -2,10 +2,11 @@
 // В каждом проёме стальная штора: человек бьёт по кнопке на стене, и она падает сверху. Клетка = 1 метр, как и на остальных картах.
 import { T, index, rules, rng } from './map.js';
 import { hang } from './cloth.js';
+import { cameras } from './cams.js';
 
 export const W = 100, H = 64, CEIL = 4.1, LINTEL = 2.95;
 export const Q = { HALL: 20, LOBBY: 21, WARD: 22, ARCHIVE: 23, DRUGS: 24, DINING: 25, STAFF: 26, SURGERY: 27, XRAY: 28, COLD: 29, BATH: 30, CHAPEL: 31, STERILE: 32, CELLS: 33, BOILERS: 34, LAUNDRY: 35, KITCHEN: 36, ADMIT: 37 };
-export const Q_NAMES = { 20: 'Коридор', 21: 'Вестибюль', 22: 'Палата', 23: 'Архив', 24: 'Аптека', 25: 'Столовая', 26: 'Ординаторская', 27: 'Операционная', 28: 'Рентген', 29: 'Морг', 30: 'Душевая', 31: 'Часовня', 32: 'Стерилизационная', 33: 'Изолятор', 34: 'Котельная', 35: 'Прачечная', 36: 'Кухня', 37: 'Приёмный покой' };
+export const Q_NAMES = { 20: 'Коридор', 21: 'Вестибюль', 22: 'Палата', 23: 'Архив', 24: 'Аптека', 25: 'Столовая', 26: 'Пост охраны', 27: 'Операционная', 28: 'Рентген', 29: 'Морг', 30: 'Душевая', 31: 'Часовня', 32: 'Стерилизационная', 33: 'Изолятор', 34: 'Котельная', 35: 'Прачечная', 36: 'Кухня', 37: 'Приёмный покой' };
 // стены в белой плитке, а не в краске
 export const TILED = [Q.SURGERY, Q.COLD, Q.BATH, Q.STERILE, Q.KITCHEN, Q.LAUNDRY];
 const DIR = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
@@ -95,8 +96,8 @@ export function buildHospital() {
   rack('glass', 37, 22, 4, 1, 's', 2.1); rack('glass', 29, 23, 1, 5, 'e', 2.1); table('counter', 33, 26, 5, 1, 's', 0.9); lock(38, 30, 3, 'n'); lock(30, 30, 3, 'n'); jar(36.5, 24);
   // столовая: длинные столы
   for (const z of [34, 37]) { table('long', 31, z, 4, 1); table('long', 37, z, 4, 1); } table('long', 31, 40, 3, 1); lock(39, 41, 3, 'n'); lamp(36, 40.2); jar(29.7, 33);
-  // ординаторская: столы, диван, шкафы с халатами
-  table('desk', 60, 24, 2, 1); table('desk', 60, 27, 2, 1); table('desk', 66, 25, 2, 1); solid('sofa', 63, 30, 3, 1, 'n', 0.45); lock(67, 22, 3, 's'); lock(58, 28, 3, 'e'); rack('files', 58, 22, 1, 4, 'e', 2.2); jar(69.6, 29.6);
+  // пост охраны: под стеной мониторов низкие шкафы с записью, пульт из двух столов, за ним диван и шкафчики смены
+  solid('deck', 58, 22, 1, 6, 'e', 0.78); solid('post', 61, 24, 1, 2, 'e', 0.8, 0.8); solid('post', 61, 26, 1, 2, 'e', 0.8, 0.8); table('desk', 66, 25, 2, 1); solid('sofa', 63, 30, 3, 1, 'n', 0.45); lock(67, 22, 3, 's'); lock(58, 28, 3, 'e'); jar(69.6, 29.6);
   // рентген: аппарат, свинцовая ширма
   solid('xray', 83, 26, 1, 2, 'n', 0.9, 1.2); box(78, 27, 81, 28, T.WALL, 2.05, 2.05); props.push({ k: 'lead', x0: 78, z0: 27, x1: 81, z1: 28, h: 2.05, dir: 's', s: R() }); table('desk', 78, 29, 2, 1); lock(87, 22, 3, 's'); table('gurney', 88, 29, 2, 1, 'e', 0.9); jar(77.6, 23.6);
   // приёмный покой: каталки, скамьи
@@ -126,7 +127,7 @@ export function buildHospital() {
     for (const p of props) {
       const r = q(), s = q() < 0.5 ? -1 : 1;
       if (p.k === 'bed' && r < 0.55) { const [a, b] = DIR[p.dir], cx = (p.x0 + p.x1) / 2 + a * 0.55, cz = (p.z0 + p.z1) / 2 + b * 0.55; set('drip', cx - b * s * 0.86, cz + a * s * 0.86, 0.27) || set('drip', cx + b * s * 0.86, cz - a * s * 0.86, 0.27); }   // у изголовья
-      if (p.k === 'desk') set('stool', ...fore(p, -0.1 + r * 0.3, 0.42), 0.26);
+      if (p.k === 'desk' || p.k === 'post') set('stool', ...fore(p, -0.1 + r * 0.3, 0.42), 0.26);
       if (p.k === 'op') { const [x, z] = [p.x0 - 0.5, p.z1 - 0.6]; set('stool', x, z, 0.26); }
       if (p.k === 'steel' || p.k === 'counter') { const X = p.x1 - p.x0 > p.z1 - p.z0, n = Math.max(1, Math.round((X ? p.x1 - p.x0 : p.z1 - p.z0) * (p.k === 'steel' ? 1.5 : 0.7))); for (let i = 0; i < n; i++) { const t = (i + 0.3 + q() * 0.4) / n, w = 0.3 + q() * 0.34; loose.push({ k: q() < 0.45 ? 'dish' : 'vial', x: X ? p.x0 + t * (p.x1 - p.x0) : p.x0 + w, z: X ? p.z0 + w : p.z0 + t * (p.z1 - p.z0), y: p.h, yaw: q() * 6.283 }); } }
     }
@@ -145,6 +146,10 @@ export function buildHospital() {
   const room = (x, z) => rooms.find((r) => x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1);
   M.dusk = (x, z) => { const r = room(x, z); let v = 0.36; for (const w of windows) { const wx = w.dir === 'e' ? w.x + 1 : w.x, wz = w.dir === 's' ? w.z + 1 : w.z; if (room(wx + (w.dir === 'e' ? 0.5 : w.dir === 'w' ? -0.5 : 0), wz + (w.dir === 's' ? 0.5 : w.dir === 'n' ? -0.5 : 0)) !== r) continue; v = Math.max(v, 0.36 + 0.7 * Math.max(0, 1 - Math.hypot(x - wx, z - wz) / 9)); } return v; };
   M.cloths = hang(M, [Q.WARD], DIR);
+  // номера палат: по ним и таблички над дверями, и имена камер
+  { let n = 0; for (const d of doors) if (!d.hall) for (const s of [-1, 1]) { const at = (o) => { const e = (d.ax === 'x' ? d.z0 : d.x0) + 0.5 + o; return d.ax === 'x' ? [d.x, e] : [e, d.z]; }, r = room(...at(-s)); if (r?.r === Q.WARD && !r.no) r.no = ++n; } }
+  // пост охраны: пульт, стена мониторов напротив и камеры по всему зданию
+  M.post = { id: 0, x: 61.5, z: 26, x0: 61, z0: 24, x1: 62, z1: 28, yaw: -Math.PI / 2, wall: 58, prog: 0 }; M.cams = cameras(M);
   for (let k = 0; k < 8; k++) M.spawnG.push({ x: 47 + (k % 4) * 2, z: 32 + (k >> 2) * 2.4 });
   return rules(M);
 }

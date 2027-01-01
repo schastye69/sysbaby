@@ -1,0 +1,22 @@
+// Пост охраны: что видят камеры, как человек садится за пульт и что его оттуда срывает. node test/cams.mjs
+import { createMatch, step } from '../js/sim.js';
+import { CAM, pick, clampPan } from '../js/cams.js';
+import { T } from '../js/map.js';
+import { Q } from '../js/hospital.js';
+let bad = 0, all = 0; const say = (ok, t, more = '') => { all++; if (!ok) bad++; console.log(`${ok ? '  да ' : '  НЕТ'} ${t}${more ? ': ' + more : ''}`); };
+const S = createMatch({ seed: 5, mode: 'kill', where: 'ward', bots: true }), M = S.map, L = M.cams, hyp = Math.hypot, at = (x, z) => (z | 0) * M.W + (x | 0);
+const clear = (c, x, z) => { const n = Math.ceil(hyp(x - c.x, z - c.z) * 4); for (let i = 1; i < n; i++) { const t = i / n, j = at(c.x + (x - c.x) * t, c.z + (z - c.z) * t), y = CAM.y * (1 - t) + 1 * t; if (M.type[j] === T.WALL || M.type[j] === T.VOID || M.top[j] > y) return false; } return true; };
+{ // человек в рост: видна грудь. Камеры поворачиваются, поэтому считается всё, что достаёт привод
+  const room = new Map(); let worst = [2, ''], sum = 0, n = 0, full = 0, cells = 0; const f = Math.atan(16 / 9 * Math.tan(CAM.fov * Math.PI / 360)) + CAM.yaw; const seen = new Set(), must = []; for (let z = 1; z < M.H - 1; z++) for (let x = 1; x < M.W - 1; x++) { const j = at(x, z); if (M.type[j] !== T.WALL && M.type[j] !== T.VOID && M.top[j] < 0.1) must.push([x + 0.5, z + 0.5, j]); }
+  for (const c of L) { const key = c.area.join(), O = room.get(key) || { s: new Set(), n: c.name, b: 0 }; room.set(key, O); let b = 0; for (const [x, z, j] of must) { const d = hyp(x - c.x, z - c.z); if (d > 30) continue; let w = Math.atan2(x - c.x, z - c.z) - c.yaw; w = Math.atan2(Math.sin(w), Math.cos(w)); const inside = x > c.area[0] && x < c.area[2] && z > c.area[1] && z < c.area[3]; if (inside) b++; if (Math.abs(w) < f && clear(c, x, z)) { seen.add(j); if (inside) O.s.add(j); } } O.b = b; } for (const O of room.values()) { const k = O.s.size / O.b; sum += k; n++; if (k < worst[0]) worst = [k, O.n]; }
+  cells = must.length; full = seen.size; say(L.length === 36, 'камер на карте', L.length); say(full / cells > 0.93, 'видно хотя бы с одной камеры', (full / cells * 100).toFixed(1) + ' % пола'); say(worst[0] > 0.5, 'хуже всех своё место видит', `${worst[1]}, ${(worst[0] * 100).toFixed(0)} %`); say(sum / n > 0.85, 'в среднем', (sum / n * 100).toFixed(0) + ' %');
+}
+{ const rooms = M.rooms.filter((r) => r.r !== Q.HALL), miss = rooms.filter((r) => !L.some((c) => c.area[0] === r.x0 && c.area[1] === r.z0)); say(!miss.length, 'камера есть в каждой комнате', rooms.length + ' комнат'); let wrong = 0; for (const c of L) { let i = c.id, k = 0; const x = (c.area[0] + c.area[2]) / 2, z = (c.area[1] + c.area[3]) / 2; do { i = pick(L, x, z, i); k++; } while (i !== c.id && k < 4); if (i !== c.id) wrong++; } say(!wrong, 'касание плана открывает камеру этого места', wrong + ' промахов'); say(new Set(L.map((c) => c.name)).size === L.length, 'имена не повторяются'); }
+{ let out = 0; for (const c of L) for (const [y, p] of [[9, 9], [-9, -9]]) { const t = clampPan(c, { yaw: y, pitch: p }); if (Math.abs(t.yaw) > CAM.yaw + 1e-9 || c.pitch + t.pitch > CAM.up + 1e-9 || c.pitch + t.pitch < CAM.down - 1e-9) out++; } say(!out, 'привод не поворачивается дальше упора'); }
+// живой человек за пультом
+const fresh = () => { const s = createMatch({ seed: 9, mode: 'kill', difficulty: 'normal', where: 'ward', body: 'child', lot: true, role: 'gardener' }), g = s.g[s.human]; return [s, g]; };
+const sit = (s, g) => { const p = s.map.post; Object.assign(g, { x: 62.5, z: p.z, px: 62.5, pz: p.z, y: 0, vx: 0, vz: 0, yaw: p.yaw, hid: null, state: 'free' }); const I = g.in; I.mx = I.mz = 0; I.yaw = p.yaw; for (let i = 0; i < 4; i++) step(s); I.act = true; step(s); step(s); I.act = false; step(s); return !!g.watch; };
+{ const [s, g] = fresh(); for (const m of s.mons) m.sleep = 999; const ok = sit(s, g); say(ok, 'от кнопки у пульта открываются камеры');
+  if (ok) { const x = g.x, z = g.z; for (let i = 0; i < 120; i++) step(s); say(!!g.watch && hyp(g.x - x, g.z - z) < 0.05, 'человек стоит у пульта, пока смотрит'); g.in.act = true; step(s); g.in.act = false; step(s); say(!g.watch, 'та же кнопка отпускает'); for (let i = 0; i < 20; i++) step(s); say(!g.watch, 'и сама заново не открывает');
+    sit(s, g); g.in.mx = 1; for (let i = 0; i < 20; i++) step(s); say(!g.watch && g.x > x + 0.2, 'стик уводит от пульта'); g.in.mx = 0; } }
+console.log(bad ? `не прошло ${bad} из ${all}` : `прошло всё: ${all}`); process.exit(bad ? 1 : 0);

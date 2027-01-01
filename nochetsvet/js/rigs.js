@@ -5,9 +5,9 @@ import { cleanMaterial } from './clean.js';
 import { blob } from './things.js';
 import { KINDS, ring } from './items.js';
 const V = THREE.Vector3, PI = Math.PI, hyp = Math.hypot, m4 = new THREE.Matrix4(), w4 = new THREE.Matrix4(), q = new THREE.Quaternion(), a = new V(), one = new V(1, 1, 1), UP = new V(0, 1, 0);
-const STEEL = [0.74, 0.77, 0.79], DARK = [0.055, 0.058, 0.062], HIDE = [0.1, 0.24, 0.28], BAG = [0.78, 0.86, 0.88], WHITE = [0.86, 0.88, 0.88], GREY = [0.42, 0.45, 0.47], GLASS = [0.3, 0.44, 0.42];
+export const STEEL = [0.74, 0.77, 0.79], DARK = [0.055, 0.058, 0.062], HIDE = [0.1, 0.24, 0.28], BAG = [0.78, 0.86, 0.88], WHITE = [0.86, 0.88, 0.88], GREY = [0.42, 0.45, 0.47], GLASS = [0.3, 0.44, 0.42];
 
-class Bake {
+export class Bake {
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
   add(g, col, x = 0, y = 0, z = 0, k = 1) { g.translate(x, y, z); const P = g.attributes.position, N = g.attributes.normal, b = this.p.length / 3; for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.c.push(col[0] * k, col[1] * k, col[2] * k); } if (g.index) for (const i of g.index.array) this.i.push(b + i); else for (let i = 0; i < P.count; i++) this.i.push(b + i); return this; }
   tube(L, r, col = STEEL, s = 7, k = 1) { for (let i = 1; i < L.length; i++) { const p = new V(...L[i - 1]), d = new V(...L[i]).sub(p), g = new THREE.CylinderGeometry(r, r, d.length() + r * 0.6, s, 1, i > 1 && i < L.length - 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize())); this.add(g, col, p.x + d.x / 2, p.y + d.y / 2, p.z + d.z / 2, k); } return this; }

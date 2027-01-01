@@ -190,6 +190,7 @@ export const LGT = {
   uFx: { value: null }, uFr: { value: new THREE.Vector4() }, uBl: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uTP: { value: c3() }, uTD: { value: c3() }, uTC: { value: c3() }, uTK: { value: new THREE.Vector2(0.88, 0.97) },
   uPP: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uPC: { value: [c3(), c3(), c3()] }, uHS: { value: c3() }, uHG: { value: c3() }, uFar: { value: 25 }, uEnv: { value: null }, uEL: { value: 5 }, uEI: { value: 1 },
   uSk: { value: null }, uSkM: { value: new THREE.Matrix4() }, uKey: { value: new THREE.Vector4() }, uKs: { value: null },
+  uIR: { value: 0 },   // ночная съёмка: прожектор стоит у самого объектива, и глаза отсвечивают прямо в него
 };
 export function leafMaterial(atlas, far = LGT.uFar) {
   const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, toneMapped: false, uniforms: { map: { value: atlas }, uLF: U.uLF, uMap: U.uMap, uTime: U.uTime, uPush: U.uPush, uSky: U.uSky, ...LGT, uFar: far, uLoose: { value: far === LGT.uFar ? 0.55 : 0 } },
@@ -364,7 +365,7 @@ export function makeEnv(renderer) {
 }
 
 const FS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
-const pass = (frag, uniforms, defines) => new THREE.ShaderMaterial({ vertexShader: FS, fragmentShader: 'precision highp float; varying vec2 vUv;\n' + frag, uniforms, defines: defines || {}, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false });
+export const pass = (frag, uniforms, defines) => new THREE.ShaderMaterial({ vertexShader: FS, fragmentShader: 'precision highp float; varying vec2 vUv;\n' + frag, uniforms, defines: defines || {}, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false });
 
 const FR = new THREE.Frustum(), PM = new THREE.Matrix4();
 export class Gfx {
@@ -461,10 +462,10 @@ export class Gfx {
     const h = this.hemi, k = h.intensity; L.uHS.value.set(h.color.r, h.color.g, h.color.b).multiplyScalar(k); L.uHG.value.set(h.groundColor.r, h.groundColor.g, h.groundColor.b).multiplyScalar(k);
   }
   // Всё, что дальше тумана, не рисуется вовсе: туман к этому расстоянию уже непрозрачен
-  cull() {
+  cull(cam = this.cam, eye = this.sight) {
     if (!this.far) { this.far = []; this.whole = []; this.scene.updateMatrixWorld(); this.scene.traverse((o) => { const c = o.userData.cull; if (o.userData.parts) { const S = this.sight, u = 0.9; for (const q of o.userData.parts) { const B = [q.box.min.x - u, q.box.min.z - u, q.box.max.x + u, q.box.max.z + u]; q.in = S?.inside(...B) ? B : null; } this.whole.push(o); } else if (c) { if (!o.boundingSphere && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = o.boundingSphere || o.geometry.boundingSphere, e = o.matrixWorld.elements; const q = [o, s.center.x + e[12], s.center.z + e[14], s.radius, c !== 'wall' && c !== 'wood', null]; if (this.sight) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox, u = 0.9; const b = [B.min.x + e[12] - u, B.min.z + e[14] - u, B.max.x + e[12] + u, B.max.z + e[14] + u]; if (!o.isInstancedMesh && this.sight.inside(...b)) q[5] = b; } this.far.push(q); } }); }
-    const { x, z } = this.cam.position, a = this.q.far, b = this.q.leafFar, S = this.sight; S?.look(x, z, a + 14); for (const [o, ox, oz, r, leaf, B] of this.far) { const d = (leaf ? b : a) + r, dx = ox - x, dz = oz - z; o.visible = dx * dx + dz * dz < d * d && (!B || S.box(B[0], B[1], B[2], B[3])); }
-    if (!this.whole.length) return; this.cam.updateMatrixWorld(); const F = FR.setFromProjectionMatrix(PM.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse)), seen = [];
+    const { x, z } = cam.position, a = this.q.far, b = this.q.leafFar, S = eye; S?.look(x, z, a + 14); for (const [o, ox, oz, r, leaf, B] of this.far) { const d = (leaf ? b : a) + r, dx = ox - x, dz = oz - z; o.visible = dx * dx + dz * dz < d * d && (!B || S.box(B[0], B[1], B[2], B[3])); }
+    if (!this.whole.length) return; cam.updateMatrixWorld(); const F = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), seen = [];
     for (const o of this.whole) { seen.length = 0; const lim = o.userData.cull === 'wall' ? a : b; for (const q of o.userData.parts) { const d = Math.hypot(q.x - x, q.z - z) - q.r; if (d < lim && F.intersectsBox(q.box) && (!q.in || S.box(q.in[0], q.in[1], q.in[2], q.in[3]))) { q.d = d; seen.push(q); } } seen.sort((p, q) => p.d - q.d); o.visible = seen.length > 0; o._multiDrawCount = seen.length; for (let i = 0; i < seen.length; i++) { o._multiDrawStarts[i] = seen[i].s; o._multiDrawCounts[i] = seen[i].n; } }
   }
   // После добавления чего угодно в сцену: туман в материалы, тени для подвижного
@@ -494,6 +495,12 @@ export class Gfx {
     if (!this.fogOff && (all || !this.q.geo || this.frame < 5 || (this.sh.n & 1))) { this.blit(this.mFog, this.tFog); this.mSum.uniforms.t.value = this.tFog.texture; this.blit(this.mSum, this.tSum); } LGT.uFx.value = this.tSum.texture;
     r.setRenderTarget(this.tMain); r.render(sc, c); this.post();
   }
+  // Снимок с другой точки в слой маленькой картинки: стена мониторов. Тени общие с главным кадром, тумана нет, свой свет только у ночной камеры. night - сила её прожектора
+  shot(cam, to, layer, eye, night) {
+    const r = this.r, sc = this.scene, h = this.hero, p = h.position, was = [p.x, p.y, p.z, h.intensity, h.distance, h.color.getHex(), LGT.uIR.value], on = h.visible; if (!this.sh.map) return;
+    this.cull(cam, eye); sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; h.visible = true; p.copy(cam.position); h.intensity = night; h.distance = 30; h.color.set(0xdfe9ff); LGT.uIR.value = night > 0 ? 1 : 0; this.lights(); LGT.uFx.value = (this.air ||= (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; })());
+    r.setRenderTarget(to, layer); r.render(sc, cam); r.setRenderTarget(null); [p.x, p.y, p.z, h.intensity, h.distance] = was; h.color.setHex(was[5]); h.visible = on; LGT.uIR.value = was[6]; this.shots = (this.shots || 0) + 1;
+  }
   // свечение, резкость, цвет
   post() {
     const r = this.r; let src = this.tMain; const dn = this.dn, up = this.up, d = this.mDown.uniforms, p = this.mUp.uniforms;
@@ -501,7 +508,7 @@ export class Gfx {
     for (let i = up.length - 1; i >= 0; i--) { p.t.value = src.texture; p.px.value.set(1 / src.width, 1 / src.height); p.b.value = dn[i].texture; this.blit(this.mUp, up[i]); src = up[i]; }
     const o = this.mOut.uniforms, f = this.fx; o.tC.value = this.tMain.texture; o.tB.value = src.texture; o.px.value.set(1 / this.size[0], 1 / this.size[1]);
     o.uFear.value = f.fear; o.uHurt.value = f.hurt; o.uCold.value = f.cold || 0; o.uSat.value = f.sat; o.uFade.value = f.fade; o.uVig.value = f.vig; o.uSense.value = f.sense; o.uExp.value = f.exp; o.uFlash.value.copy(f.flash);
-    this.blit(this.mOut, null); this.stats = { calls: r.info.render.calls, tris: r.info.render.triangles };
+    if (f.lens) { f.lens.tape.take(o.tC.value, o.tB.value, f, f.lens.busy); f.lens.tape.show(); } else this.blit(this.mOut, null); this.stats = { calls: r.info.render.calls, tris: r.info.render.triangles };
   }
 }
 
