@@ -23,15 +23,17 @@ Object.assign(KINDS, {
   bin: { long: true, m: 2.7, r: 0.006, e: 0.28, mu: 0.3, loud: 1, low: 0.205, drag: 0.3, ring: 7, I: drum(2.7, 0.12, 0.42), pts: up([...ring(8, 0.122, 0.006), ...ring(8, 0.124, 0.37, 0.5), ...ring(5, 0.07, 0.415)], 0.205), skin: up([[0, 0.12, 0, 0.12], [0, 0.22, 0, 0.125], [0, 0.32, 0, 0.12]], 0.205) },
   // стальной почкообразный лоток: на кафеле долго звенит и вертится
   dish: { m: 0.34, r: 0.003, e: 0.42, mu: 0.24, loud: 1, low: 0.02, drag: 0.05, ring: 9, I: [0.34 * 0.0032, 0.34 * 0.0062, 0.34 * 0.0032], pts: up([...ring(8, 0.07, 0.003), ...ring(10, 0.108, 0.038, 0.5)], 0.02), skin: up([[0, 0.02, 0, 0.1]], 0.02) },
+  // монитор на подставке: верх тяжелее низа, столкни - ляжет лицом или уйдёт со стола вместе с проводом
+  screen: { long: true, m: 4.6, r: 0.01, e: 0.14, mu: 0.5, loud: 1, low: 0.26, drag: 0.2, ring: 2.2, I: [0.085, 0.13, 0.19], pts: up([...ring(6, 0.1, 0.006).map((p) => [...p, 0.006]), ...[-0.27, 0, 0.27].flatMap((x) => [[x, 0.14, 0, 0.012], [x, 0.46, 0, 0.012]])], 0.26), skin: up([[0, 0.05, 0, 0.09], ...[-0.2, 0, 0.2].flatMap((x) => [[x, 0.22, 0, 0.08], [x, 0.38, 0, 0.08]])], 0.26) },
   // склянка с раствором: стекло, бьётся
   vial: { m: 0.58, r: 0.003, e: 0.2, mu: 0.4, loud: 1, low: 0.085, drag: 0.1, ring: 6, brk: 4.1, I: drum(0.58, 0.034, 0.17), pts: up([...ring(8, 0.032, 0.003), ...ring(8, 0.034, 0.12, 0.5), ...ring(5, 0.014, 0.172)], 0.085), skin: up([[0, 0.04, 0, 0.036], [0, 0.11, 0, 0.036]], 0.085) },
 });
-export const LOOSE = ['drip', 'wheel', 'stool', 'bin', 'dish', 'vial'];
+export const LOOSE = ['drip', 'wheel', 'stool', 'bin', 'dish', 'vial', 'screen'];
 // foot - ниже этого нога предмет не цепляет, а переступает: крестовина стойки у самого пола
 for (const k of LOOSE) { const K = KINDS[k]; K.foot = { drip: 0.34, stool: 0.24, wheel: 0.13, bin: 0.05 }[k] || 0; K.reach = Math.max(...K.skin.map(([x, y, z, r]) => hyp(x, y, z) + r)); K.flat = Math.max(...K.skin.map(([x, , z, r]) => hyp(x, z) + r)); }
 
 // что где стоит в начале ночи. Тела свои у каждой ночи, место берётся из плана здания
-export const stand = (map) => (map.loose || []).map((o, id) => body(o.k, o.x, (o.y || 0) + KINDS[o.k].low, o.z, quat(0, 1, 0, o.yaw || 0), { id, rest: true, spin: 0, v0: 0 }));
+export const stand = (map) => (map.loose || []).filter((o) => !o.clean || map.clean).map((o, id) => body(o.k, o.x, (o.y || 0) + KINDS[o.k].low, o.z, quat(0, 1, 0, o.yaw || 0), { id, rest: true, spin: 0, v0: 0, x0: o.x, z0: o.z }));
 
 const a3 = [0, 0, 0], b3 = [0, 0, 0], hit = { pen: 0, nx: 0, ny: 0, nz: 0, rx: 0, ry: 0, rz: 0 };
 // где живое тело (столбик радиуса R от y0 до y1) глубже всего вошло в предмет. want - на какой высоте давит: на бегу грудью и плечом, крадучись придерживает рукой у самой тяжести, чтобы не упало
@@ -96,6 +98,7 @@ export function stepLoose(S, dt) {
     for (const c of L) if (c !== b && (c.rest || c.id > b.id) && !c.gone) meet(S, b, K, c, KINDS[c.k]);
     const v0 = energy(b), ox = b.x, oz = b.z, v = move(M, b, dt);
     if (K.axle) { rot(b.q, [0, 0, 1], a3); b.spin += ((b.x - ox) * a3[0] + (b.z - oz) * a3[2]) / 0.305; }
+    if (b.k === 'screen') { if (!b.off && hyp(b.x - b.x0, b.z - b.z0) > 0.22) { b.off = S.t; S.emit({ t: 'unplug', id: b.by ?? -1, x: b.x, y: b.y, z: b.z }); } if (!b.dead && v > 2.4) { b.dead = true; S.emit({ t: 'crack', id: b.by ?? -1, x: b.x, y: b.y, z: b.z, v }); } }   // провод короткий: сдвинь - погаснет
     if (K.brk && v > K.brk) { b.gone = dead = true; S.emit({ t: 'crash', k: b.k, x: b.x, y: b.y, z: b.z, v }); S.noise(b.x, b.z, 15, b.by >= 0 && b.by < 100 ? b.by : -2); S.glass?.(b); continue; }
     // удар о пол и стены: в звон уходит та часть силы, что пришлась на удар, но не больше, чем было в самом предмете
     if (v > 0.75) clang(S, b, K, v, Math.min(v0, 0.5 * K.m * v * v) * 0.6, b.by ?? -1, Math.abs(b.hn) < 0.5);
@@ -113,6 +116,6 @@ export function stepLoose(S, dt) {
 // Кто не бежит сломя голову, тот обходит. Чем сильнее страх и хуже глаз, тем позже человек замечает, что у него под ногами: отсюда и грохот в погоне
 export function skirt(S, g, mx, mz, look) {
   const L = S.loose; if (!L || !L.length) return 0; let turn = 0, near = look;
-  for (const b of L) { const K = KINDS[b.k]; if (K.m < 1) continue; const dx = b.x - g.x, dz = b.z - g.z, f = dx * mx + dz * mz; if (f < 0.1 || f > near) continue; const s = dx * mz - dz * mx, w = K.flat + 0.42; if (Math.abs(s) >= w) continue; near = f; turn = (s > 0 ? -1 : 1) * (1 - Math.abs(s) / w * 0.5) * (1 - f / look * 0.6); }
+  for (const b of L) { const K = KINDS[b.k]; if (K.m < 1 || b.y - K.low > g.y + 0.5) continue; const dx = b.x - g.x, dz = b.z - g.z, f = dx * mx + dz * mz; if (f < 0.1 || f > near) continue; const s = dx * mz - dz * mx, w = K.flat + 0.42; if (Math.abs(s) >= w) continue; near = f; turn = (s > 0 ? -1 : 1) * (1 - Math.abs(s) / w * 0.5) * (1 - f / look * 0.6); }
   return turn;
 }

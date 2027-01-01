@@ -187,8 +187,10 @@ export class GardenerView {
     const breathe = Math.sin(this.br = (this.br || 0) + dt * mix(1.5, 6.2, Math.max(P.ex, fear * 0.7, hurt * 0.6))) * mix(0.012, 0.034, Math.max(P.ex, hurt * 0.7));
     const lagF = (u.x - u.lx) * sF + (u.z - u.lz) * cF, lagS = (u.x - u.lx) * cF - (u.z - u.lz) * sF, leanF = S.lf.to(cl(lagF * 0.062, -0.36, 0.42), dt), leanS = S.ls.to(cl(lagS * 0.058, -0.38, 0.38), dt), dip = cl(S.dip.to(0, dt), -0.44, 0.07);
     this.sf.next -= dt; if (this.sf.next <= 0) { this.sf.next = 2.5 + Math.random() * 4; this.sf.x = (Math.random() < 0.5 ? -1 : 1) * (0.018 + Math.random() * 0.026); } const shift = S.shift.to(this.sf.x * (1 - mv) * (1 - sn * 0.6), dt), limp = hurt * Math.max(0, -Math.cos(mid)) * mv;
+    // опора рукой: тело ложится на руку, ноги подтянуты и уходят вбок от неё
+    const V0 = g.vault, vs = V0 ? cl((V0.t + dt * a) / V0.T, 0, 1) : 0, vt = (P.vt = (P.vt || 0) + ((V0 ? ss(0, 0.3, vs) : 0) - (P.vt || 0)) * k(V0 ? 22 : 11)), vd = vt * 0.46; if (vd > 0.001) R.position.y -= vd;   // таз проходит над самым краем, а не на высоте роста
     // корпус
-    const down = env.face !== undefined && !g.lie ? ss(-0.45, -1.15, env.pitch || 0) * (1 - run * 0.6) : 0; const trunk = duck * 0.35 + down * 0.06 + 0.045 + run * (0.05 + v * 0.0165) * back + leanF + sn * 0.6 + act * 0.16 + fear * 0.09 + hurt * 0.16 - air * 0.02 - dip * 0.75, py = -c1 * mix(0.085, 0.17, run) * back, pr = cm * mix(0.055, 0.03, run) - shift * 1.2 - limp * 0.09, cy = c1 * mix(0.09, 0.24, run) * back, side = -leanS * (1 - air * 0.5);
+    const down = env.face !== undefined && !g.lie ? ss(-0.45, -1.15, env.pitch || 0) * (1 - run * 0.6) : 0; const trunk = duck * 0.35 + down * 0.06 + 0.045 + run * (0.05 + v * 0.0165) * back + leanF + sn * 0.6 + act * 0.16 + fear * 0.09 + hurt * 0.16 - air * 0.02 - dip * 0.75 + vt * 0.72, py = -c1 * mix(0.085, 0.17, run) * back, pr = cm * mix(0.055, 0.03, run) - shift * 1.2 - limp * 0.09, cy = c1 * mix(0.09, 0.24, run) * back, side = -leanS * (1 - air * 0.5) + vt * 0.12;
     const H = this.hip; H.set(cm * mix(0.026, 0.01, run) + shift + leanS * 0.4 - limp * 0.02, 0.925 - sn * 0.3 - run * 0.035 - act * 0.05 - fear * 0.03 + dip - limp * 0.045 + (c2 * mix(0.013, -0.036, run)) + breathe * 0.05 - duck * 0.14, leanF * 0.34 - down * 0.13 - sn * 0.15 - act * 0.03 - hurt * 0.02);
     b.hips.rotation.set(trunk * 0.3, py, pr + side * 0.5); b.spine.rotation.set(trunk * 0.37 + breathe * 0.4, -py * 0.55 + (tw + cy) * 0.4, -pr * 0.6 + side * 0.25); b.chest.rotation.set(trunk * 0.33 - breathe, -py * 0.45 + (tw + cy) * 0.42, -pr * 0.35 + side * 0.25 - hurt * 0.07);
     const qH = b.hips.quaternion, T = this.T || (this.T = [new V(), new V()]), N = this.N || (this.N = [0, 0]), sy = Math.sin(hy), ch = Math.cos(hy);
@@ -198,6 +200,7 @@ export class GardenerView {
       const f = G2.f[i], th = f.pitch, dx = f.x - x, dz = f.z - z, fy = wrap(f.yaw - hy), s1 = Math.sin(th), c = Math.cos(th), up = th >= 0 ? 0.09 * c + 0.115 * s1 : 0.09 * c - 0.05 * s1, zo = th >= 0 ? 0.115 + 0.09 * s1 - 0.115 * c : -0.05 + 0.09 * s1 + 0.05 * c; N[i] = fy;
       T[i].set(dx * ch - dz * sy + Math.sin(fy) * zo, f.y - this.y + up, dx * sy + dz * ch + Math.cos(fy) * zo);
       if (air > 0.01) { const w = Math.min(1, air * 1.15); q3.set(i ? -0.1 : 0.1, (i ? mix(0.26, 0.09, fall) : mix(0.5, 0.2, fall)) + 0.09, i ? mix(-0.36, -0.1, fall) : mix(0.24, 0.2, fall)); T[i].lerp(q3, w); }
+      if (vt > 0.01) { q3.set(i ? -0.1 : 0.13, vd + (V0 ? mix(i ? 0.14 : 0.3, 0.12, ss(0.6, 1, vs)) : 0.1), V0 ? mix(i ? -0.3 : 0.12, i ? -0.05 : 0.3, ss(0.3, 0.9, vs)) : 0.1); T[i].lerp(q3, vt); }
     }
     // таз не выше, чем позволяет опорная нога
     for (let i = 0; i < 2; i++) { const f = G2.f[i]; if (f.up || air > 0.3) continue; q3.copy(this.legs[i].o).applyQuaternion(qH).add(H); const e = Math.hypot(T[i].x - q3.x, T[i].z - q3.z), top = T[i].y + Math.sqrt(Math.max(0.09, 0.684 - e * e)); if (q3.y > top) H.y -= q3.y - top; }
@@ -221,6 +224,9 @@ export class GardenerView {
     }
     if (g.slap) {   // ладонью по кнопке с ходу
       const s = g.slap, i = g.hold || (s.x - x) * ch - (s.z - z) * sy > 0.12 ? 0 : 1, h = this.hold[i], dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz) || 1, q = Math.min(d - 0.1, 0.62) / d; h.t.set((dx * ch - dz * sy) * q, s.y - this.y + 0.04, (dx * sy + dz * ch) * q); h.w = Math.max(h.w, ss(0, 0.13, s.t) * (1 - ss(0.22, 0.42, s.t))); }
+    if (V0) {   // ладонь на самом краю стола: там же, где он в мире. На ней держится вес
+      const w = ss(0, 0.12, vs) * (1 - ss(0.74, 0.98, vs)), A = this.vp || (this.vp = [0, 1].map(() => ({ p: new V(), f: new V(), n: new V(0, -1, 0), K: 'open' })));
+      for (let i = 0; i < 2; i++) { const r = i ? 1 : -1, px = V0.x + V0.dx * 0.1 - V0.dz * 0.2 * r, pz = V0.z + V0.dz * 0.1 + V0.dx * 0.2 * r, h = this.hold[i], dx = px - x, dz = pz - z; A[i].p.set(px, V0.h + 0.035, pz); A[i].f.set(V0.dx - V0.dz * 0.3 * -r, 0, V0.dz + V0.dx * 0.3 * -r).normalize(); A[i].on = w > 0.02; if (A[i].on) { h.t.set(dx * ch - dz * sy, V0.h + 0.05 - R.position.y, dx * sy + dz * ch); h.w = Math.max(h.w, w); } } }
     if (g.watch) { const w = ss(0, 0.5, g.watch.t); for (let i = 0; i < 2; i++) { const h = this.hold[i], r = 0.46; h.t.set((i ? -0.2 : 0.2), 0.9 - this.y + g.y, r); h.w = Math.max(h.w, w * 0.95); } }   // ладони на пульте
     if (hurt > 0.02 && act < 0.5) { const h = this.hold[1]; q3.set(-0.08, -0.22, 0.17).applyQuaternion(this.qC).add(this.pC); h.t.copy(q3); h.w = Math.max(h.w, hurt * (0.9 - run * 0.35) * (1 - air)); }
     for (let i = 0; i < 2; i++) { const h = this.hold[i]; if (h.w > 0.01) { q3.set(i ? -0.75 : 0.75, -0.8, -0.35); this.arms[i].reach(this.pC, this.qC, h.t, q3, h.w); } }

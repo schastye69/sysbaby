@@ -35,11 +35,17 @@ export const RULES = {
 export const GARDENER = {
   r: 0.38, step: 0.38,
   sneak: 2.7, run: 6.7, sprint: 9.0,
-  accel: 62, airAccel: 24, friction: 52,
-  gravity: 21, jump: 7.6, coyote: 0.1, buffer: 0.13,
+  // ноги: push - толчок с места, м/с², fade - какая его доля уходит на полном ходу, brake - торможение, side - вираж, air - чем можно довернуть в полёте, tire - сколько скорости рывка теряет выдохшийся.
+  // У живого человека толчок около 9, здесь вдвое больше: с пальцем на стекле честная единица ощущается как лёд. Было 62
+  push: 20, fade: 0.5, brake: 22, side: 27, air: 3.5, top: 9, tire: 0.12,
+  gravity: 9.81, jump: 3.4, coyote: 0.1, buffer: 0.13,   // тяготение одно на всех: и для людей, и для вещей. Прыжок - полметра с лишним, выше - только с опорой рукой (VAULT)
   stamina: 100, drain: 15, regen: 17, regenDelay: 0.7, jumpCost: 5,
-  rollSpeed: 13.2, rollTime: 0.8, rollCost: 28, rollCd: 0.45, iframes: 0.46, leap: 4.4, flight: 0.42,   // рывок: прыжок рыбкой вперёд (leap - вверх, flight - сколько летит) и сразу кувырок через плечо
+  kick: 4.3, rollLow: 6.4, rollSpeed: 13.2, rollTime: 0.8, rollCost: 28, rollCd: 0.45, iframes: 0.46, leap: 2.06, flight: 0.42,   // рывок: прыжок рыбкой вперёд (leap - вверх, flight - сколько летит) и сразу кувырок через плечо
 };
+
+// Опора рукой. low - ниже этого просто перешагивают, hand - ниже этого с разбега перепрыгивают без рук, high - выше не забраться, near и ahead - с какого расстояния дотянуться: стоя и на каждый м/с,
+// time и rise - сколько длится и насколько дольше за каждый метр высоты, keep - какая доля хода остаётся, slow и fast - её пределы, м/с, cost - сколько сил, loud - как далеко слышно
+export const VAULT = { low: 0.4, hand: 0.5, high: 1.3, near: 0.55, ahead: 0.13, time: 0.3, rise: 0.3, keep: 0.78, slow: 2.4, fast: 6, cost: 7, loud: 11 };
 
 // Стальные шторы в больнице. up - высота поднятой, man, low и beast - сколько места под краем нужно человеку стоя, человеку пригнувшись или в нырке, чудовищу;
 // push и fall - с какой скорости падает и как разгоняется, lift и rip - сколько секунд поднимает мотор и сколько лапы, hold - через сколько поднимется сама,
@@ -49,13 +55,13 @@ export const GATE = { up: 2.95, man: 1.7, low: 0.85, beast: 2.05, thick: 0.1, pu
 // Захват за голову. surge - во сколько раз быстрее шаг с вытянутой лапой; reach и cone - докуда и насколько вбок достаёт лапа, wind - замах, live - замах бота на живого человека, hold - сколько держит, haul - доля шага с ношей, heave - размах перед броском,
 // speed и g - с какой скоростью и по какой дуге летит ноша, alone - если бросить не в кого, range и aim - куда целит, hit - с какого расстояния сбивает, rec - сколько чудовище приходит в себя,
 // down - сколько лежат оба, lone - сколько лежит один, wake - с какой доли этого времени можно уйти кувырком, cd - перезарядка, miss - после промаха
-export const GRAB = { reach: 2.2, surge: 1.4, cone: 0.35, wind: 0.24, live: 0.42, hold: 5.5, lug: 5, carry: 24, haul: 0.93, heave: 0.32, speed: 16, g: 11, alone: 8, skid: 0.42, range: 11, aim: 0.55, hit: 1.05, home: 2.6, rec: 0.55, down: 2.2, lone: 1.5, wake: 0.5, cd: 14, miss: 3.5 };
+export const GRAB = { reach: 2.2, surge: 1.4, cone: 0.35, wind: 0.24, live: 0.42, hold: 5.5, lug: 5, carry: 24, haul: 0.93, heave: 0.32, speed: 16, g: 9.81, alone: 8, skid: 0.42, range: 11, aim: 0.55, hit: 1.05, home: 2.6, rec: 0.55, down: 2.2, lone: 1.5, wake: 0.5, cd: 14, miss: 3.5 };
 
 export const MONSTER = {
   r: 0.8, step: 1.3,
   roam: 7.2, chase: 9.45, rampMax: 0.6, ramp: 0.1,
   rush: 1.32, rushFrom: 10,   // издалека несётся быстрее, вблизи скорости почти равны
-  accel: 38, gravity: 21,
+  push: 27, fade: 0.35, brake: 26, side: 26, top: 12, gravity: 9.81,   // тяжелее человека, зато опор восемь. Было 38 во все стороны сразу
   wind: 0.2, lungeSpeed: 18.5, lungeTime: 0.38, lungeCd: 1.9, recover: 0.5,
   reach: 1.45, eat: 1.0, stun: 1.7, stunImmune: 10,
   senseCd: 14, senseTime: 2.6, senseRadius: 32,

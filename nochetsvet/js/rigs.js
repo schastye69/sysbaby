@@ -17,6 +17,7 @@ export class Bake {
 const wheelet = (B, x, y, z, r, yaw, s = 9) => { B.add(new THREE.CylinderGeometry(r, r, 0.022, s).rotateZ(PI / 2).rotateY(yaw), DARK, x, y, z); B.tube([[x, y, z], [x, y + r + 0.015, z]], 0.007, GREY, 5); };
 const soft = (w, h, d, e = 0.02) => { const g = new THREE.BoxGeometry(w, h, d, 4, 1, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.max(0, Math.abs(x) / w * 2 - 0.5) ** 2 + Math.max(0, Math.abs(z) / d * 2 - 0.5) ** 2; p.setXYZ(i, x * (1 - 0.02 * k), y * (1 - 0.5 * Math.min(1, k * 1.6)) + (y > 0 ? -e * (1 - Math.min(1, k * 3)) * 0.4 : 0), z * (1 - 0.02 * k)); } g.computeVertexNormals(); return g; };
 
+const slab = (w, h, r, t) => { const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 3 }).translate(0, 0, -t / 2); };
 const BUILD = {
   drip() {
     const B = new Bake(), s = 7; B.tube([[0, 0.1, 0], [0, 1.02, 0]], 0.0165, STEEL, s).tube([[0, 1, 0], [0, 1.9, 0]], 0.0115, STEEL, s, 1.08); B.add(new THREE.CylinderGeometry(0.024, 0.024, 0.06, 9), DARK, 0, 1.02, 0); B.add(new THREE.CylinderGeometry(0.05, 0.062, 0.05, 12), GREY, 0, 0.11, 0);
@@ -40,6 +41,7 @@ const BUILD = {
   },
   bin() { const B = new Bake(); B.lathe([[0, 0.003], [0.118, 0.003], [0.124, 0.012], [0.124, 0.03]], DARK, 20).lathe([[0.1225, 0.03], [0.1225, 0.36], [0.126, 0.364], [0.126, 0.378], [0.118, 0.392], [0.085, 0.41], [0.04, 0.418], [0, 0.42]], STEEL, 24); B.add(new THREE.BoxGeometry(0.06, 0.012, 0.05), DARK, 0, 0.022, 0.14); B.add(new THREE.BoxGeometry(0.05, 0.03, 0.02), DARK, 0, 0.372, -0.128); return B.done(KINDS.bin.low); },
   dish() { const B = new Bake(); B.lathe([[0, 0], [0.072, 0], [0.084, 0.006], [0.1, 0.034], [0.111, 0.036], [0.111, 0.039], [0.098, 0.039], [0.081, 0.011], [0.07, 0.0055], [0, 0.005]], STEEL, 20); const g = B.done(KINDS.dish.low); g.scale(1, 1, 0.999); return g; },
+  screen() { const B = new Bake(); B.add(slab(0.56, 0.34, 0.014, 0.026), DARK, 0, 0.3, 0.004).add(slab(0.5, 0.28, 0.03, 0.014), GREY, 0, 0.3, -0.016); B.add(new THREE.BoxGeometry(0.045, 0.2, 0.014), WHITE, 0, 0.11, -0.03); B.lathe([[0, 0], [0.1, 0], [0.1, 0.008], [0.094, 0.012], [0, 0.012]], WHITE, 22); return B.done(KINDS.screen.low); },
   vial() { const B = new Bake(); B.lathe([[0, 0], [0.03, 0], [0.034, 0.006], [0.034, 0.118], [0.03, 0.134], [0.015, 0.145], [0.0135, 0.158], [0.016, 0.16], [0.016, 0.172], [0, 0.173]], GLASS, 14); B.lathe([[0.0346, 0.03], [0.0346, 0.1]], WHITE, 14); B.lathe([[0.0168, 0.156], [0.0168, 0.1745], [0, 0.175]], GREY, 10); return B.done(KINDS.vial.low); },
 };
 // тень: та же форма, но без мелочей
@@ -47,9 +49,10 @@ const DIM = {
   drip() { const B = new Bake(); B.tube([[0, 0.1, 0], [0, 1.9, 0]], 0.016, STEEL, 4); ring(5, 0.26, 0).forEach(([x, , z]) => B.tube([[0, 0.1, 0], [x, 0.05, z]], 0.014, STEEL, 3)); B.tube([[-0.15, 1.88, 0], [0.15, 1.88, 0]], 0.008, STEEL, 3); B.add(new THREE.BoxGeometry(0.11, 0.2, 0.04), BAG, 0.14, 1.73, 0); B.add(new THREE.BoxGeometry(0.11, 0.17, 0.08), WHITE, 0, 1.18, 0.05); return B.done(KINDS.drip.low); },
   wheel() { const B = new Bake(); for (const e of [-0.3, 0.3]) { B.add(new THREE.TorusGeometry(0.285, 0.018, 3, 16).rotateY(PI / 2), DARK, e, 0.305, -0.08); B.tube([[e * 0.87, 0.95, -0.44], [e * 0.87, 0.45, -0.24], [e * 0.87, 0.45, 0.24], [e * 0.87, 0.1, 0.48]], 0.015, STEEL, 3); B.tube([[e * 0.87, 0.7, -0.28], [e * 0.87, 0.7, 0.16]], 0.02, DARK, 3); for (let i = 0; i < 4; i++) B.tube([[e, 0.305 + Math.sin(i * PI / 4) * 0.28, -0.08 + Math.cos(i * PI / 4) * 0.28], [e, 0.305 - Math.sin(i * PI / 4) * 0.28, -0.08 - Math.cos(i * PI / 4) * 0.28]], 0.004, STEEL, 3); } B.add(new THREE.BoxGeometry(0.5, 0.05, 0.46), HIDE, 0, 0.485, 0.02); B.add(new THREE.BoxGeometry(0.5, 0.42, 0.04), HIDE, 0, 0.74, -0.27); return B.done(KINDS.wheel.low); },
   stool() { const B = new Bake(); ring(5, 0.24, 0, 0.5).forEach(([x, , z]) => B.tube([[0, 0.1, 0], [x, 0.05, z]], 0.018, STEEL, 3)); B.tube([[0, 0.1, 0], [0, 0.5, 0]], 0.02, STEEL, 4); B.add(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 10), HIDE, 0, 0.535, 0); return B.done(KINDS.stool.low); },
+  screen() { const B = new Bake(); B.add(new THREE.BoxGeometry(0.56, 0.34, 0.03), DARK, 0, 0.3, 0); B.add(new THREE.BoxGeometry(0.05, 0.14, 0.02), WHITE, 0, 0.07, -0.02); return B.done(KINDS.screen.low); },
   bin() { const B = new Bake(); B.add(new THREE.CylinderGeometry(0.124, 0.122, 0.4, 10), STEEL, 0, 0.2, 0); return B.done(KINDS.bin.low); },
 };
-const MAX = { drip: 26, wheel: 8, stool: 14, bin: 34, dish: 26, vial: 26 };
+const MAX = { drip: 26, wheel: 8, stool: 14, bin: 34, dish: 26, vial: 26, screen: 16 };
 
 export class Rigs {
   constructor(scene, clean) {
@@ -66,7 +69,7 @@ export class Rigs {
       const dx = o.x - cam.x, dz = o.z - cam.z, d = hyp(dx, dz), K = KINDS[o.k], t = L[o.k], ahead = dx * fx + dz * fz; if (d > far || t.n >= MAX[o.k]) continue; const shown = ahead > -1.6; if (!shown && d > 9) continue;
       q.set(...o.q); m4.compose(a.set(o.x, o.y, o.z), q, one); if (shown) { t.m.setMatrixAt(t.n++, m4); if (o.k === 'wheel') for (const e of [-1, 1]) { w4.makeRotationX((o.spin || 0) + e).setPosition(0.31 * e, 0.305 - K.low, -0.08); if (e < 0) w4.multiply(FLIP); this.rim.setMatrixAt(nr++, w4.premultiply(m4)); } }
       if (t.s && d < 15) t.s.setMatrixAt(t.c++, m4);
-      if (shown && nu < 90 && d < 18) { const y = o.y - K.low, lie = 1 - 2 * (o.q[0] ** 2 + o.q[2] ** 2) < 0.6; if (o.y < 0.6 && !lie) { const r = K.flat * 2.5; m4.makeScale(r, 1, r).setPosition(o.x, Math.max(0, y) + 0.006, o.z); this.under.setMatrixAt(nu++, m4); } else if (o.y > 0.7 && K.m < 1) { const r = K.flat * 2.6; m4.makeScale(r, 1, r).setPosition(o.x, o.y - K.low + 0.004, o.z); this.under.setMatrixAt(nu++, m4); } }
+      if (shown && nu < 90 && d < 18) { const y = o.y - K.low, lie = 1 - 2 * (o.q[0] ** 2 + o.q[2] ** 2) < 0.6; if (o.y < 0.6 && !lie) { const r = K.flat * 2.5; m4.makeScale(r, 1, r).setPosition(o.x, Math.max(0, y) + 0.006, o.z); this.under.setMatrixAt(nu++, m4); } else if (o.y > 0.7 && !lie && (K.m < 1 || o.k === 'screen' && o.rest)) { const r = K.flat * 2.6; m4.makeScale(r, 1, r).setPosition(o.x, o.y - K.low + 0.004, o.z); this.under.setMatrixAt(nu++, m4); } }
     }
     const put = (o, n) => { o.count = n; o.visible = n > 0; if (n) o.instanceMatrix.needsUpdate = true; }; for (const k in L) { put(L[k].m, L[k].n); if (L[k].s) put(L[k].s, L[k].c); } put(this.rim, nr); put(this.under, nu);
   }

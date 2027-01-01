@@ -2,6 +2,7 @@
 import { veiled } from './cloth.js';
 import { seize, stepGrip, haul, letGo, maul } from './grip.js';
 import { canRoll, floor, stepDown, stepFlung, within } from './hurl.js';
+import { legs, ledge, vault, lift } from './legs.js';
 import { offer, enter, stepHide, evict, spied, covers, lair } from './cover.js';
 import { RULES, GARDENER as G, MONSTER as K, GATE, GRAB, DIFF, PILOT, MODES, CREW, NAMES, BITES, DT } from './config.js';
 import { buildMap, rng, DOME } from './map.js';
@@ -62,7 +63,7 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
       ground: true, coyote: 0, jbuf: 0, stamina: G.stamina, regen: 0, tired: false, sneak: false, sprinting: false,
       roll: 0, rollCd: 0, rx: 0, rz: 0, ifr: 0, imm: 0, boost: 0, jar: (big ? p.jar : i === (sick === 0 ? 1 : 0)) ? 1 : 0, cold: 0, bit: 0, bit0: 0, mark: null, throwCd: 0,
       podT: 0, pods: 0, hurt: 0, heal: 0, still: 0, free: 0, acting: 0, focus: null, step: 0, gy: 0, landT: 0,
-      stat: { lamps: 0, saves: 0, stuns: 0, rolls: 0 }, in: blankInput(), brain: null,
+      legs: S.human === i ? 1 : 0.92 + 0.16 * ((Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1 + 1) % 1, stat: { lamps: 0, saves: 0, stuns: 0, rolls: 0 }, in: blankInput(), brain: null,   // legs - у каждого свои ноги: кто-то срывается с места резче
     });
   }
   // живой игрок входит с пустыми руками: его банка достаётся соседу
@@ -148,10 +149,6 @@ export function gardenerSees(S, g) {
   return d < 38 && S.map.los(g.x, headY(g) + 0.1, g.z, m.x, m.y + 2.3, m.z, S.valves) && !veiled(S.map, g.x, headY(g) + 0.1, g.z, m.x, m.y + 1.9, m.z);
 }
 
-function drive(e, tx, tz, a, dt) {
-  const dx = tx - e.vx, dz = tz - e.vz, d = hyp(dx, dz), k = Math.min(d, a * dt);
-  if (d > 1e-6) { e.vx += dx / d * k; e.vz += dz / d * k; }
-}
 
 function release(S, g, by) {
   g.state = 'free'; g.imm = 2.4; g.boost = 2.2; g.stamina = G.stamina; g.free = 0; g.sneak = false;
@@ -186,6 +183,7 @@ function stepGardener(S, g, dt) {
     return;
   }
   if (g.watch && (g.state !== 'free' || g.hid || g.flung || g.down > 0 || I.tap || hyp(I.mx, I.mz) > 0.35 || I.jump || I.roll || g.hurt > g.watch.hurt)) { g.watch = null; g.wait = true; I.tap = I.jump = I.roll = false; }   // от пульта отрывают кнопка, шаг, рана и чужие лапы
+  if (g.state !== 'free' || g.hid || g.flung || g.down > 0) g.vault = null;
   if (g.state !== 'free') return;
   if (g.hid) { if (wane(S, g, dt)) return; stepHide(S, g, dt); chillStill(S, g, dt); return; }
   g.daze = Math.max(0, (g.daze || 0) - dt);
@@ -240,18 +238,18 @@ function stepGardener(S, g, dt) {
   }
 
   // --- рывок: прыжок вперёд рыбкой и сразу кувырок. В полёте не повернуть, зато под падающей шторой пролетает ---
-  if (I.roll && g.roll <= 0 && g.rollCd <= 0 && g.stamina > 6 && !g.water && (g.ground || g.coyote > 0)) {
+  if (I.roll && !g.vault && g.roll <= 0 && g.rollCd <= 0 && g.stamina > 6 && !g.water && (g.ground || g.coyote > 0)) {
     let dx = mx, dz = mz;
     if (ml < 0.2) { dx = Math.sin(g.yaw); dz = Math.cos(g.yaw); }
     const l = hyp(dx, dz); g.rx = dx / l; g.rz = dz / l;
     g.roll = G.rollTime; g.ifr = G.iframes; g.stamina -= G.rollCost; g.regen = G.regenDelay; g.stat.rolls++;
-    g.vy = G.leap; g.ground = false; g.coyote = 0; g.dove = true;
+    g.rv = cl(g.vx * g.rx + g.vz * g.rz + G.kick * (g.legs || 1), G.rollLow, G.rollSpeed); g.vy = G.leap; g.ground = false; g.coyote = 0; g.dove = true;   // ноги добавляют к ходу свой толчок: с места далеко не нырнёшь
     emit(S, { t: 'roll', id: g.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 9, g.id);
   }
 
   g.sneak = I.sneak && g.roll <= 0 && g.ground;
   g.sprinting = I.sprint && !g.sneak && ml > 0.3 && !g.tired && g.roll <= 0;
-  let sp = g.sneak ? G.sneak : g.sprinting ? G.sprint : G.run;
+  let sp = g.sneak ? G.sneak : g.sprinting ? G.sprint * (1 - G.tire * (1 - cl(g.stamina / 55, 0, 1))) : G.run;
   if (g.hurt) {
     if (!g.sneak) sp *= S.kill.limp;
     g.healing = S.lamps.some((l) => l.lit && hyp(l.x - g.x, l.z - g.z) < S.kill.healRadius);
@@ -264,12 +262,15 @@ function stepGardener(S, g, dt) {
   if (g.boost > 0) sp *= 1.18; if (g.daze > 0) sp *= 0.3;
   if (S.salt.some((s) => hyp(s.x - g.x, s.z - g.z) < s.r)) sp *= 0.92;
 
-  if (g.roll > 0) {
-    const k = g.roll / (G.rollTime - G.flight), v = g.ground ? G.run * 1.2 + (G.rollSpeed - G.run * 1.2) * cl(k * 1.15, 0, 1) : G.rollSpeed;
+  if (g.vault) g.yaw = g.bot ? turn(g.yaw, Math.atan2(g.vault.dx, g.vault.dz), 12 * dt) : I.yaw;
+  else if (g.roll > 0) {
+    const k = g.roll / (G.rollTime - G.flight), e = Math.min(G.run * 1.2, g.rv * 0.86), v = g.ground ? e + (g.rv - e) * cl(k * 1.15, 0, 1) : g.rv;
     g.vx = g.rx * v; g.vz = g.rz * v; g.roll -= dt; g.yaw = turn(g.yaw, Math.atan2(g.rx, g.rz), 20 * dt);
     if (g.roll <= 0) { g.roll = 0; g.rollCd = G.rollCd; }
   } else {
-    drive(g, mx * sp, mz * sp, sole(S, g, mx * sp, mz * sp, g.ground ? (ml > 0.05 ? G.accel : G.friction) : G.airAccel, dt), dt);
+    g.push = legs(g, mx * sp, mz * sp, G, dt, g.ground ? sole(S, g, mx * sp, mz * sp, 1e9, dt) : ml > 0.05 ? G.air : 0.4, (g.legs || 1) * (g.hurt ? 0.75 : 1) * (0.8 + 0.2 * cl(g.stamina / 40, 0, 1)));
+    // подошва упирается и на миг проскальзывает: на кафеле она взвизгивает
+    g.grind = M.ward && g.ground && g.push > 19 && hyp(g.vx, g.vz) > 4.8 && !(g.skid > 0) ? (g.grind || 0) + dt : 0; if (g.grind > 0.16 && S.t - (g.squeal ?? -9) > 0.8) { g.squeal = S.t; emit(S, { t: 'squeak', id: g.id, x: g.x, y: g.y, z: g.z, v: hyp(g.vx, g.vz) }); noise(S, g.x, g.z, 12, g.id); }
     if (!g.bot) g.yaw = I.yaw; else if (ml > 0.1) g.yaw = turn(g.yaw, Math.atan2(mx, mz), 13 * dt); else if (I.face !== undefined) g.yaw = turn(g.yaw, I.face, 6 * dt);   // игрок видит из глаз: корпус смотрит туда же, ноги идут куда угодно
   }
   if (g.sprinting) { g.stamina -= G.drain * dt * (g.lone ? S.kill.lone : 1) * (g.bot ? 1 + K.hand.hunger.tire * (S.mon.hunger || 0) : 1); g.regen = G.regenDelay; if (g.stamina <= 0) { g.stamina = 0; g.tired = true; } }
@@ -278,7 +279,9 @@ function stepGardener(S, g, dt) {
   // --- прыжок: с запасом на край и на раннее нажатие ---
   g.jbuf = I.jump ? G.buffer : g.jbuf - dt;
   g.coyote = g.ground ? G.coyote : g.coyote - dt;
-  if (g.jbuf > 0 && g.coyote > 0 && !busy && g.roll < 0.16) {
+  if (g.jbuf > 0 && g.coyote > 0 && !busy && g.roll < 0.16 && !g.vault && !g.water) { const l = ml > 0.2 ? ml : 1, dx = ml > 0.2 ? mx / l : Math.sin(g.yaw), dz = ml > 0.2 ? mz / l : Math.cos(g.yaw), o = ledge(S, g, dx, dz); if (o) vault(S, g, dx, dz, o); }
+  if (g.vault) lift(g, dt);
+  else if (g.jbuf > 0 && g.coyote > 0 && !busy && g.roll < 0.16) {
     g.vy = g.water ? G.jump * 0.8 : G.jump; g.ground = false; g.coyote = 0; g.jbuf = 0; g.roll = Math.min(g.roll, 0.12);
     g.stamina = Math.max(0, g.stamina - G.jumpCost);
     emit(S, { t: 'jump', id: g.id, x: g.x, y: g.y, z: g.z });
@@ -286,14 +289,14 @@ function stepGardener(S, g, dt) {
   g.vy -= G.gravity * dt;
 
   g.x += g.vx * dt; g.z += g.vz * dt;
-  if (M.collide(g, G.r, g.y + (g.ground ? G.step : 0.12))) {
+  if (M.collide(g, G.r, g.y + (g.ground || g.vault ? G.step : 0.12))) {
     const rx = (g.x - g.px) / dt, rz = (g.z - g.pz) / dt;
     if (hyp(rx, rz) < hyp(g.vx, g.vz)) { g.vx = rx; g.vz = rz; }
   }
   if (S.doors.length) bar(S, g, G.r, need(g));
   g.y += g.vy * dt;
   const gy = M.ground(g.x, g.z, 0.24, g.y + (g.ground ? G.step : 0.2) + 0.02), was = g.ground;
-  if (g.vy <= 0 && (g.y <= gy || (was && g.y - gy < G.step))) {
+  if (!g.vault && g.vy <= 0 && (g.y <= gy || (was && g.y - gy < G.step))) {
     if (!was) { if (g.roll <= 0) g.landT = 0.18; emit(S, { t: 'land', roll: g.roll > 0, id: g.id, x: g.x, y: gy, z: g.z, v: -g.vy, water: M.water(g.x, g.z) && gy < 0.1 }); noise(S, g.x, g.z, g.sneak ? 3 : 8, g.id); }
     g.y = gy; g.vy = 0; g.ground = true;
   } else g.ground = false;
@@ -437,8 +440,8 @@ function stepMonster(S, dt) {
   const sp = (1 + (hand && S.big ? Math.max(0, S.tempo) : S.tempo)) * (m.chasing || S.finale ? (K.chase + m.heat) * (1 + ((hand ? H.rush : K.rush) - 1) * m.rush) : hand ? H.roam : m.trot ? K.chase : K.roam) * m.kin * (m.bot ? D.speed : hand ? S.diff.paw[0] * (1 + H.hunger.speed * hg) : 1) * (S.kill ? S.kill.speed + S.kill.rage * (m.fed || 0) + (S.finale ? S.kill.fury : 0) + (m.rage > 0 ? S.kill.haste - 1 : 0) : 1 + RULES.fed * (m.fed || 0)) * slow;
   if (m.wind > 0) {
     m.wind -= dt; if (!m.bot && m.wind > 0.03) { const y = hand ? aimAssist(S, m.aim?.state === 'free' ? m.yaw : I.yaw, m.aim?.state === 'free' ? m.aim : undefined) : I.yaw; m.lx = Math.sin(y); m.lz = Math.cos(y); }   // игрок доводит бросок взглядом
-    m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); drive(m, 0, 0, sole(S, m, 0, 0, m.bot ? 30 : 12, dt, true), dt);
-    if (m.wind <= 0) { m.wind = 0; m.lunge = K.lungeTime; m.leap = hand && m.aim?.state === 'free' ? cl(leapFor(S, m.aim, 0), K.lungeSpeed, H.leap) : K.lungeSpeed; m.cd = (m.rage > 0 ? S.kill.frenzyCd + K.lungeTime : K.lungeCd) / m.kin * (m.bot ? D.cd : hand ? S.diff.paw[1] : 1) * (S.kill ? S.kill.cd : 1) * (1 - S.tempo * 1.5); if (m.ground) m.vy = 3.6; emit(S, { t: 'lunge', m: m.id, x: m.x, y: m.y + 2, z: m.z }); }
+    m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); legs(m, 0, 0, K, dt, sole(S, m, 0, 0, m.bot ? 26 : 12, dt, true));
+    if (m.wind <= 0) { m.wind = 0; m.lunge = K.lungeTime; m.leap = hand && m.aim?.state === 'free' ? cl(leapFor(S, m.aim, 0), K.lungeSpeed, H.leap) : K.lungeSpeed; m.cd = (m.rage > 0 ? S.kill.frenzyCd + K.lungeTime : K.lungeCd) / m.kin * (m.bot ? D.cd : hand ? S.diff.paw[1] : 1) * (S.kill ? S.kill.cd : 1) * (1 - S.tempo * 1.5); if (m.ground) m.vy = 1.68; emit(S, { t: 'lunge', m: m.id, x: m.x, y: m.y + 2, z: m.z }); }
   } else if (m.lunge > 0) {
     // доводка в полёте: рывок в сторону не спасает, а кувырок сбивает захват
     if (hand && m.aim) { const g = m.aim; if (!prey(g) || g.ifr > 0) m.aim = null; else { const t = Math.min(0.2, hyp(g.x - m.x, g.z - m.z) / m.leap), y = turn(Math.atan2(m.lx, m.lz), Math.atan2(g.x + g.vx * t - m.x, g.z + g.vz * t - m.z), H.home * S.diff.paw[5] * (1 + H.hunger.home * hg) * dt); m.lx = Math.sin(y); m.lz = Math.cos(y); m.yaw = turn(m.yaw, y, 14 * dt); } }
@@ -450,7 +453,7 @@ function stepMonster(S, dt) {
     }
   } else {
     const k = m.eat > 0 ? 0 : (m.rec > 0 ? 0.4 : m.numb > 0 ? 0.25 : m.reach > 0 ? m.pace : 1) * haul(S, m);
-    drive(m, mx * sp * k, mz * sp * k, sole(S, m, mx * sp * k, mz * sp * k, K.accel, dt, true), dt);
+    legs(m, mx * sp * k, mz * sp * k, K, dt, sole(S, m, mx * sp * k, mz * sp * k, 1e9, dt, true));
     if (m.eat <= 0) { if (!m.bot && !S.pilot) m.yaw = turn(m.yaw, I.yaw, (m.grab ? 4.2 : 12) * dt); else if (ml > 0.1) m.yaw = turn(m.yaw, Math.atan2(mx, mz), (m.grab ? (m.grab.k === 'head' ? 6 : 3.6) : 7.5) * dt); }
   }
 

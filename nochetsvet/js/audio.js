@@ -113,7 +113,7 @@ export class Sound {
   }
   // обстановка: по голосу слышно, что упало. Чем сильнее удар, тем громче и ярче
   clang(e) {
-    const v = cl((e.v - 0.3) / 7) ** 0.75, o = { x: e.x, y: e.y, z: e.z, reach: 12 + e.r * 2 }, [k, q, w, f] = { drip: ['clang', 1.12, 1, 'tile'], wheel: ['clang', 0.66, 0.9, 'thump'], stool: ['clang', 0.84, 0.9, 'tile'], bin: ['pan', 0.6, 1, 'tile'], dish: ['pan', 1.45, 0.75, 'tick'], vial: ['chink', 0.9, 0.8, 'tick'] }[e.k] || ['clang', 1, 1, 'tile'];
+    const v = cl((e.v - 0.3) / 7) ** 0.75, o = { x: e.x, y: e.y, z: e.z, reach: 12 + e.r * 2 }, [k, q, w, f] = { drip: ['clang', 1.12, 1, 'tile'], wheel: ['clang', 0.66, 0.9, 'thump'], stool: ['clang', 0.84, 0.9, 'tile'], bin: ['pan', 0.6, 1, 'tile'], dish: ['pan', 1.45, 0.75, 'tick'], vial: ['chink', 0.9, 0.8, 'tick'], screen: ['clack', 0.7, 0.8, 'thump'] }[e.k] || ['clang', 1, 1, 'tile'];
     this.play(k, { ...o, v: 0.1 + 1.7 * v * w, rate: q }); if (v > 0.15) this.play(f, { ...o, v: 0.6 * v, rate: e.side ? 0.8 : 1 }); if (e.k === 'wheel' && v > 0.3) this.play('slats', { ...o, v: 0.35 * v, rate: 1.3 });
   }
   // шторы между койками: шорох ткани и стук крючков в рельсе. Раз она шуршит - значит, её кто-то задел
@@ -130,6 +130,9 @@ export class Sound {
     switch (e.t) {
       case 'step': this.step(e, own); break;
       case 'jump': P('cloth', { v: own ? 0.2 : 0.8, rate: 1.2 }); if (own) B('aout', 0.07, 1.4); break;
+      case 'unplug': this.play('click', { ...at, v: 0.5, rate: 0.8 }); break; case 'crack': this.play('smash', { ...at, y: e.y, v: 0.35 + 0.5 * cl(e.v / 5), rate: 1.45, reach: 40 }); this.play('thump', { ...at, v: 0.8, rate: 1.3 }); break;
+      case 'squeak': P('squeak', { v: (own ? 0.16 : 0.75) * cl(e.v / 8), rate: 0.94 + 0.12 * cl(1 - e.v / 9) }); break;
+      case 'vault': P('thump', { v: own ? 0.3 : 1.3, rate: 1.25 }); P('cloth', { v: own ? 0.3 : 1.1, rate: 0.9, delay: 0.05 }); P('grunt', { v: (own ? 0.22 : 0.6) * (0.5 + e.up * 0.5), rate: 1.1, delay: 0.04 }); P('land', { v: own ? 0.22 : 0.8, delay: 0.3 + e.up * 0.25 }); break;
       case 'land': P(e.water ? 'water' : 'land', { v: own ? 0.4 : 1.3 }); P('cloth', { v: own ? 0.12 : 0.5 }); break;
       case 'roll': P('cloth', { v: own ? 0.4 : 1.2, rate: 0.8 }); P('land', { v: own ? 0.3 : 1, delay: 0.16 }); P('cloth', { v: own ? 0.25 : 0.8, delay: 0.22 }); break;
       case 'mstep': { const o = mon ? { x: undefined, wet: 0.35, v: 0.3 } : { v: 1.5 }; if (this.voice === 'glass') { P('tick', { ...o, rate: 0.6 }); P('shard', { ...o, v: o.v * 0.35, rate: 0.8 }); P('land', { ...o, v: o.v * 0.5 }); } else if (this.voice === 'child') { P('soil', { ...o, rate: 0.7 }); P('drag', { ...o, v: o.v * 0.4, rate: 1.5 }); P('clay', { ...o, v: o.v * 0.16, rate: 0.55 }); } else if (this.voice === 'wings') { P('wood', { ...o, v: o.v * 0.6, rate: 1.5 }); P('cloth', { ...o, rate: 0.5 }); } else { P('drag', { ...o, v: o.v * 0.75, rate: 0.85 }); P('creak', { ...o, v: o.v * 0.5, rate: 1.35 }); P('land', { ...o, v: o.v * 0.5, rate: 0.7 }); }   // корни: тяжёлый шаг и скрип, который слышно и без низов

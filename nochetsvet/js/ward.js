@@ -18,6 +18,7 @@ import { Power, HALLS } from './power.js';
 import { Rigs } from './rigs.js';
 import { Drapes } from './drapes.js';
 import { Cctv, furnish } from './cctv.js';
+import { KINDS } from './items.js';
 
 const PI = Math.PI, CH = 10, V = THREE.Vector3, TAP = 1.62, UVS = Object.values(MARK).map(markUV);
 const YAW = { s: 0, n: PI, e: PI / 2, w: -PI / 2 }, SIDE = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
@@ -270,7 +271,7 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
     const map = (q, w, h, mip) => { const t = new THREE.DataTexture(q, w, h, mip ? THREE.RedFormat : THREE.RGFormat, THREE.UnsignedByteType); t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter; t.magFilter = mip ? THREE.LinearFilter : THREE.NearestFilter; t.generateMipmaps = !!mip; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
     U.uPan.value?.dispose(); U.uReg.value?.dispose(); U.uPan.value = map(px, PW, PH, true); U.uReg.value = map(reg, W, H); led.userData.mine = true; led.frustumCulled = false; scene.add(led);
     const paint = (i, k) => { const p = tubes[i], q = Math.min(1.1, k), b = 3.4 * Math.min(1.15, p.k); col.setRGB(b * q * 0.93 + 0.12, b * q * 0.98 + 0.125, b * q + 0.13); for (let j = 0; j < p.n; j++) led.setColorAt(p.i0 + j, col); led.instanceColor.needsUpdate = true; const g = Math.min(255, q * 255) | 0; for (const c of p.cells) reg[c * 2 + 1] = g; U.uReg.value.needsUpdate = true; };
-    tubes.forEach((p, i) => paint(i, 1)); power = new Power(M, lf, tubes, paint); feet = new Feet(scene); tv = monitors(scene, scr);
+    tubes.forEach((p, i) => paint(i, 1)); power = new Power(M, lf, tubes, paint); feet = new Feet(scene); for (const o of M.loose) if (o.k === 'screen' && o.clean) scr.push({ x: o.x, y: (o.y || 0) + 0.3, z: o.z, yaw: o.yaw, kind: 1, k: 1.55, body: 0, low: KINDS.screen.low }); tv = monitors(scene, scr);
   }
   const kn = new THREE.InstancedMesh(neat ? new THREE.RingGeometry(0.037, 0.051, 20) : new THREE.CylinderGeometry(0.042, 0.048, 0.035, 10).rotateX(PI / 2), basic(), btns.length), halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 v; varying vec3 c; void main(){ v=uv*2.-1.; c=instanceColor; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; varying vec3 c; void main(){ float r=1.-length(v); if(r<=0.) discard; gl_FragColor=vec4(c*r*r*.22,1.); }' }), btns.length);
   const setBtn = (i, k) => { const b = btns[i], s = Math.sin(b.yaw), c = Math.cos(b.yaw), y = 1.29; m4.compose(v3.set(b.x + s * (0.014 - k * 0.018), y, b.z + c * (0.014 - k * 0.018)), qt.setFromAxisAngle(up, b.yaw), v1); kn.setMatrixAt(i, m4); }; btns.forEach((b, i) => { setBtn(i, 0); kn.setColorAt(i, col.setRGB(0, 1, 0)); m4.compose(v3.set(b.x + Math.sin(b.yaw) * 0.004, 1.29, b.z + Math.cos(b.yaw) * 0.004), qt.setFromAxisAngle(up, b.yaw), v1); halo.setMatrixAt(i, m4); halo.setColorAt(i, col); }); for (const o of [kn, halo]) { o.userData.mine = true; o.frustumCulled = false; scene.add(o); } halo.renderOrder = 6;
@@ -292,7 +293,7 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
   // S - матч, cam - откуда смотрят, dt и t - время кадра
   const rigs = new Rigs(scene, neat), drapes = new Drapes(scene, M, neat);
   const live = { power, feet, tv, doors: shut, leaves: leaf, rigs, drapes, update(S, cam, dt, t, a = 1) {
-    rigs.update(S, cam, Math.min(28, gfx.q.far)); drapes.update(S, cam, dt, a, gfx.sight && ((x, z) => gfx.sight.near(x, z, 1.2)));
+    rigs.update(S, cam, Math.min(28, gfx.q.far)); tv?.follow(S?.loose); drapes.update(S, cam, dt, a, gfx.sight && ((x, z) => gfx.sight.near(x, z, 1.2)));
     let paint = false, knob = false; for (const q of shut) { const d = q.d, y = d.py + (d.y - d.py) * a || 0, near = Math.hypot(d.x - cam.x, d.z - cam.z) < 40; q.m.visible = near && y < GATE.up - 0.02; if (!q.m.visible) { q.dent = 0; continue; } const rip = d.tear > 0 && S.t - (d.torn || 0) < 0.2; q.dent += ((d.st === 'down' ? d.tear * 0.32 : d.fast ? 0.2 : 0) - q.dent) * (1 - Math.exp(-dt * 8)); q.shake += ((rip ? 1 : d.st === 'fall' ? 0.4 : 0) - q.shake) * (1 - Math.exp(-dt * 12)); q.uB.value.set(Math.sin(t * 2) * 0.2 * (rip ? 1 : 0), 1.05, q.dent * (q.side || 1) + (rip ? Math.sin(t * 37) * 0.02 : 0), q.shake); q.m.position.y = y + (rip ? Math.abs(Math.sin(t * 23)) * 0.05 * d.tear : 0); }
     btns.forEach((b, i) => { const d = b.d, s = d.st === 'up' ? (d.cd > 0 ? 1 : 0) : d.st === 'down' ? 2 : 3, k = d.hot || 0; if (b.s !== s) { b.s = s; const c = [[0.25, 2.2, 0.6], [1.6, 0.8, 0.1], [2.6, 0.16, 0.1], [2.4, 1.1, 0.2]][s]; kn.setColorAt(i, col.setRGB(...c)); halo.setColorAt(i, col); paint = true; } if (b.k !== k) { b.k = k; setBtn(i, k); knob = true; } }); if (paint) kn.instanceColor.needsUpdate = halo.instanceColor.needsUpdate = true; if (knob) kn.instanceMatrix.needsUpdate = true;
     // дверца: распахнуть, войти, закрыть; изнутри её можно приоткрыть

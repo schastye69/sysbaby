@@ -416,6 +416,7 @@ function camera(dt, a) {
   eyeOk = true; const f = lie ? 1 : 0.55; c.position.set(R.x + soft.x + (quick.x - soft.x) * f + Math.sin(n * 47) * q * 0.12, R.y + soft.y + (quick.y - soft.y) * f + Math.sin(n * 53) * q * 0.12, R.z + soft.z + (quick.z - soft.z) * f);
   if (cam.rk > 0.01) {   // прыжок рыбкой: голова летит вперёд и вниз, у пола ныряет под себя и вылетает на ноги; полный оборот картинки не нужен, от него мутит
     const w = cam.rk, D = (q) => way(DIVE, rl || 1, q), dx = t.rx ?? Math.sin(cam.yaw), dz = t.rz ?? Math.cos(cam.yaw), al = dx * Math.sin(cam.yaw) + dz * Math.cos(cam.yaw), fw = D(2); c.position.y += (R.y + D(1) - c.position.y) * w; c.position.x += (R.x + dx * fw - c.position.x) * w; c.position.z += (R.z + dz * fw - c.position.z) * w; pitch += D(3) * w * Math.max(0.3, Math.abs(al)); tilt += D(4) * w * (cam.rs || 1); } else cam.rs = Math.sin(cam.yaw) * t.vz - Math.cos(cam.yaw) * t.vx > 0 ? -1 : 1;
+  if (mine && v.p.vt > 0.01) { pitch -= 0.24 * v.p.vt; tilt += 0.05 * v.p.vt; }   // глаза провожают руки к краю
   // шаг отдаётся в голову: лёгкий кивок и крен на каждую стопу
   { const g = v.gait.hit, u = v.gait.run; if (g && mine) { kickP.v -= 0.055 + 0.15 * u; kickR.v += (g === 1 ? 1 : -1) * (0.05 + 0.13 * u); } pitch += kickP.to(0, dt); tilt += kickR.to(0, dt); }
   // не заглядывать в стену, когда прижался к ней
