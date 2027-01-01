@@ -136,6 +136,15 @@ uniform highp sampler2DShadow uSk; uniform mat4 uSkM; uniform vec4 uKey; uniform
 float keySh(vec3 p,vec3 n){ if(uKey.x<=0.) return 1.; vec4 q=uSkM*vec4(p+n*.035,1.); if(q.w<.3) return 1.; vec3 a=q.xyz/q.w; a.z-=.0011/q.w; vec2 e=abs(a.xy-.5); float m=max(e.x,e.y); if(m>.5||a.z>1.) return 1.; float w=uKey.y*(1.+q.w*.10);
   float s=(textureLod(uSk,a+vec3(w,w*.4,0.),0.)+textureLod(uSk,a+vec3(-w*.8,w*.6,0.),0.)+textureLod(uSk,a+vec3(-w*.1,-w,0.),0.))*.3333; if(s>=1.) return 1.; return 1.-(1.-s)*smoothstep(.5,.42,m)*uKey.x*min(1.,textureLod(uKs,(p.xz+n.xz*.6)/uMap,0.).r*uKey.z); }
 `;
+// То же для стен и пола, но с полутенью. Лампа - не точка, а полоса света: чем дальше тень ушла от того, кто её отбрасывает, тем она мягче, а у ног резкая.
+// Ширина полутени из подобия треугольников: размер лампы * (путь от человека до стены) / (путь от лампы до человека). uKey.w - половина размера лампы в долях картинки на метре
+export const KEYSOFT = `
+uniform sampler2D uSm; uniform mat4 uSkM; uniform vec4 uKey; uniform sampler2D uKs;
+float keySh(vec3 p,vec3 n){ if(uKey.x<=0.) return 1.; vec4 q=uSkM*vec4(p+n*.02,1.); if(q.w<.55) return 1.; vec3 a=q.xyz/q.w; vec2 e=abs(a.xy-.5); float m=max(e.x,e.y); if(m>.5||a.z>1.) return 1.;
+  float sz=log2(1.1/uKey.y); vec2 b=textureLod(uSm,a.xy,sz-4.6).ra; if(b.y<.003) return 1.;
+  float d=${(0.5 * 30 / 29.5).toFixed(5)}/(b.x/b.y+${(0.5 / 29.5).toFixed(5)}), R=clamp(uKey.w*max(q.w-d,0.)/(d*q.w),.45*uKey.y,.06), l=max(0.,log2(R*1.1/uKey.y)-.1), h=R*.6; vec2 g=textureLod(uSm,a.xy+vec2(h,h*.3),l).ra+textureLod(uSm,a.xy+vec2(-h*.76,h*.72),l).ra+textureLod(uSm,a.xy+vec2(-h*.24,-h),l).ra; if(g.y<.004) return 1.;
+  float u=.5/(q.w*q.w), s=g.y*.3333*smoothstep(-.02*u,.07*u,g.x/g.y-1.+a.z); return 1.-s*smoothstep(.5,.42,m)*uKey.x*min(1.,textureLod(uKs,(p.xz+n.xz*.6)/uMap,0.).r*uKey.z); }
+`;
 // Туман посчитан заранее в грубом объёме перед камерой, материал лишь берёт из него две точки.
 // Поэтому кадру больше не нужна глубина: ни сохранять её, ни читать.
 const FAR = 34;
@@ -187,9 +196,9 @@ const lighting = (leaf) => `
 const c3 = () => new THREE.Vector3();
 export const LGT = {
   uMD: { value: MOON_DIR }, uMC: { value: c3() }, uSh: { value: null }, uSd: { value: null }, uSt: { value: null }, uShM: { value: new THREE.Matrix4() }, uSdM: { value: new THREE.Matrix4() }, uStM: { value: new THREE.Matrix4() }, uTx: { value: new THREE.Vector4() }, uLod: { value: new THREE.Vector3(11, 17, 17) },
-  uFx: { value: null }, uFr: { value: new THREE.Vector4() }, uBl: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uTP: { value: c3() }, uTD: { value: c3() }, uTC: { value: c3() }, uTK: { value: new THREE.Vector2(0.88, 0.97) },
+  uFx: { value: null }, uFr: { value: new THREE.Vector4() }, uBl: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uFine: { value: 1 }, uMr: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uTP: { value: c3() }, uTD: { value: c3() }, uTC: { value: c3() }, uTK: { value: new THREE.Vector2(0.88, 0.97) },
   uPP: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uPC: { value: [c3(), c3(), c3()] }, uHS: { value: c3() }, uHG: { value: c3() }, uFar: { value: 25 }, uEnv: { value: null }, uEL: { value: 5 }, uEI: { value: 1 },
-  uSk: { value: null }, uSkM: { value: new THREE.Matrix4() }, uKey: { value: new THREE.Vector4() }, uKs: { value: null },
+  uSk: { value: null }, uSm: { value: null }, uSkM: { value: new THREE.Matrix4() }, uKey: { value: new THREE.Vector4() }, uKs: { value: null },
   uIR: { value: 0 },   // ночная съёмка: прожектор стоит у самого объектива, и глаза отсвечивают прямо в него
 };
 export function leafMaterial(atlas, far = LGT.uFar) {
@@ -456,7 +465,7 @@ export class Gfx {
   lights() {
     LGT.uLod.value.fromArray(this.q.lod); const L = LGT, col = (v, l) => v.set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.visible ? l.intensity : 0), sh = this.sh;
     col(L.uMC.value, this.moon); L.uSh.value = sh.map.depthTexture; L.uSd.value = sh.dyn.depthTexture; L.uSt.value = sh.lamp ? sh.lamp.depthTexture : sh.dyn.depthTexture; L.uShM.value.copy(sh.uShM); L.uSdM.value.copy(sh.uSdM); L.uStM.value.copy(sh.uStM); L.uTx.value.set(sh.tx[0], sh.tx[1], 0.7 / this.q.dyn, sh.lamp && this.torch.intensity > 0 ? 1.1 / this.q.torch : 0);
-    const K = sh.key; L.uSk.value = sh.one.depthTexture; L.uSkM.value.copy(sh.uKeyM); L.uKey.value.set(K ? K.k : 0, 1.1 / this.q.key, K?.shift ? 1.5 : K?.r > 2.8 ? 1.3 : 1, 0); L.uFar.value = this.q.leafFar; U.uWood.value = this.q.far + 60; const ev = this.scene.environment; if (ev) { L.uEnv.value = ev; L.uEL.value = Math.max(1, (ev.mipmaps?.length || 6) - 1); L.uEI.value = this.scene.environmentIntensity; }
+    const K = sh.key; L.uSk.value = sh.one.depthTexture; L.uSm.value = sh.one.texture; L.uFine.value = this.q.torch ? 1 : 0; L.uSkM.value.copy(sh.uKeyM); L.uKey.value.set(K ? K.k : 0, 1.1 / this.q.key, K?.shift ? 1.5 : K?.r > 2.8 ? 1.3 : 1, 0.5 * (K?.size || 0.34) * (sh.keyCot || 0)); L.uFar.value = this.q.leafFar; U.uWood.value = this.q.far + 60; const ev = this.scene.environment; if (ev) { L.uEnv.value = ev; L.uEL.value = Math.max(1, (ev.mipmaps?.length || 6) - 1); L.uEI.value = this.scene.environmentIntensity; }
     L.uTP.value.copy(this.torch.position); L.uTD.value.copy(this.torch.position).sub(this.torch.target.position).normalize(); col(L.uTC.value, this.torch); L.uTK.value.set(Math.cos(this.torch.angle), Math.cos(this.torch.angle * (1 - this.torch.penumbra)));
     for (let i = 0; i < 3; i++) { const l = i ? i > 1 ? this.near : this.maw : this.hero; L.uPP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); col(L.uPC.value[i], l); }
     const h = this.hemi, k = h.intensity; L.uHS.value.set(h.color.r, h.color.g, h.color.b).multiplyScalar(k); L.uHG.value.set(h.groundColor.r, h.groundColor.g, h.groundColor.b).multiplyScalar(k);

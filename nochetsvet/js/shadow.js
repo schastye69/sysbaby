@@ -6,6 +6,9 @@ const target = (w, h) => {
   const d = new THREE.DepthTexture(w, h, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
   return new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthTexture: d });
 };
+// тень потолочной лампы хранит ещё и глубину того, кто её отбрасывает, с уменьшенными копиями: размытие на любую ширину стоит одну выборку
+const layered = (w) => { const t = target(w, w), x = t.texture; x.format = THREE.RGBAFormat; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; return t; };
+export const KEYNEAR = 0.5;
 const HALF = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 const SPAN = 30, AREA = 56, v = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
 
@@ -14,7 +17,7 @@ export class Shadows {
     this.r = r; this.dir = moonDir; this.fixed = new THREE.Scene(); this.fixed.matrixWorldAutoUpdate = false; this.movers = []; this.seen = new Set(); this.n = 0;
     this.solid = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
     Z.copy(moonDir); X.set(1, 0, 0).addScaledVector(Z, -Z.x).normalize(); Y.crossVectors(Z, X); this.basis = new THREE.Matrix4().makeBasis(X.clone(), Y.clone(), Z.clone()); this.ax = [X.clone(), Y.clone(), Z.clone()];
-    this.moonCam = new THREE.OrthographicCamera(); this.dynCam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, SPAN / 2, -SPAN / 2, 1, 60); this.torchCam = new THREE.PerspectiveCamera(60, 1, 0.22, 24); this.keyCam = new THREE.PerspectiveCamera(60, 1, 0.3, 30); this.key = null; this.uKeyM = new THREE.Matrix4();
+    this.moonCam = new THREE.OrthographicCamera(); this.dynCam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, SPAN / 2, -SPAN / 2, 1, 60); this.torchCam = new THREE.PerspectiveCamera(60, 1, 0.22, 24); this.keyCam = new THREE.PerspectiveCamera(60, 1, KEYNEAR, 30); this.key = null; this.uKeyM = new THREE.Matrix4();
     for (const c of [this.moonCam, this.dynCam, this.torchCam, this.keyCam]) { c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; }
     this.torchCam.layers.set(1); this.dynCam.layers.set(2); this.keyCam.layers.set(2);
     this.uShM = new THREE.Matrix4(); this.uSdM = new THREE.Matrix4(); this.uStM = new THREE.Matrix4(); this.box = [2, 2, 102, 78]; this.wide = false; this.off = null;
@@ -50,7 +53,7 @@ export class Shadows {
     const n = Math.min(size, this.r.capabilities.maxTextureSize); t ||= target(n, Math.round(n * h / w));
     return { t, m: new THREE.Matrix4().copy(HALF).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse), tx: [0.75 / t.width, 0.75 / t.height] };
   }
-  resize(q) { this.dyn?.dispose(); this.lamp?.dispose(); this.one?.dispose(); this.one = target(q.key, q.key); this.oneSize = q.key; this.fresh = true; this.dyn = target(q.dyn, q.dyn); this.lamp = q.torch ? target(q.torch, q.torch) : null; this.dynSize = q.dyn; this.n = 0; this.blank = !!this.lamp; }
+  resize(q) { this.dyn?.dispose(); this.lamp?.dispose(); this.one?.dispose(); this.one = layered(q.key); this.oneSize = q.key; this.fresh = true; this.dyn = target(q.dyn, q.dyn); this.lamp = q.torch ? target(q.torch, q.torch) : null; this.dynSize = q.dyn; this.n = 0; this.blank = !!this.lamp; }
   draw(t, scene, cam, clear) { const r = this.r, a = r.autoClear; r.setRenderTarget(t); r.autoClear = false; if (clear) r.clear(true, true, false); r.render(scene, cam); r.autoClear = a; }
   people(t, scene, cam, clear) {
     const f = this.at; for (const m of this.movers) { m.was = m.o.material; m.o.material = m.d; if (m.o.isSkinnedMesh) { const e = m.o.matrixWorld.elements; m.o.layers.mask = m.o.userData.only ? 4 : Math.hypot(e[12] - f.x, e[14] - f.z) < 19 ? 5 : 1; } } this.draw(t, scene, cam, clear); for (const m of this.movers) m.o.material = m.was; }
@@ -85,6 +88,7 @@ export class Shadows {
   // K: x, y, z - лампа, tx, ty, tz - на кого смотрит, r - размах того, кто отбрасывает тень
   lampOver(scene, K) {
     const c = this.keyCam, d = Math.hypot(K.x - K.tx, K.y - K.ty, K.z - K.tz) || 1; c.fov = Math.min(112, Math.max(28, 2 * Math.atan(K.r / d) * 57.3)); c.updateProjectionMatrix(); c.position.set(K.x, K.y, K.z); c.up.set(Math.abs(K.x - K.tx) + Math.abs(K.z - K.tz) < 0.4 ? 1 : 0, Math.abs(K.x - K.tx) + Math.abs(K.z - K.tz) < 0.4 ? 0 : 1, 0); c.lookAt(K.tx, K.ty, K.tz); c.updateMatrix(); c.matrixWorld.copy(c.matrix); c.matrixWorldInverse.copy(c.matrix).invert();
-    this.uKeyM.copy(HALF).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); const f = this.at; this.at = { x: K.tx, z: K.tz }; this.people(this.one, scene, c, true); this.at = f;
+    this.uKeyM.copy(HALF).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); const f = this.at, r = this.r, a = r.getClearAlpha(); r.getClearColor(this.cc ||= new THREE.Color()); r.setClearColor(0, 0); this.at = { x: K.tx, z: K.tz };
+    for (const m of this.movers) m.d.colorWrite = true; this.people(this.one, scene, c, true); for (const m of this.movers) m.d.colorWrite = false; r.setClearColor(this.cc, a); this.at = f; this.keyCot = c.projectionMatrix.elements[5] * 0.5;
   }
 }

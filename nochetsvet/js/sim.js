@@ -440,7 +440,7 @@ function stepMonster(S, dt) {
   const sp = (1 + (hand && S.big ? Math.max(0, S.tempo) : S.tempo)) * (m.chasing || S.finale ? (K.chase + m.heat) * (1 + ((hand ? H.rush : K.rush) - 1) * m.rush) : hand ? H.roam : m.trot ? K.chase : K.roam) * m.kin * (m.bot ? D.speed : hand ? S.diff.paw[0] * (1 + H.hunger.speed * hg) : 1) * (S.kill ? S.kill.speed + S.kill.rage * (m.fed || 0) + (S.finale ? S.kill.fury : 0) + (m.rage > 0 ? S.kill.haste - 1 : 0) : 1 + RULES.fed * (m.fed || 0)) * slow;
   if (m.wind > 0) {
     m.wind -= dt; if (!m.bot && m.wind > 0.03) { const y = hand ? aimAssist(S, m.aim?.state === 'free' ? m.yaw : I.yaw, m.aim?.state === 'free' ? m.aim : undefined) : I.yaw; m.lx = Math.sin(y); m.lz = Math.cos(y); }   // игрок доводит бросок взглядом
-    m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); legs(m, 0, 0, K, dt, sole(S, m, 0, 0, m.bot ? 26 : 12, dt, true));
+    m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); legs(m, 0, 0, m.bot ? K : K.hand.legs, dt, sole(S, m, 0, 0, m.bot ? 26 : 12, dt, true));
     if (m.wind <= 0) { m.wind = 0; m.lunge = K.lungeTime; m.leap = hand && m.aim?.state === 'free' ? cl(leapFor(S, m.aim, 0), K.lungeSpeed, H.leap) : K.lungeSpeed; m.cd = (m.rage > 0 ? S.kill.frenzyCd + K.lungeTime : K.lungeCd) / m.kin * (m.bot ? D.cd : hand ? S.diff.paw[1] : 1) * (S.kill ? S.kill.cd : 1) * (1 - S.tempo * 1.5); if (m.ground) m.vy = 1.68; emit(S, { t: 'lunge', m: m.id, x: m.x, y: m.y + 2, z: m.z }); }
   } else if (m.lunge > 0) {
     // доводка в полёте: рывок в сторону не спасает, а кувырок сбивает захват
@@ -453,7 +453,7 @@ function stepMonster(S, dt) {
     }
   } else {
     const k = m.eat > 0 ? 0 : (m.rec > 0 ? 0.4 : m.numb > 0 ? 0.25 : m.reach > 0 ? m.pace : 1) * haul(S, m);
-    legs(m, mx * sp * k, mz * sp * k, K, dt, sole(S, m, mx * sp * k, mz * sp * k, 1e9, dt, true));
+    legs(m, mx * sp * k, mz * sp * k, m.bot ? K : K.hand.legs, dt, sole(S, m, mx * sp * k, mz * sp * k, 1e9, dt, true));
     if (m.eat <= 0) { if (!m.bot && !S.pilot) m.yaw = turn(m.yaw, I.yaw, (m.grab ? 4.2 : 12) * dt); else if (ml > 0.1) m.yaw = turn(m.yaw, Math.atan2(mx, mz), (m.grab ? (m.grab.k === 'head' ? 6 : 3.6) : 7.5) * dt); }
   }
 

@@ -24,7 +24,7 @@ export function buildNav(M) {
     }
     return ok;
   };
-  const small = { ok: fit(0.38, 1.25), up: 1.25, free: 0.38, cost: 1.1 };
+  const small = { ok: fit(0.38, 1.25), up: 1.25, free: 0.38, cost: 2.4 };
   const big = { ok: fit(0.8, 1.3), up: 1.3, free: 0.38, cost: 2.6 };
 
   const g = new Float32Array(N), from = new Int32Array(N), mark = new Uint32Array(N), shut = new Uint32Array(N);
