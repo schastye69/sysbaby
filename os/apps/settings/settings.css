@@ -58,6 +58,8 @@
    каждом касании (no-teleport-check). Один вид на всех ширинах. */
 .st-side-item.active { background: var(--side-on); border-color: transparent; color: var(--ink); }
 .st-side-item.active::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: var(--r-pill); background: var(--accent); }
+/* «скачать приложение» длиннее строки на 6 px: строке отдан свободный край той же колонны 208, подпись остаётся целой (D-1944) */
+.st-side-item[data-section="app"] { margin-right: -8px; padding-right: 0; }
 .st-side-icon { display: grid; place-items: center; color: var(--ink-3); }
 .st-side-item.active .st-side-icon { color: var(--accent); }
 .st-side-icon svg { width: 16px; height: 16px; }

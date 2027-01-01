@@ -372,7 +372,8 @@ window.SB_OUTWARD = {
         "ee": "Kood nõudmisel — süsteemi enda failid"
       },
       "where": [
-        "os/core/lazy.js:18"
+        "os/core/lazy.js:18",
+        "os/core/morg.js:19"
       ],
       "side": "self",
       "byHand": false,

@@ -3,11 +3,44 @@
   "use strict";
   /* Начало дома 06.06.2026 — «день 1»; RELEASE_DATE и RELEASE_STAMP ставит tools/stamp-build.mjs. */
   var START_DATE = "2026-06-06";
-  var RELEASE_DATE = "2026-12-30";
-  var RELEASE_STAMP = "v193-H4t";
+  var RELEASE_DATE = "2027-01-01";
+  var RELEASE_STAMP = "v194-H4u";
   window.sbVersionsStart = START_DATE;
   window.sbVersions = [
-{ "build": "0.0.193", "name": "H4t", "date": "@RELEASE@", "approx": false,
+{ "build": "0.0.194", "name": "H4u", "date": "@RELEASE@", "approx": false,
+"ru": [
+ "Перемотка под верхней панелью: ведите влево — на шаги назад, вправо — вперёд.",
+ "Возвращаются окна, записи, файлы, значки и тема. Ничего не теряется: лишнее лежит в Эхо.",
+ "Чем дальше назад, тем старее экран, как на старой плёнке.",
+ "Помнит 200 последних шагов, даже если систему закрыли.",
+ "Скачать приложение: предложение при первом входе и пункт в Настройках.",
+ "При смене системы моргает живой глаз."
+],
+"en": [
+ "Rewind under the top bar: slide left to go back step by step, right to come forward.",
+ "Windows, notes, files, icons and the theme come back. Nothing is lost: anything left over waits in Echoes.",
+ "The further back you go, the older the screen looks, like old film.",
+ "It remembers the last 200 steps, even after the system was closed.",
+ "Get the app: offered on your first visit, always in Settings.",
+ "A living eye blinks when you change systems."
+],
+"fi": [
+ "Kelaus yläpalkin alla: liu’uta vasemmalle askel askeleelta taaksepäin, oikealle eteenpäin.",
+ "Ikkunat, muistiinpanot, tiedostot, kuvakkeet ja teema palaavat. Mitään ei katoa: ylimääräinen odottaa Kaiuissa.",
+ "Mitä kauemmas taaksepäin, sitä vanhemmalta näyttö näyttää, kuin vanhalta filmiltä.",
+ "Muistaa viimeiset 200 askelta, vaikka järjestelmä suljettiin välillä.",
+ "Lataa sovellus: tarjous ensimmäisellä käynnillä, aina asetuksissa.",
+ "Järjestelmää vaihtaessa elävä silmä räpäyttää."
+],
+"ee": [
+ "Tagasikerimine ülariba all: libistage vasakule samm-sammult tagasi, paremale edasi.",
+ "Tagasi tulevad aknad, märkmed, failid, ikoonid ja teema. Midagi ei lähe kaotsi: ülejääv ootab Kajades.",
+ "Mida kaugemale tagasi, seda vanemaks muutub ekraan, nagu vana film.",
+ "Mäletab viimast 200 sammu ka siis, kui süsteem vahepeal suleti.",
+ "Laadi rakendus alla: pakkumine esimesel külastusel, alati seadetes.",
+ "Süsteemi vahetades pilgutab elav silm."
+] },
+{ "build": "0.0.193", "name": "H4t", "date": "2026-12-30", "approx": false,
 "ru": [
  "На входе появилось «Выбрать систему»: за ним двери в Personal Home, Business Home и студию.",
  "Первый экран студии стал спокойнее: одна кнопка «Ваша система рождается здесь», и внутри неё рождается звезда.",

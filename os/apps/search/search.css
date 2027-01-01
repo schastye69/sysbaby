@@ -123,6 +123,8 @@
 }
 
 .sk-tile svg { width: 16px; height: 16px; }
+/* значки комнат Business Home (рост, рядом, клиенты) несут свой размер — в подсказке все одного роста */
+.sk-chip-ic svg { width: 16px; height: 16px; }
 
 .sk-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sk-row-title { font-size: var(--f-read); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

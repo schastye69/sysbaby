@@ -1,0 +1,123 @@
+/* sys.baby — core/timeline.css · ЛИНИЯ ОТКАТОВ (core/timeline.js, D-1942-REWIND-REAL-STEPS). Итог демо 19–20.12.2026
+   (линза v2, плёнка v3, этап 2, v6, FPS v7) собран в один вид: варианты 1, 2, 3, 5, 6 и промежуточные слои демо сняты.
+   Линия под верхней панелью остаётся прежней; на ней проступает линейка-линза — гаснет, когда палец отпущен. Каждый
+   кадр трогает только transform и opacity. */
+#sbTL { position: fixed; left: 0; right: 0; top: calc(var(--topbar-box, 44px) - 8px); height: 16px; z-index: var(--z-panel); touch-action: pan-y; contain: layout style; }
+#sbTL .tl-track { position: absolute; left: 44px; right: 44px; top: 8px; height: 0; opacity: 0; transition: opacity var(--t-move) var(--ease-move); }
+#sbTL.is-on .tl-track { opacity: 1; }
+#sbTL .tl-line-a, #sbTL .tl-line-b { position: absolute; left: 0; right: 0; top: -.5px; height: 1px; transform-origin: 0 50%; }
+#sbTL .tl-line-b { background: linear-gradient(90deg, transparent, rgba(var(--film-rgb), .10) 6%, rgba(var(--film-rgb), .10) 94%, transparent); }
+#sbTL .tl-line-a { background: linear-gradient(90deg, transparent, rgba(var(--film-rgb), .34) 6%); }
+#sbTL .tl-lens { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#sbTL .tl-lens i { position: absolute; left: -.5px; top: -5px; width: 1px; height: 10px; background: var(--ink); transform-origin: 50% 50%; }
+#sbTL .tl-lens i.is-ten { top: -8px; height: 16px; width: 1.5px; left: -.75px; }
+#sbTL .tl-bead { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#sbTL .tl-bead i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: var(--r-round); background: var(--ink);
+  box-shadow: 0 0 0 3.5px var(--bg), 0 0 0 4.5px rgba(var(--film-rgb), .10); transform: scale(.8); transition: transform var(--t-move) var(--ease-pull); }
+html.tl-held #sbTL .tl-bead i { transform: scale(1.15); }
+#sbTL .tl-cap { position: absolute; left: 0; top: 9px; display: flex; gap: 8px; align-items: baseline; white-space: nowrap;
+  font-family: var(--font); font-size: var(--f-meta); line-height: var(--lh-ui); color: var(--ink); opacity: .58; }
+#sbTL .tl-cap em { font-style: normal; font-variant-numeric: tabular-nums; font-weight: var(--w-strong); min-width: 2.4em; text-align: right; }
+#sbTL .tl-cap em::after { content: ""; display: inline-block; width: 2px; height: 2px; border-radius: var(--r-round); background: currentColor; opacity: .5; margin: 0 0 2.5px 8px; vertical-align: middle; }
+#sbTL .tl-roll { display: inline-grid; height: 1.3em; overflow: hidden; }
+#sbTL .tl-roll span { grid-area: 1 / 1; white-space: nowrap; }
+#sbTL .tl-r-old.up { animation: tlOutUp var(--t-touch) var(--ease-swing-in) forwards; }
+#sbTL .tl-r-new.up { animation: tlInUp var(--t-move) var(--ease-pull) both; }
+#sbTL .tl-r-old.dn { animation: tlOutDn var(--t-touch) var(--ease-swing-in) forwards; }
+#sbTL .tl-r-new.dn { animation: tlInDn var(--t-move) var(--ease-pull) both; }
+@keyframes tlOutUp { to { transform: translateY(-110%); opacity: 0; } }
+@keyframes tlInUp { from { transform: translateY(110%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tlOutDn { to { transform: translateY(110%); opacity: 0; } }
+@keyframes tlInDn { from { transform: translateY(-110%); opacity: 0; } to { transform: none; opacity: 1; } }
+html.tl-held, html.tl-held * { user-select: none !important; -webkit-user-select: none !important; }
+
+/* ── ПЛЁНКА СТОЛА: обесцвечивание — сам слой (смешивание «насыщенность» прямо со столом), обожжённые края и царапины —
+   отдельный слой; у каждого слоя своя прозрачность, анимации меняют только положение. Плёнка — фотография, а не тема:
+   её краски одни в обеих темах. ── */
+#sbTLveil { position: fixed; inset: 0; z-index: var(--z-badge); pointer-events: none; opacity: 0; mix-blend-mode: saturation;
+  /* своя краска: серый проявки — смешивание «насыщенность» снимает цвет стола, тема его не меняет */ background: #808080;
+  transition: opacity var(--t-drift) var(--ease-unfold); }
+#sbTLfilm { position: fixed; inset: 0; z-index: var(--z-hint); pointer-events: none; }
+/* в покое плёнки на экране нет: слои во весь экран не лежат над столом и не стоят кадра; уходят, когда догасли */
+#sbTLveil:not(.on), #sbTLfilm:not(.on) { visibility: hidden; transition: opacity var(--t-drift) var(--ease-unfold), visibility 0s var(--ease-move) var(--t-drift); }
+#sbTLfilm i { position: absolute; inset: 0; }
+#sbTLfilm .vg-old { position: absolute; inset: 0; overflow: hidden; }
+#sbTLfilm .vg-grain, #sbTLfilm .vg-burn, #sbTLfilm .vg-scr { opacity: 0; transition: opacity var(--t-drift) var(--ease-move); }
+#sbTLfilm .vg-grain { /* своя краска: виньетка старого снимка */ background-image: radial-gradient(ellipse 78% 74% at 50% 50%, transparent 55%, rgba(18, 10, 6, .30) 100%); }
+#sbTLfilm .vg-burn { background: radial-gradient(ellipse 80% 75% at 50% 50%, transparent 58%, rgba(var(--film-old), var(--film-old-a)) 100%), linear-gradient(rgba(var(--film-old), var(--film-old-b)), rgba(var(--film-old), var(--film-old-b))); }
+#sbTLfilm .vg-scr { top: -5%; bottom: -5%; width: 1px;
+  /* своя краска: светлая царапина плёнки */ background: linear-gradient(180deg, transparent, rgba(255, 250, 240, .55) 12%, rgba(255, 250, 240, .2) 40%, rgba(255, 250, 240, .6) 63%, transparent 82%, rgba(255, 250, 240, .35)); }
+#sbTLfilm .vg-scr.s1 { left: 23%; }
+#sbTLfilm .vg-scr.s2 { left: 61%; width: 1.5px; background: linear-gradient(180deg, transparent, rgba(var(--film-old), .45) 30%, rgba(var(--film-old), .1) 55%, rgba(var(--film-old), .5) 80%, transparent); }
+#sbTLfilm .vg-scr.s3 { left: 84%; }
+/* царапина «исчезает» сжатием в ноль, а не прозрачностью: вложенная прозрачность рисовала бы весь экран в отдельный буфер */
+html.tl-held #sbTLfilm .vg-scr.s1 { animation: vgScr 2.1s steps(1) infinite; }
+html.tl-held #sbTLfilm .vg-scr.s2 { animation: vgScr 1.6s steps(1) infinite .4s; }
+html.tl-held #sbTLfilm .vg-scr.s3 { animation: vgScr 2.7s steps(1) infinite .9s; }
+@keyframes vgScr { 0% { transform: translate3d(0, 0, 0) scaleY(1); } 9% { transform: translate3d(4px, 0, 0) scaleY(.6); } 17% { transform: translate3d(4px, 0, 0) scaleY(0); }
+  46% { transform: translate3d(-9px, 0, 0) scaleY(1); } 52% { transform: translate3d(-6px, 0, 0) scaleY(.5); } 60% { transform: translate3d(-6px, 0, 0) scaleY(0); }
+  81% { transform: translate3d(12px, 0, 0) scaleY(1); } 88% { transform: translate3d(12px, 0, 0) scaleY(0); } }
+/* FPS v7: пока палец держит шкалу, окна — готовые слои (спрятанное окно не перерисовывается заново, а только становится
+   видимым), сердцебиение значков ждёт (его тень перерисовывалась под плёнкой каждый кадр) */
+html.tl-held .sb-beat, html.tl-held .sb-beat * { animation-play-state: paused !important; }
+/* на телефоне значки ближе к линии — подпись выше, вровень с просветом */
+@media (max-width: 520px) { #sbTL .tl-cap { top: 6px; } }
+/* готовые слои, пока палец держит шкалу: каждый кадр двигает их, а не рисует заново. В покое слоёв нет — стол их не оплачивает */
+html.tl-held :is(#sbTL .tl-line-a, #sbTL .tl-line-b, #sbTL .tl-lens, #sbTL .tl-bead, #sbTL .tl-cap) { will-change: transform; }
+html.tl-held :is(#sbTL .tl-lens i, #sbTL .tl-roll span, #sbTLfilm .vg-scr) { will-change: transform, opacity; }
+html.tl-held :is(#sbTLveil, #sbTLfilm .vg-burn, .window) { will-change: opacity; }
+@media (prefers-reduced-motion: reduce) {
+  #sbTL *, #sbTLveil, #sbTLfilm * { animation: none !important; transition: none !important; }
+}
+
+/* Предложение поставить приложение: один раз, при первом входе (D-1944). Слова и пути — core/install.js. */
+.sb-of { position: fixed; inset: 0; z-index: var(--z-panel); display: grid; place-items: center; padding: 20px; opacity: 0; visibility: hidden; transition: opacity var(--t-scene) var(--ease-unfold), visibility 0s var(--ease-move) var(--t-scene); background: /*своя краска: затемнение стола под предложением*/rgba(6,4,3,.62); }
+.sb-of.on { opacity: 1; visibility: visible; transition-delay: 0s; }
+.sb-of * { box-sizing: border-box; margin: 0; }
+.of-k { position: relative; outline: none; display: grid; grid-template-columns: 340px 1fr; width: min(780px, 100%); min-height: 400px; border-radius: var(--r-arc); overflow: hidden; isolation: isolate; color: #fbeee0; background: #100a07; box-shadow: 0 0 0 1px rgba(255,234,212,.13), 0 40px 90px -20px rgba(0,0,0,.75); transform: translate3d(0,26px,0) scale(.985); transition: transform var(--t-drift) var(--ease-enter); }
+.sb-of.on .of-k { transform: none; }
+.of-a { position: relative; overflow: hidden; }
+.of-m { position: absolute; inset: -5%; width: 110%; height: 110%; object-fit: cover; animation: ofm 26s var(--ease-swing) infinite alternate; }
+@keyframes ofm { from { transform: translate3d(-1.8%,.8%,0) scale(1.02); } to { transform: translate3d(1.8%,-.8%,0) scale(1.06); } }
+.of-z { position: absolute; left: 50%; top: 45%; width: 168px; margin: -87px 0 0 -84px; animation: ofz 11s var(--ease-swing) infinite alternate; filter: drop-shadow(0 26px 26px rgba(4,2,1,.6)); }
+@keyframes ofz { from { transform: translate3d(0,3px,0); } to { transform: translate3d(0,-4px,0); } }
+.of-a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 62%, #100a07 100%); }
+.of-t { display: flex; flex-direction: column; justify-content: center; padding: 34px 46px 30px 30px; }
+.of-k .of-t h2 { margin: 0; padding: 0; font-size: var(--f-hero); line-height: var(--lh-ui); font-weight: var(--w-strong); letter-spacing: var(--track-tight); color: inherit; }
+.of-k .of-t p { margin: 12px 0 0; font-size: var(--f-lead); line-height: var(--lh-read); color: #dccab8; }
+.of-b { margin-top: 26px; display: flex; align-items: center; gap: 22px; }
+.of-b button { appearance: none; -webkit-appearance: none; border: 0; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.of-go { height: 54px; padding: 0 28px; border-radius: var(--r-card); background: #fff4e6; color: #1c100a; font-size: var(--f-lead); font-weight: var(--w-strong); white-space: nowrap; transition: transform var(--t-touch) var(--ease-unfold); }
+.of-go:active { transform: scale(.975); }
+.of-no { height: 54px; padding: 0 4px; background: none; color: #dccab8; font-size: var(--f-lead); white-space: nowrap; }
+.of-b button:focus-visible { outline: 2px solid #ffb184; outline-offset: 3px; }
+.of-g { margin-top: 20px; font-size: var(--f-ui); line-height: var(--lh-ui); color: #b09c8b; }
+.of-s { list-style: none; padding: 0; margin-top: 18px; display: grid; gap: 12px; }
+.of-s li { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 14px; font-size: var(--f-lead); line-height: var(--lh-ui); }
+.of-s li > i { width: 44px; height: 44px; border-radius: var(--r-btn); display: grid; place-items: center; background: #2a1c14; box-shadow: inset 0 0 0 1px rgba(255,234,212,.12); }
+.of-s svg { width: 23px; height: 23px; fill: none; stroke: #ffe9d2; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.of-s small { display: block; margin-top: 2px; font-size: var(--f-ui); color: #b09c8b; }
+/* Business Home: стена, солнце и светлый лист */
+.of-k.bh { background: #f3e9dc; color: #2b1b11; box-shadow: 0 0 0 1px rgba(255,246,234,.5), 0 40px 90px -20px rgba(0,0,0,.6); }
+.of-k.bh .of-a::after { background: linear-gradient(90deg, transparent calc(100% - 14px), rgba(58,38,24,.28) 100%); }
+.of-k.bh .of-z { display: none; }
+.of-k.bh p, .of-k.bh .of-no { color: #6a5443; } .of-k.bh .of-g, .of-k.bh small { color: #7d6756; }
+.of-k.bh .of-go { background: #2b1b11; color: #fff4e6; }
+.of-k.bh .of-s li > i { background: #e6d8c6; box-shadow: inset 0 0 0 1px rgba(43,27,17,.08); } .of-k.bh .of-s svg { stroke: #3b2518; }
+@media (max-width: 719px) {
+  .sb-of { place-items: end center; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .of-k { grid-template-columns: 1fr; grid-template-rows: 214px auto; min-height: 0; width: min(420px, 100%); transform: translate3d(0,60px,0); }
+  .of-a::after { background: linear-gradient(180deg, transparent 66%, #100a07 100%); } .of-k.bh .of-a::after { background: linear-gradient(180deg, transparent calc(100% - 12px), rgba(58,38,24,.24) 100%); }
+  .of-z { width: 116px; margin: -60px 0 0 -58px; top: 48%; }
+  .of-t { padding: 16px 26px 22px; } .of-k.bh .of-t { padding-top: 24px; } .of-k .of-t h2 { font-size: var(--f-figure); } .of-k .of-t p { font-size: var(--f-ui); margin-top: 10px; }
+  .of-b { margin-top: 20px; flex-direction: column; gap: 4px; align-items: stretch; } .of-no { height: 46px; } .of-g { margin-top: 8px; text-align: center; font-size: var(--f-meta); }
+  .of-k.sh .of-a { height: 150px; } .of-k.sh { grid-template-rows: 150px auto; } .of-k.sh .of-z { width: 84px; margin: -44px 0 0 -42px; }
+}
+@media (max-height: 460px) { .of-k { min-height: 0; height: calc(100vh - 28px); } .of-t { padding: 16px 30px 14px 24px; } .of-k .of-t h2 { font-size: var(--f-title); } .of-k .of-t p { margin-top: 8px; font-size: var(--f-ui); } .of-b { margin-top: 14px; } .of-g { margin-top: 8px; } }
+@media (prefers-reduced-motion: reduce) { .sb-of, .of-k { transition: none; } .of-m, .of-z { animation: none; } }
+html[data-motion="reduced"] :is(.sb-of, .of-k) { transition: none; } html[data-motion="reduced"] :is(.of-m, .of-z) { animation: none; }
+/* та же карточка в «Настройках», без затемнения */
+.of-in { display: block; } .of-in .of-k { transform: none; width: 100%; height: auto; min-height: 330px; border-radius: var(--r-arc); box-shadow: none; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); container-type: normal; }
+.of-in .of-t { padding: 26px 26px 26px 24px; } .of-in .of-k .of-t h2 { font-size: var(--f-figure); font-weight: var(--w-strong); } .of-in .of-b { flex-wrap: wrap; gap: 10px 18px; }
+.of-ways { margin: 18px 0 0; display: grid; gap: 12px; } .of-ways div { display: grid; grid-template-columns: 132px 1fr; gap: 14px; font-size: var(--f-ui); line-height: var(--lh-read); } .of-ways b { font-weight: var(--w-strong); } .of-ways span { color: var(--ink-2); }
+@media (max-width: 719px) { .of-in .of-k { grid-template-columns: 1fr; grid-template-rows: auto auto; min-height: 0; } .of-in .of-k .of-a { height: 180px; } .of-in .of-t { padding: 16px 20px 20px; } .of-ways div { grid-template-columns: 1fr; gap: 2px; } }

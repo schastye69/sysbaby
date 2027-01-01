@@ -286,6 +286,8 @@
      мира, D-1610) — подсказка сети: у файла адреса в сети нет, и в ковчеге она была бы ссылкой наружу
      (доска v181-H4f, ark-check: «наружу ноль ссылок»). */
   var CANONICAL_RE = new RegExp('\\brel="' + "canon" + 'ical"', "i");
+  /* Стиль, который на странице приходит после первого экрана (data-late: линия откатов, D-1942), в копии лежит сразу. */
+  var LATE_RE = /\bdata-late="/i;
   function isSheet(tag) { return SHEET_RE.test(tag); }
   function hrefOf(tag) { var m = /\bhref="([^"]+)"/i.exec(tag); return m ? m[1] : ""; }
 
@@ -354,6 +356,7 @@
       var h = hrefOf(m);
       if (PRECACHE_RE.test(m) && /\.woff2$/i.test(h) && fonts.indexOf(h) === -1) fonts.push(h);
       if (PRECACHE_RE.test(m) && /\.js(\?|$)/i.test(h) && urls.indexOf(h) === -1) { urls.push(h); lazyJs.push(h); }
+      if (LATE_RE.test(m) && urls.indexOf(h) === -1) urls.push(h);
       return m;
     });
     return { fonts: fonts, lazyJs: lazyJs };
@@ -390,7 +393,7 @@
         var files = 0;
         var out = html.replace(TAG_RE, function (m, src) {
           if (src) { files++; return '<script data-ark-file="' + esc(src) + '">' + jsSafe(got[src]) + "\n<\/script>"; }
-          if (isSheet(m)) { var h = hrefOf(m); files++; return '<style data-ark-file="' + esc(h) + '">' + cssSafe(got[h]) + "<\/style>"; }
+          if (isSheet(m) || LATE_RE.test(m)) { var h = hrefOf(m); files++; return '<style data-ark-file="' + esc(h) + '">' + cssSafe(got[h]) + "<\/style>"; }
           /* У файла нет адреса: ставить его приложением некуда, и адрес для поисковика ему не нужен (см. CANONICAL_RE). */
           if (MANIFEST_RE.test(m) || CANONICAL_RE.test(m)) return "";
           /* Предзагрузка шрифта — подсказка сети; у файла сети нет. Опись шрифта — тот же шрифт data:-адресом. */

@@ -280,6 +280,7 @@
     if (key === "transparency") return systemLessGlass();  /* default ON under reduce-transparency */
     if (key === "autohide") return !isTouch();
     if (key === "sound") return true;
+    if (key === "steps") return true;                      /* 200 последних шагов хранятся всегда, пока владелец не выключил (core/timeline.js) */
     /* Эстафета (D-286) включена с первого входа: она хранит только то, что
        и так было открыто, только на этом устройстве и под замком, и ничего
        не делает сама — лишь предлагает. Выключатель — в Приватности. */
@@ -2739,6 +2740,7 @@
       focusWindow(id);
       buildDock();
       updateAppSequence();
+      sbBus.emit("window:returned", { id: id });              /* «вернуть» после закрытия — тоже шаг линии откатов */
     });
   }
   window.closeWindow = closeWindow;
@@ -4222,6 +4224,13 @@
   window.addEventListener("resize", scheduleRelayout);
   window.addEventListener("orientationchange", scheduleRelayout);
   sbBus.on("icon:visibility", function () { layoutIcons(); });
+  /* Линия откатов вернула значкам прежние места, имена или видимость (core/timeline.js) — стол перечитывает свои копии. */
+  sbBus.on("steps:moved", function (e) {
+    if (!bootReady || !e || !e.keys.some(function (k) { return /^sysbaby\.icons\.(hidden|names|pos)$/.test(k); })) return;
+    hiddenIcons = null; iconNames = null; iconPlaces = null;
+    buildIcons(); layoutIcons();
+    if (window.sbRefreshNames) window.sbRefreshNames();
+  });
   /* Мир за дверью вернулся (или ушёл) весь разом — стол перечитывает свои
      копии и перестраивается: убранные значки, места рукой, полка, число
      писем на полке (D-274). Без этого стол показывал бы минуту до двери. */
@@ -6259,7 +6268,12 @@
        остатком пути (замер H4e2: открытие 1,7 с из 7,5 с). Медленные ступени (18 и 30 с) — прежние: на телефоне ×4
        путь и с одной растяжкой 15–17 с, и ступень 14 с переводила бы его на следующую (20 с). Минута по-прежнему
        назначается до нажатия, только по скорости устройства, одна для обоих путей. */
-    var FIRST_AT = [[1.6, 6000], [8, 18000], [Infinity, 30000]], FIRST_STEP = 6000, firstAt = 6000;
+    var FIRST_AT = [[1.6, 9000], [8, 18000], [Infinity, 30000]], FIRST_STEP = 6000, firstAt = 9000;
+    /* D-1948: работа, которая кончается у самой грани ступени, выдаёт мир: путь с миром на десятую долю длиннее (замер 1.01.2027:
+       4,0–4,6 с против 3,7–3,9 с). Поэтому ступень стоит от работы далеко и назначается до неё, по двум замерам устройства, одинаковым
+       в обоих путях: скорость потока и цена слова. ПОСТОЯННАЯ: первая ступень 9 с — вдвое дальше работы быстрого устройства; порог 5 с —
+       выше самой дорогой пробы на нём (2,5–3,9 с, проба гуляет на четверть); дороже порога — на ступень позже (9 → 15, 18 → 24). */
+    var FIRST_COST = 5000;
     function firstSpeed() {
       var u = new Uint8Array(65536), ms = [], k, i, t;
       try {
@@ -6268,8 +6282,13 @@
       ms.sort(function (a, b) { return a - b; });
       return ms[3];
     }
+    /* Передышка главного потока: один кадр и новая задача; в скрытой вкладке кадров нет — не дольше 120 мс. */
+    function firstRest() {
+      return new Promise(function (ok) { var t = setTimeout(ok, 120); requestAnimationFrame(function () { setTimeout(function () { clearTimeout(t); ok(); }, 0); }); });
+    }
     function firstPad(t0) {
-      var spent = performance.now() - t0, at = firstAt;
+      var spent = performance.now() - t0, at = firstAt, V = window.sbVault;
+      if (V && V.costMs && V.costMs() > FIRST_COST) at += FIRST_STEP;
       if (spent > at) at += Math.ceil((spent - at) / FIRST_STEP) * FIRST_STEP;
       return new Promise(function (ok) { setTimeout(ok, Math.max(0, at - spent)); });
     }
@@ -6354,8 +6373,8 @@
         lockOpen().then(function (okp) {
           if (okp) {
             try { localStorage.setItem("sysbaby.authed", "1"); } catch (e) { /* ignore */ }
-            adoptDoorLangIfNone();
-            return guardQuota().then(function (q) { quota = { q: q }; return okp; });
+            /* D-1356: открытие и язык стола — двумя кусками, с кадром между ними: одним куском слабый телефон замирал на четверть секунды. */
+            return firstRest().then(function () { adoptDoorLangIfNone(); return guardQuota(); }).then(function (q) { quota = { q: q }; return okp; });
           }
           return okp;
         }).then(padded(function (okp) {

@@ -1982,8 +1982,12 @@
   "use strict";
   var doc = document, root = doc.documentElement;
   function T(k) { return window.sbT ? window.sbT(k) : k; }
-  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* нет хранилища — покажем ещё раз, не беда */ } }
+  /* гость следа не оставляет: его пометка живёт в его вкладке, и карточка приложения дождётся хозяина (D-1944) */
+  function guest() { try { return sessionStorage.getItem("sysbaby.space") === "incognito"; } catch (e) { return false; } }
+  function get(k) { try { return localStorage.getItem(k) || (guest() ? sessionStorage.getItem(k) : null); } catch (e) { return null; } }
+  /* профиль стирают (здесь или в соседней вкладке) — на стёртое не пишется ни одной пометки (D-174, D-1944) */
+  function gone() { var V = window.sbVault; return !!(window.sbVanishing || (V && V.frozen && V.frozen())); }
+  function put(k, v) { if (gone()) return; try { (guest() ? sessionStorage : localStorage).setItem(k, v); } catch (e) { /* нет хранилища — покажем ещё раз, не беда */ } }
   function fsEl() { return doc.fullscreenElement || doc.webkitFullscreenElement || null; }
   function canFs() {
     var el = root;
@@ -2061,6 +2065,9 @@
     if (b) b.hidden = !canInstall();
   }
   function invite() {
+    var app = window.sbInstall;
+    if (gone()) return;
+    if (app && app.offer && get("sysbaby.fsp.seen") !== "1" && !framed() && !fsEl() && app.offerCan()) { put("sysbaby.fsp.seen", "1"); app.offer(); return; }
     if (inv || get("sysbaby.fsp.seen") === "1" || standalone() || framed() || !canFs() || fsEl()) return;
     put("sysbaby.fsp.seen", "1");
     inv = doc.createElement("div"); inv.className = "sb-fsp"; inv.setAttribute("role", "group"); inv.setAttribute("aria-label", T("fsp.goAria"));
@@ -2104,10 +2111,23 @@
     for (var j = 0; j < m.length; j++) { var r = m[j].getBoundingClientRect(), cs = getComputedStyle(m[j]); if (r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05) return true; }
     return false;
   }
+  /* D-1944: карточка приложения не перебивает. Она ждёт, пока браузер готов, разговор знакомства окончен, инструменты закрыты,
+     над столом ничего не лежит и человек девять секунд ничего не трогал. Свой единственный показ она раньше не тратит. */
+  var touched = 0, CALM_MS = 9000;
+  ["pointerdown", "keydown", "wheel"].forEach(function (k) { doc.addEventListener(k, function () { touched = Date.now(); }, { capture: true, passive: true }); });
+  function calm() {
+    var app = window.sbInstall, m = window.sbMeet && window.sbMeet.state ? window.sbMeet.state() : null, d = window.sbDeskTools;
+    if (!app || !app.offer || !app.offerCan()) return true;   /* карточки не будет: прежняя полоска в шапке никого не закрывает */
+    if (!app.offerReady() || (m && (m.pending || m.first)) || (d && d.isOpen && d.isOpen()) || Date.now() - touched < CALM_MS) return false;
+    return [[0.5, 0.42], [0.3, 0.6], [0.7, 0.6]].every(function (p) {
+      var e = doc.elementFromPoint(innerWidth * p[0], innerHeight * p[1]);
+      return !!e && (e.id === "desktop" || !!e.closest("#sbIconLayer, #sbNoteLayer, .wp-layer"));
+    });
+  }
   function wait(n) {
     if (get("sysbaby.fsp.seen") === "1") return;
     /* человек уже занят окном — не перебиваем: приглашение ждёт свободного стола и не тратит свой единственный показ */
-    if (deskUp() && !busy()) { setTimeout(function () { if (busy()) wait(n + 1); else invite(); }, 1600); return; }
+    if (deskUp() && !busy() && calm()) { setTimeout(function () { if (busy() || !calm()) wait(n + 1); else invite(); }, 1600); return; }
     if (n < 300) setTimeout(function () { wait(n + 1); }, 1500);   /* медленный опрос, до ~7 минут; ни кадра анимации */
   }
   function start() { mountExit(); doc.addEventListener("sysbaby:door-gone", function () { wait(0); }); wait(0); }

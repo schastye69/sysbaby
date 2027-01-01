@@ -1695,7 +1695,7 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
                SHA-256 — не ниже пола обещания, что бы ни показал замер (D-344). */
             var it2 = clamp(0.6 * need * OWASP_REF, KDF2_ITER, IT2_FLOOR);
             var it1 = clamp((0.4 * need * owaspMs) / Math.max(1e-4, per512), KDF1_ITER);
-            calibrated = { it1: it1, it2: it2, a2: { m: full.m, t: t, p: full.p } };
+            calibrated = { it1: it1, it2: it2, a2: { m: full.m, t: t, p: full.p }, ms: it1 * per512 + it2 * per256 + t * perPass };
             return calibrated;
           });
         });
@@ -5662,10 +5662,10 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
      32 (HMAC-SHA-256), блок CTR — 16 байт: в части 65536 блоков. */
   var TH_NONCE = 16, TH_TAG = 32, TH_BLOCKS = TH_CHUNK / 16;
   var TH_MAC_HALF = TH_NONCE + TH_HALF_CHUNKS * TH_TAG, TH_MAC_ID = "tmac";
-  /* ПОСТОЯННАЯ (D-1356): в очереди потока — 8 частей; кладётся в транзакцию по 4
-     части за шаг — копия 4 МиБ занимает главный поток на миллисекунды, а не
+  /* ПОСТОЯННАЯ (D-1356): в очереди потока — 8 частей; кладётся в транзакцию по 2
+     части за шаг — копия 2 МиБ занимает главный поток на миллисекунды, а не
      половина (128 МиБ) — на полсекунды одним куском. */
-  var TH_PAR = 8, TH_PUT_STEP = 4;
+  var TH_PAR = 8, TH_PUT_STEP = 2;
   var thK = null;        /* { ctr, mac } открытого мира — неизвлекаемые */
   var thState = null;    /* { r, nonce, dir } — последняя прочитанная опись своей половины */
   var thWhy = null;      /* почему склад не принял последнюю вещь: full | closed | nostore | incognito | frozen | fail */
@@ -6674,6 +6674,8 @@ var KDF1_ITER = 1500000;             /* PBKDF2-HMAC-SHA-512 — OWASP */
       if (vaultAvailable()) calibrateCost().then(null, function () { /* замер повторит поворот */ });
       return true;
     },
+    /* D-1948: сколько миллисекунд стоит слово на этом устройстве — тем же замером, что назначил цену; ни мира, ни слова не знает. */
+    costMs: function () { return (calibrated && calibrated.ms) || 0; },
     /* Ответ окна первого слова там, где мир уже есть (D-588 → D-1356 → D-1357): две
        растяжки ТОЙ ЖЕ цены, что у поворота ключа пустого устройства (замер этого
        сеанса), — время ответа не говорит, есть ли здесь мир. */

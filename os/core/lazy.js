@@ -15,7 +15,7 @@
  * В business паспорт комнаты personal отвергает реестр издания (core/edition.js) — как отвергал саму комнату. */
 (function () {
   "use strict";
-  var TABLE = Object.freeze({ selfcheck: "core/selfcheck.js", solitaire: "apps/solitaire/solitaire.js" });
+  var TABLE = Object.freeze({ selfcheck: "core/selfcheck.js", solitaire: "apps/solitaire/solitaire.js", morg: "core/morg.js" });
   var waits = {};
   window.sbLazy = function (name, done) {
     var rel = Object.prototype.hasOwnProperty.call(TABLE, name) ? TABLE[name] : null;

@@ -182,6 +182,25 @@
 
   function ensureLoaded() { if (!tree || treeEpoch !== epochNow()) load(); }
 
+  /* Линия откатов положила в Хранилище прежнее (core/timeline.js) — опись перечитывается, папка остаётся открытой, если она ещё есть. */
+  var seen = null, moving = false;   /* файл, открытый до отката; любое своё действие человека в комнате память снимает */
+  if (window.sbBus && window.sbBus.on) window.sbBus.on("steps:moved", function (e) {
+    if (!e || e.keys.indexOf(KEY) === -1) return;
+    var names = pathStack.slice(1).map(function (f) { return f.name; }), kids = previewIndex >= 0 && !!tree ? (currentFolder().children || []) : [], open = kids[previewIndex], at, i = -1;
+    if (open && open.type === "file") seen = { p: names.slice(), n: open.name, i: previewIndex, c: kids.length };
+    tree = null; ensureLoaded();
+    while (names.length && !walkTo(names)) names.pop();
+    if (names.length) pathStack = walkTo(names).stack;
+    /* Открытый файл остаётся открытым: линия меняет вещи, а не то, на что человек смотрит. Переименованный узнаётся по месту. */
+    if (seen && (at = walkTo(seen.p))) {
+      kids = at.node.children || []; kids.forEach(function (c, k) { if (i < 0 && c && c.type === "file" && c.name === seen.n) i = k; });
+      if (i < 0 && kids.length === seen.c && kids[seen.i] && kids[seen.i].type === "file") i = seen.i;
+      if (i >= 0) { pathStack = at.stack; selectedIndex = previewIndex = i; }
+    }
+    var win = window.getOpenWindow ? window.getOpenWindow("files") : null;
+    moving = true; if (win && win.el) render(win); moving = false;
+  });
+
   /* Отпечаток содержимого (D-290): FNV-1a, 32 бита. Не шифр и не копия —
      только ответ «тот же ли это текст». */
   function printOf(text) {
@@ -446,6 +465,7 @@
   }
 
   function render(win) {
+    if (!moving) seen = null;
     var host = bodyOf(win);
     if (!host) return;
     ensureLoaded();

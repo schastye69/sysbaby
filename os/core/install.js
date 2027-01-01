@@ -31,9 +31,9 @@
  *     (Прежде эта строка говорила «Firefox на столе не ставит» обо всех
  *     компьютерах — исправлено 25.09.2026 по странице поддержки Mozilla.)
  *
- * ЧЕГО НЕ ДЕЛАЕТ. Не выпрашивает: ни всплывающего окна, ни подсказки на
- * столе, ни значка «установите нас». Кнопка стоит в Настройках и в быстрых
- * действиях — там, куда человек пришёл сам. И ничего не хранит.
+ * КОГДА ГОВОРИТ. Один раз, при первом входе, на свободном столе — карточкой
+ * (D-1944, слово основателя 30.12.2026); отказ помнится навсегда. Дальше —
+ * отдельный пункт Настроек и быстрые действия, куда человек пришёл сам.
  *
  * Охраняется tools/install-check.mjs.
  */
@@ -49,7 +49,7 @@
       go: "put on this screen", done: "sys.baby is on this screen", doneSub: "Open it from the icon — it starts in its own window.",
       here: "already on this screen", palette: "put sys.baby on this screen",
       guideTitle: "Two taps, and it is on the screen",
-      ios1: "Tap «Share» at the bottom of Safari (the square with the arrow).", ios2: "Choose «Add to Home Screen».",
+      ios1: "Tap «Share» at the bottom of Safari (the square with the arrow). On newer iPhones tap «⋯» first.", ios2: "Choose «Add to Home Screen».",
       ios1x: "In Chrome and other iPhone browsers tap «Share» — in Chrome it is on the right of the address bar.",
       crWhy: "Chrome offers one-tap install once you have spent half a minute on the page and tapped it at least once — or it stays silent because sys.baby is already on this device. Until then, through its menu:",
       cra1: "Tap ⋮ at the top right of Chrome.", cra2: "Choose «Install app» or «Add to Home screen».",
@@ -59,14 +59,15 @@
       ff1: "Firefox on a Mac or on Linux does not put sites on the screen as apps.", ff2: "Open sys.baby in Chrome or Edge — the button there does it in one tap.",
       ffw1: "Click the web apps button in the address bar (Firefox 143 or later).", ffw2: "Firefox puts sys.baby on the taskbar — pin it if it asks.",
       other1: "Open the browser menu (⋮ or ⋯).", other2: "Choose «Install app» or «Add to Home screen».",
-      close: "Done"
+      close: "Done",
+      ofTitle: "Get", ofSub: "Opens with one tap, full screen. Works offline too.", ofGo: "Get the app", ofNo: "Not now", ofFor: "Android, iPhone, iPad and computer", ofTwo: "Two taps, and it is on your screen.", ofShare: "Share", ofShareSub: "on newer iPhones tap «⋯» first", ofHome: "Add to Home Screen", ofDone: "Done", ofDoneSub: "The icon is already on your screen."
     },
     ru: {
       row: "поставить sys.baby на этот экран", rowSub: "Свой значок и своё окно — без браузера вокруг. Ничего не хранится и никуда не уходит.",
       go: "поставить на экран", done: "sys.baby стоит на экране", doneSub: "Открывайте со значка — она встанет в своём окне.",
       here: "уже стоит на этом экране", palette: "поставить sys.baby на экран",
       guideTitle: "Два нажатия — и она на экране",
-      ios1: "Нажмите «Поделиться» внизу Safari (квадрат со стрелкой).", ios2: "Выберите «На экран Домой».",
+      ios1: "Нажмите «Поделиться» внизу Safari (квадрат со стрелкой). В новых iPhone сначала «⋯».", ios2: "Выберите «На экран Домой».",
       ios1x: "В Chrome и других браузерах на iPhone нажмите «Поделиться» — в Chrome он справа в адресной строке.",
       crWhy: "Chrome предлагает поставить одним нажатием, когда вы пробыли на странице полминуты и хотя бы раз нажали на неё, — или молчит, потому что sys.baby уже стоит на этом устройстве. До тех пор — через его меню:",
       cra1: "Нажмите ⋮ справа вверху Chrome.", cra2: "Выберите «Установить приложение» или «Добавить на главный экран».",
@@ -76,14 +77,15 @@
       ff1: "Firefox на Mac и на Linux не ставит сайты на экран как приложения.", ff2: "Откройте sys.baby в Chrome или Edge — там кнопка сделает это одним нажатием.",
       ffw1: "Нажмите в адресной строке кнопку веб-приложений (Firefox 143 и новее).", ffw2: "Firefox поставит sys.baby на панель задач — закрепите, если он спросит.",
       other1: "Откройте меню браузера (⋮ или ⋯).", other2: "Выберите «Установить приложение» или «Добавить на главный экран».",
-      close: "Понятно"
+      close: "Понятно",
+      ofTitle: "Скачайте", ofSub: "Открывается одним касанием, во весь экран. Работает и без интернета.", ofGo: "Скачать приложение", ofNo: "Не сейчас", ofFor: "Android, iPhone, iPad и компьютер", ofTwo: "Два касания, и он на вашем экране.", ofShare: "Поделиться", ofShareSub: "в новых iPhone сначала «⋯»", ofHome: "На экран «Домой»", ofDone: "Готово", ofDoneSub: "Значок уже на вашем экране."
     },
     ee: {
       row: "pane sys.baby sellele ekraanile", rowSub: "Oma ikoon ja oma aken — ilma brauserita ümber. Midagi ei salvestata ega saadeta.",
       go: "pane ekraanile", done: "sys.baby on ekraanil", doneSub: "Ava see ikoonilt — see avaneb oma aknas.",
       here: "juba sellel ekraanil", palette: "pane sys.baby ekraanile",
       guideTitle: "Kaks puudutust ja see on ekraanil",
-      ios1: "Puuduta Safari all «Jaga» (ruut noolega).", ios2: "Vali «Lisa avakuvale».",
+      ios1: "Puuduta Safari all «Jaga» (ruut noolega). Uuematel iPhone’idel enne «⋯».", ios2: "Vali «Lisa avakuvale».",
       ios1x: "Chrome'is ja teistes iPhone'i brauserites puuduta «Jaga» — Chrome'is on see aadressiriba paremal.",
       crWhy: "Chrome pakub ühe puudutusega paigaldust, kui olete lehel olnud pool minutit ja seda vähemalt korra puudutanud, — või vaikib, sest sys.baby on selles seadmes juba olemas. Seni menüü kaudu:",
       cra1: "Puuduta Chrome'i paremas ülanurgas ⋮.", cra2: "Vali «Installi rakendus» või «Lisa avakuvale».",
@@ -93,7 +95,8 @@
       ff1: "Firefox Macis ja Linuxis ei pane saite ekraanile rakendustena.", ff2: "Ava sys.baby Chrome'is või Edge'is — seal teeb nupp seda ühe puudutusega.",
       ffw1: "Klõpsa aadressiribal veebirakenduste nuppu (Firefox 143 või uuem).", ffw2: "Firefox paneb sys.baby tegumiribale — kinnita see, kui ta küsib.",
       other1: "Ava brauseri menüü (⋮ või ⋯).", other2: "Vali «Installi rakendus» või «Lisa avakuvale».",
-      close: "Selge"
+      close: "Selge",
+      ofTitle: "Laadige alla", ofSub: "Avaneb ühe puudutusega, täisekraanil. Töötab ka internetita.", ofGo: "Laadi rakendus alla", ofNo: "Mitte praegu", ofFor: "Android, iPhone, iPad ja arvuti", ofTwo: "Kaks puudutust ja see on teie ekraanil.", ofShare: "Jaga", ofShareSub: "uuematel iPhone’idel esmalt «⋯»", ofHome: "Lisa avakuvale", ofDone: "Valmis", ofDoneSub: "Ikoon on juba teie ekraanil."
     }
   };
   function lang() { try { return window.sbLang ? window.sbLang() : "en"; } catch (e) { return "en"; } }
@@ -200,5 +203,65 @@
     return Promise.resolve(showGuide());
   }
 
-  window.sbInstall = { state: state, platform: platform, go: go, t: t, keys: keys };
+  /* ── ПРЕДЛОЖЕНИЕ СКАЧАТЬ ПРИЛОЖЕНИЕ (D-1944-APP-OFFER; основатель 30.12.2026: «когда человек заходит первый раз на Personal
+     Home или Business Home, должно вылезать красивое предложение скачать наше приложение») ──
+     Один раз на устройство, на свободном столе, и больше никогда: дальше оно живёт отдельным пунктом «Настроек». */
+  var ROOT = ((doc.currentScript && doc.currentScript.src) || "").replace(/os\/core\/install\.js.*$/, "").replace(/core\/install\.js.*$/, "../");
+  var SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.6M8.2 7 12 3.2 15.8 7M7.5 10.2H6A1.8 1.8 0 0 0 4.2 12v7A1.8 1.8 0 0 0 6 20.8h12a1.8 1.8 0 0 0 1.8-1.8v-7a1.8 1.8 0 0 0-1.8-1.8h-1.5"/></svg>';
+  var HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.6"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>';
+  var DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.4v.01M12 12v.01M12 18.6v.01" stroke-width="2.8"/></svg>';
+  var born = Date.now(), offerEl = null;
+  function bh() { return window.SB_EDITION ? true : false; }
+  function name() { return bh() ? "Business Home" : "Personal Home"; }
+  function pic(f) { return ROOT + "art/app/" + f + ".webp"; }
+  function sheet(then) {   /* стиль приходит с первым показом, первому экрану он не нужен */
+    var l = doc.querySelector('link[data-late="timeline"]');   /* один файл на перемотку и предложение */
+    if (!l || l.sheet) { then(); return; }
+    l.addEventListener("load", then, { once: true }); l.rel = "stylesheet";
+  }
+  function icon(k) { return /2$/.test(k) ? HOME : k.indexOf("ios") === 0 ? SHARE : DOTS; }
+  function face(mode) {   /* mode: go — одно нажатие; steps — два шага; done — стоит */
+    var p = platform(), h = bh() ? "bh" : "ph";
+    var art = '<div class="of-a"><picture><source media="(max-width: 719px)" srcset="' + pic(h + "s") + '"><img class="of-m" alt="" draggable="false" src="' + pic(h) + '"></picture>' + (h === "ph" ? '<img class="of-z" alt="" draggable="false" src="' + pic("znak") + '">' : "") + "</div>";
+    var body = mode === "done" ? '<h2>' + esc(t("ofDone")) + "</h2><p>" + esc(t("ofDoneSub")) + '</p><div class="of-b"><button type="button" class="of-go" data-of="no">' + esc(t("close")) + "</button></div>"
+      : mode === "steps" ? "<h2>" + esc(t("ofTitle")) + "<br>" + name() + "</h2><p>" + esc(t("ofTwo")) + '</p><ol class="of-s">' + (p === "ios" ? '<li><i>' + SHARE + "</i><span>" + esc(t("ofShare")) + "<small>" + esc(t("ofShareSub")) + "</small></span></li><li><i>" + HOME + "</i><span>" + esc(t("ofHome")) + "</span></li>"
+        : stepsOf(p).map(function (k) { return "<li><i>" + icon(k) + "</i><span>" + esc(t(k)) + "</span></li>"; }).join("")) + '</ol><div class="of-b"><button type="button" class="of-go" data-of="no">' + esc(t("close")) + "</button></div>"
+      : "<h2>" + esc(t("ofTitle")) + "<br>" + name() + "</h2><p>" + esc(t("ofSub")) + '</p><div class="of-b"><button type="button" class="of-go" data-of="go">' + esc(t("ofGo")) + '</button><button type="button" class="of-no" data-of="no">' + esc(t("ofNo")) + '</button></div><div class="of-g">' + esc(t("ofFor")) + "</div>";
+    return '<div class="of-k' + (h === "bh" ? " bh" : "") + (mode === "steps" ? " sh" : "") + '" tabindex="-1">' + art + '<div class="of-t">' + body + "</div></div>";
+  }
+  function closeOffer() {
+    if (!offerEl) return;
+    var el = offerEl; offerEl = null; doc.removeEventListener("keydown", offerKey, true); el.classList.remove("on");
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520);
+  }
+  function offerKey(ev) { if (ev.key === "Escape") { ev.stopPropagation(); closeOffer(); } }
+  function showOffer(mode) { if (offerEl) { offerEl.innerHTML = face(mode); offerEl.firstChild.focus({ preventScroll: true }); } }
+  function offer() {
+    if (offerEl || state() === "installed") return;
+    sheet(function () {
+      offerEl = doc.createElement("div"); offerEl.className = "sb-of"; offerEl.setAttribute("role", "dialog"); offerEl.setAttribute("aria-modal", "true"); offerEl.setAttribute("aria-label", t("ofGo"));
+      showOffer(platform() === "ios" ? "steps" : "go"); doc.body.appendChild(offerEl);
+      offerEl.addEventListener("click", function (ev) {
+        var b = ev.target.closest && ev.target.closest("[data-of]");
+        if (ev.target === offerEl || (b && b.getAttribute("data-of") === "no")) { closeOffer(); return; }
+        if (b) ask();
+      });
+      doc.addEventListener("keydown", offerKey, true);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { if (offerEl) { offerEl.classList.add("on"); offerEl.firstChild.focus({ preventScroll: true }); } }); });
+    });
+  }
+  /* «Скачать приложение»: где браузер предлагает — одно нажатие и его окно; где молчит — два его шага на той же карточке */
+  function ask() {
+    if (!deferred || typeof deferred.prompt !== "function") { showOffer("steps"); return; }
+    var ev = deferred; deferred = null; var p;
+    try { p = ev.prompt(); } catch (e) { showOffer("steps"); return; }
+    Promise.resolve(ev.userChoice || p).then(function (c) { if (c && c.outcome === "accepted") { installed = true; announce(); showOffer("done"); } else closeOffer(); }, closeOffer);
+  }
+  /* Пора ли: Chrome предлагает не сразу (полминуты на странице и одно нажатие) — ему даётся время; остальным ждать нечего. */
+  function offerReady() { return state() === "prompt" || platform() !== "chromium" || Date.now() - born > 40000; }
+  /* Гостю приложение не предлагают: устройство может быть чужим, а стол гостя пуст и временный. Его увидит хозяин. */
+  function guest() { try { return sessionStorage.getItem("sysbaby.space") === "incognito"; } catch (e) { return false; } }
+  function offerCan() { return !window.SB_ARK && !guest() && state() !== "installed" && platform() !== "firefox"; }
+
+  window.sbInstall = { state: state, platform: platform, go: go, t: t, keys: keys, offer: offer, offerReady: offerReady, offerCan: offerCan, face: face, sheet: sheet, ask: ask };
 })();

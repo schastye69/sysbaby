@@ -22,6 +22,15 @@
   if (typeof window.sbAddStrings !== "function") return;
   window.sbAddStrings({
     en: {
+      "set.tab.app": "get the app",
+      "set.app.android": "One tap: the button above, then «Install» in the browser window.",
+      "set.app.ios": "In Safari: «Share», then «Add to Home Screen». On newer iPhones tap «⋯» first.",
+      "set.app.pc": "Computer",
+      "set.app.pcSub": "Chrome or Edge: one tap. Safari on a Mac: «File», then «Add to Dock».",
+      "set.privacy.steps": "remember the last 200 steps",
+      "set.privacy.stepsSub": "The rewind line under the top bar. On this device only, under your lock.",
+      "set.privacy.stepsAsk": "Turn it off? The remembered steps will be erased. Your things stay in place.",
+      "set.privacy.stepsOff": "turn off",
       /* D-1843-V187-BOARD-FIXES: что остаётся открытым — копия повреждённой записи замка (D-1823); новое слово — в пакете (D-1832). */
       "lock.stays.sysbaby.lock.v1.damaged": "a copy of a damaged lock record, kept when the lock was restored from the paper copy: the same open lock parameters, never your things — nothing is erased",
       /* v187 (D-1832-NEW-WORDS-IN-PACK): проверка системы в Настройках и «почта занята» — новые слова живут в пакете, не в strings.js */
@@ -46,6 +55,15 @@
       "k.everywhere": "search everywhere"
     },
     ru: {
+      "set.tab.app": "скачать приложение",
+      "set.app.android": "Одно касание: кнопка выше, затем «Установить» в окне браузера.",
+      "set.app.ios": "«Поделиться», затем «На экран „Домой“». На новых айфонах сначала «⋯».",
+      "set.app.pc": "Компьютер",
+      "set.app.pcSub": "Обычно одно нажатие. На «Маке», если кнопка молчит: меню «Файл», затем «Добавить в док».",
+      "set.privacy.steps": "помнить последние 200 шагов",
+      "set.privacy.stepsSub": "Линия отката под верхней панелью. Только на этом устройстве, под вашим замком.",
+      "set.privacy.stepsAsk": "Выключить? Память шагов сотрётся. Сами вещи останутся на месте.",
+      "set.privacy.stepsOff": "выключить",
       /* D-1843-V187-BOARD-FIXES: что остаётся открытым — копия повреждённой записи замка (D-1823); новое слово — в пакете (D-1832). */
       "lock.stays.sysbaby.lock.v1.damaged": "копия повреждённой записи замка, сохранённая при восстановлении по бумажной копии: те же открытые параметры замка, а не ваши вещи, — ничего не стирается",
       /* v187 (D-1832-NEW-WORDS-IN-PACK): проверка системы в Настройках и «почта занята» — новые слова живут в пакете, не в strings.js */
@@ -70,6 +88,15 @@
       "k.everywhere": "искать везде"
     },
     ee: {
+      "set.tab.app": "laadi rakendus alla",
+      "set.app.android": "Üks puudutus: nupp üleval, seejärel «Installi» brauseri aknas.",
+      "set.app.ios": "Safaris: «Jaga», seejärel «Lisa avakuvale». Uuematel iPhone’idel esmalt «⋯».",
+      "set.app.pc": "Arvuti",
+      "set.app.pcSub": "Chrome või Edge: üks vajutus. Safari Macis: «Fail», seejärel «Lisa Docki».",
+      "set.privacy.steps": "mäleta viimast 200 sammu",
+      "set.privacy.stepsSub": "Tagasikerimise joon ülariba all. Ainult selles seadmes, teie luku all.",
+      "set.privacy.stepsAsk": "Kas lülitada välja? Meeles olevad sammud kustutatakse. Asjad ise jäävad alles.",
+      "set.privacy.stepsOff": "lülita välja",
       /* D-1843-V187-BOARD-FIXES: что остаётся открытым — копия повреждённой записи замка (D-1823); новое слово — в пакете (D-1832). */
       "lock.stays.sysbaby.lock.v1.damaged": "rikutud luku kirje koopia, mis jäeti alles luku taastamisel paberkoopiast: samad luku avatud parameetrid, mitte sinu asjad — midagi ei kustutata",
       /* v187 (D-1832-NEW-WORDS-IN-PACK): проверка системы в Настройках и «почта занята» — новые слова живут в пакете, не в strings.js */

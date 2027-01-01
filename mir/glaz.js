@@ -1154,6 +1154,7 @@ var zak=1-op;gl.uniform2f(U.uCs,G.cn[2]>0?zak:0,G.cl[2]>0?zak:0);gl.uniform4f(U.
 gl.drawArrays(gl.TRIANGLES,0,NX*NY*6);if(PL){naPolnyj(PL,.007,.09,Math.max(1,1.5*cw/g.vw/Math.min(2,W.devicePixelRatio||1)));gl.useProgram(prog);}drawn=true;
 }
 STAT.v152=function(){return{ready:load.n>=NEED?5:load.n,all:load.n,bad:load.bad,op:+st.op.toFixed(3),gx:+st.gx.toFixed(3),gy:+st.gy.toFixed(3),rp:+st.rp.toFixed(3),hon:+st.hon.toFixed(2),gotov:gob||PARY.length||load.n<LAY.length?0:1,gw:[gw.vu||0,gw.mb||0],mir:fall.i,p:+fall.p.toFixed(3),wt:wtex.map(function(t){return t?1:0;}).join(""),ab:+st.ab.toFixed(2),blink:+blinkAt(T-st.bl).toFixed(2),sac:st.sac,t:+T.toFixed(2),cw:cw,ch:ch,ppm:+G.ppm.toFixed(2),q:S.q,gotovo:gotovo&&drawn,k0:plot.k};};
+STAT.geomVek=function(){return gl&&!lost?G:null;};
 STAT.mig=function(d){st.bl=T+d;st.nextBl=T+d+9;};
 STAT.meter152=function(n){var t0=performance.now();for(var i=0;i<(n||1);i++){draw();gl.finish();}var px4=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px4);return{ms:(performance.now()-t0)/(n||1),w:cw,h:ch};};
 STAT.snap152=function(){draw();var u=c.toDataURL("image/webp",.9);return{url:u,ppm:G.ppm*cw/g.vw,cx:G.ecx*cw/g.vw,cy:G.ecy*ch/g.vh,w:cw,h:ch};};

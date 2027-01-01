@@ -44,6 +44,8 @@
     /* «Проверка системы» (D-1738-SELF-CHECK, основатель 18.12.2026): модуль ядра core/selfcheck.js — один для обоих домов;
        os/index.html его не знает: раздел поднимает его сам (sbSelfCheckLoad) при первом открытии. */
     { id: "check", labelKey: "set.tab.check", icon: sbZnak("check") },
+    /* «Скачать приложение» (D-1944, основатель 30.12.2026): отдельный пункт в обоих домах */
+    { id: "app", labelKey: "set.tab.app", icon: sbZnak("download") },
     { id: "about", labelKey: "set.tab.about", icon: sbZnak("info") }
   ];
   /* Адрес поддержки ОС (D-356) — одно объявление: его берут и «О системе», и письмо со сводкой проверки. */
@@ -434,6 +436,23 @@
 
   function profilesApi() { return window.sbProfiles || null; }
 
+  /* «Скачать приложение»: та же карточка, что при первом входе, и пути для каждого устройства (core/install.js). */
+  function appMarkup() {
+    var I = window.sbInstall;
+    if (!I || !I.face) return "";
+    var st = I.state();
+    return '<h2 class="st-title">' + esc(t("set.tab.app")) + '</h2><div class="of-in" id="stApp">' + I.face(st === "installed" ? "done" : I.platform() === "ios" ? "steps" : "go") + "</div>" +
+      '<div class="of-ways"><div><b>Android</b><span>' + esc(t("set.app.android")) + "</span></div><div><b>iPhone, iPad</b><span>" + esc(t("set.app.ios")) + "</span></div><div><b>" + esc(t("set.app.pc")) + "</b><span>" + esc(t("set.app.pcSub")) + "</span></div></div>";
+  }
+  function wireApp(host) {
+    var box = host.querySelector("#stApp"), I = window.sbInstall;
+    if (!box) return;
+    I.sheet(function () { box.classList.add("on"); });
+    box.querySelectorAll('[data-of="no"]').forEach(function (b) { b.remove(); });
+    if (I.state() === "installed") return;
+    box.addEventListener("click", function (ev) { if (ev.target.closest('[data-of="go"]')) I.go(); });
+  }
+
   /* Поставить систему на экран (D-293). Слова — у модуля install.js: у
      него одного знание, какой браузер что умеет. */
   function installRow() {
@@ -450,6 +469,23 @@
     try { c = window.sbBaton && window.sbBaton.counts ? window.sbBaton.counts() : null; } catch (err) { console.error("[settings] baton counts failed", err); }
     if (!c || !(c.go + c.release + c.later)) return "";
     return " " + esc(t("set.privacy.batonCounts", { go: c.go, release: c.release, later: c.later }));
+  }
+
+  /* Память последних 200 шагов (core/timeline.js) выключается и включается словом — только в personal home (основатель 19.12.2026). */
+  function stepsRowMarkup() {
+    if (!window.sbSteps || window.SB_EDITION || window.sbIncognitoActive) return "";
+    var on = toggleState("steps");
+    return rowMarkup(esc(t("set.privacy.steps")), esc(t("set.privacy.stepsSub")),
+      '<button type="button" class="st-switch' + (on ? " on" : "") + '" role="switch" aria-checked="' + (on ? "true" : "false") + '" id="stSteps">' + switchWords() + "</button>");
+  }
+  function wireSteps(win, host) {
+    var btn = host.querySelector("#stSteps");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var on = toggleState("steps");
+      var ask = on ? window.sbAskIrreversible({ question: t("set.privacy.stepsAsk"), ok: t("set.privacy.stepsOff") }) : window.sbAskPresence();
+      ask.then(function (yes) { if (yes) window.sbSteps.keep(!on); render(win); }, function (err) { console.error("[settings] steps switch failed", err); });
+    });
   }
 
   /* Журнал трения (D-294): выключен по умолчанию. Всё, что он знает, видно
@@ -593,6 +629,7 @@
       rowMarkup(esc(t("set.privacy.baton")), esc(t("set.privacy.batonSub")) + batonCounts(),
         (window.sbBaton && (window.sbBaton.peek() || batonCounts()) ? '<button type="button" class="st-btn" id="stBatonForget">' + esc(t("set.privacy.batonForget")) + "</button> " : "") +
         switchMarkup("baton")) +
+      stepsRowMarkup() +
       frictionMarkup() +
       rowMarkup(esc(t("set.privacy.storage")), "", '<span class="st-value" id="stStorage">' + esc(t("set.storage.measuring")) + "</span>") +
       rowMarkup(esc(t("set.privacy.clear")), esc(t("set.privacy.clearSub")),
@@ -873,6 +910,7 @@
     advanced: advancedMarkup,
     outward: function () { return '<div class="st-outward" id="stOutwardHost"></div>'; },
     check: function () { return '<h2 class="st-title">' + esc(t("set.tab.check")) + '</h2><div class="st-check" id="stCheckHost"></div>'; },
+    app: appMarkup,
     about: aboutMarkup
   };
 
@@ -913,7 +951,7 @@
     host.innerHTML =
       '<div class="app-settings">' +
         '<aside class="st-side">' +
-          SECTIONS.map(function (s) {
+          SECTIONS.filter(function (s) { return s.id !== "app" || !window.SB_ARK; }).map(function (s) {   /* в копии одним файлом ставить нечего */
             return '<button type="button" class="st-side-item' + (s.id === section ? " active" : "") + '" data-section="' + esc(s.id) + '">' +
               '<span class="st-side-icon">' + s.icon + "</span><span>" + esc(t(s.labelKey)) + "</span></button>";
           }).join("") +
@@ -1017,6 +1055,7 @@
     desktop: { toggle: 1 },
     privacy: { toggle: 1 },
     advanced: {},
+    app: {},
     about: {}
   };
 
@@ -1057,6 +1096,7 @@
   });
 
   function wireGeneral(win, host) {
+    wireApp(host);
     var inst = host.querySelector("#stInstall");
     if (inst && window.sbInstall) {
       inst.addEventListener("click", function () {
@@ -1308,6 +1348,7 @@
         render(win);
       });
     });
+    wireSteps(win, host);
     var batonForget = host.querySelector("#stBatonForget");
     if (batonForget) {
       batonForget.addEventListener("click", function () {
