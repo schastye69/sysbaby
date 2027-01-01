@@ -32,6 +32,8 @@ export function world(k = now) { return (shared[mapKey(k)] ||= (() => { const ma
 // gear - есть ли в матче настоящие вещи: они нужны только живому игроку, ночи одних ботов от них не меняются
 // S.mons - все чудовища, S.mon - то, о котором сейчас речь: для человека ближайшее, для чудовища оно само, между тактами - своё или ближайшее к игроку
 // lot - ночь начинается за столом с ампулами: девять человек вокруг него, один уже Подкидыш и сейчас встанет. lot[i] - какое место у i-го, true - по порядку
+// шаг человека как событие: где встала стопа и как громко. v - скорость; на месте стопу только переставляют
+export const tread = (S, g, x, z) => { const v = hyp(g.vx, g.vz), M = S.map; return { t: 'step', id: g.id, x, y: g.y, z, loud: (g.sneak ? 1.2 : g.water ? 15 : g.sprinting ? 17 : 9) * (g.hurt ? 1.25 : 1) * Math.min(1, 0.3 + v * 0.12), water: g.water, grass: M.grassAt(x, z), room: M.regionAt(x, z) }; };
 export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal', bots = false, mode = 'kill', pilot = null, bite = false, lot = null, host = null, big = false, where = big ? 'big' : 'small', body = 'root', gear = !bots } = {}) {
   const { map, nav } = world(where), RULE = big ? { ...MODES.estate, time: MODES.estate.nights[difficulty] } : MODES[mode];
   if (lot) bite = true; const R = rng(seed), mi = { dawn: 0, kill: 1, plague: 2 }[mode], crowd = big ? RULE.crowd : RULES.gardeners + (bite ? 1 : 0), sick = bite ? host ?? (R() * crowd) | 0 : -1, ill = [sick]; while (big && ill.length < RULE.hosts) { const q = (R() * crowd) | 0; if (!ill.includes(q) && !(host && q === 0)) ill.push(q); }
@@ -312,8 +314,9 @@ function stepGardener(S, g, dt) {
       g.step = 0;
       const loud = (g.sneak ? 1.2 : g.water ? 15 : g.sprinting ? 17 : 9) * (g.hurt ? 1.25 : 1);
       noise(S, g.x, g.z, loud, g.id);
-      emit(S, { t: 'step', id: g.id, x: g.x, y: g.y, z: g.z, loud, water: g.water, grass: M.grassAt(g.x, g.z), room: M.regionAt(g.x, g.z) });
     }
+    // сам звук шага - на каждую стопу, длина шага та же, что у ног (motion.js)
+    g.pace = (g.pace || 0) + v * dt; if (g.pace > (g.sneak ? 0.34 + 0.13 * v : 0.42 + 0.205 * v)) { g.pace = 0; emit(S, tread(S, g, g.x, g.z)); }
   }
 
   chillStill(S, g, dt);

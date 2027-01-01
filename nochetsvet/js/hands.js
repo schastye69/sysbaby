@@ -115,7 +115,7 @@ export class Own {
     M.cool -= dt; if (torch < 0.3 && g.torch?.on && M.cool < 0 && run < 0.25 && !(g.jar > 0) && act < 0.1 && thr <= 0 && !g.lie && P.air < 0.2) { M.tap = 0.0001; M.cool = 5; } if (M.tap > 0) { M.tap += dt / 0.95; if (M.tap >= 1) M.tap = 0; } const tp = M.tap > 0 ? ss(0, 0.22, M.tap) * (1 - ss(0.72, 1, M.tap)) : 0, hit = tp > 0.5 ? max(0, sin((M.tap - 0.25) * PI * 4.4)) : 0; if (hit > 0.92 && !M.was) { M.kick = 1; } M.was = hit > 0.92; M.kick *= Math.exp(-dt * 16);
     const rdy = (this.rdy += (max(P.fear, g.chased ? 1 : 0) - this.rdy) * k(3)), breath = sin(v.br) * mix(0.004, 0.012, P.ex), br2 = sin(v.br - 0.5) * mix(0.004, 0.012, P.ex), dip = v.s.dip.x * 0.5, c1 = cos(ph), c2 = cos(ph * 2 - G.duty * PI * 2), look = ss(-0.35, -1.1, pitch);
     // в кувырке глаза оказываются внутри куртки: её не рисуем
-    { const B = this.kit.body; B.setDrawRange(0, rl > 0.06 && rl < 0.94 ? B.userData.skirt[B.index.count] : Infinity); }
+    { const B = this.kit.body; B.setDrawRange(0, rl > 0.06 || v.rk > 0.35 ? B.userData.skirt[B.index.count] : Infinity); }
     for (let i = 0; i < 2; i++) {
       // sw - мах руки: +1 впереди всего. Рука идёт накрест с ногами: левая впереди, когда впереди правая стопа
       const h = this.h[i], s = i ? 1 : -1, sw = (i ? c1 : -c1) * mv, bare = !i && lamp < 0.5, own = (!i && !bare) || (i && jar > 0.5 && !job), side = i || bare;   // вправо +, вперёд +
@@ -159,6 +159,8 @@ export class Own {
         if (!lm) { fing.normalize().lerp(F2, fk); if (run < 0.5) fing.addScaledVector(Fh, 0.12 * fk); palm.normalize().lerp(c.copy(Rt).multiplyScalar(-s * 0.9).addScaledVector(Fh, mix(-0.4, -0.05, run)).addScaledVector(Up, -0.22 * run), fk); }
       }
       if (g.lie || laid) w = 0; h.w = (h.w ?? 1) + (w - (h.w ?? 1)) * k(w ? 12 : 40);
+      // в кувырке голова поджата к груди: плечи остаются по бокам и чуть позади глаз, как бы ни был повёрнут корпус
+      { const L = v.arms[i], o0 = L.o0 ||= L.o.clone(), q = Math.min(1, (v.rk || 0) * 1.3); L.o.copy(o0); if (q > 0.02) { a.copy(eye).addScaledVector(Rt, s * 0.19).addScaledVector(Up, -0.17).addScaledVector(F, -0.12).sub(R.position).applyQuaternion(iq).sub(v.pC).applyQuaternion(q1.copy(v.qC).invert()); L.o.lerp(a, q); } }
       if (h.w > 0.01) {
         a.copy(eye).addScaledVector(Rt, x).addScaledVector(Up, y).addScaledVector(F, z).sub(R.position).applyQuaternion(iq); const tgt = h.tg || (h.tg = new V()); tgt.copy(a); if (HP?.pole) c.set(...HP.pole); else { c.set(i ? -0.85 : 0.85, -0.75, -0.25); if (fk > 0.004) c.normalize().lerp(U1.applyQuaternion(iq), fk); } const pl = h.pl || (h.pl = new V()); pl.copy(c); v.arms[i].reach(v.pC, v.qC, tgt, pl, h.w);
         face(q1, fing, palm, i ? -1 : 1); h.q.slerp(q1, 1 - Math.exp(-dt * (thr > 0 || act > 0.3 || roll || gk > 0 || fk * run > 0.3 ? 26 : 15))); if (!h.on) { h.q.copy(q1); h.on = true; } v.arms[i].end(q1.copy(iq).multiply(h.q), h.w);
