@@ -1,6 +1,7 @@
 // Стальные шторы больницы. Человек бьёт по кнопке на стене, и полотно падает сверху. Чудовище его отдирает, но на это уходят секунды.
 // Правило одно для всех: пройти можно, пока под краем хватает места. Стоя - почти под целым проёмом, нырком и пригнувшись - под половиной.
 import { GATE as D } from './config.js';
+import { KINDS, rot } from './items.js';
 const hyp = Math.hypot, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 export function resetGates(M, nav) { for (const d of M.doors || []) { Object.assign(d, { y: D.up, py: D.up, v: 0, st: 'up', cd: 0, t: 0, tear: 0, by: -1, hot: 0, uses: 0 }); if (nav.gate) nav.gate(d, false); } return M.doors || []; }
@@ -32,6 +33,17 @@ export function tear(S, m, d, dt) {
   if (d.tear >= 1) { d.st = 'lift'; d.fast = true; d.tear = 0; S.emit({ t: 'ripped', d: d.id, m: m.id, x: d.x, y: 1, z: d.z }); m.stat.doors = (m.stat.doors || 0) + 1; return true; } return false;
 }
 
+// Под полотно попала вещь: штора упирается в неё, выбивает из проёма и только потом идёт дальше. Возвращает высоту, на которой её пока держит
+const pt = [0, 0, 0];
+function prop(S, d, to) {
+  const X = d.ax === 'x'; let top = 0; for (const L of [S.loose, S.items]) for (const b of L || []) {
+    if (b.gone || b.held >= 0 || Math.abs(b.x - d.x) > 4 || Math.abs(b.z - d.z) > 4) continue; const K = KINDS[b.k]; if (!K?.pts || Math.abs(X ? b.z - d.z : b.x - d.x) > 1.3) continue; let h = 0;
+    for (const o of K.skin || K.pts) { rot(b.q, o, pt); const r = o[3] ?? K.r, x = b.x + pt[0], z = b.z + pt[2]; if (Math.abs(X ? z - d.z : x - d.x) < r + 0.05 && (X ? x > d.x0 && x < d.x1 : z > d.z0 && z < d.z1)) h = Math.max(h, b.y + pt[1] + r); } if (h <= 0 || h < to) continue;
+    const a = X ? b.z - d.z : b.x - d.x, s = Math.abs(a) > 0.02 ? Math.sign(a) : d.id % 2 ? 1 : -1, v = Math.min(3.4, 9 / Math.sqrt(K.m)), n = X ? b.vz : b.vx; if (b.rest) { b.rest = false; b.calm = b.age = 0; } top = Math.max(top, h);
+    if (n * s < v) { if (X) b.vz = s * v; else b.vx = s * v; if (b.pinch !== d.uses) { b.pinch = d.uses; b.by = d.by; if (K.m > 1) { if (X) b.wx += s * 1.2; else b.wz -= s * 1.2; } S.emit({ t: 'clang', k: b.k, x: b.x, y: h, z: b.z, v: d.v, r: 14, id: d.by, side: true }); S.noise(b.x, b.z, 14, d.by); } }
+  } return top;
+}
+
 export function stepGates(S, dt, stun) {
   for (const d of S.doors) {
     d.py = d.y; d.hot = Math.max(0, d.hot - dt * 1.4);
@@ -40,7 +52,7 @@ export function stepGates(S, dt, stun) {
       d.v += D.fall * dt; let to = d.y - d.v * dt, held = 0;
       for (const g of S.g) if ((g.state === 'free' || g.state === 'held') && inside(d, g.x, g.z, 0.22) && g.y < 1) { const h = g.y + (g.down > 0 || g.grip ? 0.6 : g.roll > 0 || g.sneak ? 1 : 1.78); if (h > held) held = h; }
       for (const m of S.mons) if (!m.hid && inside(d, m.x, m.z, 0.42)) { if (to < D.beast) { d.st = 'lift'; d.fast = true; d.y = Math.max(d.y, D.beast - 0.1); S.emit({ t: 'crush', d: d.id, m: m.id, id: d.by, x: d.x, y: 2, z: d.z }); S.noise(d.x, d.z, 24, d.by); stun(m, D.crush, d.by); held = 9; break; } }   // полотно пришлось чудовищу по хребту: оно его удержит, но замешкается
-      if (d.st !== 'fall') continue; if (held && to < held) { to = Math.max(held, Math.min(d.y, held)); d.v = D.push; } d.y = Math.max(0, to); if (d.y < D.beast) S.nav.gate(d, true);
+      if (d.st !== 'fall') continue; if (to < 2.1) held = Math.max(held, prop(S, d, to)); if (held && to < held) { to = Math.max(held, Math.min(d.y, held)); d.v = D.push; } d.y = Math.max(0, to); if (d.y < D.beast) S.nav.gate(d, true);
       if (d.y <= 0) { d.st = 'down'; d.t = D.hold; d.tear = 0; d.v = 0; S.emit({ t: 'shut', d: d.id, x: d.x, y: 0.1, z: d.z }); S.noise(d.x, d.z, 26, d.by); }
       continue;
     }

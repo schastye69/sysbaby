@@ -99,6 +99,8 @@ let build, grow, tune, lay, laid; async function dress(s) {
   const k = await build(s); for (const o of Object.values(kits)) for (const q of o.pack) q.show(false); for (const o of Object.values(kits)) if (o !== k) { o.m.show(false); for (const v of o.views) v.root.visible = false; }
   own?.show(false); own?.attach(null); own = k.own; eyeOf = null; set = s; kit = k; shade = k.m; views = k.views; shade.y = S ? S.mon.y : 0; for (const p of pods) p.paint(s.pod); snd.voice = s.voice; gfx.maw.color.set(s.glow); gfx.mFog.uniforms.uMawC.value.set(s.glow); if (S) snaps(); if (S && !k.warm) warm(); k.warm = true;
 }
+// Пар изо рта виден только там, где холодно. Больница работает и топится: в ней пар - признак холодильной комнаты
+const heated = (x, z) => !!M.clean && M.regionAt(x, z) !== Q.COLD;
 // Звуки пустого здания. У каждого есть место и причина: капает там, где вода; трещит, остывая, погасшая лампа; скрипит рама, на которую давит ветер
 let air = null; const noises = (M) => {
   const wet = M.rooms.filter((r) => ['BATH', 'KITCHEN', 'LAUNDRY', 'SURGERY'].some((k) => r.r === Q[k])).flatMap((r) => [[r.x0 + 0.6, r.z0 + 0.5], [r.x1 - 0.7, (r.z0 + r.z1) / 2]]), near = (L, far) => { const N = L.filter((p) => hyp(p.x - cam.x, p.z - cam.z) < far); return N.length ? N[dice(N.length)] : null; };
@@ -279,7 +281,7 @@ function events() {
       case 'rend': FX.sparks(P, e.x, e.y + Math.random() * 0.7, e.z, 16); FX.dust(P, e.x, e.y, e.z, 4, 0.6); if (d < 9) cam.shake = Math.max(cam.shake, 0.022 * (9 - d)); break; case 'ripped': case 'crush': FX.sparks(P, e.x, e.y, e.z, 44); FX.dust(P, e.x, e.y, e.z, 22, 1.4); if (d < 14) cam.shake = Math.max(cam.shake, 0.032 * (14 - d)); break;
       case 'bowl': FX.dust(P, e.x, 0.2, e.z, 26, 1.5); if (d < 9) cam.shake = Math.max(cam.shake, 0.03 * (9 - d)); break; case 'hurl': FX.shadow(P, e.x, e.y ?? 1.4, e.z, 10); break; case 'getup': FX.dust(P, e.x, e.y, e.z, 4, 0.5); break;
       case 'seize': FX.dust(P, e.x, e.y, e.z, 8, 0.9); break; case 'thud': FX.dust(P, e.x, e.y - 0.5, e.z, 3 + e.v * 2, 0.7); break; case 'slipped': FX.dust(P, e.x, e.y, e.z, 9, 1); break; case 'fend': FX.leaves(P, e.x, e.y, e.z, S.body === 'root' ? 6 : 0); break;
-      case 'hide': case 'unhide': if (e.k === 'hay') FX.leaves(P, e.x, 0.8, e.z, 7); else FX.dust(P, e.x, 0.1, e.z, 5, 0.5); break; case 'gasp': if (!mine) FX.breath(P, e.x, e.y + 0.4, e.z, 5); break; case 'sniff': FX.breath(P, e.x, e.y, e.z, 4); break;
+      case 'hide': case 'unhide': if (e.k === 'hay') FX.leaves(P, e.x, 0.8, e.z, 7); else FX.dust(P, e.x, 0.1, e.z, 5, 0.5); break; case 'gasp': if (!mine && !heated(e.x, e.z)) FX.breath(P, e.x, e.y + 0.4, e.z, 5); break; case 'sniff': if (!heated(e.x, e.z)) FX.breath(P, e.x, e.y, e.z, 4); break;
       case 'slip': for (let i = 0; i < 4; i++) FX.drip(P, e.x, e.y + 0.14, e.z, e.y); if (e.id === me?.id && mode === 'play') { kickR.v += (Math.random() < 0.5 ? -1 : 1) * 0.5; kickP.v -= 0.22; } break;
       case 'bump': if (mine && mode === 'play') { const a = Math.atan2(e.x - me.x, e.z - me.z) - cam.yaw, k = Math.min(0.5, e.j * 0.004); kickP.v -= Math.cos(a) * k * 0.9; kickR.v += Math.sin(a) * k; } break;   // толчок от предмета приходит в тело оттуда, где он стоит
       case 'jar': FX.salt(P, e.x, e.y, e.z); break; case 'crash': if (e.k === 'vial') FX.splash(P, e.x, e.z, 6, 0.5); FX.dust(P, e.x, e.y, e.z, 9, 0.9); break; case 'knock': if (e.v > 2.4) FX.dust(P, e.x, e.y, e.z, 2, 0.35); break; case 'plop': FX.splash(P, e.x, e.z, 7, 0.7); ripple(e.x, e.z, 0.7); break; case 'stun': FX.shadow(P, e.x, e.y - 1.4, e.z, 30); break;
@@ -488,7 +490,7 @@ function draw(dt, a) {
   gore.update(playing ? dt : 0, S, isM, gfx.fx.exp, gfx.cam.aspect); scraps.update(playing ? dt : 0, gfx.cam, 30);
   S.valves.forEach((v, i) => { wheels[i].rotateZ(v.prog > 0 || v.steam > 8.4 ? dt * 7 : 0); if (v.steam > 0 && vis(v.x, v.z, 40) && playing) { v.puff = (v.puff || 0) + dt * 26; while (v.puff > 1) { v.puff--; FX.steam(P, v.box); } } }); P.update(playing ? dt : 0);
   // пар изо рта: холод видно
-  if (playing) S.g.forEach((g, i) => { if (g.state !== 'free' || g.roll > 0 || !vis(g.x, g.z, 15)) return; const v = cast[i]; if (!v) return; const sp = hyp(g.vx, g.vz); v.br = (v.br ?? i * 0.4) + dt * (0.36 + sp * 0.05 + (g.fear || 0) * 0.4 + (g.hurt ? 0.4 : 0)); if (v.br > 1) { v.br -= 1; const h = v.root.position, y = v.yaw; const mine = g === cam.who, d = mine ? 0.42 : 0.2, y2 = mine ? cam.yaw : y; FX.breath(P, h.x + Math.sin(y2) * d, mine ? cam.y - 0.13 : h.y + (g.sneak ? 1.12 : 1.6), h.z + Math.cos(y2) * d, mine ? 2 : 3, Math.sin(y2), Math.cos(y2)); } });
+  if (playing) S.g.forEach((g, i) => { if (g.state !== 'free' || g.roll > 0 || !vis(g.x, g.z, 15) || heated(g.x, g.z)) return; const v = cast[i]; if (!v) return; const sp = hyp(g.vx, g.vz); v.br = (v.br ?? i * 0.4) + dt * (0.36 + sp * 0.05 + (g.fear || 0) * 0.4 + (g.hurt ? 0.4 : 0)); if (v.br > 1) { v.br -= 1; const h = v.root.position, y = v.yaw; const mine = g === cam.who, d = mine ? 0.42 : 0.2, y2 = mine ? cam.yaw : y; FX.breath(P, h.x + Math.sin(y2) * d, mine ? cam.y - 0.13 : h.y + (g.sneak ? 1.12 : 1.6), h.z + Math.cos(y2) * d, mine ? 2 : 3, Math.sin(y2), Math.cos(y2)); } });
   for (const g of S.g) if (g.state === 'free' && g.water && Math.random() < dt * 5 && hyp(g.vx, g.vz) > 1) ripple(g.x, g.z, 0.35);
 
   // --- свет ---
