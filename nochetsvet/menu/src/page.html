@@ -43,16 +43,23 @@ button{min-height:44px;font:inherit;color:inherit;background:none;border:0;paddi
 #film .go{position:absolute;left:calc(6% + var(--l));top:48%;font-weight:800;font-size:clamp(38px,10.4vh,72px);line-height:1.35}
 #film .mon{position:absolute;left:calc(4.2% + var(--l));top:70%;font-weight:700;font-size:clamp(26px,6vh,42px);line-height:1.7}
 @media(orientation:portrait){#film h1{width:90%;top:10%;left:5%}#film .go{top:86%;left:10%;font-size:clamp(34px,7vw,60px)}#film .mon{top:87%;left:49%;font-size:clamp(20px,4.6vw,38px);line-height:2}}
+/* Простыня: имя давит снизу, пункты меню проштампованы на ткани чёрной краской, как клеймо прачечной */
+#sheet{color:transparent;font-family:Golos,sans-serif}
+#sheet h1{position:absolute;left:8%;top:73%;width:84%;height:21%;font-size:10px}
+#sheet .go{position:absolute;left:calc(6.6% + var(--l));top:27%;font-weight:800;font-size:clamp(32px,7.8vh,54px);line-height:1.35}
+#sheet .mon{position:absolute;left:calc(4.6% + var(--l));top:47%;font-weight:700;font-size:clamp(22px,4.7vh,33px);line-height:1.25;text-align:left;width:min-content;white-space:nowrap}#sheet .mon i{font-style:normal;display:block}
+@media(orientation:portrait){#sheet h1{left:5%;width:90%;top:70%;height:14%}#sheet .go{top:87%;left:10%;font-size:clamp(32px,6.6vw,56px)}#sheet .mon{top:87%;left:auto;right:6%;font-size:clamp(20px,4.4vw,36px)}}
 /*CSS*/
 </style>
 </head>
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
 <p id="wait" role="status">Загружаю</p>
-<nav id="pick" aria-label="Варианты меню"><button data-k="glass" aria-pressed="true">Стекло</button><button data-k="agar" aria-pressed="false">Посев</button><button data-k="film" aria-pressed="false">Снимок</button></nav>
+<nav id="pick" aria-label="Варианты меню"><button data-k="glass" aria-pressed="true">Стекло</button><button data-k="agar" aria-pressed="false">Посев</button><button data-k="sheet" aria-pressed="false">Простыня</button><button data-k="film" aria-pressed="false">Снимок</button></nav>
 <main id="glass" class="menu"><h1>infection.online</h1><button class="go" data-go="человек">Войти</button><button class="mon" data-go="чудовище">Сразу за чудовище</button></main>
 <main id="agar" class="menu"><h1>infection.online</h1><div class="row"><button class="go" data-go="человек">Войти</button><button class="mon" data-go="чудовище">Сразу за чудовище</button></div></main>
 <main id="film" class="menu"><h1>infection.online</h1><button class="go" data-go="человек">Войти</button><button class="mon" data-go="чудовище">Сразу за чудовище</button></main>
+<main id="sheet" class="menu"><h1>infection.online</h1><button class="go" data-go="человек">Войти</button><button class="mon" data-go="чудовище"><i>Сразу</i> <i>за чудовище</i></button></main>
 <!--MENUS-->
 <div id="end" role="status"><p></p></div>
 <script type="module" src="main.js"></script>

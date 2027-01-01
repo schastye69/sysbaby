@@ -3,9 +3,10 @@ import { $, GL, Finger, load, cl } from './gl.js';
 import { Glass } from './glass.js';
 import { Agar } from './agar.js';
 import { Film } from './film.js';
-const KINDS = { glass: { make: Glass, art: ['w-none', 'r-none', 'z-none', 'w-far', 'r-far', 'z-far', 'w-mid', 'r-mid', 'z-mid', 'w-near', 'r-near', 'z-near', 'dew', 'palm'] }, agar: { make: Agar, art: [] }, film: { make: Film, art: ['x-bone', 'x-soft', 'x-skull'] } };
+import { Sheet } from './sheet.js';
+const KINDS = { glass: { make: Glass, art: ['w-none', 'r-none', 'z-none', 'w-far', 'r-far', 'z-far', 'w-mid', 'r-mid', 'z-mid', 'w-near', 'r-near', 'z-near', 'dew', 'palm'] }, agar: { make: Agar, art: [] }, film: { make: Film, art: ['x-bone', 'x-soft', 'x-skull'] }, sheet: { make: Sheet, art: ['s-face', 's-hand'] } };
 const ART = window.__ART || null, src = (k) => (ART ? ART[k] : `../art/${k}.webp`), cv = $('view'), g = new GL(cv), finger = new Finger(cv), made = {}; let kind = null, last = 0, scale = 1, slow = 0, fast = 0, frames = 0;
-const boxes = (k) => { const B = {}, R = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, el = $(k); B.title = R(el.querySelector('h1')); let i = 0; for (const e of el.querySelectorAll('button')) B[i] = { ...R(e), text: e.textContent, size: parseFloat(getComputedStyle(e).fontSize), i: i++, ring: e.classList.contains('go') }; return B; };
+const boxes = (k) => { const B = {}, R = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, el = $(k); B.title = R(el.querySelector('h1')); let i = 0; for (const e of el.querySelectorAll('button')) B[i] = { ...R(e), text: e.textContent, lines: e.children.length ? [...e.children].map((c) => c.textContent) : null, size: parseFloat(getComputedStyle(e).fontSize), i: i++, ring: e.classList.contains('go') }; return B; };
 const fit = () => { const d = Math.min(devicePixelRatio || 1, 1.6) * scale, w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }, lay = () => { fit(); if (made[kind]) made[kind].layout(innerWidth, innerHeight, boxes(kind)); };
 async function show(k) {
   if (!KINDS[k]) return; for (const b of $('pick').children) b.setAttribute('aria-pressed', b.dataset.k === k); for (const m of document.querySelectorAll('.menu')) m.classList.toggle('on', m.id === k); kind = null; try { localStorage.setItem('menu', k); } catch {}
