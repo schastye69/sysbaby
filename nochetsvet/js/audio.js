@@ -116,6 +116,8 @@ export class Sound {
     const v = cl((e.v - 0.3) / 7) ** 0.75, o = { x: e.x, y: e.y, z: e.z, reach: 12 + e.r * 2 }, [k, q, w, f] = { drip: ['clang', 1.12, 1, 'tile'], wheel: ['clang', 0.66, 0.9, 'thump'], stool: ['clang', 0.84, 0.9, 'tile'], bin: ['pan', 0.6, 1, 'tile'], dish: ['pan', 1.45, 0.75, 'tick'], vial: ['chink', 0.9, 0.8, 'tick'] }[e.k] || ['clang', 1, 1, 'tile'];
     this.play(k, { ...o, v: 0.1 + 1.7 * v * w, rate: q }); if (v > 0.15) this.play(f, { ...o, v: 0.6 * v, rate: e.side ? 0.8 : 1 }); if (e.k === 'wheel' && v > 0.3) this.play('slats', { ...o, v: 0.35 * v, rate: 1.3 });
   }
+  // шторы между койками: шорох ткани и стук крючков в рельсе. Раз она шуршит - значит, её кто-то задел
+  sway(w) { const k = cl((w.v - 0.25) / 2.2), o = { x: w.x, y: 1.4, z: w.z, reach: 16 }; this.play('cloth', { ...o, v: 0.22 + 0.9 * k, rate: 0.6 + 0.2 * k }); this.play('tick', { ...o, y: 2.2, v: 0.05 + 0.22 * k, rate: 2.1 }); }
   // что катится ближе всех: гул колёс по полу. o: x, y, z, v - скорость
   rolling(o) {
     if (!this.on) return; if (!this.cg) { const L = this.bank.trundle; if (!L || !o) return; const n = this.c.createBufferSource(); n.buffer = L[0]; n.loop = true; this.cg = this.gain(0); n.connect(this.cg); this.cg.connect(this.cart.lp); this.cn = n; n.start(); }

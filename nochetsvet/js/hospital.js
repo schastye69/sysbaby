@@ -1,6 +1,7 @@
 // Карта больницы. Два длинных коридора во всю длину, четыре поперечных, посередине вестибюль, вокруг два десятка разных комнат.
 // В каждом проёме стальная штора: человек бьёт по кнопке на стене, и она падает сверху. Клетка = 1 метр, как и на остальных картах.
 import { T, index, rules, rng } from './map.js';
+import { hang } from './cloth.js';
 
 export const W = 100, H = 64, CEIL = 4.1, LINTEL = 2.95;
 export const Q = { HALL: 20, LOBBY: 21, WARD: 22, ARCHIVE: 23, DRUGS: 24, DINING: 25, STAFF: 26, SURGERY: 27, XRAY: 28, COLD: 29, BATH: 30, CHAPEL: 31, STERILE: 32, CELLS: 33, BOILERS: 34, LAUNDRY: 35, KITCHEN: 36, ADMIT: 37 };
@@ -143,6 +144,7 @@ export function buildHospital() {
   // сколько ночного неба доходит до места: у окна светлее, в глубине коридора почти ничего
   const room = (x, z) => rooms.find((r) => x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1);
   M.dusk = (x, z) => { const r = room(x, z); let v = 0.36; for (const w of windows) { const wx = w.dir === 'e' ? w.x + 1 : w.x, wz = w.dir === 's' ? w.z + 1 : w.z; if (room(wx + (w.dir === 'e' ? 0.5 : w.dir === 'w' ? -0.5 : 0), wz + (w.dir === 's' ? 0.5 : w.dir === 'n' ? -0.5 : 0)) !== r) continue; v = Math.max(v, 0.36 + 0.7 * Math.max(0, 1 - Math.hypot(x - wx, z - wz) / 9)); } return v; };
+  M.cloths = hang(M, [Q.WARD], DIR);
   for (let k = 0; k < 8; k++) M.spawnG.push({ x: 47 + (k % 4) * 2, z: 32 + (k >> 2) * 2.4 });
   return rules(M);
 }

@@ -1,4 +1,5 @@
 // Ядро матча: физика, правила, события. Ничего не знает о графике и звуке.
+import { veiled } from './cloth.js';
 import { seize, stepGrip, haul, letGo, maul } from './grip.js';
 import { canRoll, floor, stepDown, stepFlung, within } from './hurl.js';
 import { offer, enter, stepHide, evict, spied, covers, lair } from './cover.js';
@@ -133,7 +134,7 @@ export function canSee(S, g) {
   if (d > 34 || !prey(g)) return false;
   if (g.hid?.ph === 'on') return spied(S, m, g);
   if (g.sneak && d > 3.4 && S.map.grassAt(g.x, g.z)) return false;
-  return S.map.los(m.x, m.y + 2.6, m.z, g.x, headY(g), g.z, S.valves);
+  return S.map.los(m.x, m.y + 2.6, m.z, g.x, headY(g), g.z, S.valves) && !veiled(S.map, m.x, m.y + 2.6, m.z, g.x, headY(g), g.z);
 }
 // Темнота прячет живого игрока: без света его замечают медленнее и не так далеко. Боты живут по прежним правилам
 export const dark = (S, g) => S.gear && !g.bot && !g.torch?.on && !S.lamps.some((l) => l.lit && hyp(l.x - g.x, l.z - g.z) < 7) && !S.camps.some((c) => c.lit && hyp(c.x - g.x, c.z - g.z) < 7);
@@ -144,7 +145,7 @@ export function heard(S, g) {
 }
 export function gardenerSees(S, g) {
   const m = S.mon, d = hyp(g.x - m.x, g.z - m.z);
-  return d < 38 && S.map.los(g.x, headY(g) + 0.1, g.z, m.x, m.y + 2.3, m.z, S.valves);
+  return d < 38 && S.map.los(g.x, headY(g) + 0.1, g.z, m.x, m.y + 2.3, m.z, S.valves) && !veiled(S.map, g.x, headY(g) + 0.1, g.z, m.x, m.y + 1.9, m.z);
 }
 
 function drive(e, tx, tz, a, dt) {

@@ -9,13 +9,13 @@ const f3 = (v) => `vec3(${v.map((q) => q.toFixed(3)).join(',')})`;
 export function cleanMaterial(o) {
   const ro = o.ro ?? 0.4, gl = (1 - ro) * (1 - ro), kind = o.kind || 'item', shine = kind === 'floor', gloss = gl > 0.12, metal = o.metal || 0;
   const m = new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { map: { value: o.map }, uLF: U.uLF, uMap: U.uMap, uCut: U.uCut, uPan: U.uPan, uReg: U.uReg, ...LGT },
-    vertexShader: 'uniform vec4 uCut; varying vec2 vUv; varying vec3 vP,vN; ' + (o.inst ? 'varying vec3 vC;' : 'varying float vC;') + ' void main(){ vUv=uv; ' + (o.inst ? 'vC=color; mat4 mm=modelMatrix*instanceMatrix;' : 'vC=mix(1.,color.r,.38); mat4 mm=modelMatrix;') + ' vN=mat3(mm)*normal; vec4 p=mm*vec4(position,1.); if(uCut.w>0.&&normal.y>.5&&abs(p.y-uCut.w)<.006&&max(abs(p.x-uCut.x),abs(p.z-uCut.y))<uCut.z) p.xyz=vec3(uCut.x,uCut.w-.5,uCut.y); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+    vertexShader: 'uniform vec4 uCut; varying vec2 vUv; varying vec3 vP,vN; ' + (o.inst || o.rgb ? 'varying vec3 vC;' : 'varying float vC;') + ' void main(){ vUv=uv; ' + (o.inst ? 'vC=color; mat4 mm=modelMatrix*instanceMatrix;' : o.rgb ? 'vC=color; mat4 mm=modelMatrix;' : 'vC=mix(1.,color.r,.38); mat4 mm=modelMatrix;') + ' vN=mat3(mm)*normal; vec4 p=mm*vec4(position,1.); if(uCut.w>0.&&normal.y>.5&&abs(p.y-uCut.w)<.006&&max(abs(p.x-uCut.x),abs(p.z-uCut.y))<uCut.z) p.xyz=vec3(uCut.x,uCut.w-.5,uCut.y); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
     fragmentShader: `precision highp float; uniform sampler2D map,uLF,uPan,uReg; uniform vec2 uMap; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG; uniform float uEI; uniform vec2 uTK; ${SHADOW} ${FOGF} uniform vec4 uPP[3]; uniform vec3 uPC[3];
-      varying vec2 vUv; varying vec3 vP,vN; varying ${o.inst ? 'vec3' : 'float'} vC;
+      varying vec2 vUv; varying vec3 vP,vN; varying ${o.inst || o.rgb ? 'vec3' : 'float'} vC;
       ${AMB} ${KEYSH}
       float win(float d,float c){ float q=d/c; q*=q; q=max(0.,1.-q*q); return q*q; }
       void main(){
-        vec3 V=cameraPosition-vP; float vd=length(V); V/=vd; vec3 alb=texture2D(map,vUv).rgb*vC${o.tint ? '*' + f3(o.tint) : ''}, N=normalize(vN); float nv=max(dot(N,V),0.), hy=max(vP.y,0.), ks=keySh(vP,N);
+        vec3 V=cameraPosition-vP; float vd=length(V); V/=vd; vec3 alb=texture2D(map,vUv).rgb*vC${o.tint ? '*' + f3(o.tint) : ''}, N=normalize(${o.two ? 'gl_FrontFacing?vN:-vN' : 'vN'}); float nv=max(dot(N,V),0.), hy=max(vP.y,0.), ks=keySh(vP,N);
         vec4 lf=textureLod(uLF,(vP.xz+N.xz*.9)/uMap,0.); float fall=1.-.10*max(hy-2.6,0.);
         ${kind === 'ceil' ? 'float k1=2.7/(1.+.8*lf.g); ks=mix(1.,ks,.6);' : kind === 'floor' ? 'float k1=.86;' : 'float k1=mix(1.18,N.y>0.?1.05:.6,abs(N.y))+N.x*.045-N.z*.03;'}
         vec3 D=vec3(0.),S=vec3(0.); float nl;
@@ -30,6 +30,7 @@ export function cleanMaterial(o) {
         ${gl > 0.02 ? `vec3 R=reflect(-V,N); float p5=1.-nv; p5*=p5*p5*p5*p5; float fr=.04+.8*p5; col+=S*${metal ? `mix(vec3(.013),alb,${metal.toFixed(2)})` : '.013'}*.8; col+=(textureLod(uLF,(vP.xz+R.xz*3.4)/uMap,0.).rgb*(fall*mix(1.,ks,.7))+envAmb(R.y)*uEI*2.)*(${gl.toFixed(3)}*fr${metal ? `+${(metal * 0.22).toFixed(3)}*gl_FrontFacing_` : ''})*ao;`.replace(/\+[\d.]+\*gl_FrontFacing_/, metal ? `+${(metal * 0.2).toFixed(3)}` : '') : ''}
         ${shine ? 'if(R.y>.03&&vP.y<.05){ float tt=4.08/R.y; vec2 hp=vP.xz+R.xz*tt; if(hp.x>0.&&hp.y>0.&&hp.x<uMap.x&&hp.y<uMap.y){ vec2 a=texelFetch(uReg,ivec2(hp),0).rg; if(abs(a.r-texelFetch(uReg,ivec2(vP.xz),0).r)<.002){ float pn=textureLod(uPan,hp/uMap,clamp(log2(1.+tt*' + (ro * 4.2).toFixed(2) + '),0.,6.)).r; col+=vec3(.95,1.,1.05)*(pn*a.g*a.g*(.05+.95*p5)*3.6); } } }' : ''}
         vec4 ff=fogF(); gl_FragColor=vec4(col*ff.a+ff.rgb,1.); }` });
+  if (o.two) { m.side = THREE.DoubleSide; m.fragmentShader = m.fragmentShader.replace('texture2D(map,vUv).rgb', 'mix(vec3(1.),vec3(.5,.004,.004),smoothstep(.22,.55,1.-texture2D(map,vUv).g))').replaceAll('nl=dot(N,L);', 'nl=dot(N,L); nl=nl>0.?nl:-nl*.45;').replace('li=lf.rgb*(fall*ks);', 'li=mix(lf.rgb,textureLod(uLF,(vP.xz-N.xz*.9)/uMap,0.).rgb,.3)*(fall*ks);'); }   // тонкая ткань просвечивает: свет с той стороны виден и с этой
   m.userData.fx = 1; return m;
 }
 
