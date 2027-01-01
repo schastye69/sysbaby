@@ -10,18 +10,19 @@ import * as MAUL from './maul.js';
 export const SUITS = ['hz1', 'hz2', 'hz3', 'hz4', 'hz5'];
 const kits = {}, bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
 // порядок в файле: место, развёртка, нормаль, касательная, кости, веса, цвет (только у дальней), грани
-function mesh(o) {
+export function unpack(o) {
   const B = bytes(o.d), n = o.n, g = new THREE.BufferGeometry(); let at = 0; const take = (T, k) => { const a = new T(B.slice(at, at + n * k * T.BYTES_PER_ELEMENT)); at += n * k * T.BYTES_PER_ELEMENT; return a; };
   const q = take(Uint16Array, 3), p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = o.lo[i % 3] + q[i] / 65535 * o.s[i % 3];
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(take(Uint16Array, 2), 2, true));
   const wide = (a, k) => { const r = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) r[i * 4 + j] = a[i * k + j]; return r; };   // видеокарте нужны четвёрки байт
   g.setAttribute('normal', new THREE.BufferAttribute(wide(take(Int8Array, 3), 3), 4, true)); g.setAttribute('tangent', new THREE.BufferAttribute(take(Int8Array, 4), 4, true));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(take(Uint8Array, 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(take(Uint8Array, 4), 4, true));
+  if (o.x) g.setAttribute('aD', new THREE.BufferAttribute(take(Uint8Array, 4), 4, true));   // чудовище: челюсть, ткань, глаз, волосы
   if (o.c) { const c = take(Uint8Array, 3), f = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) f[i] = c[i] / 255; g.userData.color = f; }
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(B.slice(at, at + o.t * 6)), 1)); g.computeBoundingSphere(); return g;
 }
 export async function suitKit(key, q) {
-  if (kits[key]) return kits[key]; const k = q.tex < 1024 ? 0.5 : 1, [m, c, d] = await Promise.all([import(`../own/${key}.js`), img(key + '-c'), img(key + '-d')]), [near, far] = m.default.map(mesh);
+  if (kits[key]) return kits[key]; const k = q.tex < 1024 ? 0.5 : 1, [m, c, d] = await Promise.all([import(`../own/${key}.js`), img(key + '-c'), img(key + '-d')]), [near, far] = m.default.map(unpack);
   return (kits[key] = { key, near, far, map: paint(c, k, q.aniso), data: quads(d, k, q.aniso) });
 }
 export const suitOf = (key) => kits[key];

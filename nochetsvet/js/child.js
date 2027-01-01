@@ -75,6 +75,8 @@ export class ChildView extends Beast {
   constructor(scene, tex) {
     super(scene); const uni = { uHeat: this.heat, uPulse: this.pulse, uGone: this.gone, uGore: this.gore = { value: 0 }, uGm: { value: new THREE.Vector4(0, 0, 0, 0) } }, R = rnd(77), at = (x, y, z, r) => ({ value: new THREE.Vector4(x, y, z, r) }); this.root.scale.setScalar(SIZE);
     this.tw = 0; this.twT = 0; this.tilt = 0.35; this.tiltT = 0.35; this.next = 1; this.lift = 0; this.dang = new V(); this.jaw = { value: 0 };
+    this.foot = new Crawl(4, (i) => (i === 0 || i === 3 ? 0 : 1), (i) => (i % 2 ? -1 : 1)); this.im = new THREE.Matrix4(); this.qx = new THREE.Quaternion(); this.qz = new THREE.Quaternion(); this.look = [0, NECK + 0.125, 0.185]; this.armK = [0.17, 0.31]; this.back = [0.04, 0.62, -0.055]; this.fat = this.wavy = 1; this.kid = KID;
+    if (new.target !== ChildView) { this.form(uni, scene); return; }   // «Утопленник» и «Кости»: те же повадки, своя плоть (wretch.js)
     const mesh = (g, m, p) => { const q = new THREE.Mesh(g, m); q.castShadow = true; q.frustumCulled = false; p.add(q); return q; };
 
     // тело
@@ -111,7 +113,7 @@ export class ChildView extends Beast {
 
     // щупальца: 8 больших из спины, 4 из дыры в животе, 5 изо рта
     this.T = feelers(scene, 17, 40, 11, uni); this.extra.push(this.T.mesh);
-    this.foot = new Crawl(4, (i) => (i === 0 || i === 3 ? 0 : 1), (i) => (i % 2 ? -1 : 1)); this.face = [this.hd]; this.im = new THREE.Matrix4(); this.qx = new THREE.Quaternion(); this.qz = new THREE.Quaternion();
+    this.face = [this.hd];
   }
   update(m, a, dt, t, prey) {
     const B = this.base(m, a, dt, t, prey), { x, z, yaw, sp, sy, cy, rise, k } = B, H = this.heat.value, O = this.open.value, rc = Math.max(0, this.reach), wd = Math.max(0, -this.reach), mv = Math.min(1, sp / 2.5);
@@ -125,7 +127,7 @@ export class ChildView extends Beast {
     const HG = this.grasp(m, a, dt), hb = this.hb || 0, snap = ss(0.84, 0.97, hb), gape = hb > 0.05 ? ss(0.05, 0.7, hb) * (1 - snap) * 0.75 - snap * (0.05 + O * 0.2) : 0;
     this.jaw.value += ((0.05 + O * 0.34 + rc * 0.55 + (m.eat > 0 ? 0.5 : 0) + Math.max(0, gig) * 7 + gape) - this.jaw.value) * k(hb > 0.8 ? 34 : 14); this.jw.rotation.x = this.jaw.value; this.hv.value.set(Math.sin(t * 1.7) * 0.012 - Math.sin(this.tilt * 0.62) * 0.1, 0, -0.02 * mv * up - this.lean * 0.05);
     const lock = Math.max(O - 0.25, 0) * 1.3; this.eyes.forEach((e, i) => { const j = Math.floor(t * (i ? 3.1 : 2.3) + i * 5), r = (q) => { const v = Math.sin((j + i * 17) * q) * 4375.85; return v - Math.floor(v) - 0.5; }; e.rotation.set(mix(r(12.9) * 0.9 + (i ? -0.25 : 0.05), 0.12, cl(lock)), mix(r(7.7) * 0.9 + (i ? 0.2 : -0.12), 0, cl(lock)) + Math.sin(t * 60) * 0.02 * H, 0); });
-    this.root.updateMatrixWorld(true); { const e0 = new V(0, NECK + 0.125, 0.185).applyMatrix4(this.body.matrixWorld); this.seen(e0, x, z); if (own) { this.root.position.x += E.p.x - e0.x; this.root.position.z += E.p.z - e0.z; this.root.updateMatrixWorld(true); } }
+    this.root.updateMatrixWorld(true); { const e0 = new V(...this.look).applyMatrix4(this.body.matrixWorld); this.seen(e0, x, z); if (own) { this.root.position.x += E.p.x - e0.x; this.root.position.z += E.p.z - e0.z; this.root.updateMatrixWorld(true); } }
     // руки: теребят воздух, на охоте тянутся к добыче
     this.arms.forEach((q, i) => { const o = i * 2.1, f = Math.max(H * 0.75, rc); q.g.rotation.set(-0.12 - f * 1.25 - wd * 0.9 + Math.sin(t * 1.9 + o) * 0.09 + Math.sin(t * 13 + o) * 0.03 * H, 0, q.s * (0.12 + 0.3 * up * (1 - f) + wd * 0.9 + Math.sin(t * 1.3 + o) * 0.05)); q.b.value = -(0.35 + 0.55 * (1 - rc) * f + Math.max(0, Math.sin(t * 2.6 + o * 2)) * 0.35 * (1 - f) + wd * 0.8); if (own) this.grab(q, i, dt, m, t); });
     // ноги болтаются, как у куклы
@@ -140,26 +142,26 @@ export class ChildView extends Beast {
     const O2 = this.wo || (this.wo = { slow: 0.34 }), st = 0.62 + up * 0.5; O2.x = x; O2.y = y0; O2.z = z; O2.vx = m.vx; O2.vz = m.vz; O2.reach = 0.85 + up * 0.5; O2.lift = 0.22 + Math.min(0.26, sp * 0.03); this.foot.update(dt, O2, (i, v) => v.set(x, y0, z).addScaledVector(X, (i % 2 ? -1 : 1) * st * (i > 1 ? 0.95 : 1.12)).addScaledVector(F, i > 1 ? -st * 1.05 : st * 0.7), floor);
     for (let i = 0; i < 4; i++) {
       const g = i % 2 ? -1 : 1, bk = i > 1 ? 1 : 0, f = this.foot.f[i];
-      const A = W(new V(0.04 * g, 0.62 - bk * 0.1, -0.055)), D = f.p, out = P.set(D.x - A.x, 0, D.z - A.z).normalize().clone(), sd = new V(-out.z, 0, out.x), ap = A.y + (0.2 + up * 0.36) * rise - bk * 0.05, w = (n) => Math.sin(t * 2.4 + i * 1.9 - n) * 0.03, b1 = A.clone().addScaledVector(F, -0.13).addScaledVector(X, g * 0.08); b1.y += 0.05;
+      const A = W(new V(this.back[0] * g, this.back[1] - bk * 0.1, this.back[2])), D = f.p, out = P.set(D.x - A.x, 0, D.z - A.z).normalize().clone(), sd = new V(-out.z, 0, out.x), ap = A.y + (0.2 + up * 0.36) * rise - bk * 0.05, w = (n) => Math.sin(t * 2.4 + i * 1.9 - n) * 0.03 * this.wavy, b1 = A.clone().addScaledVector(F, -0.13).addScaledVector(X, g * 0.08); b1.y += 0.05;
       const p2 = A.clone().lerp(D, 0.24).addScaledVector(F, -0.1); p2.y = ap - 0.03; const p3 = A.clone().lerp(D, 0.58).addScaledVector(sd, w(2)); p3.y = mix(ap, D.y, 0.1); const p4 = A.clone().lerp(D, 0.9).addScaledVector(sd, w(3)); p4.y = mix(ap, D.y, 0.52); const p5 = fl(D.clone().addScaledVector(out, 0.03), 0.035), cu = i * 1.7 + 0.6, p6 = fl(D.clone().addScaledVector(out, 0.3).addScaledVector(sd, 0.09 * g + w(5) * 2), 0.02), p7 = fl(D.clone().addScaledVector(out, 0.4 + 0.08 * Math.cos(cu)).addScaledVector(sd, 0.24 * g + w(6) * 3), 0.012);
-      [A, b1, p2, p3, p4, p5, p6, p7].forEach((p, n) => T.set(i, n, p, [0.05, 0.062, 0.056, 0.047, 0.04, 0.032, 0.02, 0.003][n] * SIZE));
+      [A, b1, p2, p3, p4, p5, p6, p7].forEach((p, n) => T.set(i, n, p, [0.05, 0.062, 0.056, 0.047, 0.04, 0.032, 0.02, 0.003][n] * SIZE * this.fat));
     }
     // рвёт штору или щиток: цель, край и доля усилия
     { const box = m.focus?.k === 'wires' ? m.focus : null, d = m.act > 0 ? m.gate || box : null, G = this.rip ||= { w: 0, x: 0, y: 1.2, z: 0, h: 0.5 }; if (d) { G.x = d.x; G.z = d.z; G.y = d === box && !m.gate ? 1.45 : 1.15; G.h = d === box && !m.gate ? 0.16 : 0.5; } G.w += ((d ? 1 : 0) - G.w) * k(d ? 9 : 6); }
     // четыре свободных: в покое лежат змеями, на охоте встают короной и целятся
     for (let i = 0; i < 4; i++) {
-      const g = i % 2 ? -1 : 1, hi = i > 1 ? 1 : 0, A = W(new V(0.03 * g, 0.68 - hi * 0.12, -0.06)), L = 1.55 + hi * 0.35;
+      const g = i % 2 ? -1 : 1, hi = i > 1 ? 1 : 0, A = W(new V(this.back[0] * 0.75 * g, this.back[1] + 0.06 - hi * 0.12, this.back[2] - 0.005)), L = 1.55 + hi * 0.35;
       const CL = HG && !hi ? this.coil(i, g, HG, A, X, F, t) : null;
-      for (let n = 0; n < 8; n++) { const e = n / 7, wv = Math.sin(t * (1.7 + H * 1.8) + i * 2.3 - e * 5.5) * e, wu = Math.cos(t * (1.4 + H) + i * 1.3 - e * 4.5) * e; if (!n) { T.set(4 + i, 0, A, 0.042 * SIZE); continue; }
+      for (let n = 0; n < 8; n++) { const e = n / 7, wv = Math.sin(t * (1.7 + H * 1.8) + i * 2.3 - e * 5.5) * e * this.wavy, wu = Math.cos(t * (1.4 + H) + i * 1.3 - e * 4.5) * e * this.wavy; if (!n) { T.set(4 + i, 0, A, 0.042 * SIZE * this.fat); continue; }
         // покой: дуга назад и на пол
         const ca = A.clone().addScaledVector(X, g * (0.12 + L * 0.62 * e * (hi ? 0.45 : 1)) + wv * 0.14).addScaledVector(F, -0.12 - L * 0.55 * e * (hi ? 1.1 : 0.35) + wu * 0.08); ca.y = Math.max(y0 + 0.03, A.y + 0.22 * Math.sin(Math.min(1, e * 2.4) * PI) - Math.max(0, e - 0.2) * 1.5);
         // охота: дугой над головой, кончик нацелен вперёд и подкручен
         const cr = e > 0.62 ? (e - 0.62) * 2.4 : 0, hu = A.clone().addScaledVector(X, g * (0.85 - hi * 0.42) * Math.sin(e * 2.3) + wv * 0.16).addScaledVector(F, -0.5 * Math.sin(Math.min(1, e * 1.7) * PI) * (1 - e * 0.5) + e * e * (1.0 + hi * 0.25) - Math.sin(cr * 3) * 0.12); hu.y = A.y + (0.95 + hi * 0.4) * Math.sin(e * 2.15) + wu * 0.12 - (e > 0.7 ? (e - 0.7) * 0.5 : 0);
         const lu = A.clone().addScaledVector(X, g * (0.3 * Math.sin(e * PI) + 0.1) + wv * 0.05).addScaledVector(F, -0.1 + L * 1.35 * e); lu.y = A.y + 0.35 * Math.sin(e * PI) - e * 0.35 + wu * 0.05; const ba = A.clone().addScaledVector(X, g * 1.1 * e + wv * 0.1).addScaledVector(F, -0.75 * Math.sin(e * 2.4)); ba.y = A.y + 1.15 * Math.sin(e * 2.2);
-        const sn = g === this.snS && !hi ? this.sn : 0; P.copy(ca).lerp(hu, ss(0.1, 0.75, O)).lerp(ba, Math.max(wd, -sn)).lerp(lu, Math.max(rc, sn)); if (CL) P.lerp(CL[n], this.clw); const G = this.rip; if (G.w > 0.01) { const q = (t * 1.35 + i * 0.27) % 1, hit = q < 0.3 ? ss(0, 0.3, q) : 1 - ss(0.42, 1, q), b = Math.sin(e * PI), C = B1.set(G.x, y0 + G.y + (hi ? G.h : -G.h * 0.7), G.z).addScaledVector(X, g * (0.14 + G.h * 0.45)).addScaledVector(F, -0.5 * (1 - hit) - (e > 0.86 ? 0.06 : 0)); C.y += (1 - hit) * 0.22; C.lerp(A, 1 - Math.min(1, e * 1.12)); C.y += b * (hi ? 0.5 : 0.22); C.addScaledVector(X, g * 0.34 * b); P.lerp(C, G.w * Math.min(1, e * 2)); } T.set(4 + i, n, fl(P, 0.02), CL && n > 2 ? L3([0, 0.048, 0.045, 0.039, 0.032, 0.024, 0.014, 0.002][n], CR[n], this.clw) * SIZE : [0, 0.048, 0.045, 0.039, 0.032, 0.024, 0.014, 0.002][n] * SIZE); }
+        const sn = g === this.snS && !hi ? this.sn : 0; P.copy(ca).lerp(hu, ss(0.1, 0.75, O)).lerp(ba, Math.max(wd, -sn)).lerp(lu, Math.max(rc, sn)); if (CL) P.lerp(CL[n], this.clw); const G = this.rip; if (G.w > 0.01) { const q = (t * 1.35 + i * 0.27) % 1, hit = q < 0.3 ? ss(0, 0.3, q) : 1 - ss(0.42, 1, q), b = Math.sin(e * PI), C = B1.set(G.x, y0 + G.y + (hi ? G.h : -G.h * 0.7), G.z).addScaledVector(X, g * (0.14 + G.h * 0.45)).addScaledVector(F, -0.5 * (1 - hit) - (e > 0.86 ? 0.06 : 0)); C.y += (1 - hit) * 0.22; C.lerp(A, 1 - Math.min(1, e * 1.12)); C.y += b * (hi ? 0.5 : 0.22); C.addScaledVector(X, g * 0.34 * b); P.lerp(C, G.w * Math.min(1, e * 2)); } T.set(4 + i, n, fl(P, 0.02), CL && n > 2 ? L3([0, 0.048, 0.045, 0.039, 0.032, 0.024, 0.014, 0.002][n], CR[n], this.clw) * SIZE : [0, 0.048, 0.045, 0.039, 0.032, 0.024, 0.014, 0.002][n] * SIZE * this.fat); }
     }
     // из живота и изо рта
-    for (let i = 0; i < 9; i++) { const be = i < 4, j = be ? i : i - 4, an = be ? j * 1.57 + 0.5 : (j - 2) * 0.62, A = be ? W(new V(HOLE[0] + Math.cos(an) * 0.012, HOLE[1] + Math.sin(an) * 0.022, 0.05)) : new V(Math.sin(an) * 0.03, 0.038 - this.jaw.value * 0.02, 0.06).applyMatrix4(this.hd.matrixWorld), L = be ? 0.2 + 0.1 * (j % 2) + H * 0.14 : (0.05 + 0.4 * ss(0.3, 0.9, O) + rc * 0.45) * (0.75 + 0.25 * ((j * 3) % 4) / 3), r0 = be ? 0.0125 : 0.0082; for (let n = 0; n < 8; n++) { const e = n / 7, w = Math.sin(t * (3.2 + H * 3) + i * 1.7 - e * 5) * e, u = Math.cos(t * 2.7 + i * 2.1 - e * 4) * e; P.copy(A).addScaledVector(F, L * e * (be ? 0.75 : 0.95) + (be ? 0.05 : 0.035) * Math.min(1, e * 3)).addScaledVector(X, (be ? Math.cos(an) * 0.45 * L * e : Math.sin(an) * L * 0.42 * e) + w * L * 0.28); P.y += (be ? Math.sin(an) * 0.3 * L * e : 0) - L * e * e * (be ? 0.7 : 0.6 * (1 - rc)) + u * L * 0.2; T.set(8 + i, n, P, r0 * SIZE * (1 - e ** 1.6 * 0.88) * (be ? 1 : 0.3 + 0.7 * ss(0.12, 0.4, O))); } }
+    if (!this.few) for (let i = 0; i < 9; i++) { const be = i < 4, j = be ? i : i - 4, an = be ? j * 1.57 + 0.5 : (j - 2) * 0.62, A = be ? W(new V(HOLE[0] + Math.cos(an) * 0.012, HOLE[1] + Math.sin(an) * 0.022, 0.05)) : new V(Math.sin(an) * 0.03, 0.038 - this.jaw.value * 0.02, 0.06).applyMatrix4(this.hd.matrixWorld), L = be ? 0.2 + 0.1 * (j % 2) + H * 0.14 : (0.05 + 0.4 * ss(0.3, 0.9, O) + rc * 0.45) * (0.75 + 0.25 * ((j * 3) % 4) / 3), r0 = be ? 0.0125 : 0.0082; for (let n = 0; n < 8; n++) { const e = n / 7, w = Math.sin(t * (3.2 + H * 3) + i * 1.7 - e * 5) * e, u = Math.cos(t * 2.7 + i * 2.1 - e * 4) * e; P.copy(A).addScaledVector(F, L * e * (be ? 0.75 : 0.95) + (be ? 0.05 : 0.035) * Math.min(1, e * 3)).addScaledVector(X, (be ? Math.cos(an) * 0.45 * L * e : Math.sin(an) * L * 0.42 * e) + w * L * 0.28); P.y += (be ? Math.sin(an) * 0.3 * L * e : 0) - L * e * e * (be ? 0.7 : 0.6 * (1 - rc)) + u * L * 0.2; T.set(8 + i, n, P, r0 * SIZE * (1 - e ** 1.6 * 0.88) * (be ? 1 : 0.3 + 0.7 * ss(0.12, 0.4, O))); } }
     T.up();
   }
   // щупальце-хват: доходит до тела и делает виток. Первое держит, второе страхует: за бедро, за вторую ногу, за другую руку
@@ -176,7 +178,7 @@ export class ChildView extends Beast {
   }
   // своя рука перед глазами: две кости по цели
   grab(q, i, dt, m, t) {
-    const E = this.eye, w = this.gw || (this.gw = new V()), d = this.paw(i, dt, m, t, KID, w); w.applyMatrix4(this.im.copy(this.body.matrixWorld).invert()).sub(q.g.position); d.x *= q.s; const l1 = 0.17, l2 = 0.31, L = cl(w.length(), 0.2, l1 + l2 - 0.004), c = cl((L * L - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1), b = Math.acos(c); q.b.value = -b;
+    const E = this.eye, w = this.gw || (this.gw = new V()), d = this.paw(i, dt, m, t, this.kid, w); w.applyMatrix4(this.im.copy(this.body.matrixWorld).invert()).sub(q.g.position); d.x *= q.s; const [l1, l2] = this.armK, L = cl(w.length(), Math.max(0.16, Math.abs(l1 - l2) + 0.02), l1 + l2 - 0.004), c = cl((L * L - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1), b = Math.acos(c); q.b.value = -b;
     const a0 = Math.atan2(l2 * Math.sin(b), l1 + l2 * c); w.normalize(); const p = Math.asin(cl(w.z, -1, 1)), r = Math.atan2(w.x, -w.y); q.g.rotation.set(0, 0, 0); this.qx.setFromAxisAngle(XA, -(p - a0)); this.qz.setFromAxisAngle(ZA, r); q.g.quaternion.copy(this.qz).multiply(this.qx); if (q.s < 0) { q.g.quaternion.y *= -1; q.g.quaternion.z *= -1; } void E;
   }
 }

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ночецвет</title>
-<meta name="claude:search" content="Трёхмерная игра-хоррор от первого лица для планшета: зимняя ночь, новая больница, белая и чистая. Рядом с чудовищем гаснут лампы, загорается красный аварийный свет, а тени от потолочных ламп выдают его раньше, чем оно само. Девять человек пьют из девяти ампул, в одной из них неизвестный вирус: выпивший его становится чудовищем и убивает остальных. Длинные коридоры, два десятка разных комнат, стальные шторы на дверях падают сверху по кнопке, прятаться можно в железных шкафах. Прыжок с кувырком, захват за голову и бросок в другого человека, чудовище каждый раз кусает по-разному.">
+<title>infection.online</title>
+<meta name="claude:search" content="infection.online: трёхмерная игра-хоррор от первого лица для планшета: зимняя ночь, новая больница, белая и чистая. Рядом с чудовищем гаснут лампы, загорается красный аварийный свет, а тени от потолочных ламп выдают его раньше, чем оно само. Девять человек пьют из девяти ампул, в одной из них неизвестный вирус: выпивший его становится чудовищем и убивает остальных. Длинные коридоры, два десятка разных комнат, стальные шторы на дверях падают сверху по кнопке, прятаться можно в железных шкафах. Чудовище рвёт провода в трёх щитах, люди чинят, и свет возвращается. Прыжок с кувырком, захват за голову и бросок в другого человека, чудовище каждый раз кусает по-разному.">
 <meta name="theme-color" content="#050607">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
@@ -38,7 +38,7 @@
 </div>
 
 <main id="menu">
-  <div class="title"><h1>Ночецвет</h1><p id="lore">Зимняя ночь, больница. В одной из девяти ампул неизвестный вирус.</p></div>
+  <div class="title"><h1>infection<wbr>.online</h1><p id="lore">Зимняя ночь, больница. В одной из девяти ампул неизвестный вирус.</p></div>
   <form id="setup">
     <fieldset id="fMode"><legend>Режим</legend>
       <label><input type="radio" name="kind" id="kind-k" value="kill" checked><span><b>Выживание</b></span></label>
@@ -50,6 +50,7 @@
       <label><input type="radio" name="diff" id="diff-n" value="normal" checked><span><b>Обычная</b></span></label>
       <label><input type="radio" name="diff" id="diff-h" value="hard"><span><b>Морозная</b></span></label></fieldset>
     <button id="go" type="submit" disabled><span id="goText">Больница просыпается</span><i id="bar"></i></button>
+    <button id="goM" type="button" disabled>Сразу за чудовище, без ампул</button>
   </form>
 </main>
 

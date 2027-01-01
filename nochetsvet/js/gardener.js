@@ -15,7 +15,7 @@ import { SUITS, suitOf, suitMaterial, lining } from './hazmat.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI;
 // кость: родитель, позиция в мировой позе покоя
-const RIG = {
+export const RIG = {
   hips: [null, 0, 0.95, 0], spine: ['hips', 0, 1.08, 0], chest: ['spine', 0, 1.27, 0], head: ['chest', 0, 1.5, 0.01],
   armL: ['chest', 0.175, 1.42, 0], foreL: ['armL', 0.345, 1.2, -0.01], handL: ['foreL', 0.485, 0.99, 0.03],
   armR: ['chest', -0.175, 1.42, 0], foreR: ['armR', -0.345, 1.2, -0.01], handR: ['foreR', -0.485, 0.99, 0.03],
@@ -227,7 +227,9 @@ export class GardenerView {
     const f0 = g.focus; if (act > 0.02 && f0 && f0.k !== 'item') this.job = f0; for (let i = 0; i < 2; i++) this.hold[i].w = 0;
     if (act > 0.02 && this.job) {
       const J = this.job, ob = J.o, dx = ob.x - x, dz = ob.z - z, d = Math.hypot(dx, dz) || 1, r = Math.min(d - (J.k === 'pod' ? 0.55 : 0.12), 0.47), lx = (dx * ch - dz * sy) / d, lz = (dx * sy + dz * ch) / d, h = J.k === 'valve' ? cl((ob.y ?? 1) + 0.15 - this.y, 0.7, 1.4) : J.k === 'pod' ? 1.1 : 1.22;
-      for (let i = 0; i < 2; i++) { const g1 = i ? -1 : 1, q = t * (J.k === 'pod' ? 8.5 : J.k === 'valve' ? 5 : 4.2), hd = this.hold[i]; const wv = J.k === 'pod' ? (i ? Math.sin(q) * 0.09 : 0.02) : Math.sin(q + i * PI) * 0.1, wh = J.k === 'pod' ? (i ? Math.cos(q * 0.5) * 0.12 - 0.05 : 0.17) : Math.cos(q + i * PI) * 0.1; hd.t.set(lx * r + lz * (0.12 * g1 + wv), h + wh, lz * r - lx * (0.12 * g1 + wv)); hd.w = act; }
+      // скрутка проводов: пальцы сводят две жилы, крутят, отпускают и берут следующую пару
+      if (J.k === 'mend') { const v = (g.knit || 0) * 6, c = Math.min(5, v | 0), f = v - c, grab = ss(0, 0.22, f) * (1 - ss(0.86, 1, f)), ux = ob.nz, uz = -ob.nx; for (let i = 0; i < 2; i++) { const g1 = i ? 1 : -1, hd = this.hold[i], a = t * 7.5 + i * PI, u = ((c % 3) - 1) * 0.11 + g1 * (0.035 + (1 - grab) * 0.09) + Math.cos(a) * 0.014 * grab, out = 0.2 + (1 - grab) * 0.09 + Math.sin(a * 2) * 0.006, px = ob.x + ob.nx * out + ux * u - x, pz = ob.z + ob.nz * out + uz * u - z; hd.t.set(px * ch - pz * sy, (c < 3 ? 1.56 : 1.36) + Math.sin(a) * 0.014 * grab - (1 - grab) * 0.05 - R.position.y, px * sy + pz * ch); hd.w = act; } }
+      else for (let i = 0; i < 2; i++) { const g1 = i ? -1 : 1, q = t * (J.k === 'pod' ? 8.5 : J.k === 'valve' ? 5 : 4.2), hd = this.hold[i]; const wv = J.k === 'pod' ? (i ? Math.sin(q) * 0.09 : 0.02) : Math.sin(q + i * PI) * 0.1, wh = J.k === 'pod' ? (i ? Math.cos(q * 0.5) * 0.12 - 0.05 : 0.17) : Math.cos(q + i * PI) * 0.1; hd.t.set(lx * r + lz * (0.12 * g1 + wv), h + wh, lz * r - lx * (0.12 * g1 + wv)); hd.w = act; }
     }
     if (g.slap) {   // ладонью по кнопке с ходу
       const s = g.slap, i = g.hold || (s.x - x) * ch - (s.z - z) * sy > 0.12 ? 0 : 1, h = this.hold[i], dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz) || 1, q = Math.min(d - 0.1, 0.62) / d; h.t.set((dx * ch - dz * sy) * q, s.y - this.y + 0.04, (dx * sy + dz * ch) * q); h.w = Math.max(h.w, ss(0, 0.13, s.t) * (1 - ss(0.22, 0.42, s.t))); }

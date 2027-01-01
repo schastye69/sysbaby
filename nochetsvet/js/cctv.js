@@ -58,14 +58,14 @@ export class Cctv {
     // подписи: номер и место, как их печатает регистратор
     const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const x = c.getContext('2d'), h = 1024 / 40; x.fillStyle = '#000'; x.fillRect(0, 0, 512, 1024); x.fillStyle = '#fff'; x.font = '600 19px Onest,"PT Sans",Arial,sans-serif'; x.textBaseline = 'middle'; this.L.forEach((q, i) => x.fillText(`${String(i + 1).padStart(2, '0')}  ${q.name}`, 8, (i + 0.5) * h, 500)); const names = new THREE.CanvasTexture(c); names.anisotropy = 4;
     this.map = this.plan(1024, 576); const plan = new THREE.CanvasTexture(this.map); plan.colorSpace = THREE.SRGBColorSpace; plan.anisotropy = 4;
-    this.mat = new THREE.ShaderMaterial({ toneMapped: false, uniforms: { uA: { value: this.rt.texture }, uN: { value: names }, uP: { value: plan }, uS: { value: this.state.map(() => new THREE.Vector4(1, 0, 0, 0)) }, uNow: { value: 0 }, uTime: U.uTime, uLF: U.uLF, uMap: U.uMap, ...LGT },
+    this.mat = new THREE.ShaderMaterial({ toneMapped: false, uniforms: { uA: { value: this.rt.texture }, uN: { value: names }, uP: { value: plan }, uS: { value: this.state.map(() => new THREE.Vector4(1, 0, 0, 0)) }, uNow: { value: 0 }, uOff: { value: 0 }, uTime: U.uTime, uLF: U.uLF, uMap: U.uMap, ...LGT },
       vertexShader: 'attribute float aK; varying vec2 v; varying vec3 w; varying float k; void main(){ v=uv; k=aK; w=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-      fragmentShader: `precision highp float; precision highp sampler2DArray; uniform sampler2DArray uA; uniform sampler2D uN,uP,uLF; uniform vec2 uMap; uniform vec4 uS[${this.L.length}]; uniform float uNow,uTime; ${FOGF} varying vec2 v; varying vec3 w; varying float k;
+      fragmentShader: `precision highp float; precision highp sampler2DArray; uniform sampler2DArray uA; uniform sampler2D uN,uP,uLF; uniform vec2 uMap; uniform vec4 uS[${this.L.length}]; uniform float uNow,uTime,uOff; ${FOGF} varying vec2 v; varying vec3 w; varying float k;
         float hs(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
         void main(){ vec3 c; if(k>100.5) c=texture2D(uP,v).rgb*.55; else { float i=k>99.5?uNow:floor(k+.5); vec4 s=uS[int(i)]; vec2 q=v*2.-1.; float r2=dot(q,q)*.5; vec2 u=.5+.5*q*(1.+.12*r2)/1.12;
             c=texture(uA,vec3(u,i)).rgb*s.x; float g=dot(c,vec3(.3,.59,.11)), red=clamp((c.r-max(c.g,c.b)*1.7)/max(c.r,.001)*1.6,0.,1.); c=mix(vec3(g),c,mix(1.-.45*s.y,1.1,red)); c=pow(max(c,0.)/(.55+max(c,0.)),vec3(1.7)); c+=(hs(floor(v*vec2(240.,135.))*.0173+fract(uTime*7.1)*31.)-.5)*(.012+.05*s.y); c*=1.-.45*r2*r2;
             vec2 l=vec2(v.x*1.02,v.y/.085); if(l.y<1.&&k<99.5){ float t=texture2D(uN,vec2(l.x,1.-(i+1.-l.y)/40.)).r; c=mix(c*.55,vec3(.95),t); } c=max(c,0.)*s.z; }
-          c=c*1.15+.003; c+=texture2D(uLF,(w.xz+vec2(.8,0.))/uMap).rgb*.004; vec4 ff=fogF(); gl_FragColor=vec4(c*ff.a+ff.rgb,1.); }` });
+          c=c*1.15*(1.-uOff)+.003; c+=texture2D(uLF,(w.xz+vec2(.8,0.))/uMap).rgb*.004; vec4 ff=fogF(); gl_FragColor=vec4(c*ff.a+ff.rgb,1.); }` });
     this.mat.userData.fx = 1; this.wall = new THREE.Mesh(g, this.mat); this.wall.frustumCulled = true; this.wall.matrixAutoUpdate = false; this.wall.userData.mine = true; scene.add(this.wall);
   }
   // план здания: комнаты, проёмы и камеры. Людей и чудовища на нём нет: план не следит, следит человек
@@ -81,6 +81,8 @@ export class Cctv {
     ctx.fillStyle = 'rgba(255,196,92,.34)'; ctx.beginPath(); ctx.moveTo(X(c.x), Z(c.z)); for (let i = 0; i <= 40; i++) { const a = y - f + i / 40 * 2 * f, s = Math.sin(a), o = Math.cos(a); let d = 0.3; while (d < 40) { const j = ((c.z + o * d) | 0) * this.M.W + ((c.x + s * d) | 0), g = this.M.gate[j]; if (this.M.type[j] === T.WALL && this.M.top[j] > 5 || this.M.type[j] === T.VOID || g && g.y < 0.06) break; d += 0.25; } ctx.lineTo(X(c.x + s * d), Z(c.z + o * d)); } ctx.fill();
     // шторы: опущенные красным. Пока держат кнопку отсека, видно, какие двери он закроет
     for (const d of this.M.doors) { const m = this.mark >= 0 && d.zone?.includes(this.mark), shut = d.y < 1.2; if (!m && !shut) continue; ctx.fillStyle = m ? '#ff9a3c' : '#ff4331'; const e = m ? 0.35 : 0; ctx.fillRect(X(d.x0 - e), Z(d.z0 - e), (d.x1 - d.x0 + e * 2) * k, (d.z1 - d.z0 + e * 2) * k); }
+    // где нет света и какой щит порван
+    if (this.grid) { const { cut, off } = this.grid; if (cut.includes(true)) { ctx.fillStyle = 'rgba(2,5,8,.62)'; for (const p of this.M.parts) if (off[p.id]) ctx.fillRect(X(p.x0), Z(p.z0), (p.x1 - p.x0) * k, (p.z1 - p.z0) * k); } for (const s of this.M.shields) { const c = cut[s.id], r = 2 * k; if (c && this.t % 1 > 0.6) continue; ctx.fillStyle = c ? '#ff4331' : '#5fe08a'; const x = X(s.x + s.nx * 0.6), z = Z(s.z + s.nz * 0.6); ctx.beginPath(); ctx.moveTo(x + r * 0.35, z - r * 1.3); ctx.lineTo(x - r * 0.75, z + r * 0.2); ctx.lineTo(x - r * 0.05, z + r * 0.2); ctx.lineTo(x - r * 0.35, z + r * 1.3); ctx.lineTo(x + r * 0.75, z - r * 0.2); ctx.lineTo(x + r * 0.05, z - r * 0.2); ctx.fill(); } }
     for (const o of this.L) { const on = o.id === this.now, a = o.yaw + this.pan[o.id].yaw, r = (on ? 1.25 : 0.72) * k; ctx.save(); ctx.translate(X(o.x), Z(o.z)); ctx.rotate(PI - a); ctx.fillStyle = on ? '#ffc45c' : '#9fd3dd'; ctx.beginPath(); ctx.moveTo(0, -r * 1.5); ctx.lineTo(r, r); ctx.lineTo(-r, r); ctx.fill(); ctx.restore(); }
     return { k, X, Z };
   }
@@ -104,12 +106,13 @@ export class Cctv {
       this.stem.setMatrixAt(n, m4.makeTranslation(c.x, c.y, c.z)); this.head.setMatrixAt(n, m4.compose(v3.set(c.x, c.y, c.z), q.setFromEuler(e.set(-(c.pitch + p.pitch), c.yaw + p.yaw, 0)), one)); this.led.setMatrixAt(n, m4); this.led.setColorAt(n, col.setScalar(this.state[i].night)); n++;
     }
     for (const o of [this.stem, this.head, this.led]) { o.count = n; o.visible = n > 0; if (n) o.instanceMatrix.needsUpdate = true; } if (n) this.led.instanceColor.needsUpdate = true;
-    const w = this.mat.uniforms; w.uNow.value = this.now; this.state.forEach((s, i) => w.uS.value[i].set(s.exp, s.night, s.at < 0 ? 0 : 1, 0));
+    const w = this.mat.uniforms; w.uOff.value = this.dead ? 1 : 0; w.uNow.value = this.now; this.state.forEach((s, i) => w.uS.value[i].set(s.exp, s.night, s.at < 0 ? 0 : 1, 0));
   }
   // видит ли стену тот, кто смотрит: тогда она живёт. Рядом, за дверью, обновляется изредка, чтобы вошедший не увидел вчерашнее
   lively(eyes, see) { const p = this.M.post, dx = p.wall - eyes.x, dz = p.z - eyes.z, d = hyp(dx, dz); this.near = d; this.live = d < 16 && dx < 0 && (dx * Math.sin(eyes.yaw) + dz * Math.cos(eyes.yaw)) / (d || 1) > (d < 3 ? -0.4 : 0.15) && see(p.wall + 0.6, p.z); this.wall.visible = see(p.wall + 1.5, p.z); return this.live; }
   // чья очередь сниматься в этом кадре, или -1. Там, где кто-то движется, снимают чаще: так работают и настоящие регистраторы
   due(dt, k = 1) {
+    if (this.dead) return -1;
     const r = this.live ? this.rate * k : this.near < 24 ? 4 : 0; this.cred = Math.min(1.5, this.cred + dt * r); if (this.cred < 1) return -1; this.cred -= 1; const S = this.state, n = S.length; this.odd = !this.odd;
     if (this.odd) { let b = -1, o = 1e9; for (let i = 0; i < n; i++) if (S[i].hot && S[i].at < o) { o = S[i].at; b = i; } if (b >= 0) return b; } let b = 0; for (let i = 1; i < n; i++) if (S[i].at < S[b].at) b = i; return b;
   }

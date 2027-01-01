@@ -9,7 +9,7 @@ import { buildMap, rng, DOME } from './map.js';
 import { buildEstate } from './estate.js';
 import { buildHospital } from './hospital.js';
 import { fresh, lockdown, stepLock } from './lock.js';
-import { current, rip, shield, stepWires, unlit } from './wires.js';
+import { blind, broken, current, mend, rip, shield, unlit } from './wires.js';
 import { bar, button, facing, need, press, resetGates, stepGates, tear } from './gate.js';
 import { buildNav } from './nav.js';
 import { KINDS, body, scatter, seek, take, drop, spill, stepItems, shards } from './items.js';
@@ -40,7 +40,7 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
   if (lot) bite = true; const R = rng(seed), mi = { dawn: 0, kill: 1, plague: 2 }[mode], crowd = big ? RULE.crowd : RULES.gardeners + (bite ? 1 : 0), sick = bite ? host ?? (R() * crowd) | 0 : -1, ill = [sick]; while (big && ill.length < RULE.hosts) { const q = (R() * crowd) | 0; if (!ill.includes(q) && !(host && q === 0)) ill.push(q); }
   const claw = role === 'monster' || pilot || (ill.includes(0) && !bots);
   const S = {
-    mode, body, where, ward: !!map.ward, doors: resetGates(map, nav), lock: map.post ? fresh() : null, wires: map.shields ? current(map) : null, level: difficulty, tempo: 0, goal: big ? RULE.goal[difficulty] : DIFF[difficulty].goal[mi][claw ? 1 : 0], night: claw && !big ? DIFF[difficulty].night[mi] : 1, kill: mi ? RULE : null, pilot, crew: claw ? DIFF[difficulty].crew : DIFF.normal.crew, kin: claw ? DIFF.normal : DIFF[difficulty], born: claw && !pilot ? 'monster' : role, bite, host: sick, pack: mode === 'plague' ? [] : null, big, crowd, start: crowd - (bite ? ill.length : 0), frost: big ? RULE.frost.from : 0, camps: big ? map.camps.map((c) => ({ ...c, lit: true })) : [],
+    mode, body, where, ward: !!map.ward, doors: resetGates(map, nav), lock: map.post ? fresh() : null, wires: map.shields ? current(map, rng((seed ^ 0x71ae5) >>> 0)) : null, level: difficulty, tempo: 0, goal: big ? RULE.goal[difficulty] : DIFF[difficulty].goal[mi][claw ? 1 : 0], night: claw && !big ? DIFF[difficulty].night[mi] : 1, kill: mi ? RULE : null, pilot, crew: claw ? DIFF[difficulty].crew : DIFF.normal.crew, kin: claw ? DIFF.normal : DIFF[difficulty], born: claw && !pilot ? 'monster' : role, bite, host: sick, pack: mode === 'plague' ? [] : null, big, crowd, start: crowd - (bite ? ill.length : 0), frost: big ? RULE.frost.from : 0, camps: big ? map.camps.map((c) => ({ ...c, lit: true })) : [],
     ends: 0,   // на какой секунде рассвет: часы на экране идут с самого начала ночи и не выдают, когда встанет чудовище
     t: 0, map, nav, R, diff: pilot ? PILOT : DIFF[difficulty], events: [], noises: [], over: null,
     dawn: 0, role, human: pilot ? 100 : bots ? -1 : role === 'monster' ? 100 : 0,
@@ -187,7 +187,7 @@ function stepGardener(S, g, dt) {
     if (g.podT <= 0) { g.state = 'out'; g.dead = S.t; emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z }); }
     return;
   }
-  if (g.watch && (g.state !== 'free' || g.hid || g.flung || g.down > 0 || I.tap || hyp(I.mx, I.mz) > 0.35 || I.jump || I.roll || g.hurt > g.watch.hurt)) { g.watch = null; g.wait = true; I.tap = I.jump = I.roll = false; }   // от пульта отрывают кнопка, шаг, рана и чужие лапы
+  if (g.watch && (g.state !== 'free' || g.hid || g.flung || g.down > 0 || I.tap || hyp(I.mx, I.mz) > 0.35 || I.jump || I.roll || g.hurt > g.watch.hurt || blind(S))) { g.watch = null; g.wait = true; I.tap = I.jump = I.roll = false; }   // от пульта отрывают кнопка, шаг, рана и чужие лапы
   if (g.state !== 'free' || g.hid || g.flung || g.down > 0) g.vault = null;
   if (g.state !== 'free') return;
   if (g.hid) { if (wane(S, g, dt)) return; stepHide(S, g, dt); chillStill(S, g, dt); return; }
@@ -208,6 +208,7 @@ function stepGardener(S, g, dt) {
   for (const o of S.g) if (o.state === 'pod') { const d = hyp(o.x - g.x, o.z - g.z); if (d < 2.3 && d - 2 < fd) { fd = d - 2; f = { k: 'pod', o }; } }
   for (const l of S.lamps) if (!l.lit && l.cool <= 0) { const d = hyp(l.x - g.x, l.z - g.z); if (d < 2.4 && Math.abs(g.y - l.y) < 1 && d < fd) { fd = d; f = { k: 'lamp', o: l }; } }
   for (const v of S.valves) if (v.cd <= 0) { const d = hyp(v.x - g.x, v.z - g.z); if (d < 2.4 && d < fd) { fd = d; f = { k: 'valve', o: v }; } }
+  if (S.wires?.dark && !f && !(g.daze > 0)) { const s = broken(S, g); if (s) f = { k: 'mend', o: s }; }   // порванный щит: скручивать провода
   const real = S.gear && !g.bot; if (real) {   // вещь, на которую человек смотрит, важнее того, что просто рядом
     const q = seek(S, g, I); if (q && !g.grab && !(g.acting > 0) && (!f || q.dot > 0.93)) f = q;
     if (!I.act) g.wait = false; else if (f?.k === 'item' && !g.wait && !g.grab && g.roll <= 0) { g.wait = true; g.grab = { t: 0, x: f.o.x, y: f.o.y, z: f.o.z, f, hand: KINDS[f.kind].hand, got: false }; }
@@ -223,7 +224,7 @@ function stepGardener(S, g, dt) {
   }
   if (real && (!f || f.k === 'gate') && S.kill && g.ground && g.roll <= 0 && !(g.daze > 0)) { const c = offer(S, g, I.look ?? I.yaw); if (c) { f = { k: 'hide', o: c }; if (I.tap) { g.focus = null; enter(S, g, c); I.tap = false; return; } } }
   // пульт охраны: встать к нему и смотреть чужими глазами. Тело остаётся здесь, стоит спиной к двери и слышит только эту комнату
-  if (real && M.post && !g.watch && (!f || f.k === 'gate') && g.ground && g.roll <= 0 && !(g.daze > 0) && atPost(M.post, g, I.look ?? I.yaw)) { f = { k: 'post', o: M.post }; if (I.tap) { g.watch = { t: 0, hurt: g.hurt || 0 }; I.tap = false; g.wait = true; emit(S, { t: 'watch', id: g.id, x: g.x, y: 1, z: g.z }); } }
+  if (real && M.post && !g.watch && !blind(S) && (!f || f.k === 'gate') && g.ground && g.roll <= 0 && !(g.daze > 0) && atPost(M.post, g, I.look ?? I.yaw)) { f = { k: 'post', o: M.post }; if (I.tap) { g.watch = { t: 0, hurt: g.hurt || 0 }; I.tap = false; g.wait = true; emit(S, { t: 'watch', id: g.id, x: g.x, y: 1, z: g.z }); } }
   if (g.watch) { g.watch.t += dt; f = null; mx = mz = ml = 0; I.yaw = turn(g.yaw, M.post.yaw, 9 * dt); I.sneak = false; if (I.lock >= 0) lockdown(S, g, I.lock); } I.lock = -1;
   g.focus = f;
   const busy = I.act && f && f.k !== 'item' && f.k !== 'hide' && f.k !== 'gate' && f.k !== 'post' && !(real && g.wait) && g.ground && g.roll <= 0;
@@ -236,6 +237,7 @@ function stepGardener(S, g, dt) {
       f.o.free += dt / RULES.podFree;
       if (f.o.free >= 1) { g.stat.saves++; release(S, f.o, g.id); }
     }
+    if (f.k === 'mend') mend(S, g, f.o, dt);
     if (f.k === 'valve') {
       f.o.prog += dt / RULES.valveTurn;
       if (f.o.prog >= 1) { f.o.prog = 0; f.o.steam = RULES.steamTime; f.o.cd = RULES.valveCool; emit(S, { t: 'valve', id: f.o.id, by: g.id, x: f.o.x, y: 1.1, z: f.o.z }); noise(S, f.o.x, f.o.z, 20, g.id); }
@@ -548,7 +550,7 @@ export function step(S, dt = DT) {
   for (const m of all) if (m.bot || S.pilot) { S.mon = m; thinkMonster(S, dt); }
   for (const l of S.lamps) l.hands = 0;
   for (const g of S.g) { S.mon = closest(S, g); stepGardener(S, g, dt); }
-  stepWires(S, dt); stepLock(S, dt); if (S.doors.length) stepGates(S, dt, (m, t, by) => { S.mon = m; if (m.stun <= 0 && !(m.crushed > S.t)) { m.crushed = S.t + 8; if (m.grab) letGo(S, m, 'drop'); m.stun = t; m.lunge = m.wind = 0; m.vx *= 0.1; m.vz *= 0.1; emit(S, { t: 'stun', m: m.id, x: m.x, y: m.y + 2, z: m.z, by, gate: true }); if (by >= 0 && S.g[by]) S.g[by].stat.stuns++; } });
+  stepLock(S, dt); if (S.doors.length) stepGates(S, dt, (m, t, by) => { S.mon = m; if (m.stun <= 0 && !(m.crushed > S.t)) { m.crushed = S.t + 8; if (m.grab) letGo(S, m, 'drop'); m.stun = t; m.lunge = m.wind = 0; m.vx *= 0.1; m.vz *= 0.1; emit(S, { t: 'stun', m: m.id, x: m.x, y: m.y + 2, z: m.z, by, gate: true }); if (by >= 0 && S.g[by]) S.g[by].stat.stuns++; } });
   for (const m of all) { S.mon = m; stepMonster(S, dt); if (m.grab) stepGrip(S, m, dt, strike); }
   // срок вышел: укушенный падает там, где стоял
   if (S.bite) for (const g of S.g) if (g.bit > 0 && g.state === 'free') { g.bit = Math.max(1e-3, g.bit - dt); if (g.bit <= 1e-3 && g.ground) { evict(S, g); g.state = 'turn'; g.turnT = S.kill.turn; g.dead = S.t; g.fall = g.yaw; bleedOut(S, g); g.vx = g.vy = g.vz = 0; g.roll = 0; g.acting = 0; g.sneak = false; emit(S, { t: 'fall', id: g.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 12, g.id); } }

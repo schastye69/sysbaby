@@ -100,5 +100,16 @@ const MAKE = {
   sglass: [1, () => { const d = buf(0.9), k = r(0.95, 1.08); let t = 0; for (const [l, v] of [[0.11, 0.7], [0.1, 0.8], [0.26, 1]]) { for (const [f, g] of [[1900, 0.6], [2870, 0.35], [4300, 0.15]]) tone(d, t, l, f * k, g * v, (p) => p ** 0.4 * (1 - p) ** 0.5, 85, 0.42); modes(d, t + l, [[r(3200, 5200), 0.02, 0.3 * v]]); t += l + r(0.06, 0.1); } return d; }],
   smoth: [1, () => { const d = buf(0.95); let t = 0; for (const [l, v] of [[0.14, 0.7], [0.12, 0.8], [0.32, 1]]) { const fl = (p) => bell(p) * (0.5 - 0.5 * Math.cos(PI2 * 44 * l * p)) ** 2; air(d, t, l, 610, 1.3, v, fl); air(d, t, l, 3400, 1.4, 0.2 * v, fl); modes(d, t + l * 0.9, [[r(780, 980), 0.006, 0.5 * v], [r(2100, 2700), 0.004, 0.35 * v]]); t += l + r(0.06, 0.1); } return d; }],
   schild: [1, () => { const d = buf(0.95); let t = 0; for (const [l, v, f] of [[0.12, 0.7, 372], [0.11, 0.8, 396], [0.32, 1, 352]]) { vox(d, t, l, (p, j) => f * (0.92 + 0.22 * p + j), KID, 0.2, (p) => v * p ** 0.5 * (1 - p) ** 0.5); t += l + r(0.06, 0.1); } return d; }],
+  // Утопленник: вода в груди. Пузыри всплывают и лопаются, чем ближе к поверхности, тем выше звучат; под ними низкое горло
+  bdrown: [2, (i) => { const L = i ? 1.15 : 0.8, d = buf(L + 0.15); bubbles(d, 0, L, i ? 15 : 9, i ? 0.5 : 0.34, 210, 460); vox(d, 0.02, L * 0.9, (p, j) => (i ? 92 - 20 * p : 78 + 16 * p) * (1 + j), HUM, 0.1, (p) => 0.5 * bell(p)); return d; }],
+  sdrown: [1, () => { const d = buf(1); let t = 0; for (const [l, v] of [[0.14, 0.7], [0.13, 0.8], [0.36, 1]]) { bubbles(d, t, l, 4, 0.5 * v, 330, 700); air(d, t, l, (p) => 420 + 380 * p, 4, 0.4 * v, (p) => p ** 0.5 * (1 - p) ** 0.4); t += l + r(0.06, 0.1); } return d; }],
+  gurgle: [4, (i) => { const L = 1 + i * 0.22, d = buf(L + 0.2); bubbles(d, 0, L, 20 + i * 4, 0.55, 170, 520); vox(d, 0.02, L * 0.9, (p, j) => (112 - 30 * p) * (1 + 0.05 * Math.sin(p * 40)) * (1 + j), KID, 0.16, (p) => 0.55 * bell(p)); return d; }],
+  // Кости: сухой перестук суставов. Каждый удар короткий и полый, частота падает к концу
+  bbone: [2, (i) => { const d = buf(1.1); clatter(d, 0, 0.95, i ? 9 : 6, 0.5, i); rasp(d, 0.05, 0.8, i ? 1.3 : 1.55, (p) => 9 + 10 * p, 0.22, (p) => bell(p)); return d; }],
+  sbone: [1, () => { const d = buf(0.95); let t = 0; for (const [l, v] of [[0.14, 0.7], [0.12, 0.8], [0.34, 1]]) { clatter(d, t, l, 5, 0.6 * v, 0); t += l + r(0.06, 0.1); } return d; }],
+  rattle: [4, (i) => { const L = 0.8 + i * 0.2, d = buf(L + 0.15); clatter(d, 0, L, 16 + i * 5, 0.6, 1); rasp(d, 0.05, L * 0.8, 1.15, (p) => 26 - 16 * p, 0.3, (p) => bell(p)); return d; }],
 };
+// пузыри: всплеск с подъёмом частоты. Удары полых костей: три собственные частоты, гаснут за сотые доли секунды
+function bubbles(d, t, L, n, g, lo, hi) { for (let k = 0; k < n; k++) { const f = r(lo, hi), l = r(0.03, 0.11); tone(d, t + r(0, L), l, f, g * r(0.4, 1), (p) => Math.min(1, p * 9) * (1 - p) ** 1.6, 0, r(0.25, 0.9)); } }
+function clatter(d, t, L, n, g, slow) { for (let k = 0; k < n; k++) { const p = k / n, f = r(620, 1250) * (slow ? 1.1 - 0.3 * p : 1); modes(d, t + L * p ** (slow ? 1.25 : 0.9) + r(0, 0.02), [[f, r(0.012, 0.026), g * r(0.4, 1)], [f * 2.31, r(0.006, 0.013), g * 0.55], [f * 3.9, 0.005, g * 0.3]]); } }
 export function* synth() { for (const k in MAKE) { const [n, f] = MAKE[k]; yield [k, many(n, f)]; } }

@@ -28,6 +28,7 @@ fieldset input:checked+span{background:#ece4d2;color:#4a463c}fieldset input:chec
 input:focus-visible+span,button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #go{position:relative;overflow:hidden;min-height:62px;border:0;border-radius:14px;background:#b81d30;color:#fff;font-weight:650;font-size:20px;transition:background .2s,transform .1s}
 #go:disabled{background:#1b2122;color:var(--dim);font-size:16px;font-weight:500}#go:not(:disabled):active{transform:scale(.98)}
+#goM{min-height:50px;border:0;border-radius:12px;background:rgba(18,23,24,.76);color:var(--ink);font-weight:600;font-size:16px}#goM:disabled{color:var(--dim)}#goM:not(:disabled):active{transform:scale(.98)}
 #go i{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--sun);transition:width .25s}#go:not(:disabled) i{display:none}
 #how{color:#cfcbbf;font-size:15px;line-height:1.4;min-height:5.6em;margin-top:-4px}
 
