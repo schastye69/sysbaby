@@ -31,7 +31,7 @@
   <div id="count" role="timer"><p><b id="cT">5:00</b><i>до рассвета</i></p><p><b><span id="cN">8</span><small id="cM">из 8</small></b><i id="cW">выживших</i></p></div>
   <ul id="feed" aria-live="polite"></ul>
   <p id="toast" role="status"></p>
-  <div id="cctv" hidden><canvas id="cPlan" aria-label="План здания с камерами"></canvas><div><button id="cPrev" aria-label="Предыдущая камера"></button><b id="cNo"></b><button id="cNext" aria-label="Следующая камера"></button></div></div>
+  <div id="cctv" hidden><canvas id="cPlan" aria-label="План здания с камерами"></canvas><div><button id="cPrev" aria-label="Предыдущая камера"></button><b id="cNo"></b><button id="cNext" aria-label="Следующая камера"></button></div><section id="cLock"><p>Закрыть отсек <i></i><i></i><i></i></p></section></div>
   <p id="hint"></p>
   <div id="stam"><b></b></div>
   <p id="fps" hidden></p>
@@ -58,6 +58,7 @@
   <div id="opts">
     <label>Графика<select id="oQ"><option value="auto">Сама подстроится</option><option value="turbo">Турбо</option><option value="low">Скорость</option><option value="medium">Баланс</option><option value="high">Красота</option></select></label>
     <label>Яркость<input id="oL" type="range" min="0.6" max="1.8" step="0.05"></label>
+    <label>Качка и эффекты камеры<input id="oE" type="range" min="0" max="1" step="0.05"></label>
     <label>Чувствительность<input id="oS" type="range" min="0.4" max="2" step="0.05"></label>
     <label>Громкость<input id="oV" type="range" min="0" max="1" step="0.05"></label>
     <label class="row"><input id="oH" type="checkbox">Подсказки на экране: карта, метки, список</label>

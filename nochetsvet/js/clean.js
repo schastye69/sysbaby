@@ -47,9 +47,10 @@ export function cleanMaterial(o) {
 }
 
 // Светодиодная линия: горит, пока жива лампа над ней. Без тока переходит на аварийный красный
+export const SPARE = { value: 1 };   // чем слабее сеть, тем тусклее аварийная линия
 export function glowMaterial(live, spare) {
-  const m = new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { uReg: U.uReg, uLF: U.uLF, uMap: U.uMap, ...LGT }, vertexShader: 'varying vec3 vP,vN; varying float vC; void main(){ vC=color.r; vN=mat3(modelMatrix)*normal; vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-    fragmentShader: `precision highp float; uniform sampler2D uReg; ${FOGF} varying vec3 vP,vN; varying float vC; void main(){ float k=texelFetch(uReg,ivec2(vP.xz+vN.xz*.4),0).g; vec4 ff=fogF(); gl_FragColor=vec4((${f3(live)}*(k*k)+${f3(spare)}*(1.-k))*(vC*ff.a)+ff.rgb,1.); }` });
+  const m = new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { uReg: U.uReg, uLF: U.uLF, uMap: U.uMap, uSpare: SPARE, ...LGT }, vertexShader: 'varying vec3 vP,vN; varying float vC; void main(){ vC=color.r; vN=mat3(modelMatrix)*normal; vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+    fragmentShader: `precision highp float; uniform sampler2D uReg; uniform float uSpare; ${FOGF} varying vec3 vP,vN; varying float vC; void main(){ float k=texelFetch(uReg,ivec2(vP.xz+vN.xz*.4),0).g; vec4 ff=fogF(); gl_FragColor=vec4((${f3(live)}*(k*k)+${f3(spare)}*((1.-k)*uSpare))*(vC*ff.a)+ff.rgb,1.); }` });
   m.userData.fx = 1; return m;
 }
 

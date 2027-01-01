@@ -20,7 +20,8 @@ export function dive(v, r, dir, t) {
 }
 
 // Летит из лапы спиной вперёд, лежит, поднимается. Возвращает, насколько тело сейчас не своё (0..1)
-const fresh = () => ({ w: 0, an: 0, hc: 0.93, yaw: 0, back: true, id: -1, q: Object.fromEntries(BONES.map((n) => [n, new Q()])), P: Object.fromEntries(BONES.map((n) => [n, [0, 0, 0]])) });
+// Тело падает как стойка, которую толкнули: угол разгоняет тяжесть, таз опускается не быстрее свободного падения. Спружинить ему нечем
+const fresh = () => ({ av: 0, hv: 0, down: false, w: 0, an: 0, hc: 0.93, yaw: 0, back: true, id: -1, q: Object.fromEntries(BONES.map((n) => [n, new Q()])), P: Object.fromEntries(BONES.map((n) => [n, [0, 0, 0]])) });
 export function floored(v, g, dt, t) {
   const on = g.flung || g.down > 0, O = v.ov ||= fresh(); if (!on && O.w <= 0) return 0; const b = v.b, k = (s) => 1 - Math.exp(-dt * s), P = O.P, n = (f, p) => Math.sin(t * f + p) * Math.sin(t * f * 0.43 + p * 1.9), S = (q, x, y, z) => { const p = P[q]; p[0] = x; p[1] = y; p[2] = z; };
   if (on && O.w <= 0) { O.an = 0; O.hc = 0.93; O.yaw = v.hy; for (const q of BONES) O.q[q].copy(b[q].quaternion); } O.w = on ? Math.min(1, O.w + dt * 12) : g.roll > 0 ? 0 : Math.max(0, O.w - dt * 5); if (O.w <= 0) return 0; let an, hc, sp = 14;
@@ -28,8 +29,8 @@ export function floored(v, g, dt, t) {
     const f = g.flung.t; O.back = true; O.id = -2; O.yaw += wrap(g.yaw - O.yaw) * k(20); an = -0.35 - Math.min(1.15, f * 3.1); hc = mix(0.98, 0.72, ss(0, 0.5, f)); S('hips', 0.1, 0, n(9, 0) * 0.15); S('spine', 0.34, n(7, 1) * 0.2, 0); S('chest', 0.26, n(8, 2) * 0.25, 0); S('head', 0.5, n(6, 3) * 0.3, 0);
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, N = i ? 'R' : 'L'; S('arm' + N, -1.75 + n(13, i * 3) * 0.6, 0, s * (0.35 + 0.35 * n(11, i))); S('fore' + N, -0.55 + n(15, i) * 0.4, 0, 0); S('hand' + N, 0.4, 0, 0); S('leg' + N, -0.95 + (i ? 0.45 : 0) + n(10, i * 2) * 0.4, 0, s * 0.22); S('shin' + N, 0.75 + (i ? 0.5 : 0) + n(12, i) * 0.35, 0, 0); S('foot' + N, 0.4, 0, 0); }
   } else if (g.down > 0) {
-    if (O.id !== g.downAt) { O.id = g.downAt; O.back = O.id === undefined || Math.cos(wrap(g.fell - O.yaw)) < 0.35; O.to = g.fell + (O.back ? PI : 0); O.t = 0; O.s = Math.random() < 0.5 ? 1 : -1; }
-    O.t += dt; O.yaw += wrap(O.to - O.yaw) * k(10); const p = 1 - g.down / g.downT, u = ss(0.6, 1, p), lay = 1 - u, bump = Math.sin(PI * Math.min(1, u * 1.05)), hit = Math.max(0, 1 - O.t * 2.6), wr = (0.35 + 0.65 * ss(0.15, 0.5, p)) * lay, s0 = O.s; sp = O.t < 0.25 ? 17 : 9;
+    if (O.id !== g.downAt) { O.id = g.downAt; O.back = O.id === undefined || Math.cos(wrap(g.fell - O.yaw)) < 0.35; O.to = g.fell + (O.back ? PI : 0); O.t = 0; O.s = Math.random() < 0.5 ? 1 : -1; O.down = false; O.hv = 0; O.av = cl(Math.hypot(g.vx || 0, g.vz || 0) * 0.55, 1.1, 3.2); }
+    O.t += dt; O.yaw += wrap(O.to - O.yaw) * k(10); const p = 1 - g.down / g.downT, u = O.down ? ss(0.6, 1, p) : 0, lay = 1 - u, bump = Math.sin(PI * Math.min(1, u * 1.05)), hit = O.down ? Math.max(0, 1 - (O.t - O.at) * 2.6) : 0, wr = (0.35 + 0.65 * ss(0.15, 0.5, p)) * lay, s0 = O.s; sp = O.down ? 9 : 7;
     if (O.back) {   // на спине: воздух выбило, перекатывается на локоть, садится и встаёт
       an = -PI / 2 * lay * (1 - 0.1 * bump) - 0.05; hc = mix(0.93, 0.15, ss(0, 0.85, lay)) - 0.2 * bump * (1 - lay); S('hips', 0.1 * lay + 0.25 * bump, 0, n(2.3, 0) * 0.07 * wr); S('spine', 0.12 + 0.85 * bump + n(3.1, 1) * 0.12 * wr, s0 * 0.35 * bump, 0.1 * s0 * lay); S('chest', 0.05 + 0.5 * bump + hit * 0.3, s0 * 0.35 * bump, 0); S('head', 0.18 * lay + 0.35 * bump - hit * 0.5, n(1.7, 2) * 0.55 * lay, 0.12 * s0 * lay);
       for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, N = i ? 'R' : 'L', a = s === s0; S('arm' + N, a ? 0.85 * bump - 0.1 * lay : mix(-0.35, -0.9, wr) + n(2.7, i) * 0.2 * lay, 0, s * mix(-0.35, a ? 0.35 : -0.25, lay)); S('fore' + N, a ? -0.35 - 0.3 * wr : -0.5 - 1.05 * wr, 0, a ? 0 : -s * 0.4 * wr); S('hand' + N, -0.4 * bump, 0, 0); S('leg' + N, -0.12 * lay - 1.75 * bump - (a ? 0.75 * wr + n(2.1, 3) * 0.2 * lay : 0) - hit * 0.6, 0, s * (0.14 + 0.08 * lay)); S('shin' + N, 0.18 * lay + 2.05 * bump + (a ? 1.25 * wr : 0) + hit * 0.7, 0, 0); S('foot' + N, 0.5 * lay, 0, 0); }
@@ -38,7 +39,11 @@ export function floored(v, g, dt, t) {
       for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, N = i ? 'R' : 'L', a = s === s0; S('arm' + N, mix(-0.2, a ? -2.3 : -1.0, lay) - 0.35 * bump + n(2.6, i) * 0.12 * lay, 0, s * mix(-0.4, a ? 0.1 : 0.35, lay)); S('fore' + N, -0.4 - (a ? 0.75 : 1.5) * wr, 0, 0); S('hand' + N, -0.9 * wr, 0, 0); S('leg' + N, -(a ? 1.7 : 1.1) * bump - (a ? 0.35 * wr : 0), 0, s * (0.12 + (a ? 0.25 * wr : 0))); S('shin' + N, 0.12 * lay + (a ? 2 : 1.5) * bump + (a ? 0.6 * wr : 0), 0, 0); S('foot' + N, 0.95 * lay, 0, 0); }
     }
   } else { an = O.back ? -0.1 : 0.15; hc = 0.93; for (const q of BONES) { const e = b[q].rotation; S(q, e.x, e.y, e.z); } }
-  O.an += (an - O.an) * k(sp); O.hc += (hc - O.hc) * k(sp + 2); const w = ss(0, 1, O.w);
+  if (g.down > 0 && !g.flung && !O.down) {
+    const s = O.back ? -1 : 1; O.av += (13.5 * Math.sin(Math.min(1.57, Math.abs(O.an) + 0.12))) * dt; O.an += s * O.av * dt; const y = mix(0.93, 0.15, 1 - Math.cos(Math.min(1.57, Math.abs(O.an)))); O.hv -= 9.81 * dt; O.hc = Math.max(0.14, Math.max(O.hc + O.hv * dt, Math.min(O.hc, y)));
+    if (O.an * s >= 1.5 && O.hc < 0.19 || O.t > 0.9) { O.down = true; O.at = O.t; O.an = cl(O.an, -1.62, 1.62); O.av = 0; }
+    O.an = cl(O.an, -1.62, 1.62);
+  } else { O.an += (an - O.an) * k(sp); O.hc += (hc - O.hc) * k(sp + 2); } const w = ss(0, 1, O.w);
   for (const q of BONES) { const p = P[q]; O.q[q].slerp(q2.setFromEuler(E.set(p[0], p[1], p[2], b[q].rotation.order)), k(sp)); b[q].quaternion.slerp(O.q[q], w); }
   v.root.rotation.y = v.hy + wrap(O.yaw - v.hy) * w; b.hips.position.lerp(v1.copy(HIP), w); turn(v, O.an * w, 0, mix(b.hips.position.y, O.hc, w)); return w;
 }

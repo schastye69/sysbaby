@@ -12,13 +12,15 @@ import { GATE } from './config.js';
 import { cl, ss } from './motion.js';
 import { leafAt } from './cover.js';
 import { Sight } from './sight.js';
-import { cleanMaterial, glowMaterial, Feet } from './clean.js';
+import { cleanMaterial, glowMaterial, Feet, SPARE } from './clean.js';
 import { modern, monitors } from './modern.js';
 import { Power, HALLS } from './power.js';
 import { Rigs } from './rigs.js';
 import { Drapes } from './drapes.js';
 import { Cctv, furnish } from './cctv.js';
 import { KINDS } from './items.js';
+import { Shields } from './shields.js';
+import { unlit } from './wires.js';
 
 const PI = Math.PI, CH = 10, V = THREE.Vector3, TAP = 1.62, UVS = Object.values(MARK).map(markUV);
 const YAW = { s: 0, n: PI, e: PI / 2, w: -PI / 2 }, SIDE = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
@@ -254,6 +256,7 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
 
   // снаружи: снег до самого неба
   B.box('snow', -60, -0.4, -60, W + 60, -0.3, 2.9, 0.1, 1); B.box('snow', -60, -0.4, H - 2.9, W + 60, -0.3, H + 60, 0.1, 1); B.box('snow', -60, -0.4, 2.9, 2.9, -0.3, H - 2.9, 0.1, 1); B.box('snow', W - 2.9, -0.4, 2.9, W + 60, -0.3, H - 2.9, 0.1, 1);
+  const boxes = new Shields(scene, M, B, neat, CEIL);
   CASTS(B, gfx.sh); B.whole(scene, mats); await nap(0.9);
 
   // ---------- живое: светящиеся колбы, кнопки, полотна, дверцы ----------
@@ -292,10 +295,10 @@ export async function buildWard(gfx, M, tex, lf, nap = async () => {}) {
 
   // S - матч, cam - откуда смотрят, dt и t - время кадра
   const rigs = new Rigs(scene, neat), drapes = new Drapes(scene, M, neat);
-  const live = { power, feet, tv, doors: shut, leaves: leaf, rigs, drapes, update(S, cam, dt, t, a = 1) {
-    rigs.update(S, cam, Math.min(28, gfx.q.far)); tv?.follow(S?.loose); drapes.update(S, cam, dt, a, gfx.sight && ((x, z) => gfx.sight.near(x, z, 1.2)));
+  const live = { power, boxes, feet, tv, doors: shut, leaves: leaf, rigs, drapes, update(S, cam, dt, t, a = 1) {
+    SPARE.value += ((S?.wires?.t > 0 ? 0.3 : 1) - SPARE.value) * (1 - Math.exp(-dt * 6)); rigs.update(S, cam, Math.min(28, gfx.q.far)); tv?.follow(S?.loose, S.wires?.t > 0 ? S.wires.off.reduce((a, b) => a + b, 0) : 0, (b) => unlit(S, b.x, b.z)); drapes.update(S, cam, dt, a, gfx.sight && ((x, z) => gfx.sight.near(x, z, 1.2)));
     let paint = false, knob = false; for (const q of shut) { const d = q.d, y = d.py + (d.y - d.py) * a || 0, near = Math.hypot(d.x - cam.x, d.z - cam.z) < 40; q.m.visible = near && y < GATE.up - 0.02; if (!q.m.visible) { q.dent = 0; continue; } const rip = d.tear > 0 && S.t - (d.torn || 0) < 0.2; q.dent += ((d.st === 'down' ? d.tear * 0.32 : d.fast ? 0.2 : 0) - q.dent) * (1 - Math.exp(-dt * 8)); q.shake += ((rip ? 1 : d.st === 'fall' ? 0.4 : 0) - q.shake) * (1 - Math.exp(-dt * 12)); q.uB.value.set(Math.sin(t * 2) * 0.2 * (rip ? 1 : 0), 1.05, q.dent * (q.side || 1) + (rip ? Math.sin(t * 37) * 0.02 : 0), q.shake); q.m.position.y = y + (rip ? Math.abs(Math.sin(t * 23)) * 0.05 * d.tear : 0); }
-    btns.forEach((b, i) => { const d = b.d, s = d.st === 'up' ? (d.cd > 0 ? 1 : 0) : d.st === 'down' ? 2 : 3, k = d.hot || 0; if (b.s !== s) { b.s = s; const c = [[0.25, 2.2, 0.6], [1.6, 0.8, 0.1], [2.6, 0.16, 0.1], [2.4, 1.1, 0.2]][s]; kn.setColorAt(i, col.setRGB(...c)); halo.setColorAt(i, col); paint = true; } if (b.k !== k) { b.k = k; setBtn(i, k); knob = true; } }); if (paint) kn.instanceColor.needsUpdate = halo.instanceColor.needsUpdate = true; if (knob) kn.instanceMatrix.needsUpdate = true;
+    btns.forEach((b, i) => { const d = b.d, s = d.lk || d.due > 0 ? 4 + ((t * 3 | 0) & 1) : d.st === 'up' ? (d.cd > 0 ? 1 : 0) : d.st === 'down' ? 2 : 3, k = d.hot || 0; if (b.s !== s) { b.s = s; const c = [[0.25, 2.2, 0.6], [1.6, 0.8, 0.1], [2.6, 0.16, 0.1], [2.4, 1.1, 0.2], [4.6, 0.07, 0.04], [0.5, 0.02, 0.01]][s]; kn.setColorAt(i, col.setRGB(...c)); halo.setColorAt(i, col); paint = true; } if (b.k !== k) { b.k = k; setBtn(i, k); knob = true; } }); if (paint) kn.instanceColor.needsUpdate = halo.instanceColor.needsUpdate = true; if (knob) kn.instanceMatrix.needsUpdate = true;
     // дверца: распахнуть, войти, закрыть; изнутри её можно приоткрыть
     let mv = false; for (const l of leaf) l.to = l.rest; for (const m of S.mons) if (m.pry > 0.3 && m.focus?.k === 'lair' && m.focus.c.k === 'lock') { const p = m.focus.c.prop, l = leaf[byCell.get(p.z0 * W + p.x0)]; if (l) { l.to = Math.min(1.5, (m.pry - 0.3) * 2.4); l.fast = true; l.rest = 0.42; } } for (const g of S.g) { const h = g.hid; if (!h || h.k !== 'lock') continue; const p = h.c.prop, l = leaf[byCell.get(p.z0 * W + p.x0)]; if (!l) continue; l.to = leafAt(h); l.fast = true; l.rest = h.ph === 'out' ? Math.max(0.012, l.to * 0.75) : 0.012; }
     for (const g of S.g) { const h = g.grip, p = h?.box; if (!p || h.ph !== 'pull') continue; const l = leaf[byCell.get(p.z0 * W + p.x0)]; if (l) { l.to = l.rest = 1.95; l.fast = true; } }   // дверцу рвут снаружи

@@ -35,7 +35,7 @@ export function furnish(KIND, { kit, cyl }, M) {
 
 export class Cctv {
   constructor(gfx, M, lf, neat) {
-    this.g = gfx; this.M = M; this.lf = lf; this.L = M.cams; this.pan = this.L.map(() => ({ yaw: 0, pitch: 0, ty: 0, tp: 0 })); this.sight = new Sight(M, 5); this.eye = new THREE.PerspectiveCamera(CAM.fov, 16 / 9, 0.1, 90); this.state = this.L.map(() => ({ lum: 1, night: 0, dark: 0, exp: 1.4, at: -99, hot: 0 })); this.now = 2; this.on = false; this.turnOf = 0; this.cred = 0; this.t = 0; const scene = gfx.world;
+    this.g = gfx; this.M = M; this.lf = lf; this.L = M.cams; this.pan = this.L.map(() => ({ yaw: 0, pitch: 0, ty: 0, tp: 0 })); this.sight = new Sight(M, 5); this.eye = new THREE.PerspectiveCamera(CAM.fov, 16 / 9, 0.1, 90); this.state = this.L.map(() => ({ lum: 1, night: 0, dark: 0, exp: 1.4, at: -99, hot: 0 })); this.now = 2; this.on = false; this.mark = -1; this.turnOf = 0; this.cred = 0; this.t = 0; const scene = gfx.world;
     const n = this.L.length, white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
     const mat = neat ? cleanMaterial({ map: white, ro: 0.3, inst: true }) : surf(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, color: 0xb0aca0 }), {}), inst = (g, m) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.userData.mine = true; scene.add(o); return o; };
     { const B = new Bake(); B.add(new THREE.CylinderGeometry(0.075, 0.08, 0.035, 20), PALE, 0, CEIL - CAM.y - 0.018, 0); B.add(new THREE.CylinderGeometry(0.017, 0.017, CEIL - CAM.y - 0.07, 10), PALE, 0, (CEIL - CAM.y + 0.07) / 2, 0); B.add(new THREE.CylinderGeometry(0.034, 0.03, 0.05, 14), STEEL, 0, 0.085, 0, 0.7); this.stem = inst(B.done(0), mat); }
@@ -79,6 +79,8 @@ export class Cctv {
     const k0 = W / this.map.width, k = this.k * k0, X = (a) => (this.ox + a * this.k) * k0, Z = (b) => (this.oz + b * this.k) * k0; ctx.drawImage(this.map, 0, 0, W, H); const c = this.L[this.now], y = c.yaw + this.pan[this.now].yaw, f = Math.atan(16 / 9 * Math.tan(CAM.fov * PI / 360));
     // поле зрения обрывается о стены: что закрашено, то камера и видит
     ctx.fillStyle = 'rgba(255,196,92,.34)'; ctx.beginPath(); ctx.moveTo(X(c.x), Z(c.z)); for (let i = 0; i <= 40; i++) { const a = y - f + i / 40 * 2 * f, s = Math.sin(a), o = Math.cos(a); let d = 0.3; while (d < 40) { const j = ((c.z + o * d) | 0) * this.M.W + ((c.x + s * d) | 0), g = this.M.gate[j]; if (this.M.type[j] === T.WALL && this.M.top[j] > 5 || this.M.type[j] === T.VOID || g && g.y < 0.06) break; d += 0.25; } ctx.lineTo(X(c.x + s * d), Z(c.z + o * d)); } ctx.fill();
+    // шторы: опущенные красным. Пока держат кнопку отсека, видно, какие двери он закроет
+    for (const d of this.M.doors) { const m = this.mark >= 0 && d.zone?.includes(this.mark), shut = d.y < 1.2; if (!m && !shut) continue; ctx.fillStyle = m ? '#ff9a3c' : '#ff4331'; const e = m ? 0.35 : 0; ctx.fillRect(X(d.x0 - e), Z(d.z0 - e), (d.x1 - d.x0 + e * 2) * k, (d.z1 - d.z0 + e * 2) * k); }
     for (const o of this.L) { const on = o.id === this.now, a = o.yaw + this.pan[o.id].yaw, r = (on ? 1.25 : 0.72) * k; ctx.save(); ctx.translate(X(o.x), Z(o.z)); ctx.rotate(PI - a); ctx.fillStyle = on ? '#ffc45c' : '#9fd3dd'; ctx.beginPath(); ctx.moveTo(0, -r * 1.5); ctx.lineTo(r, r); ctx.lineTo(-r, r); ctx.fill(); ctx.restore(); }
     return { k, X, Z };
   }

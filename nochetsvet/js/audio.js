@@ -172,6 +172,8 @@ export class Sound {
       case 'shift': P('cloth', { v: own ? 0.4 : 1, rate: 0.9 }); this.set2(LIMB, P, own ? 0.4 : 1.1, 0.06); break;
       case 'maw': this.set2(MAW, (k, o) => this.play(k, { ...(mon ? { wet: 0.3 } : { x: e.x, y: e.y, z: e.z }), ...o }), mon ? 0.5 : 1.9); break;
       // больница: штора падает, рвётся, поднимается; лапа тянется к голове, бросает, тела сталкиваются
+      case 'spark': P('zap', { v: mon ? 0.7 : 1.7 }); P('rend', { v: mon ? 0.3 : 0.9, rate: 1.5 }); break; case 'dark': this.play('zap', { ...at, v: 2.2, rate: 0.8, ...far }); this.play('trip', { v: 0.85, wet: 0.9 }); break; case 'motor': this.play('genset', { v: 0.5, wet: 0.8, lp: 900 }); break; case 'power': this.play('tick', { x: e.x, y: 3.9, z: e.z, v: 0.5, rate: 1.3, reach: 26 }); break;
+      case 'lockdown': for (let i = 0; i < 3; i++) this.play('klaxon', { v: i ? 0.5 : 0.62, wet: 0.9, delay: i * 1.02, rate: 1 }); break; case 'unlock': this.play('klaxon', { v: 0.28, wet: 0.9, rate: 0.72 }); break;
       case 'slam': P('click', { v: own ? 0.5 : 1.2, rate: 0.7 }); P('bolt', { v: own ? 0.4 : 1.3 }); this.play('slats', { x: e.x, y: 2, z: e.z, v: 2.2, reach: 60, delay: 0.04 }); break;
       case 'shut': this.play('steel', { x: e.x, y: 0.4, z: e.z, v: 3.6, ...far }); this.play('slab', { x: e.x, y: 0.3, z: e.z, v: 0.9, rate: 1.5, ...far }); break;
       case 'lift': P('click', { v: own ? 0.4 : 0.8, rate: 0.8 }); this.play('motor', { x: e.x, y: 2.8, z: e.z, v: 1, reach: 45 }); this.play('slats', { x: e.x, y: 1.5, z: e.z, v: 0.7, rate: 0.6, reach: 40, delay: 0.1 }); break;

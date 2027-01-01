@@ -2,6 +2,8 @@
 // новостями голосом. Цветок не знает, где вы: он смотрит, слушает и предугадывает.
 import { edge, nearCovers, reach, covers, enter, UNDER } from './cover.js';
 import { button } from './gate.js';
+import { armed, cut, ZONES } from './lock.js';
+import { shield } from './wires.js';
 import { canRoll, target } from './hurl.js';
 import { seize } from './grip.js';
 import { RULES, GARDENER as G, MONSTER as K, GATE, GRAB } from './config.js';
@@ -28,7 +30,7 @@ function setPath(S, b, g, x, z, avoid) {
   const k = b.know;
   const A = b.all, danger = avoid && A?.length > 1 ? (cx, cz) => { let v = 0; for (const q of A) { const d = hyp(cx - q.x, cz - q.z); if (d < 11) v += (11 - d) * 0.9; } return v; } : avoid && k ? (cx, cz) => { const d = hyp(cx - k.x, cz - k.z); return d < 11 ? (11 - d) * 0.9 : 0; } : null;
   // опущенная штора не стена: её можно поднять кнопкой, но это время и шум, а рядом с чудовищем ещё и глупость
-  const near = k && hyp(k.x - g.x, k.z - g.z) < 18, cost = S.doors.length ? (cx, cz) => (danger ? danger(cx, cz) : 0) + (S.map.gate[cellOf(S, cx, cz)]?.barred ? (near ? 90 : 14) : 0) : danger;
+  const near = k && hyp(k.x - g.x, k.z - g.z) < 18, cost = S.doors.length ? (cx, cz) => (danger ? danger(cx, cz) : 0) + (S.map.gate[cellOf(S, cx, cz)]?.barred ? (S.map.gate[cellOf(S, cx, cz)].lk ? 400 : near ? 90 : 14) : 0) : danger;
   b.path = S.nav.path(S.nav.small, g.x, g.z, x, z, cost, !!S.doors.length); b.pi = 0; b.repath = S.t;
   b.goal = { x, z };
 }
@@ -116,6 +118,7 @@ export function thinkGardener(S, g, dt) {
   b.think -= dt;
   if (b.think <= 0) { b.think = 0.18 + S.R() * 0.06; if (S.bite) look(S, g, b); if (g.bit) sly(S, g, b); else if (m.hid) dusk(S, g, b); else decide(S, g, b); }
   if (S.bite) I.face = b.gaze;
+  if (S.lock && console_(S, g, b, I, dt)) return;
   act(S, g, b, I, dt, m.hid || g.bit ? (b.know ? hyp(b.know.x - g.x, b.know.z - g.z) : 30) : md);
 }
 
@@ -247,6 +250,7 @@ function survive(S, g, b, k, age, kd) {
   if (free.some((q) => q.hurt)) { let c = null, cv = 0; for (const l of S.lamps) if (!l.lit && l.cool < 2) { const d = hyp(l.x - g.x, l.z - g.z), team = free.filter((q) => q.brain?.lamp === l.id).length, v = 20 + b.brave * 14 - d - team * 14 - Math.max(0, 24 - far(l)) * 2; if (v > cv) { cv = v; c = l; } } if (c && kd > 20) { b.lamp = c.id; go(S, g, b, 'lamp', c.x, c.z, 2.0, c); return; } }
   // «Заражение»: горящая лампа торопит утро и вяжет чудовищам ноги, но выдаёт того, кто её зажёг. За неё берутся смелые, когда рядом чисто
   if (S.pack && kd > 18 && S.litCount < 3 && b.brave > 0.45) { let c = null, cv = 0; for (const l of S.lamps) if (!l.lit && l.cool < 1 && !frozen(S, l, 25)) { const d = hyp(l.x - g.x, l.z - g.z), team = free.filter((q) => q.brain?.lamp === l.id).length, v = 14 + b.brave * 22 + l.prog * 12 - d - team * 16 - Math.max(0, 24 - far(l)) * 2 + (b.obj === l ? 5 : 0); if (v > cv) { cv = v; c = l; } } if (c) { b.lamp = c.id; go(S, g, b, 'lamp', c.x, c.z, 2.0, c); return; } }
+  if (duty(S, g, b, far)) return;
   // затаиться: место в траве или за углом, подальше от чудовища и от других
   if (b.mode === 'lurk' && b.goal && S.t < b.until && !(k && age < 3 && kd < 13 && !S.map.grassAt(g.x, g.z))) return;
   let best = null, bs = -1e9; const test = (s, w) => { const d = hyp(s.x - g.x, s.z - g.z); if (d > 40 || frozen(S, s, 22)) return; let v = w - d * 0.45 + Math.min(34, far(s)) * 1.1 + S.R() * 14; for (const o of free) if (hyp(o.x - s.x, o.z - s.z) < 6) v -= 9; if (v > bs) { bs = v; best = s; } }; nests(S, g, (s) => test(s, 12 * b.skill - 4));
@@ -254,6 +258,26 @@ function survive(S, g, b, k, age, kd) {
   if (best) { b.mode = 'lurk'; b.until = S.t + 7 + hyp(best.x - g.x, best.z - g.z) / G.run + S.R() * 7; b.reach = 0.6; b.nestC = best.c || null; setPath(S, b, g, best.x, best.z, true); }
 }
 
+// Дежурный у пульта. Идёт туда один, когда чудовище далеко от поста, и следит за стеной мониторов: она показывает почти весь пол, так что чудовище он видит честно.
+// Закрывает, только если посчитал, что закрытие отрежет чудовище от людей. Считает по тому, что видел полсекунды назад, поэтому иногда запирает и своих.
+// Пока жив игрок-человек, боты оставляют ему последний заряд.
+const spare = (S) => { const h = S.g[S.human]; return S.lock.left - (h && !h.bot && prey(h) ? 1 : 0) > 0; };
+function duty(S, g, b, far) {
+  const P = S.map.post; if (!P || !S.lock || !(spare(S) && S.lock.left > 0) || g.hurt || S.t < (b.offDuty || 0) || S.mon.hid) return false; const at = { x: P.x1 + 0.45, z: P.z - 0.6 }, d = hyp(at.x - g.x, at.z - g.z);
+  if (b.mode !== 'duty') { if (d > 46 || b.skill + b.brave < 0.75 || far(at) < 22 || S.g.some((o) => o !== g && prey(o) && (o.brain?.mode === 'duty' || o.watch))) return false; b.since = S.t; b.eyes = null; }
+  if (S.t - b.since > 50) { b.offDuty = S.t + 40; return false; }
+  go(S, g, b, 'duty', at.x, at.z, 0.35); return true;
+}
+function console_(S, g, b, I, dt) {
+  const P = S.map.post, m = S.mon; if (b.mode !== 'duty' || g.hid || hyp(P.x1 + 0.45 - g.x, P.z - 0.6 - g.z) > 0.7 || b.fear > 0) { if (g.watch && g.bot) g.watch = null; return false; }
+  I.mx = I.mz = 0; I.act = I.sprint = false; g.watch ||= { t: 0, hurt: g.hurt || 0 }; b.path = null; b.peep = (b.peep || 0) - dt; if (b.peep > 0) return true; b.peep = 0.45 + (1 - b.skill) * 0.5;
+  // что было на экранах в прошлый взгляд: по этому он и решает
+  const was = b.eyes, now = { m: { x: m.x, z: m.z }, run: m.chasing, g: S.g.filter((o) => o !== g && prey(o)).map((o) => ({ x: o.x + o.vx * 0.9, z: o.z + o.vz * 0.9, id: o.id, d: hyp(o.x - m.x, o.z - m.z) })) }; b.eyes = now; if (!was || !armed(S) || !spare(S) || m.sleep > 0 || !now.g.length) return true;
+  const near = now.g.filter((o) => o.d < 16); if (!near.length || !(was.run || m.grab)) return true; let z = -1, v = 0.5;
+  const me = { x: g.x, z: g.z, me: true }, ahead = { x: m.x + m.vx * 0.5, z: m.z + m.vz * 0.5 }; for (let i = 0; i < ZONES.length; i++) { const c = cut(S, i, ahead, [...now.g, me]); if (!c) continue; const w = near.filter((o) => c.out.includes(o)).length - c.inside.length * 1.4 - Math.max(0, c.area - 500) / 900; if (w > v) { v = w; z = i; } }
+  if (z >= 0) { I.lock = z; b.offDuty = S.t + 25; }
+  return true;
+}
 function go(S, g, b, mode, x, z, reach, obj) {
   const fresh = b.mode !== mode || !b.goal || hyp(b.goal.x - x, b.goal.z - z) > 1 || S.t - b.repath > 3 || (!b.path && S.t - b.repath > 0.6);
   b.mode = mode; b.reach = reach; b.obj = obj;
@@ -387,6 +411,7 @@ export function thinkMonster(S, dt) {
   if (b.think <= 0) { b.think = 0.14; plan(S, m, b, D); }
 
   if (b.mode === 'inspect') peer(S, m, b, I, dt);
+  else if (b.mode === 'wire') { const s = shield(S, m); if (s && s === b.box) { I.act = true; I.mx = I.mz = 0; } else if (S.wires.t > 0 || walk(S, m, b, I)) { b.mode = 'patrol'; b.path = null; } }
   else if (b.mode === 'chase') {
     const t = S.g[b.target], d = hyp(t.x - m.x, t.z - m.z);
     if (S.nav.straight(S.nav.big, m, t)) { b.path = null; const k = pack && d > 6 && rivals(S, m, t, d) ? Math.min(1.5, d / 9) : Math.min(0.5, d / 24) * D.aim; to(I, m, t.x + t.vx * k, t.z + t.vz * k); }
@@ -502,7 +527,7 @@ function clearDash(S, m, x, z) {
   return true;
 }
 function to(I, m, x, z) { const dx = x - m.x, dz = z - m.z, d = hyp(dx, dz) || 1; I.mx = dx / d; I.mz = dz / d; I.yaw = Math.atan2(dx, dz); }
-function route(S, b, x, z, m = S.mon) { b.to = { x, z }; b.path = S.nav.path(S.nav.big, m.x, m.z, Math.max(3, Math.min(S.map.W - 4, x)), Math.max(3, Math.min(S.map.H - 4, z)), S.doors.length ? (cx, cz) => (S.map.gate[cellOf(S, cx, cz)]?.barred ? 22 : 0) : null, !!S.doors.length); b.pi = 0; b.repath = S.t; }
+function route(S, b, x, z, m = S.mon) { b.to = { x, z }; b.path = S.nav.path(S.nav.big, m.x, m.z, Math.max(3, Math.min(S.map.W - 4, x)), Math.max(3, Math.min(S.map.H - 4, z)), S.doors.length ? (cx, cz) => (S.map.gate[cellOf(S, cx, cz)]?.barred ? (S.map.gate[cellOf(S, cx, cz)].lk ? 48 : 22) : 0) : null, !!S.doors.length); b.pi = 0; b.repath = S.t; }
 
 function walk(S, m, b, I) {
   if (!b.path || b.pi >= b.path.length) { I.mx = I.mz = 0; return true; }
@@ -516,12 +541,19 @@ function walk(S, m, b, I) {
   return false;
 }
 
+// Когда гасить свет. Не сразу и не подряд: три раза растягивает на ночь. Идёт к щитку, если тот недалеко, а след остыл; в последние минуты не бережёт
+function dim(S, m, b) {
+  const w = S.wires; if (!w || !S.kill || w.left <= 0 || w.t > 0 || w.rest > 0 || S.finale || !(b.mode === 'patrol' || (b.mode === 'hunt' && S.t - b.heard > 4 && S.t - (b.last?.t ?? -99) > 4))) return false;
+  const left = S.ends - S.t; b.wireAt ??= S.t + 22 + S.Ri() * 30; if (S.t < b.wireAt) return false; let c = null, cd = left < 110 ? 60 : 30; for (const s of S.map.shields) { const d = hyp(s.x - m.x, s.z - m.z); if (!w.torn.has(s.id) && d < cd) { cd = d; c = s; } } if (!c) return false;
+  b.mode = 'wire'; b.box = c; b.wireAt = S.t + Math.max(35, left / (w.left + 0.5)) * (0.7 + 0.5 * S.Ri()); route(S, b, c.x + c.nx * 1.3, c.z + c.nz * 1.3); return true;
+}
 function plan(S, m, b) {
   if (b.mode === 'chase') {
     const t = S.g[b.target];
     if (!b.path || S.t - b.repath > 0.28) route(S, b, t.x + t.vx * 0.2, t.z + t.vz * 0.2);
     return;
   }
+  if (b.mode === 'wire') return; if (dim(S, m, b)) return;
   // лампа рядом важнее обыска, зажжённые гасит в первую очередь
   let l = null, lv = -1e9;
   for (const q of S.lamps) if (q.lit || q.prog > 0.3) {

@@ -142,10 +142,10 @@ export class GardenerView {
     const L = K.lantern, iron = GardenerView.iron ||= surf(new THREE.MeshStandardMaterial({ color: 0x2a2118, metalness: 0.85, roughness: 0.42 }), {});
     this.lan = new THREE.Group(); for (const g of [L.base, L.top, L.wire]) this.lan.add(new THREE.Mesh(g, iron)); this.flame = new THREE.Mesh(L.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.2, 0.36) })); this.lan.add(this.flame); this.lan.position.set(0.21, -0.19, 0.04); by.hips.add(this.lan);
     this.p = { air: 0, sn: 0, act: 0, fear: 0, hurt: 0, back: false, turning: false, ex: 0, thr: 0 }; this.t = Math.random() * 60; this.yaw = this.hy = 0; this.y = 0; this.sway = 0; this.swv = 0; this.x = this.z = 0; this.hip = new V(); this.pC = new V(); this.pS = new V(); this.pH = new V(); this.qS = new Q(); this.qC = new Q();
-    for (const n of ['head', 'hips']) by[n].rotation.order = 'YXZ'; this.sh0 = [by.armL.position.clone(), by.armR.position.clone()];
+    for (const n of ['head', 'hips']) by[n].rotation.order = 'YXZ'; this.head0 = by.head.position.y; this.sh0 = [by.armL.position.clone(), by.armR.position.clone()];
     this.legs = [new Limb(by.legL, by.shinL, by.footL), new Limb(by.legR, by.shinR, by.footR)]; this.arms = [new Limb(by.armL, by.foreL, by.handL, -1), new Limb(by.armR, by.foreR, by.handR, -1)];
     this.gait = new Gait((x, z, y) => { const M = world().map; return M.ground(x, z, 0.06, y + 0.42) - (M.water(x, z) && y < 0.12 ? 0.3 : 0); });
-    this.s = { lf: new Spring(2.7, 0.72), ls: new Spring(2.7, 0.7), dip: new Spring(2.5, 0.52), shift: new Spring(0.55, 1), gy: new Spring(3.4, 0.85), gp: new Spring(3.2, 0.9), aL: new Spring(5.2, 0.62), aR: new Spring(5.2, 0.62), eL: new Spring(4.6, 0.7), eR: new Spring(4.6, 0.7), tw: new Spring(3.8, 0.8) };
+    this.s = { lf: new Spring(2.7, 0.72), ls: new Spring(2.7, 0.7), dip: new Spring(2.5, 0.52), up: new Spring(1.7, 1), shift: new Spring(0.55, 1), gy: new Spring(3.4, 0.85), gp: new Spring(3.2, 0.9), aL: new Spring(5.2, 0.62), aR: new Spring(5.2, 0.62), eL: new Spring(4.6, 0.7), eR: new Spring(4.6, 0.7), tw: new Spring(3.8, 0.8) };
     this.vel = { x: 0, z: 0, lx: 0, lz: 0 }; this.gz = { next: 0, yaw: 0, pitch: 0, back: 0, hold: 0 }; this.sf = { next: 0, x: 0 }; this.fresh = true; this.hold = [{ w: 0, t: new V(), pole: new V(0, -0.8, -0.6) }, { w: 0, t: new V(), pole: new V(0, -0.8, -0.6) }]; this.o = {}; scene.add(this.root);
   }
   // Свой глазами: тело без головы и рук видно камере, полная фигура остаётся только для теней
@@ -181,7 +181,7 @@ export class GardenerView {
     let goal = this.hy; if (mv > 0.3) { goal = F + cl(P.back ? wrap(dl + PI) : dl, -1.2, 1.2) * 0.72; P.turning = false; } else { const q = Math.abs(wrap(F - this.hy)); if (q > 0.6) P.turning = true; if (q < 0.07) P.turning = false; if (P.turning) goal = F; }
     this.hy += wrap(goal - this.hy) * k(mv > 0.3 ? 12 : 6.5); const hy = this.hy, tw = cl(S.tw.to(wrap(F - hy), dt), -1.35, 1.35); R.position.set(x, this.y, z); R.rotation.y = hy;
     // удар о землю гасят колени
-    if (g.ground && !this.gr) { S.dip.v -= Math.min(3.4, Math.abs(this.vy) * 0.3); Object.assign(this.o, { x, z, y: this.y, yaw: hy }); G2.plant(this.o); } this.gr = g.ground; this.vy = g.vy;
+    if (g.ground && !this.gr) { S.dip.v -= Math.min(5.5, Math.abs(this.vy) * 0.85); S.up.set(0); Object.assign(this.o, { x, z, y: this.y, yaw: hy }); G2.plant(this.o); } if (!g.ground && this.gr && g.vy > 1.2 && !g.flung) S.up.v -= g.vy; this.gr = g.ground; this.vy = g.vy; const up = S.up.to(0, dt);
     const o = this.o; o.x = x; o.y = this.y; o.z = z; o.vx = u.x; o.vz = u.z; o.yaw = hy; o.crouch = sn; o.back = P.back; const run = G2.run * mv; o.wide = (this.own ? 0.125 : 0.105) + sn * 0.035 - run * 0.045 + fear * 0.02 * (1 - mv); o.split = (0.045 + sn * 0.13 + act * 0.1 + fear * 0.05) * (1 - mv); if (ground) G2.update(dt, o);
     const TAU = PI * 2, ph = G2.ph, c1 = Math.cos(TAU * ph) * mv * (1 - air), mid = TAU * (ph - G2.duty / 2), cm = Math.cos(mid) * mv * (1 - air), c2 = Math.cos(2 * mid) * mv * (1 - air), back = P.back ? -1 : 1;
     const breathe = Math.sin(this.br = (this.br || 0) + dt * mix(1.5, 6.2, Math.max(P.ex, fear * 0.7, hurt * 0.6))) * mix(0.012, 0.034, Math.max(P.ex, hurt * 0.7));
@@ -190,8 +190,8 @@ export class GardenerView {
     // опора рукой: тело ложится на руку, ноги подтянуты и уходят вбок от неё
     const V0 = g.vault, vs = V0 ? cl((V0.t + dt * a) / V0.T, 0, 1) : 0, vt = (P.vt = (P.vt || 0) + ((V0 ? ss(0, 0.3, vs) : 0) - (P.vt || 0)) * k(V0 ? 22 : 11)), vd = vt * 0.46; if (vd > 0.001) R.position.y -= vd;   // таз проходит над самым краем, а не на высоте роста
     // корпус
-    const down = env.face !== undefined && !g.lie ? ss(-0.45, -1.15, env.pitch || 0) * (1 - run * 0.6) : 0; const trunk = duck * 0.35 + down * 0.06 + 0.045 + run * (0.05 + v * 0.0165) * back + leanF + sn * 0.6 + act * 0.16 + fear * 0.09 + hurt * 0.16 - air * 0.02 - dip * 0.75 + vt * 0.72, py = -c1 * mix(0.085, 0.17, run) * back, pr = cm * mix(0.055, 0.03, run) - shift * 1.2 - limp * 0.09, cy = c1 * mix(0.09, 0.24, run) * back, side = -leanS * (1 - air * 0.5) + vt * 0.12;
-    const H = this.hip; H.set(cm * mix(0.026, 0.01, run) + shift + leanS * 0.4 - limp * 0.02, 0.925 - sn * 0.3 - run * 0.035 - act * 0.05 - fear * 0.03 + dip - limp * 0.045 + (c2 * mix(0.013, -0.036, run)) + breathe * 0.05 - duck * 0.14, leanF * 0.34 - down * 0.13 - sn * 0.15 - act * 0.03 - hurt * 0.02);
+    const down = env.face !== undefined && !g.lie ? ss(-0.45, -1.15, env.pitch || 0) * (1 - run * 0.6) : 0; const trunk = duck * 0.35 + down * 0.06 + 0.045 + run * (0.05 + v * 0.0165) * back + leanF + sn * 0.6 + act * 0.16 + fear * 0.09 + hurt * 0.16 - air * 0.02 - dip * 0.75 + vt * 0.72 - (this.brace || 0) * 0.52, py = -c1 * mix(0.085, 0.17, run) * back, pr = cm * mix(0.055, 0.03, run) - shift * 1.2 - limp * 0.09, cy = c1 * mix(0.09, 0.24, run) * back, side = -leanS * (1 - air * 0.5) + vt * 0.12;
+    const H = this.hip; H.set(cm * mix(0.026, 0.01, run) + shift + leanS * 0.4 - limp * 0.02, 0.925 - sn * 0.3 - run * 0.035 - act * 0.05 - fear * 0.03 + dip - limp * 0.045 + (c2 * mix(0.022, -0.033 + 0.012 * ss(6, 9, v), run)) + breathe * 0.05 - duck * 0.14, leanF * 0.34 - down * 0.13 - sn * 0.15 - act * 0.03 - hurt * 0.02);
     b.hips.rotation.set(trunk * 0.3, py, pr + side * 0.5); b.spine.rotation.set(trunk * 0.37 + breathe * 0.4, -py * 0.55 + (tw + cy) * 0.4, -pr * 0.6 + side * 0.25); b.chest.rotation.set(trunk * 0.33 - breathe, -py * 0.45 + (tw + cy) * 0.42, -pr * 0.35 + side * 0.25 - hurt * 0.07);
     const qH = b.hips.quaternion, T = this.T || (this.T = [new V(), new V()]), N = this.N || (this.N = [0, 0]), sy = Math.sin(hy), ch = Math.cos(hy);
     // стопы: из мира в пространство тела; в воздухе ноги поджаты, к земле вытягиваются
@@ -204,7 +204,7 @@ export class GardenerView {
     }
     // таз не выше, чем позволяет опорная нога
     for (let i = 0; i < 2; i++) { const f = G2.f[i]; if (f.up || air > 0.3) continue; q3.copy(this.legs[i].o).applyQuaternion(qH).add(H); const e = Math.hypot(T[i].x - q3.x, T[i].z - q3.z), top = T[i].y + Math.sqrt(Math.max(0.09, 0.684 - e * e)); if (q3.y > top) H.y -= q3.y - top; }
-    this.hh = this.hh === undefined ? H.y : this.hh + (H.y - this.hh) * k(38); H.y = this.hh; b.hips.position.copy(H);
+    this.hh = this.hh === undefined ? H.y : this.hh + (H.y - this.hh) * k(38); H.y = this.hh; H.y = Math.max(0.4, H.y + up); b.hips.position.copy(H);
     for (let i = 0; i < 2; i++) { const f = G2.f[i], fy = N[i], g1 = i ? -1 : 1; q3.set(Math.sin(fy * 0.6) + g1 * (0.05 + sn * 0.2), 0.12, Math.cos(fy * 0.6)); this.legs[i].reach(H, qH, T[i], q3); q4.set(mix(f.pitch, i ? 0.75 : 0.35, air), fy + g1 * 0.09, 0, 'YXZ'); this.legs[i].end(q5.setFromEuler(q4)); }
     // грудь и голова в пространстве тела: от них считаются руки и глаза
     this.pS.copy(b.spine.position).applyQuaternion(qH).add(H); this.qS.copy(qH).multiply(b.spine.quaternion); this.pC.copy(b.chest.position).applyQuaternion(this.qS).add(this.pS); this.qC.copy(this.qS).multiply(b.chest.quaternion); this.pH.copy(b.head.position).applyQuaternion(this.qC).add(this.pC);
@@ -232,9 +232,9 @@ export class GardenerView {
     for (let i = 0; i < 2; i++) { const h = this.hold[i]; if (h.w > 0.01) { q3.set(i ? -0.75 : 0.75, -0.8, -0.35); this.arms[i].reach(this.pC, this.qC, h.t, q3, h.w); } }
     // взгляд: голова держит горизонт, что бы ни делал корпус
     const total = b.hips.rotation.x + b.spine.rotation.x + b.chest.rotation.x, chest = hy + py + b.spine.rotation.y + b.chest.rotation.y; let ly, lp; if (env.face !== undefined) { ly = S.gy.x = wrap(F - chest); lp = S.gp.x = -(env.pitch || 0); } else { const z1 = this.gaze(g, dt, F, v, env.m), J = act > 0.4 && this.job ? wrap(Math.atan2(this.job.o.x - x, this.job.o.z - z) - F) : null; ly = S.gy.to(cl(wrap(F + (J ?? z1.yaw) - chest), -1.25, 1.25), dt); lp = S.gp.to(J === null ? z1.pitch : 0, dt); }
-    b.head.rotation.set(cl(lp - total + breathe * 0.4 + fear * 0.05, -1, 0.85), ly, cl(-side * 0.7 - ly * 0.08, -0.4, 0.4));
+    b.head.position.y = this.head0 + breathe * 0.34; b.head.rotation.set(cl(lp - total + breathe * 0.4 + fear * 0.05, -1, 0.85), ly, cl(-side * 0.7 - ly * 0.08, -0.4, 0.4));
     const rl = rolling ? 1 - Math.max(0, g.roll) / G.rollTime : 0; this.pivot.rotation.set(0, 0, 0); this.pivot.position.set(0, 0, 0);
-    if (rolling) dive(this, rl, wrap(Math.atan2(u.x, u.z) - hy), t); else if (this.was) { Object.assign(o, { x, z, y: this.y }); G2.plant(o); S.dip.v -= 1.5; } this.was = rolling;
+    if (rolling) dive(this, rl, wrap(Math.atan2(u.x, u.z) - hy), t); else if (this.was) { Object.assign(o, { x, z, y: this.y }); G2.plant(o); S.dip.v -= 1.5; } this.was = rolling; if (this.own) { if (this.dv && !(g.roll > 0) && !g.flung && !(g.down > 0)) { S.dip.x = -0.44; S.dip.v = 1.2; } this.dv = g.roll > 0; }
     MAUL.strip(this, g.lie ? g.maul : null); this.lay = g.lie ? 0 : floored(this, g, dt, t); if (g.lie) { const L = this.limp ||= new Limp(); if (!L.free) { collapse(this, g.lie, g.maul, !!g.hang); if (g.hang) { const d = g.hang - 0.95 - g.y - 4.9 * g.lie * g.lie; if (d > 0) R.position.y += d; } } L.step(this, g.lie, dt, !!g.hang); } else if (this.limp?.on) this.limp.reset(); if (g.fit > 0) this.fit(g.fit, t);
     // фонарь качается на своей пружине
     this.swv += (-this.sway * 90 - this.swv * 5 + (Math.sin(TAU * 2 * ph) * 15 * mv + leanF * 60)) * dt; this.sway = cl(this.sway + this.swv * dt, -0.9, 0.9); this.lan.rotation.set(this.sway - trunk * 0.3, 0, this.sway * 0.4 - side);

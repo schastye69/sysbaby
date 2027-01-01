@@ -3,6 +3,8 @@
 import { T, index, rules, rng } from './map.js';
 import { hang } from './cloth.js';
 import { cameras } from './cams.js';
+import { zone } from './lock.js';
+import { circuits } from './wires.js';
 
 export const W = 100, H = 64, CEIL = 4.1, LINTEL = 2.95;
 export const Q = { HALL: 20, LOBBY: 21, WARD: 22, ARCHIVE: 23, DRUGS: 24, DINING: 25, STAFF: 26, SURGERY: 27, XRAY: 28, COLD: 29, BATH: 30, CHAPEL: 31, STERILE: 32, CELLS: 33, BOILERS: 34, LAUNDRY: 35, KITCHEN: 36, ADMIT: 37 };
@@ -148,10 +150,12 @@ export function buildHospital() {
   const room = (x, z) => rooms.find((r) => x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1);
   M.dusk = (x, z) => { const r = room(x, z); let v = 0.36; for (const w of windows) { const wx = w.dir === 'e' ? w.x + 1 : w.x, wz = w.dir === 's' ? w.z + 1 : w.z; if (room(wx + (w.dir === 'e' ? 0.5 : w.dir === 'w' ? -0.5 : 0), wz + (w.dir === 's' ? 0.5 : w.dir === 'n' ? -0.5 : 0)) !== r) continue; v = Math.max(v, 0.36 + 0.7 * Math.max(0, 1 - Math.hypot(x - wx, z - wz) / 9)); } return v; };
   M.cloths = hang(M, [Q.WARD], DIR);
+  M.slit = new Set(holes.map((h) => I(h.x, h.z))); zone(M);
   // номера палат: по ним и таблички над дверями, и имена камер
   { let n = 0; for (const d of doors) if (!d.hall) for (const s of [-1, 1]) { const at = (o) => { const e = (d.ax === 'x' ? d.z0 : d.x0) + 0.5 + o; return d.ax === 'x' ? [d.x, e] : [e, d.z]; }, r = room(...at(-s)); if (r?.r === Q.WARD && !r.no) r.no = ++n; } }
   // пост охраны: пульт, стена мониторов напротив и камеры по всему зданию
   M.post = { id: 0, x: 61.5, z: 26, x0: 61, z0: 24, x1: 62, z1: 28, yaw: -Math.PI / 2, wall: 58, prog: 0 }; M.cams = cameras(M);
+  circuits(M, wall, (x, z) => { const i = I(x | 0, z | 0); return type[i] === T.FLOOR && !top[i] && !gate[i]; });
   for (let k = 0; k < 8; k++) M.spawnG.push({ x: 47 + (k % 4) * 2, z: 32 + (k >> 2) * 2.4 });
   return rules(M);
 }

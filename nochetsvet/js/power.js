@@ -3,11 +3,12 @@
 import { Q } from './hospital.js';
 const hyp = Math.hypot, rnd = (a, b) => a + (b - a) * Math.random(), NEAR = 8.4, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
+const WEAK = 0.34;   // аварийные огни без сети питаются от старых аккумуляторов: обозначают коридор, но не освещают его
 const T = (p, t) => t >= p.to;   // лампа, которую он гасит впервые
 export class Power {
   // list: { x, z, k, m, e, hall } - где лампа, яркость, номер её света и номер аварийного света в световой карте; paint(i, яркость) красит саму лампу
-  constructor(M, lf, list, paint) { this.M = M; this.lf = lf; this.L = list; this.paint = paint; for (const p of list) p.view = lf.view(p.x, p.z); this.key = { x: 0, y: 4, z: 0, tx: 0, ty: 1, tz: 0, r: 3, k: 0, i: -1, moon: true }; this.reset(); }
-  reset() { this.t = 0; this.down = new Set(); this.dead = 0; this.lum = 1; this.n = 0; for (const p of this.L) Object.assign(p, { st: 'on', tm: 0, lv: 1, was: -1, at: 0, to: 0, w: rnd(0, 9) }); this.key.k = 0; this.key.i = -1; }
+  constructor(M, lf, list, paint) { this.M = M; this.lf = lf; this.L = list; this.paint = paint; for (const p of list) { p.view = lf.view(p.x, p.z); p.part = M.partOf ? M.partOf[(p.z | 0) * M.W + (p.x | 0)] : -1; } this.key = { x: 0, y: 4, z: 0, tx: 0, ty: 1, tz: 0, r: 3, k: 0, i: -1, moon: true }; this.reset(); }
+  reset() { this.t = 0; this.down = new Set(); this.dead = 0; this.lum = 1; this.n = 0; for (const p of this.L) Object.assign(p, { st: 'on', tm: 0, out: 0, lv: 1, was: -1, at: 0, to: 0, w: rnd(0, 9) }); this.key.k = 0; this.key.i = -1; }
   // погасить лампу p через a секунд на d секунд
   cut(p, a, d) { p.at = this.t + a; p.to = p.at + d; }
   // Тьма течёт впереди него. Лампы на его настоящей дороге гаснут одна за другой раньше, чем оно появится: по ним видно, откуда ждать и сколько осталось.
@@ -21,8 +22,12 @@ export class Power {
   update(dt, o) {
     const { S, snd } = o, T = (this.t += dt), lf = this.lf, H = S.mons.filter((m) => m.sleep <= 0 && !m.hid), f = (this.n = (this.n + 1) & 1023);
     for (const g of S.g) if ((g.lie || g.state === 'out') && S.kill && !this.down.has(g.id)) { this.down.add(g.id); this.fell(g); }
+    // провода порваны: автоматы выбивает один за другим, темнота расходится от щитка по всему зданию за секунду. Пока его рвут, ближние лампы моргают
+    const w = S.wires, dark = w && w.t > 0, from = dark && !this.cutAt ? (this.cutAt = S.map.shields[[...w.torn].pop()]) : this.cutAt, rip = w && !dark ? S.mons.find((m) => m.jack > 0 && m.focus?.k === 'wires') : null; if (!dark) this.cutAt = null;
     let hit = 0; for (let i = 0; i < this.L.length; i++) {
       const p = this.L[i]; let bad = T >= p.at && T < p.to, lv = p.lv;
+      if (dark && p.part >= 0 && w.off[p.part]) { p.out ||= T + hyp(p.x - from.x, p.z - from.z) / 70 + rnd(0, 0.12); if (T >= p.out) { if (p.lv > 0 && hyp(p.x - o.cam.x, p.z - o.cam.z) < 22) snd?.play('bolt', { x: p.x, y: 3.9, z: p.z, v: 0.45, rate: 1.5, reach: 24 }); if (p.st !== 'dead' && p.st !== 'sick') { p.st = 'off'; p.tm = rnd(0.02, 0.5); } p.lv = 0; if (p.was !== 0) { p.was = 0; lf.levels[p.m] = 0; if (p.e >= 0) lf.levels[p.e] = WEAK; this.paint(i, 0); hit = 1; } continue; } } else p.out = 0;
+      if (rip && f % 3 === 0 && p.st === 'on' && hyp(p.x - rip.focus.x, p.z - rip.focus.z) < 16 && Math.random() < 0.5) { p.st = 'fail'; p.tm = 0.09; }
       if (!bad) for (const m of H) if (Math.abs(p.x - m.x) < NEAR + 2.5 && Math.abs(p.z - m.z) < NEAR + 2.5) { const d = hyp(p.x - m.x, p.z - m.z); if (d < (p.st === 'on' ? NEAR : NEAR + 2) && lf.reach(p.m, m.x, m.z) > 0) { bad = true; break; } }
       if (p.st === 'on') { lv = 1; if (bad) { p.st = 'fail'; p.tm = rnd(0.12, 0.42); } }
       else if (p.st === 'fail') { if (f % 3 === 0) lv = Math.random() < 0.45 ? rnd(0.5, 1.1) : rnd(0, 0.25); if ((p.tm -= dt) <= 0) { p.st = 'off'; p.tm = rnd(1.3, 3.8); lv = 0; if (p.lv >= 0 && hyp(p.x - o.cam.x, p.z - o.cam.z) < 26) snd?.play('bolt', { x: p.x, y: 3.9, z: p.z, v: 0.5, rate: 1.7, reach: 28 }); } }
