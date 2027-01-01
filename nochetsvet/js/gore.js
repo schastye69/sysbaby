@@ -87,8 +87,11 @@ export class Gore {
   }
   // лужа под телом: сколько пола вокруг свободно, столько и займёт
   pool(id, x, y, z, r, tau = 6) {
-    if (this.ids.has(id)) return; this.ids.add(id); let q = r; if (this.M?.ward) for (let i = 0; i < 8; i++) { const a = i * PI / 4, H = this.wallAt(x, z, Math.sin(a), Math.cos(a), r); if (H) q = Math.min(q, H.d + 0.95); } this.floor(0, C.pool, x, y, z, q, q, rn(0, 6.28), 1, { e: 0.13, t: tau }); this.wells.push({ x, z, r: q * 0.62, t: this.past ? -300 : this.now });
+    if (this.ids.has(id)) return; this.ids.add(id); let q = r; if (this.M?.ward && !this.past) for (let i = 0; i < 4; i++) { const u = Math.round(Math.sin(i * PI / 2)), w = Math.round(Math.cos(i * PI / 2)), H = this.wallAt(x, z, u, w, 0.75); if (H) { x -= u * (0.75 - H.d); z -= w * (0.75 - H.d); } }   // от стены кровь течёт в комнату
+    if (this.M?.ward) for (let i = 0; i < 8; i++) { const a = i * PI / 4, H = this.wallAt(x, z, Math.sin(a), Math.cos(a), r); if (H) q = Math.min(q, H.d + 0.95); } this.floor(0, C.pool, x, y, z, q, q, rn(0, 6.28), 1, { e: 0.13, t: tau }); this.wells.push({ x, z, r: q * 0.62, t: this.past ? -300 : this.now });
   }
+  // рана прижата к стене: сползая, тело оставляет на ней полосу
+  lean(x, y, z) { if (y < 0.3) return; for (let i = 0; i < 8; i++) { const H = this.wallAt(x, z, Math.sin(i * PI / 4), Math.cos(i * PI / 4), 0.45); if (H) { this.wall(H, y + 0.1, 0.62, C.run[i & 1]); this.wall(H, y + 0.35, 0.5, C.mist, 0); return; } } }
   has(id) { return this.ids.has(id); }
   // капля долетела до пола
   land(p) { if (Math.random() < 0.42) this.floor(2, Math.random() < 0.3 ? C.spots[Math.random() * 2 | 0] : C.splat[Math.random() * 3 | 0], p.x, p.f ?? 0, p.z, 0.05 + p.s * rn(3, 8), 0.05 + p.s * rn(3, 8), rn(0, 6.28)); }
@@ -98,13 +101,18 @@ export class Gore {
     const o = this.shoe.get(id); if (!o) return; o.s = -o.s; const s = beast ? rn(0.2, 0.5) : 0.11, c = Math.cos(yaw), n = Math.sin(yaw), q = { a: 0.35 + 0.65 * o.n / 11, e: 0.2 + (11 - o.n) * 0.028 };
     if (beast) { this.floor(2, C.drag, x + c * o.s * s, y, z - n * o.s * s, rn(0.08, 0.14), rn(0.22, 0.4), yaw + rn(-0.4, 0.4), 0, q); if (Math.random() < 0.4) this.hand(x - c * o.s * 0.4, y, z + n * o.s * 0.4, yaw + PI + rn(-0.5, 0.5)); } else this.floor(2, C.boot, x + c * o.s * s, y, z - n * o.s * s, 0.13 * o.s, 0.19, yaw + PI, 0, q); if (--o.n <= 0) this.shoe.delete(id);
   }
+  // колесо или опрокинутая стойка проехали по луже - дальше тянется след, пока кровь с них не сойдёт
+  wheels(L) {
+    for (const b of L) { if (b.rest || b.y > 0.9) continue; const id = 'w' + b.id; let o = this.shoe.get(id); const inn = this.wells.some((w) => hyp(w.x - b.x, w.z - b.z) < (w.r + 0.15) * cl((this.now - w.t) / 5, 0.25, 1)); if (inn) { if (!o) this.shoe.set(id, o = { x: b.x, z: b.z }); o.n = 26; } if (!o) continue;
+      const dx = b.x - o.x, dz = b.z - o.z, d = hyp(dx, dz); if (d < 0.17) continue; if (d < 0.8) { const a = Math.atan2(dx, dz), wide = b.k === 'wheel' ? 0.28 : 0.1, c = Math.cos(a), n = Math.sin(a); for (const k of [-wide, wide]) this.floor(2, C.drag, b.x - dx / 2 + c * k, 0, b.z - dz / 2 - n * k, 0.026, d * 0.62, a, 0, { a: 0.3 + 0.7 * o.n / 26, e: 0.16 + (26 - o.n) * 0.012 }); } o.x = b.x; o.z = b.z; if (--o.n <= 0) this.shoe.delete(id); }
+  }
   hand(x, y, z, yaw) { this.floor(2, C.hand, x, y, z, 0.13 * (Math.random() < 0.5 ? -1 : 1), 0.15, yaw); }
   // за раненым тянется след
   follow(B) { let t = this.trail; for (const o of B) if (o.t > this.trail) { t = Math.max(t, o.t); const s = rn(0.3, 0.5); this.floor(1, C.splat[Math.random() * 3 | 0], o.x, o.y, o.z, s, s, rn(0, 6.28), 3); for (let i = 0; i < 4; i++) { const r = rn(0.1, 0.26); this.floor(2, C.spots[i % 2], o.x + rn(-0.55, 0.55), o.y, o.z + rn(-0.55, 0.55), r, r, rn(0, 6.28), 3); } } this.trail = t; }
   // брызнуло в глаза
   spit(n, wide = 1) { for (let i = 0; i < n && this.drops.length < 14; i++) { const a = rn(0, 6.28), d = rn(0.72, 1.15); this.drops.push({ x: Math.cos(a) * d * 1.02, y: Math.sin(a) * d, s: rn(0.1, 0.34) * wide, t: 0, l: rn(3, 6.5), v: rn(0.01, 0.05) }); } }
   update(dt, S, eye, exp, asp) {
-    this.now += dt; const u = this.mat.uniforms; u.uNow.value = this.now; u.uEye.value = eye ? 1 : 0; if (S?.blood) { if (S.blood.length) this.follow(S.blood); }
+    this.now += dt; const u = this.mat.uniforms; u.uNow.value = this.now; u.uEye.value = eye ? 1 : 0; if (S?.blood) { if (S.blood.length) this.follow(S.blood); } if (S?.loose && dt > 0 && this.wells.length) this.wheels(S.loose);
     if (this.dirty) { this.dirty = false; this.mesh.instanceMatrix.needsUpdate = this.a.needsUpdate = this.b.needsUpdate = true; }
     const D = this.drops; if (D.length) { let j = 0; for (const o of D) { o.t += dt; if (o.t < o.l) { o.y -= o.v * dt * (1 + o.t); D[j++] = o; } } D.length = j; D.forEach((o, i) => this.ln.setXYZW(i, o.x, o.y, o.s, cl(o.t * 14) * (1 - ss(0.45, 1, o.t / o.l)))); this.ln.needsUpdate = true; } this.lens.count = D.length; this.lens.visible = D.length > 0; this.lens.material.uniforms.uX.value = exp; this.lens.material.uniforms.uA.value = asp;
   }

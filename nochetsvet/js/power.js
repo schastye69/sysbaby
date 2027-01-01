@@ -3,21 +3,19 @@
 import { Q } from './hospital.js';
 const hyp = Math.hypot, rnd = (a, b) => a + (b - a) * Math.random(), NEAR = 8.4, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 
+const T = (p, t) => t >= p.to;   // лампа, которую он гасит впервые
 export class Power {
   // list: { x, z, k, m, e, hall } - где лампа, яркость, номер её света и номер аварийного света в световой карте; paint(i, яркость) красит саму лампу
-  constructor(M, lf, list, paint) { this.M = M; this.lf = lf; this.L = list; this.paint = paint; for (const p of list) p.view = lf.view(p.x, p.z); this.key = { x: 0, y: 4, z: 0, tx: 0, ty: 1, tz: 0, r: 3, k: 0, i: -1, moon: true, shift: null, only: null }; this.reset(); }
-  reset() { this.t = 0; this.down = new Set(); this.dead = 0; this.ghost = null; this.lum = 1; this.n = 0; for (const p of this.L) Object.assign(p, { st: 'on', tm: 0, lv: 1, was: -1, at: 0, to: 0, w: rnd(0, 9) }); this.key.k = 0; this.key.i = -1; this.key.shift = this.key.only = null; }
+  constructor(M, lf, list, paint) { this.M = M; this.lf = lf; this.L = list; this.paint = paint; for (const p of list) p.view = lf.view(p.x, p.z); this.key = { x: 0, y: 4, z: 0, tx: 0, ty: 1, tz: 0, r: 3, k: 0, i: -1, moon: true }; this.reset(); }
+  reset() { this.t = 0; this.down = new Set(); this.dead = 0; this.lum = 1; this.n = 0; for (const p of this.L) Object.assign(p, { st: 'on', tm: 0, lv: 1, was: -1, at: 0, to: 0, w: rnd(0, 9) }); this.key.k = 0; this.key.i = -1; }
   // погасить лампу p через a секунд на d секунд
   cut(p, a, d) { p.at = this.t + a; p.to = p.at + d; }
-  // цепочка: лампы коридора гаснут одна за другой, из глубины к человеку, и замирают в двух шагах
-  chain(o, yaw, see) {
-    const P = []; for (const p of this.L) if (p.hall && p.st === 'on') { const dx = p.x - o.x, dz = p.z - o.z, d = hyp(dx, dz); if (d > 5.5 && d < 34 && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d > 0.8 && see(p.x, p.z)) P.push([d, p]); }
-    if (P.length < 3) return 0; P.sort((a, b) => b[0] - a[0]); const s = rnd(0.34, 0.5), hold = rnd(3.2, 5.5); P.forEach(([, p], i) => this.cut(p, i * s, (P.length - i) * s + hold)); return P.length * s + hold;
-  }
-  // тень без хозяина: пройдёт по освещённому полу впереди, а самого чудовища там нет
-  haunt(o, yaw, see) {
-    let best = null; for (const p of this.L) if (p.lv > 0.9) { const dx = p.x - o.x, dz = p.z - o.z, d = hyp(dx, dz), a = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d; if (d > 5.5 && d < 15 && a > 0.86 && see(p.x, p.z)) { const v = a - Math.abs(d - 8.5) * 0.04 + Math.random() * 0.2; if (!best || v > best.v) best = { v, p }; } }
-    if (!best) return false; const p = best.p, s = Math.random() < 0.5 ? 1 : -1, cx = Math.cos(yaw) * s, cz = -Math.sin(yaw) * s; this.ghost = { p, x: p.x - cx * 2.9 - Math.sin(yaw) * 1.5, z: p.z - cz * 2.9 - Math.cos(yaw) * 1.5, vx: cx * 1.9, vz: cz * 1.9, t: 0, len: 3.1 }; return true;
+  // Тьма течёт впереди него. Лампы на его настоящей дороге гаснут одна за другой раньше, чем оно появится: по ним видно, откуда ждать и сколько осталось.
+  // fr - докуда по дороге дошла тьма. Она бежит быстрее самого чудовища, но не дальше двадцати двух метров; встало, ест или держит добычу - отступает
+  herald(m, o, dt) {
+    const b = m.brain, P = b?.path, go = P && m.bot && !m.grab && !(m.eat > 0) && m.stun <= 0 && hyp(m.vx, m.vz) > 1.5; m.fr = go ? Math.min(22, (m.fr || 0) + 14 * dt) : Math.max(0, (m.fr || 0) - 30 * dt); if (!go) return 0;
+    let x = m.x, z = m.z, d = 0, n = 0; const L = []; for (let i = b.pi; i < P.length && d < m.fr; i++) { const q = P[i], e = hyp(q.x - x, q.z - z), k = Math.min(1, (m.fr - d) / (e || 1)); for (let t = Math.min(2, e); t <= e * k + 0.01; t += 2) L.push(x + (q.x - x) * t / (e || 1), z + (q.z - z) * t / (e || 1)); d += e; x = q.x; z = q.z; }
+    for (const p of this.L) { if (p.st === 'dead' || p.st === 'sick') continue; for (let i = 0; i < L.length; i += 2) if (hyp(p.x - L[i], p.z - L[i + 1]) < 4.2 && this.lf.reach(p.m, L[i], L[i + 1]) > 0) { if (p.st === 'on' && T(p, this.t) && hyp(p.x - o.x, p.z - o.z) < 34) n++; this.cut(p, 0, 1.2); break; } } return n;
   }
   // o: S, me, isM, cam, see(x, z), snd, dim, eyes - откуда смотрят
   update(dt, o) {
@@ -43,12 +41,12 @@ export class Power {
   }
   // Лампа, от которой ложится тень того, на кого смотрим. Лучшая - та, что у него за спиной: тогда тень тянется к зрителю
   light(dt, sub, cam, r) {
-    const K = this.key, G = this.ghost, lf = this.lf; if (G) { G.t += dt; if (G.t > G.len) this.ghost = K.shift = K.only = null; }
+    const K = this.key, lf = this.lf;
     let best = -1, bv = 0, now = 0; if (sub) { const cx = cam.x - sub.x, cz = cam.z - sub.z, cd = hyp(cx, cz), ux = cd > 0.6 ? cx / cd : Math.sin(cam.yaw), uz = cd > 0.6 ? cz / cd : Math.cos(cam.yaw); this.L.forEach((p, i) => { if (p.lv < 0.35) return; const dx = sub.x - p.x, dz = sub.z - p.z; if (Math.abs(dx) > 18 || Math.abs(dz) > 18) return; const V = p.view, a = (sub.x * 2) | 0, b = (sub.z * 2) | 0; if (a < V.x0 || a > V.x1 || b < V.z0 || b > V.z1 || !V.m[(b - V.z0) * V.w + a - V.x0]) return; const d = hyp(dx, dz) || 1, v = (p.hall ? 1 : this.inHall(sub.x, sub.z) ? 0.45 : 1) * p.lv * (0.35 + Math.min(1, d / 3.5)) * (1 - d / 20) * (1.2 + (dx * ux + dz * uz) / d); if (i === K.i) now = v; if (v > bv) { bv = v; best = i; } }); }
-    if (G) best = this.L.indexOf(G.p); const change = G ? K.i !== best || !K.shift : best !== K.i && (best < 0 || now === 0 || bv > now * 1.4);
-    if (change) { K.k -= dt * 9; if (K.k <= 0) { K.k = 0; K.i = best; K.shift = G ? {} : null; this.old = 0; } } else if (K.i >= 0) K.k = Math.min(0.94, K.k + dt * 7); else K.k = 0;
+    const change = best !== K.i && (best < 0 || now === 0 || bv > now * 1.4);
+    if (change) { K.k -= dt * 9; if (K.k <= 0) { K.k = 0; K.i = best; this.old = 0; } } else if (K.i >= 0) K.k = Math.min(0.94, K.k + dt * 7); else K.k = 0;
     const p = this.L[K.i]; if (!p || !sub) { K.k = 0; return K; } if (this.lf.acc && (this.old = (this.old || 0) - 1) < 0) { this.old = 7; this.ks = lf.share(p.view ||= lf.view(p.x, p.z)); }
-    if (K.shift && G) { const a = G.x + G.vx * G.t, b = G.z + G.vz * G.t; K.shift.x = a - sub.x; K.shift.z = b - sub.z; K.x = p.x - K.shift.x; K.z = p.z - K.shift.z; K.k = Math.min(K.k, 0.94 * cl(Math.min(G.t, G.len - G.t) * 3, 0, 1)); } else { K.x = p.x; K.z = p.z; } K.y = K.shift ? 3.5 : 4.02; K.tx = sub.x; K.ty = (sub.y || 0) + (r > 2.8 ? 1.2 : 0.9); K.tz = sub.z; K.r = r; return K;
+    K.x = p.x; K.z = p.z; K.y = 4.02; K.tx = sub.x; K.ty = (sub.y || 0) + (r > 2.8 ? 1.2 : 0.9); K.tz = sub.z; K.r = r; return K;
   }
   inHall(x, z) { return HALLS.has(this.M.region[(z | 0) * this.M.W + (x | 0)]); }
   // сколько света в глазах: под ногами и впереди. По нему зрачок раскрывается и сужается

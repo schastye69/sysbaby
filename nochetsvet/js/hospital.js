@@ -68,7 +68,8 @@ export function buildHospital() {
   const lock = (x, z, c, dir) => { const [a] = DIR[dir], run = a ? [0, 1] : [1, 0]; for (let q = 0; q < c; q++) { const X = x + run[0] * q, Z = z + run[1] * q; put('lock', X, Z, X + 1, Z + 1, T.LOCK, 2.1, 2.1, dir); face[I(X, Z)] = 'nswe'.indexOf(dir); } };
   const lamp = (x, z) => { lamps.push({ id: lamps.length, x, z, y: 0 }); disc('lamp', x, z, 0.5, 3, 1); };
   const jar = (x, z) => jars.push({ id: jars.length, x, z, y: 0 });
-  const drip = (x, z) => disc('drip', x, z, 0.16, 1.9, 0), chair = (x, z) => disc('wheel', x, z, 0.42, 0.95, 0.9);
+  // капельницы и кресла стоят не намертво: это тела с массой, их двигают и роняют (loose.js)
+  const loose = [], drip = (x, z) => loose.push({ k: 'drip', x, z, yaw: R() * 6.283 }), chair = (x, z) => loose.push({ k: 'wheel', x, z, yaw: R() * 6.283 });
 
   // палаты: койки изголовьем к стене, шкафы у входа
   for (const x of [5, 8, 13, 16]) bed(x, 4, 'n'); bed(4, 13, 'w'); lock(13, 15, 3, 'n'); lock(17, 12, 2, 'w'); drip(7.2, 5.2); jar(4.6, 9.5);
@@ -82,7 +83,7 @@ export function buildHospital() {
   // часовня: скамьи рядами, проход посередине
   for (const z of [7, 9, 11]) { solid('pew', 47, z, 4, 1, 'n', 0.5); solid('pew', 53, z, 4, 1, 'n', 0.5); } solid('altar', 50, 4, 4, 1, 's', 1.05); lock(47, 15, 2, 'n'); lock(56, 15, 2, 'n'); lamp(55.5, 5.6); jar(47, 5);
   // операционная: стол под большой лампой, инструменты
-  solid('op', 65, 8, 1, 2, 'n', 0.95); table('steel', 61, 5, 2, 1, 's', 0.9); table('steel', 68, 11, 1, 2, 'e', 0.9); rack('glass', 59, 4, 1, 4, 'e', 2.1); lock(59, 11, 3, 'e'); drip(66.8, 8); drip(64, 10.6); jar(70.8, 14.6);
+  solid('op', 65, 8, 1, 2, 'n', 0.95); table('steel', 61, 5, 2, 1, 's', 0.9); table('steel', 68, 11, 1, 2, 'e', 0.9); rack('glass', 59, 4, 1, 4, 'e', 2.1); lock(59, 11, 3, 'e'); drip(66.8, 8); drip(64.3, 7.4); jar(70.8, 14.6);
   // стерилизационная: автоклавы
   disc('auto', 75, 5.6, 0.95, 1.7); disc('auto', 78.2, 5.6, 0.95, 1.7); table('steel', 80, 9, 3, 1, 's', 0.9); rack('glass', 83, 4, 1, 3, 'w', 2.1); lock(74, 15, 2, 'n'); jar(74.5, 10.5);
   // изолятор: три бокса с перегородками
@@ -116,11 +117,28 @@ export function buildHospital() {
   for (const [x, z] of [[27, 30], [72, 30], [7, 30], [92, 30]]) solid('bench', x, z, 1, 3, x % 4 ? 'w' : 'e', 0.46);
   chair(54.4, 18); chair(26, 44.4); chair(74.6, 24.4);
 
+  // остальная подвижная мелочь: у неё свой счёт случайностей, чтобы план здания от неё не менялся
+  const litter = () => {
+    const q = rng(4217), open = (x, z, r = 0.3) => { for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) { const i = I((x + a) | 0, (z + b) | 0); if (type[i] !== T.FLOOR || top[i] > 0 || gate[i]) return false; } return !discs.some((d) => Math.hypot(d.x - x, d.z - z) < d.r + r + 0.25) && !loose.some((d) => !d.y && Math.hypot(d.x - x, d.z - z) < r + 0.62); };
+    const clear = (x, z) => doors.every((d) => Math.hypot(Math.max(d.x0 - x, 0, x - d.x1), Math.max(d.z0 - z, 0, z - d.z1)) > 1.3) && holes.every((h) => Math.hypot(h.x + 0.5 - x, h.z + 0.5 - z) > 1.5), set = (k, x, z, r, yaw = q() * 6.283) => { if (!open(x, z, r) || !clear(x, z)) return false; loose.push({ k, x, z, yaw }); return true; };
+    const fore = (p, u, v) => { const [a, b] = DIR[p.dir], cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2, d = (a ? p.x1 - p.x0 : p.z1 - p.z0) / 2; return [cx + a * (d + v) - b * u, cz + b * (d + v) + a * u]; };   // перед мебелью, с лица
+    for (const p of props) {
+      const r = q(), s = q() < 0.5 ? -1 : 1;
+      if (p.k === 'bed' && r < 0.55) { const [a, b] = DIR[p.dir], cx = (p.x0 + p.x1) / 2 + a * 0.55, cz = (p.z0 + p.z1) / 2 + b * 0.55; set('drip', cx - b * s * 0.86, cz + a * s * 0.86, 0.27) || set('drip', cx + b * s * 0.86, cz - a * s * 0.86, 0.27); }   // у изголовья
+      if (p.k === 'desk') set('stool', ...fore(p, -0.1 + r * 0.3, 0.42), 0.26);
+      if (p.k === 'op') { const [x, z] = [p.x0 - 0.5, p.z1 - 0.6]; set('stool', x, z, 0.26); }
+      if (p.k === 'steel' || p.k === 'counter') { const X = p.x1 - p.x0 > p.z1 - p.z0, n = Math.max(1, Math.round((X ? p.x1 - p.x0 : p.z1 - p.z0) * (p.k === 'steel' ? 1.5 : 0.7))); for (let i = 0; i < n; i++) { const t = (i + 0.3 + q() * 0.4) / n, w = 0.3 + q() * 0.34; loose.push({ k: q() < 0.45 ? 'dish' : 'vial', x: X ? p.x0 + t * (p.x1 - p.x0) : p.x0 + w, z: X ? p.z0 + w : p.z0 + t * (p.z1 - p.z0), y: p.h, yaw: q() * 6.283 }); } }
+    }
+    // по ведру в каждой комнате, у стены и не в проходе
+    for (const o of rooms) { if (o.r === Q.COLD || o.r === Q.CHAPEL) continue; const hall = o.r === Q.HALL; for (let n = 0, m = 0; n < 60 && m < (hall && o.x1 - o.x0 > 20 ? 3 : 1); n++) { const e = (q() * 4) | 0, t = 0.08 + q() * 0.84, x = e < 2 ? o.x0 + t * (o.x1 - o.x0) : e === 2 ? o.x0 + 0.24 : o.x1 - 0.24, z = e > 1 ? o.z0 + t * (o.z1 - o.z0) : e === 0 ? o.z0 + 0.24 : o.z1 - 0.24; if (set('bin', x, z, 0.15)) m++; } }
+  };
+
   // столик с ампулами в операционной: с него начинается ночь (draw9.js), а потом он просто стоит на пути
   const lot = { x: 62.6, z: 11.2 }; disc('lot', lot.x, lot.z, 0.48, 0.93, 0);
 
+  litter();
   wire(); const buckets = index(discs, W, H);
-  const M = { W, H, ward: true, dome: { x: -99, z: -99, r: 0.1 }, pond: { x: -99, z: -99, rx: 0.1, rz: 0.1 }, type, region, top, sight, grass, arc, glass, face, gate, doors, holes, windows, rooms, props, discs, lamps, valves: [], jars, buckets, water: () => false, roof: () => CEIL,
+  const M = { W, H, ward: true, dome: { x: -99, z: -99, r: 0.1 }, pond: { x: -99, z: -99, rx: 0.1, rz: 0.1 }, type, region, top, sight, grass, arc, glass, face, gate, doors, holes, windows, rooms, props, discs, loose, lamps, valves: [], jars, buckets, water: () => false, roof: () => CEIL,
     lot, start: { x: 50, z: 33 }, spawnG: [], spawnM: { x: 50, z: 33, y: 0 }, names: Q_NAMES };
   // сколько ночного неба доходит до места: у окна светлее, в глубине коридора почти ничего
   const room = (x, z) => rooms.find((r) => x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1);

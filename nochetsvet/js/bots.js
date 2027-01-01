@@ -173,6 +173,7 @@ function decide(S, g, b) {
   if (pack); else if (m.sleep > 0) b.know = { x: m.x, z: m.z, t: S.t, vx: 0, vz: 0 };
   else if (gardenerSees(S, g) || md < 9) b.know = { x: m.x, z: m.z, t: S.t, vx: m.vx, vz: m.vz, sure: true };
   else for (const o of S.g) if (o !== g && o.state === 'free' && o.brain.know?.sure && o.brain.know.t > S.t - 0.4 && (!b.know || b.know.t < S.t - 1.5) && hyp(o.x - g.x, o.z - g.z) < 34) b.know = { ...o.brain.know, sure: false };
+  if (!pack && S.din && S.t - S.din.t < 0.5 && m.sleep <= 0 && (!b.know || b.know.t < S.din.t - 1) && hyp(S.din.x - g.x, S.din.z - g.z) < S.din.r) b.know = { x: S.din.x, z: S.din.z, t: S.din.t, vx: 0, vz: 0 };   // чудовище загремело за углом
   if (b.know && S.t - b.know.t > 9) b.know = null;
   const k = b.know, age = k ? S.t - k.t : 99, kd = k ? hyp(k.x - g.x, k.z - g.z) : 99;
   b.md = md;

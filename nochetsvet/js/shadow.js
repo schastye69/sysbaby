@@ -7,7 +7,7 @@ const target = (w, h) => {
   return new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthTexture: d });
 };
 const HALF = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-const SHIFT = new THREE.Matrix4(), SPAN = 30, AREA = 56, v = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
+const SPAN = 30, AREA = 56, v = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
 
 export class Shadows {
   constructor(r, moonDir) {
@@ -52,8 +52,8 @@ export class Shadows {
   }
   resize(q) { this.dyn?.dispose(); this.lamp?.dispose(); this.one?.dispose(); this.one = target(q.key, q.key); this.oneSize = q.key; this.fresh = true; this.dyn = target(q.dyn, q.dyn); this.lamp = q.torch ? target(q.torch, q.torch) : null; this.dynSize = q.dyn; this.n = 0; this.blank = !!this.lamp; }
   draw(t, scene, cam, clear) { const r = this.r, a = r.autoClear; r.setRenderTarget(t); r.autoClear = false; if (clear) r.clear(true, true, false); r.render(scene, cam); r.autoClear = a; }
-  people(t, scene, cam, clear, only) {
-    const f = this.at; for (const m of this.movers) { if (only) { m.mask = m.o.layers.mask; if (!only(m.o)) { m.o.layers.disable(2); continue; } } m.was = m.o.material; m.o.material = m.d; if (m.o.isSkinnedMesh) { const e = m.o.matrixWorld.elements; m.o.layers.mask = m.o.userData.only ? 4 : Math.hypot(e[12] - f.x, e[14] - f.z) < 19 ? 5 : 1; } } this.draw(t, scene, cam, clear); for (const m of this.movers) { if (only) { const own = only(m.o); m.o.layers.mask = m.mask; if (!own) continue; } m.o.material = m.was; } }
+  people(t, scene, cam, clear) {
+    const f = this.at; for (const m of this.movers) { m.was = m.o.material; m.o.material = m.d; if (m.o.isSkinnedMesh) { const e = m.o.matrixWorld.elements; m.o.layers.mask = m.o.userData.only ? 4 : Math.hypot(e[12] - f.x, e[14] - f.z) < 19 ? 5 : 1; } } this.draw(t, scene, cam, clear); for (const m of this.movers) m.o.material = m.was; }
   // focus - вокруг кого тени, torch - прожектор, own - чей фонарик: сам себе он свет не загораживает
   update(scene, focus, torch, own, all) {
     this.at = focus; this.roll(focus);
@@ -82,9 +82,9 @@ export class Shadows {
     const c = this.torchCam; c.fov = Math.min(100, torch.angle * 2 * 57.3 + 3); c.updateProjectionMatrix(); c.position.copy(torch.position); c.up.set(0, 1, 0); c.lookAt(torch.target.position); c.updateMatrix(); c.matrixWorld.copy(c.matrix); c.matrixWorldInverse.copy(c.matrix).invert(); this.uStM.copy(HALF).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     const m = c.layers.mask; if (this.still) { this.r.setRenderTarget(this.lamp); this.r.clear(true, true, false); } else this.draw(this.lamp, this.fixed, c, true); c.layers.set(2); const vis = own?.visible; if (own) own.visible = false; this.people(this.lamp, scene, c, false); if (own) own.visible = vis; c.layers.mask = m;
   }
-  // K: x, y, z - лампа, tx, ty, tz - на кого смотрит, r - размах того, кто отбрасывает тень, shift - на сколько сдвинуть тень по полу (тень без хозяина)
+  // K: x, y, z - лампа, tx, ty, tz - на кого смотрит, r - размах того, кто отбрасывает тень
   lampOver(scene, K) {
     const c = this.keyCam, d = Math.hypot(K.x - K.tx, K.y - K.ty, K.z - K.tz) || 1; c.fov = Math.min(112, Math.max(28, 2 * Math.atan(K.r / d) * 57.3)); c.updateProjectionMatrix(); c.position.set(K.x, K.y, K.z); c.up.set(Math.abs(K.x - K.tx) + Math.abs(K.z - K.tz) < 0.4 ? 1 : 0, Math.abs(K.x - K.tx) + Math.abs(K.z - K.tz) < 0.4 ? 0 : 1, 0); c.lookAt(K.tx, K.ty, K.tz); c.updateMatrix(); c.matrixWorld.copy(c.matrix); c.matrixWorldInverse.copy(c.matrix).invert();
-    this.uKeyM.copy(HALF).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); if (K.shift) this.uKeyM.multiply(SHIFT.makeTranslation(-K.shift.x, 0, -K.shift.z)); const f = this.at; this.at = { x: K.tx, z: K.tz }; this.people(this.one, scene, c, true, K.only); this.at = f;
+    this.uKeyM.copy(HALF).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); const f = this.at; this.at = { x: K.tx, z: K.tz }; this.people(this.one, scene, c, true); this.at = f;
   }
 }

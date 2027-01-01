@@ -47,5 +47,5 @@ export class Things {
 }
 const E = new THREE.Euler();
 const soft = (f) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); f(g); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-let BL, GW; const blob = () => (BL ||= soft((g) => { g.addColorStop(0, 'rgba(0,0,0,.78)'); g.addColorStop(0.35, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); })), glow = () => (GW ||= soft((g) => { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.12, 'rgba(255,240,215,.55)'); g.addColorStop(0.4, 'rgba(255,215,160,.12)'); g.addColorStop(1, 'rgba(255,200,140,0)'); }));
+let BL, GW; export const blob = () => (BL ||= soft((g) => { g.addColorStop(0, 'rgba(0,0,0,.78)'); g.addColorStop(0.35, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); })); const glow = () => (GW ||= soft((g) => { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.12, 'rgba(255,240,215,.55)'); g.addColorStop(0.4, 'rgba(255,215,160,.12)'); g.addColorStop(1, 'rgba(255,200,140,0)'); }));
 

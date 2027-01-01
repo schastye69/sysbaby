@@ -9,6 +9,7 @@ import { dangle } from './hold.js';
 import * as BITE from './bite.js';
 import * as MAUL from './maul.js';
 import { dive, floored, collapse } from './moves.js';
+import { Limp } from './limp.js';
 import { world } from './sim.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI;
@@ -227,7 +228,7 @@ export class GardenerView {
     b.head.rotation.set(cl(lp - total + breathe * 0.4 + fear * 0.05, -1, 0.85), ly, cl(-side * 0.7 - ly * 0.08, -0.4, 0.4));
     const rl = rolling ? 1 - Math.max(0, g.roll) / G.rollTime : 0; this.pivot.rotation.set(0, 0, 0); this.pivot.position.set(0, 0, 0);
     if (rolling) dive(this, rl, wrap(Math.atan2(u.x, u.z) - hy), t); else if (this.was) { Object.assign(o, { x, z, y: this.y }); G2.plant(o); S.dip.v -= 1.5; } this.was = rolling;
-    MAUL.strip(this, g.lie ? g.maul : null); this.lay = g.lie ? 0 : floored(this, g, dt, t); if (g.lie) { collapse(this, g.lie, g.maul, !!g.hang); if (g.hang) { const d = g.hang - 0.95 - g.y - 4.9 * g.lie * g.lie; if (d > 0) R.position.y += d; } } if (g.fit > 0) this.fit(g.fit, t);
+    MAUL.strip(this, g.lie ? g.maul : null); this.lay = g.lie ? 0 : floored(this, g, dt, t); if (g.lie) { const L = this.limp ||= new Limp(); if (!L.free) { collapse(this, g.lie, g.maul, !!g.hang); if (g.hang) { const d = g.hang - 0.95 - g.y - 4.9 * g.lie * g.lie; if (d > 0) R.position.y += d; } } L.step(this, g.lie, dt, !!g.hang); } else if (this.limp?.on) this.limp.reset(); if (g.fit > 0) this.fit(g.fit, t);
     // фонарь качается на своей пружине
     this.swv += (-this.sway * 90 - this.swv * 5 + (Math.sin(TAU * 2 * ph) * 15 * mv + leanF * 60)) * dt; this.sway = cl(this.sway + this.swv * dt, -0.9, 0.9); this.lan.rotation.set(this.sway - trunk * 0.3, 0, this.sway * 0.4 - side);
     const fl = (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3)) * (g.lie ? Math.max(0.03, 1 - g.lie / 7) * (Math.sin(t * 31) > 0.4 ? 0.5 : 1) : 1); this.flame.material.color.setRGB(3 * fl, 1.2 * fl, 0.34 * fl); this.lan.visible = (this.own ? !!g.bot : this.gone.value < 0.55) && !this.lan.userData.gone;

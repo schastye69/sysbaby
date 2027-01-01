@@ -3,6 +3,7 @@
 import { GRAB as Z, GARDENER as G, MONSTER as K } from './config.js';
 import { letGo } from './grip.js';
 import { bar } from './gate.js';
+import { wet, SLICK } from './slick.js';
 const hyp = Math.hypot, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), alive = (g) => g.state === 'free' && !g.bit;
 
 // до кого дотянется лапа: тот, кто ближе всех к середине взгляда
@@ -40,7 +41,7 @@ export function stepFlung(S, g, dt) {
 // Лежит. Последнюю часть этого времени может оттолкнуться и уйти кувырком: чем скорее сообразит, тем раньше встанет
 export const canRoll = (g) => g.down > 0 && g.down < g.downT * Z.wake;
 export function stepDown(S, g, dt) {
-  const M = S.map; g.down = Math.max(0, g.down - dt); const k = Math.exp(-dt * 7); g.vx *= k; g.vz *= k; g.x += g.vx * dt; g.z += g.vz * dt; M.collide(g, G.r, g.y + 0.12); g.vy -= G.gravity * dt; g.y += g.vy * dt; const gy = M.ground(g.x, g.z, 0.24, g.y + 0.4); if (g.y <= gy) { g.y = gy; g.vy = 0; g.ground = true; }
+  const M = S.map; g.down = Math.max(0, g.down - dt); const k = S.slick?.length && wet(S, g) ? Math.max(0, 1 - SLICK.lie * 9.81 * dt / (hyp(g.vx, g.vz) || 1)) : Math.exp(-dt * 7); g.vx *= k; g.vz *= k; g.x += g.vx * dt; g.z += g.vz * dt; M.collide(g, G.r, g.y + 0.12); g.vy -= G.gravity * dt; g.y += g.vy * dt; const gy = M.ground(g.x, g.z, 0.24, g.y + 0.4); if (g.y <= gy) { g.y = gy; g.vy = 0; g.ground = true; }
   if (g.in.roll && canRoll(g) && g.stamina > 6) { g.down = 0; return true; } if (g.down <= 0) { g.landT = 0.18; g.daze = Math.max(g.daze || 0, 0.12); S.emit({ t: 'getup', id: g.id, x: g.x, y: g.y, z: g.z }); } return false;
 }
 void K;

@@ -8,6 +8,9 @@ import { createMatch, step, world, land, mapKey, canSee, heard, inLeap, pull, cl
 import { mould, NEAR } from './sculpt.js';
 import { puffTexture } from './scenery.js';
 import { Dread } from './dread.js';
+import { Echo } from './echo.js';
+import { KINDS } from './items.js';
+import { Q } from './hospital.js';
 import { Things } from './things.js';
 import { Pace } from './pace.js';
 import { surf, Gfx, Governor, Lightfield, QUALITY, U, LGT, MOON_DIR, makeEnv } from './gfx.js';
@@ -31,6 +34,7 @@ import { HIDES, UNDER, LOCK, way } from './cover.js';
 import { Draw, LEAD, TABLE } from './draw9.js';
 import { maulKit, source as woundAt } from './maul.js';
 import { Gore, Scraps } from './gore.js';
+import { ground as underBodies } from './limp.js';
 
 const $ = (i) => document.getElementById(i), hyp = Math.hypot, PI = Math.PI, cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nochetsvet.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nochetsvet.' + k, JSON.stringify(v)); } catch { /* без хранилища играть можно */ } } };
@@ -70,7 +74,7 @@ async function boot() {
   lay = async (key, say) => {
     key = mapKey(key); if (M && laid === key) return; laid = key; const big = key === 'big', ward = WARDS.includes(key); land(key); say(0, big ? 'Засыпаем усадьбу снегом' : ward ? 'Строим коридоры' : 'Гасим свет'); await sleep(); await sleep(); M = world().map; U.uKin.value = M.clean ? 2.2 : 1; hub = big ? AT : ward ? { x: -13.2, z: -4.4 } : { x: 0, z: 0 }; say(0.12); await sleep();
     gfx.ground(M); lf?.tex.dispose(); lf = new Lightfield(M); lf.r = gfx.r; U.uFrost.value = 1e6; U.uCore.value.set(...(big ? CORE : [0, 0, M.W, M.H])); U.uLF.value = lf.tex; for (const l of M.lamps) lf.lamp(l.x, l.z, 15, M.clean ? [1.7, 1.8, 1.9] : [2.5, 1.32, 0.5]); for (const c of M.camps || []) lf.lamp(c.x, c.z, 13, [3.1, 1.25, 0.36]); lf.lamp(hub.x + 58.8, hub.z + 41.6, 14, [2.5, 1.32, 0.5]); lf.slot = lf.levels.length - 1; say(0.3); await sleep();
-    const nap = async (p) => { say(p); await sleep(); }; wv = big ? await buildLand(gfx, M, tex, atlas, lf, nap) : ward ? await buildWard(gfx, M, tex, lf, nap) : buildWorld(gfx, M, tex, atlas, lf, bare); lf.update(true); stage = new Stage(gfx, lf, wv, hub); lamps = lampViews(gfx.world, M, tex, ward); fires = big ? fireViews(gfx.world, M) : []; valves(tex); mb = null; dread = new Dread(M); dread.power = wv.live?.power || null; dread.see = (x, z) => !gfx.sight || gfx.sight.near(x, z, 0.6); snd.bell = big ? { x: hub.x + 52, z: hub.z - 30 } : null; if (ward) nine?.dress(wv.mats); say(1); await sleep();
+    const nap = async (p) => { say(p); await sleep(); }; wv = big ? await buildLand(gfx, M, tex, atlas, lf, nap) : ward ? await buildWard(gfx, M, tex, lf, nap) : buildWorld(gfx, M, tex, atlas, lf, bare); lf.update(true); stage = new Stage(gfx, lf, wv, hub); lamps = lampViews(gfx.world, M, tex, ward); fires = big ? fireViews(gfx.world, M) : []; valves(tex); mb = null; underBodies(ward ? M : null); air = ward ? new Echo(M) : null; snd.air = air; snd.spots = ward ? noises(M) : null; dread = new Dread(M); dread.power = wv.live?.power || null; snd.bell = big ? { x: hub.x + 52, z: hub.z - 30 } : null; if (ward) nine?.dress(wv.mats); say(1); await sleep();
   };
   await lay(whereTo(url.get('kind') || store.get('kind', 'kill')), (p, t) => bar(46 + p * 28, t)); bar(74, 'Опускаем шторы'); await sleep();
   gfx.scene.environment = makeEnv(gfx.r);
@@ -95,10 +99,16 @@ let build, grow, tune, lay, laid; async function dress(s) {
   const k = await build(s); for (const o of Object.values(kits)) for (const q of o.pack) q.show(false); for (const o of Object.values(kits)) if (o !== k) { o.m.show(false); for (const v of o.views) v.root.visible = false; }
   own?.show(false); own?.attach(null); own = k.own; eyeOf = null; set = s; kit = k; shade = k.m; views = k.views; shade.y = S ? S.mon.y : 0; for (const p of pods) p.paint(s.pod); snd.voice = s.voice; gfx.maw.color.set(s.glow); gfx.mFog.uniforms.uMawC.value.set(s.glow); if (S) snaps(); if (S && !k.warm) warm(); k.warm = true;
 }
+// Звуки пустого здания. У каждого есть место и причина: капает там, где вода; трещит, остывая, погасшая лампа; скрипит рама, на которую давит ветер
+let air = null; const noises = (M) => {
+  const wet = M.rooms.filter((r) => ['BATH', 'KITCHEN', 'LAUNDRY', 'SURGERY'].some((k) => r.r === Q[k])).flatMap((r) => [[r.x0 + 0.6, r.z0 + 0.5], [r.x1 - 0.7, (r.z0 + r.z1) / 2]]), near = (L, far) => { const N = L.filter((p) => hyp(p.x - cam.x, p.z - cam.z) < far); return N.length ? N[dice(N.length)] : null; };
+  const W = wet.map(([x, z]) => ({ x, y: 0.6, z })), F = (M.windows || []).map((w) => ({ x: w.x + 0.5, y: 2, z: w.z + 0.5 }));
+  return { drip: () => near(W, 26), creak: () => near(F, 24), tick: () => { const L = wv.live?.power?.L; if (!L) return null; const p = near(L.filter((p) => p.st === 'off' || p.st === 'dead' || p.st === 'sick'), 24); return p && { x: p.x, y: 3.9, z: p.z }; } };
+};
 // Чем закрыт звук от уха: [кирпич и стволы, стёкла]
 const wall = (() => { const R = [0, 0]; return (x, y, z) => {
   const e = snd.ear, dx = x - e.x, dy = y - e.y, dz = z - e.z, n = Math.min(90, Math.ceil(hyp(dx, dz) / 0.45)); let b = 0, g = 0, wb = false, wg = false;
-  for (let i = 1; i < n; i++) { const t = i / n, px = e.x + dx * t, py = Math.max(0.05, e.y + dy * t), pz = e.z + dz * t; if (px < 0 || pz < 0 || px >= M.W || pz >= M.H || py > 4.2) { wb = wg = false; continue; } const sb = M.solidAt(px, py, pz), sg = !sb && M.type[(pz | 0) * M.W + (px | 0)] === T.WALL; if (sb && !wb) b++; if (sg && !wg) g++; wb = sb; wg = sg; }
+  for (let i = 1; i < n; i++) { const t = i / n, px = e.x + dx * t, py = Math.max(0.05, e.y + dy * t), pz = e.z + dz * t; if (px < 0 || pz < 0 || px >= M.W || pz >= M.H || py > 4.2) { wb = wg = false; continue; } const q = M.gate?.[(pz | 0) * M.W + (px | 0)], sb = M.solidAt(px, py, pz) || !!q && py > q.y, sg = !sb && M.type[(pz | 0) * M.W + (px | 0)] === T.WALL; if (sb && !wb) b++; if (sg && !wg) g++; wb = sb; wg = sg; }
   R[0] = b; R[1] = g; return R;
 }; })();
 const pace = new Pace(); let frozen = false, things = null, nook = null, saltM, gore, scraps, wheels = [];
@@ -131,12 +141,12 @@ let lum = 1; const LREF = 1.5;
 function gridlight(dt, m) {
   const W = wv.live?.power; gfx.sh.key = W ? W.key : null; if (!W) return; const go = playing || mode !== 'play', me0 = cam.who || me, see = (x, z) => !gfx.sight || gfx.sight.near(x, z, 0.6);
   W.update(go ? dt : 0, { S, cam, snd: mode === 'play' ? snd : null, dim: dread.dim }); let sub = null, r = 2.6;
-  if (mode !== 'play') { sub = stage.mon; r = 3; } else if (W.ghost) { sub = m; r = 3; } else if (me0 === m || (!m.hid && m.sleep <= 0 && hyp(m.x - cam.x, m.z - cam.z) < 24)) { sub = m; r = 3; }
+  if (mode !== 'play') { sub = stage.mon; r = 3; } else if (me0 === m || (!m.hid && m.sleep <= 0 && hyp(m.x - cam.x, m.z - cam.z) < 24)) { sub = m; r = 3; }
   else { let bd = 10; const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); sub = me0; for (const g of S.g) if (g !== me0 && g.state === 'free' && !g.hid) { const dx = g.x - cam.x, dz = g.z - cam.z, d = hyp(dx, dz); if (d < bd && (dx * s + dz * c) / (d || 1) > 0.6 && see(g.x, g.z)) { bd = d; sub = g; } } }
-  const K = W.light(dt, sub, cam, r); K.moon = gfx.q.geo < 2 && nearWindow(cam.x, cam.z); if (W.ks) LGT.uKs.value = W.ks; if (W.ghost && K.shift) K.only = beastMesh; lum = W.eye(dt, cam);
+  const K = W.light(dt, sub, cam, r); K.moon = gfx.q.geo < 2 && nearWindow(cam.x, cam.z); if (W.ks) LGT.uKs.value = W.ks; lum = W.eye(dt, cam);
   wv.live.tv && (wv.live.tv.flat.value = flat > 0 ? 1 : 0); if (go) flat -= dt;
 }
-const eyeOpen = (beast) => cl((LREF / (lum + 0.04)) ** (beast ? 0.3 : 0.2), 0.86, beast ? 2 : 1.6); let flat = 0; const nearWindow = (x, z) => M.windows.some((w) => Math.abs(w.x - x) < 9 && Math.abs(w.z - z) < 9), beastSet = new Set(), beastMesh = (o) => { if (beastSet.of !== shade) { beastSet.clear(); beastSet.of = shade; for (const r of [shade.root, ...(shade.extra || []), shade.limbs]) r?.traverse((q) => beastSet.add(q)); } return beastSet.has(o); };
+const eyeOpen = (beast) => cl((LREF / (lum + 0.04)) ** (beast ? 0.3 : 0.2), 0.86, beast ? 2 : 1.6); let flat = 0; const nearWindow = (x, z) => M.windows.some((w) => Math.abs(w.x - x) < 9 && Math.abs(w.z - z) < 9);
 function reset() { wv?.live?.power?.reset(); flat = 0; lum = 1; gore?.clear(); gore?.map(M); gore?.old(); scraps?.clear(); for (const v of kit ? [kit.m, ...kit.pack] : []) { v.fed = 0; if (v.gore) v.gore.value = 0; } shade = kit.m; for (const v of [kit.m, ...kit.pack]) { v.fp?.(false); v.sharp(false); v.show(false); } cast = []; bodies.clear(); snaps(); mode === 'play' && crew(); shade.y = S.mon.y; for (const p of pods) p.k = 0; if (P) P.p.length = 0; }
 const snaps = () => { views.forEach((v, i) => { const g = S.g[i]; if (!g || S.big) { v.root.visible = false; return; } pose(v, g); }); };
 
@@ -253,7 +263,7 @@ function events() {
   for (const e of S.events) {
     if (e.t === 'turned') become(e); if (mode === 'play') news(e); if (e.t === 'hunt' && S.mons.length > 1) { if (S.t < (S.cryT || 0) && e.m !== me?.id) e.t = 'hunt2'; else S.cryT = S.t + 3; }   // стая не воет хором
     const mine = me && e.id === me.id && e.t !== 'lit' && e.t !== 'smash' && e.t !== 'fade' && e.t !== 'valve', d = e.x !== undefined ? hyp(e.x - cam.x, e.z - cam.z) : 0;
-    if (mode === 'play') { if (e.t === 'end') e.good = (e.who === 'monster') === (me === S.mon); snd.event(e, me?.id); if (e.t === 'step' && mine && me !== S.mon) dread.step(e, me, cam.yaw, snd); }
+    if (mode === 'play') { if (e.t === 'end') e.good = (e.who === 'monster') === (me === S.mon); snd.event(e, me?.id); if (e.t === 'step' && mine && me !== S.mon) { if (air) snd.answer(e, air, hyp(me.vx, me.vz) > 1 ? Math.atan2(me.vx, me.vz) : cam.yaw); else dread.step(e, me, cam.yaw, snd); } }
     spill(e, d);
     if (d < 34) switch (e.t) {
       case 'step': if (e.water) { FX.splash(P, e.x, e.z, 5, 0.6); ripple(e.x, e.z, 0.5); } else if (e.grass && Math.random() < 0.5) FX.leaves(P, e.x, e.y, e.z, 1); else if (e.loud > 12 && d < 16) FX.dust(P, e.x, e.y, e.z, 1, 0.5); break;
@@ -270,7 +280,9 @@ function events() {
       case 'bowl': FX.dust(P, e.x, 0.2, e.z, 26, 1.5); if (d < 9) cam.shake = Math.max(cam.shake, 0.03 * (9 - d)); break; case 'hurl': FX.shadow(P, e.x, e.y ?? 1.4, e.z, 10); break; case 'getup': FX.dust(P, e.x, e.y, e.z, 4, 0.5); break;
       case 'seize': FX.dust(P, e.x, e.y, e.z, 8, 0.9); break; case 'thud': FX.dust(P, e.x, e.y - 0.5, e.z, 3 + e.v * 2, 0.7); break; case 'slipped': FX.dust(P, e.x, e.y, e.z, 9, 1); break; case 'fend': FX.leaves(P, e.x, e.y, e.z, S.body === 'root' ? 6 : 0); break;
       case 'hide': case 'unhide': if (e.k === 'hay') FX.leaves(P, e.x, 0.8, e.z, 7); else FX.dust(P, e.x, 0.1, e.z, 5, 0.5); break; case 'gasp': if (!mine) FX.breath(P, e.x, e.y + 0.4, e.z, 5); break; case 'sniff': FX.breath(P, e.x, e.y, e.z, 4); break;
-      case 'jar': FX.salt(P, e.x, e.y, e.z); break; case 'crash': FX.dust(P, e.x, e.y, e.z, 9, 0.9); break; case 'knock': if (e.v > 2.4) FX.dust(P, e.x, e.y, e.z, 2, 0.35); break; case 'plop': FX.splash(P, e.x, e.z, 7, 0.7); ripple(e.x, e.z, 0.7); break; case 'stun': FX.shadow(P, e.x, e.y - 1.4, e.z, 30); break;
+      case 'slip': for (let i = 0; i < 4; i++) FX.drip(P, e.x, e.y + 0.14, e.z, e.y); if (e.id === me?.id && mode === 'play') { kickR.v += (Math.random() < 0.5 ? -1 : 1) * 0.5; kickP.v -= 0.22; } break;
+      case 'bump': if (mine && mode === 'play') { const a = Math.atan2(e.x - me.x, e.z - me.z) - cam.yaw, k = Math.min(0.5, e.j * 0.004); kickP.v -= Math.cos(a) * k * 0.9; kickR.v += Math.sin(a) * k; } break;   // толчок от предмета приходит в тело оттуда, где он стоит
+      case 'jar': FX.salt(P, e.x, e.y, e.z); break; case 'crash': if (e.k === 'vial') FX.splash(P, e.x, e.z, 6, 0.5); FX.dust(P, e.x, e.y, e.z, 9, 0.9); break; case 'knock': if (e.v > 2.4) FX.dust(P, e.x, e.y, e.z, 2, 0.35); break; case 'plop': FX.splash(P, e.x, e.z, 7, 0.7); ripple(e.x, e.z, 0.7); break; case 'stun': FX.shadow(P, e.x, e.y - 1.4, e.z, 30); break;
     }
     if (mode === 'play') {
       const m = me === S.mon;
@@ -457,7 +469,7 @@ function draw(dt, a) {
   gfx.veil.length = 0;
   for (const o of S.mons) {
     if (o.hid) { if (!S.big) viewOf(o).show(false); continue; } if (S.big && !bodies.has(o)) continue; const v = viewOf(o), d = hyp(o.x - cam.x, o.z - cam.z), on = d < Math.min(60, gfx.q.far + 14) && (o === me || !gfx.sight || gfx.sight.near(o.x, o.z, 2.8)) && (!many || o === me || d < 5 || (d < gfx.q.far + 3 && fr.intersectsSphere(ball.set(v3.set(o.x, o.y + 1.4, o.z), 2.6)))); if (many && !on) { v.show(false); continue; }
-    let prey = null, pd = 12; for (const g of S.g) if (g.state !== 'out') { const d = hyp(g.x - o.x, g.z - o.z); if (d < pd && (g.state === 'free' ? o.chasing || d < 4 : o.eat > 0)) { pd = d; prey = g; } } if (o.grab) prey = S.g[o.grab.g]; v.update(o, a, dt, t, prey); v.show(on); v.cast(d <= cut); if (M.clean) { if (!on && d < 24 && o.sleep <= 0 || wv.live.power.ghost && o === m) gfx.veil.push([v, on]); }
+    let prey = null, pd = 12; for (const g of S.g) if (g.state !== 'out') { const d = hyp(g.x - o.x, g.z - o.z); if (d < pd && (g.state === 'free' ? o.chasing || d < 4 : o.eat > 0)) { pd = d; prey = g; } } if (o.grab) prey = S.g[o.grab.g]; v.update(o, a, dt, t, prey); v.show(on); v.cast(d <= cut); if (M.clean) { if (!on && d < 24 && o.sleep <= 0) gfx.veil.push([v, on]); }
   } const sv = !m.hid && vis(m.x, m.z, 60, 2.8);
   lf.levels[stage.slot] = 0; lamps.forEach((l, i) => { l.update(S.lamps[i], dt, t); const dc = hyp(l.l.x - cam.x, l.l.z - cam.z); l.near(dc < gfx.q.far + 14 && (!gfx.sight || gfx.sight.near(l.l.x, l.l.z, 1))); if (S.big && dc > 55) { lf.levels[i] = S.lamps[i].lit ? 1 : 0; return; } let v = l.level(), d = 99; for (const o of S.mons) if (o.sleep <= 0) d = Math.min(d, hyp(l.l.x - o.x, l.l.z - o.z)); if (d < 10) v *= 1 - (1 - d / 10) * 0.55 * (0.5 + 0.5 * Math.sin(t * 31) * Math.sin(t * 17.3)); lf.levels[i] = v * dread.dim; }); fires.forEach((o, i) => { const l = S.camps[i].lit, d = hyp(o.c.x - cam.x, o.c.z - cam.z); o.update(l, dt, t); o.near(d < gfx.q.far + 14); lf.levels[lamps.length + i] = d < 55 ? o.level() : l ? 0.86 : 0; if (l && d < 24 && Math.random() < dt * 7) FX.ember(P, o.c.x, 0.7, o.c.z); }); gridlight(dt, m); if ((gfx.frame & 1) === 0) lf.update();
 
@@ -470,7 +482,7 @@ function draw(dt, a) {
     if (S.kill?.plague) break; if (playing && g.hurt && !g.lie && g.state === 'free' && !g.hid && vis(g.x, g.z, 18)) { g.bl = (g.bl || 0) + dt * 7; while (g.bl > 1) { g.bl--; FX.drip(P, g.x, g.y + 1.05, g.z, g.y); } }
     if (!g.lie || !S.kill) continue; const v = cast[g.id]; if (!v) continue; const seen = v.root.visible;
     if (g.maul && playing && g.lie < 6.5 && seen && vis(g.x, g.z, 22)) { v.pu = (v.pu ?? 1) + dt * (2.7 - g.lie * 0.3); if (v.pu > 1) { v.pu -= 1; woundAt(v, g.maul, v3); FX.gush(P, v3.x, v3.y, v3.z, 1 - g.lie / 7, g.fall + (g.maul.seed - 0.5) * 2 + Math.sin(g.lie * 5) * 0.4, g.y); } }
-    if (g.lie > 0.7 && !gore.has(g.id)) { v.root.updateMatrixWorld(true); if (g.maul) woundAt(v, g.maul, v3); else v3.setFromMatrixPosition(v.b.hips.matrixWorld); if (hyp(v3.x - g.x, v3.z - g.z) > 2.5) v3.set(g.x, 0, g.z); gore.pool(g.id, v3.x, g.y, v3.z, g.maul ? 2.1 : 1.1, 5); if (g.maul) gore.pool('b' + g.id, (v3.x + g.x) / 2, g.y, (v3.z + g.z) / 2, 1.35, 11); }
+    if (g.lie > 0.7 && !gore.has(g.id)) { v.root.updateMatrixWorld(true); if (g.maul) woundAt(v, g.maul, v3); else v3.setFromMatrixPosition(v.b.hips.matrixWorld); if (hyp(v3.x - g.x, v3.z - g.z) > 2.5) v3.set(g.x, 0, g.z); if (g.maul) gore.lean(v3.x, v3.y, v3.z); gore.pool(g.id, v3.x, g.y, v3.z, g.maul ? 2.1 : 1.1, 5); if (g.maul) gore.pool('b' + g.id, (v3.x + g.x) / 2, g.y, (v3.z + g.z) / 2, 1.35, 11); }
   }
   for (const o of [shade, ...kit.pack]) { if (o.gore) o.gore.value += (Math.min(1, (o.fed || 0) * 0.42) - o.gore.value) * k(2.5); if (o.drool > 0 && playing) { o.drool -= dt; o.dr = (o.dr || 0) + dt * o.drool * 1.6; while (o.dr > 1) { o.dr--; if (o.root.visible && !o.own) FX.drip(P, o.maw.x, o.maw.y - 0.05, o.maw.z, S.mon.y); } } }
   gore.update(playing ? dt : 0, S, isM, gfx.fx.exp, gfx.cam.aspect); scraps.update(playing ? dt : 0, gfx.cam, 30);
@@ -516,7 +528,8 @@ function draw(dt, a) {
     }
     if (playing) {
       const E = snd.ear, room = M.regionAt(cam.x, cam.z), alive = o.state === 'free' || o.state === 'held'; E.x = cam.x; E.y = cam.y; E.z = cam.z; E.yaw = cam.yaw; E.pitch = cam.pitch;
-      if (!isM && alive && !S.over) dread.update(dt, { o, yaw: cam.yaw, snd, near, fear, dist: al ? d : 999, lit: nl !== null && nd < 12, still: hyp(o.vx, o.vz) < 0.2, crowd: S.g.some((g) => g !== o && g.state === 'free' && hyp(g.x - o.x, g.z - o.z) < 9) });
+      air?.listen(cam.x, cam.z); if (!isM && alive && !S.over) dread.update(dt, { S, o, yaw: cam.yaw, snd, near, fear, dist: al ? d : 999, lit: nl !== null && nd < 12, still: hyp(o.vx, o.vz) < 0.2, crowd: S.g.some((g) => g !== o && g.state === 'free' && hyp(g.x - o.x, g.z - o.z) < 9) });
+      if (air) { let b = null, bd = 24; for (const q of S.loose) if (!q.rest && KINDS[q.k].m > 2) { const v = hyp(q.vx, q.vz), d = hyp(q.x - cam.x, q.z - cam.z) - v; if (v > 0.4 && q.y < 0.6 && d < bd) { bd = d; b = { x: q.x, y: 0.1, z: q.z, v }; } } snd.rolling(playing ? b : null); }
       snd.frame(dt, { near: isM ? 0 : near, fear: isM ? 0 : fear, cold: S.big ? cl(1 - (S.frost - M.depth(cam.x, cam.z)) / 26, 0, 1) : 0, chase: chaseV * (isM ? 0.5 : 1), quiet: dread.quiet, room, isM, alive: alive && !S.over, stam: isM ? 1 : o.stamina / 100, sneak: o.sneak, hold: !isM && !!o.hid?.hush, box: !isM && o.hid && o.hid.ph === 'on' && HIDES[o.hid.k].lid ? 1 - o.hid.peek * 0.6 : 0, hurt: !isM && o.hurt ? 1 - o.hurt * 0.55 : 0, lamp: nl !== null ? { x: lamps[nl].l.x, y: lamps[nl].l.y, z: lamps[nl].l.z, v: lf.levels[nl] } : null, mon: isM || !al ? null : { x: m.x, y: m.y + 1.9, z: m.z, chase: m.chasing, v: hyp(m.vx, m.vz) } });
     } }
   f.hurt = Math.max(play && me.state === 'pod' ? 0.34 : 0, f.hurt - dt * 0.8); f.flash.multiplyScalar(Math.exp(-dt * 7)); if (S.over && play) { if (S.over.who === 'gardeners') f.flash.setRGB(0.5, 0.26, 0.09).multiplyScalar(Math.min(1, (f.end = (f.end || 0) + dt) / 3)); else f.fade = Math.max(0.12, f.fade - dt * 0.3); } else { f.end = 0; f.fade = play && me.state === 'turn' ? Math.min(f.fade, cl(me.turnT / 0.6, 0, 1)) : Math.min(1, f.fade + dt * 0.9); }
@@ -526,7 +539,7 @@ function draw(dt, a) {
 
 // ---------------------------------------------------------------- интерфейс
 // подсказки: в первых двух ночах и по желанию, дальше только сам мир
-const learn = Object.assign({ grip: 0, hid: 0, prey: 0, claw: 0, skull: 0, floor: 0 }, store.get('learn', {})), lesson = (k) => { if (learn[k] < 9) { learn[k]++; store.set('learn', learn); } }, still = () => { inp.sneak = false; $('bD').classList.remove('on'); };
+const learn = Object.assign({ grip: 0, wound: 0, hid: 0, prey: 0, claw: 0, skull: 0, floor: 0 }, store.get('learn', {})), lesson = (k) => { if (learn[k] < 9) { learn[k]++; store.set('learn', learn); } }, still = () => { inp.sneak = false; $('bD').classList.remove('on'); };
 const helped = () => opt.help || tutorial !== 99, aids = () => document.body.classList.toggle('help', !!opt.help);
 const toast = (s, c, t, must) => { if (!must && !helped()) return; const e = $('toast'); e.textContent = s; e.className = `on ${c}`; toastT = t; };
 function crew() { $('crew').innerHTML = S.big ? '' : S.g.map((g) => `<li id="c${g.id}"><svg viewBox="0 0 40 40" style="--c:#${g.look.coat.toString(16).padStart(6, '0')}"><path class="hood" d="M20 3C10 4 7 15 7 25c0 6 3 11 13 11s13-5 13-11C33 15 30 4 20 3z"/><ellipse class="face" cx="20" cy="22" rx="7.500" ry="9"/><circle class="ring" cx="20" cy="20" r="18" pathLength="100"/></svg>${g === me ? 'Вы' : g.name}</li>`).join(''); }
@@ -569,13 +582,15 @@ function mini(c) {
   x.save(); x.translate(me.x * s, me.z * s); x.rotate(-cam.yaw + PI); x.fillStyle = mon ? '#ff4458' : '#fff'; x.beginPath(); x.moveTo(0, -11); x.lineTo(7, 8); x.lineTo(-7, 8); x.fill(); x.restore();
 }
 const pool = []; const mk = (i) => pool[i] || (pool[i] = (() => { const e = document.createElement('div'); e.innerHTML = '<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21"/><circle class="v" cx="25" cy="25" r="21" pathLength="100"/><path/></svg><span></span>'; $('marks').append(e); return e; })());
+// Знак лампы не висит в воздухе всю ночь: он есть, пока игра о лампах рассказывает, и при первых трёх ранах. Дальше лампы ищут глазами
+let hurtWas = false; const guide = () => { if (!!me.hurt !== hurtWas) { hurtWas = !!me.hurt; if (hurtWas) lesson('wound'); } if (!helped()) return false; if (me.hurt) return (learn.wound || 0) <= 3; const L = (S.pack ? TUTP : M.ward ? TUTW : TUTK).gardener, q = L[tutorial]; return !!q && /амп[уы]/.test(q[0]) && S.mon.sleep <= 0; };
 const SH = { home: 'M25 11 12 21v16h26V21zM18 24h5v9h-5zm9 0h5v9h-5z', hurt: 'M21 12h8v9h9v8h-9v9h-8v-9h-9v-8h9z', pod: 'M25 11c-7 1-9 8-9 14 0 7 3 12 9 12s9-5 9-12c0-6-2-13-9-14z', lamp: 'M25 10a9 9 0 0 0-5 16v5h10v-5a9 9 0 0 0-5-16zM20 33h10v3H20z', sense: 'M25 14a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM15 38c0-7 4-11 10-11s10 4 10 11z' };
 function marks() {
   const L = [], mon = me === S.mon, all = opt.help;
   // мороз близко: знак показывает, где ближайшие ворота оранжереи
   if (S.big && !mon && me.state === 'free' && !S.over && S.frost - M.depth(me.x, me.z) < 20 && M.depth(me.x, me.z) > 2) { let b = null, bd = 1e9; for (const q of GATES_AT) { const d = hyp(q[0] - me.x, q[1] - me.z); if (d < bd) { bd = d; b = q; } } L.push({ k: 'home', x: b[0] + 0.5, y: 2.6, z: b[1] + 0.5, v: me.cold || 0 }); }
   for (const g of S.g) { if (g.state === 'pod' && g !== me) L.push({ k: 'pod', x: g.x, y: g.y + 2.3, z: g.z, v: g.podT / g.podMax }); if (all && !mon && g.hurt && g !== me && g.state === 'free' && hyp(g.x - me.x, g.z - me.z) < 30) L.push({ k: 'hurt', x: g.x, y: g.y + 2.2, z: g.z, v: g.healing ? g.heal : g.hurt }); if (mon && ((S.mon.sense > 0 && heard(S, g)) || S.mon.scent === g.id && g.state === 'free') && !(hyp(g.x - S.mon.x, g.z - S.mon.z) < 10 && canSee(S, g))) L.push({ k: 'sense', x: g.x, y: g.y + 1.2, z: g.z, v: 0, a: S.mon.sense > 0 ? 0.92 : 0.35 + 0.4 * Math.max(0, 1 - ((cam.pulse || 0) % 1) * 1.4) }); }
-  if (mon) { if (all) for (const l of S.lamps) if (l.lit) L.push({ k: 'lamp', x: l.x, y: l.y + 3.7, z: l.z, v: 1 }); for (const q of S.noises) if (S.t - q.t < 0.7 && hyp(q.x - me.x, q.z - me.z) < q.r && q.r > 7) L.push({ k: 'sense', x: q.x, y: 0.8, z: q.z, v: 0, a: 1 - (S.t - q.t) / 0.7 }); } else if (helped()) { let b = null, bd = 1e9; const lit = me.hurt && S.lamps.some((l) => l.lit); for (const l of S.lamps) if (lit ? l.lit : !l.lit && l.cool <= 0) { const d = hyp(l.x - me.x, l.z - me.z); if (d < bd) { bd = d; b = l; } } if (b && me.state === 'free' && bd > 3) L.push({ k: 'lamp', x: b.x, y: b.y + 3.7, z: b.z, v: lit ? 1 : b.prog }); }
+  if (mon) { if (all) for (const l of S.lamps) if (l.lit) L.push({ k: 'lamp', x: l.x, y: l.y + 3.7, z: l.z, v: 1 }); for (const q of S.noises) if (S.t - q.t < 0.7 && hyp(q.x - me.x, q.z - me.z) < q.r && q.r > 7) L.push({ k: 'sense', x: q.x, y: 0.8, z: q.z, v: 0, a: 1 - (S.t - q.t) / 0.7 }); } else if (all || guide()) { let b = null, bd = 1e9; const lit = me.hurt && S.lamps.some((l) => l.lit); for (const l of S.lamps) if (lit ? l.lit : !l.lit && l.cool <= 0) { const d = hyp(l.x - me.x, l.z - me.z); if (d < bd) { bd = d; b = l; } } if (b && me.state === 'free' && bd > 3) L.push({ k: 'lamp', x: b.x, y: b.y + 3.7, z: b.z, v: lit ? 1 : b.prog }); }
   // у правого края стоит колонка кнопок: знаки прижимаются левее неё
   const w = innerWidth, h = innerHeight; L.slice(0, 16).forEach((o, i) => { const e = mk(i); v3.set(o.x, o.y, o.z).project(gfx.cam); let x = v3.x, y = v3.y; const b = v3.z > 1; if (b) { x = -x; y = -1; } const m = Math.max(Math.abs(x) / (x > 0 ? 0.76 : 0.9), Math.abs(y) / 0.72);  if (m > 1) { x /= m; y /= m; } e.className = `mk ${o.k}`; e.style.transform = `translate(${((x + 1) / 2 * w).toFixed(1)}px,${((1 - y) / 2 * h).toFixed(1)}px)`; e.style.opacity = o.a ?? 0.92; e.hidden = false; const c = e.firstChild.children; c[1].style.strokeDasharray = `${o.v * 100} 100`; if (e.dataset.k !== o.k) { e.dataset.k = o.k; c[2].setAttribute('d', SH[o.k]); } e.lastChild.textContent = o.k === 'sense' || !(all || o.k === 'home') ? '' : `${Math.round(hyp(o.x - me.x, o.z - me.z))} м`; }); for (let i = L.length; i < pool.length; i++) pool[i].hidden = true;
 }

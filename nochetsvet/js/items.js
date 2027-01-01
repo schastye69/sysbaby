@@ -3,8 +3,8 @@
 import { T, R as ROOM, DOME, rng } from './map.js';
 const hyp = Math.hypot, cl = (v, a, b) => Math.max(a, Math.min(b, v)), GR = 9.81, SUB = 4, OUT = [ROOM.NONE, 11, 14], TALL = 2.7, SOFT = [ROOM.NONE, 11];
 
-const ring = (n, r, y, k = 0) => Array.from({ length: n }, (_, i) => [Math.cos((i + k) * 6.2832 / n) * r, y, Math.sin((i + k) * 6.2832 / n) * r]);
-const drum = (m, r, h) => { const a = m * (3 * r * r + h * h) / 12; return [a, m * r * r / 2, a]; };
+export const ring = (n, r, y, k = 0) => Array.from({ length: n }, (_, i) => [Math.cos((i + k) * 6.2832 / n) * r, y, Math.sin((i + k) * 6.2832 / n) * r]);
+export const drum = (m, r, h) => { const a = m * (3 * r * r + h * h) / 12; return [a, m * r * r / 2, a]; };
 // hand: 0 левая, 1 правая. e - упругость, mu - трение, brk - с какой скорости удара бьётся, loud - насколько громче прочих, low - на сколько центр выше опоры, когда вещь стоит или лежит
 export const KINDS = {
   torch: { name: 'Фонарик', hand: 0, m: 0.34, r: 0.0185, e: 0.3, mu: 0.42, loud: 1.15, low: 0.0185, I: [0.34 * 0.0021, 0.34 * 0.0021, 0.34 * 0.00036], pts: [[0, 0, -0.072], [0, 0, -0.024], [0, 0, 0.024], [0, 0, 0.06]] },
@@ -14,7 +14,7 @@ export const KINDS = {
 
 // ---- повороты
 const qmul = (o, a, b) => { const [x, y, z, w] = a, [X, Y, Z, W] = b; o[0] = w * X + x * W + y * Z - z * Y; o[1] = w * Y - x * Z + y * W + z * X; o[2] = w * Z + x * Y - y * X + z * W; o[3] = w * W - x * X - y * Y - z * Z; return o; };
-const rot = (q, v, o) => { const [x, y, z, w] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); o[0] = v[0] + w * a + y * c - z * b; o[1] = v[1] + w * b + z * a - x * c; o[2] = v[2] + w * c + x * b - y * a; return o; };
+export const rot = (q, v, o) => { const [x, y, z, w] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); o[0] = v[0] + w * a + y * c - z * b; o[1] = v[1] + w * b + z * a - x * c; o[2] = v[2] + w * c + x * b - y * a; return o; };
 const back = (q, v, o) => { const [x, y, z, w] = q, a = 2 * (z * v[1] - y * v[2]), b = 2 * (x * v[2] - z * v[0]), c = 2 * (y * v[0] - x * v[1]); o[0] = v[0] + w * a - (y * c - z * b); o[1] = v[1] + w * b - (z * a - x * c); o[2] = v[2] + w * c - (x * b - y * a); return o; };
 export const quat = (ax, ay, az, a) => { const s = Math.sin(a / 2), l = hyp(ax, ay, az) || 1; return [ax / l * s, ay / l * s, az / l * s, Math.cos(a / 2)]; };
 // поворот, при котором ось z вещи смотрит туда же, куда взгляд
@@ -31,7 +31,8 @@ const C = [];   // касания этого подшага: [номер шар�
 // дно пруда уходит вниз от берега полого
 const base = (M, x, z) => { if (!M.water(x, z)) return M.skin ? M.skin(x, z) : 0; const o = M.pond, k = ((x - o.x) / o.rx) ** 2 + ((z - o.z) / o.rz) ** 2; return -0.28 * Math.min(1, (1 - k) * 3.5); };
 
-function touch(M, b, i, x, y, z, r) {
+// long - вещь длинная или высокая: её точка может лечь на стол, хотя середина ниже столешницы
+function touch(M, b, i, x, y, z, r, long) {
   const W = M.W, g = base(M, x, z); if (y - r < g) C.push([i, 0, 1, 0, g - y + r]);
   const top = roof(M, x, z); if (y + r > top && b.y < top) C.push([i, 0, -1, 0, y + r - top]);
   const dx = x - M.dome.x, dz = z - M.dome.z, dd = hyp(dx, dz), lim = M.dome.r + 0.05, R = Math.max(r, 0.002);
@@ -40,10 +41,11 @@ function touch(M, b, i, x, y, z, r) {
     if (!out && M.arc[k]) { if (dd < lim) { if (dd + r > lim) C.push([i, -dx / dd, 0, -dz / dd, dd + r - lim]); continue; } if (hyp(b.x - M.dome.x, b.z - M.dome.z) < lim) { C.push([i, -dx / dd, 0, -dz / dd, dd + r - lim]); continue; } }
     let x0 = tx, x1 = tx + 1, z0 = tz, z1 = tz + 1; if (ty === T.FENCE) { if (slab(M, tx, tz)) { x0 = tx + 0.44; x1 = tx + 0.56; } else { z0 = tz + 0.44; z1 = tz + 0.56; } }
     if (x < x0 - r || x > x1 + r || z < z0 - r || z > z1 + r) continue;
-    if (b.y > h - 0.004 && h < TALL) { C.push([i, 0, 1, 0, h - y + r]); continue; }
+    const up = h - y + r, low = h < TALL; if (b.y > h - 0.004 && low && (!long || up < 0.08 || (b.x > x0 && b.x < x1 && b.z > z0 && b.z < z1))) { C.push([i, 0, 1, 0, up]); continue; }
     // с какой стороны вещь подошла, туда её и вернёт. Стык двух соседних клеток стеной не считается
-    const solid = (a, c) => { if (a < 0 || c < 0 || a >= W || c >= M.H) return true; const q = c * W + a; return M.type[q] === T.VOID || (M.type[q] !== T.FENCE && M.top[q] > b.y); };
-    let sx = b.x < x0 ? x0 - b.x : b.x > x1 ? b.x - x1 : -1, sz = b.z < z0 ? z0 - b.z : b.z > z1 ? b.z - z1 : -1; if (sx > 0 && ty !== T.FENCE && solid(tx + (b.x < x0 ? -1 : 1), tz)) sx = -1; if (sz > 0 && ty !== T.FENCE && solid(tx, tz + (b.z < z0 ? -1 : 1))) sz = -1; if (sx < 0 && sz < 0) continue;
+    const solid = (a, c) => { if (a < 0 || c < 0 || a >= W || c >= M.H) return true; const q = c * W + a; return M.type[q] === T.VOID || (M.type[q] !== T.FENCE && M.top[q] > (long ? y : b.y)); };
+    let sx = b.x < x0 ? x0 - b.x : b.x > x1 ? b.x - x1 : -1, sz = b.z < z0 ? z0 - b.z : b.z > z1 ? b.z - z1 : -1; if (sx > 0 && ty !== T.FENCE && solid(tx + (b.x < x0 ? -1 : 1), tz)) sx = -1; if (sz > 0 && ty !== T.FENCE && solid(tx, tz + (b.z < z0 ? -1 : 1))) sz = -1; if (sx < 0 && sz < 0) { if (long && low && b.y > h - 0.004) C.push([i, 0, 1, 0, up]); continue; }
+    if (long && low) { const side = sx > sz ? (b.x < x0 ? x + r - x0 : x1 - x + r) : b.z < z0 ? z + r - z0 : z1 - z + r; if (up < Math.min(side, 0.06)) { C.push([i, 0, 1, 0, up]); continue; } }
     if (sx > sz) { const s = b.x < x0 ? -1 : 1; C.push([i, s, 0, 0, s < 0 ? x + r - x0 : x1 - x + r]); } else { const s = b.z < z0 ? -1 : 1; C.push([i, 0, 0, s, s < 0 ? z + r - z0 : z1 - z + r]); }
   }
   // опущенная штора: вещь ударяется о полотно и отскакивает на ту сторону, с которой прилетела
@@ -51,7 +53,7 @@ function touch(M, b, i, x, y, z, r) {
   const L = x > 0 && z > 0 && x < W && z < M.H ? M.buckets[(z | 0) * W + (x | 0)] : null;
   if (L) for (const d of L) {
     const h = d.kind === 'lamp' ? 99 : d.top, q = BALL[d.kind] ?? d.r; if (y - r >= h) continue; let ax = x - d.x, az = z - d.z, l = hyp(ax, az); if (l >= q + r) continue;
-    if (b.y > h - 0.004 && h < TALL) { C.push([i, 0, 1, 0, h - y + r]); continue; } if (l < 1e-4) { ax = 1; az = 0; l = 1; } C.push([i, ax / l, 0, az / l, q + r - l]);
+    if ((b.y > h - 0.004 || (long && h - y + r < Math.min(0.06, q + r - l))) && h < TALL) { C.push([i, 0, 1, 0, h - y + r]); continue; } if (l < 1e-4) { ax = 1; az = 0; l = 1; } C.push([i, ax / l, 0, az / l, q + r - l]);
   }
 }
 // можно ли вещи здесь висеть: её середина не внутри стены, стола или ствола
@@ -63,29 +65,43 @@ export function free(M, x, y, z) {
   return true;
 }
 
-const p = [0, 0, 0], u = [0, 0, 0], v = [0, 0, 0], P = [];
+const p = [0, 0, 0], u = [0, 0, 0], v = [0, 0, 0], P = [], A = [0, 0, 0], W3 = [0, 0, 0];
 // сколько весит точка тела, если толкать её вдоль n
-const heft = (K, b, r, nx, ny, nz) => { u[0] = r[1] * nz - r[2] * ny; u[1] = r[2] * nx - r[0] * nz; u[2] = r[0] * ny - r[1] * nx; back(b.q, u, v); v[0] /= K.I[0]; v[1] /= K.I[1]; v[2] /= K.I[2]; rot(b.q, v, p); return 1 / K.m + (p[1] * r[2] - p[2] * r[1]) * nx + (p[2] * r[0] - p[0] * r[2]) * ny + (p[0] * r[1] - p[1] * r[0]) * nz; };
-const push = (K, b, r, nx, ny, nz, j) => { b.vx += nx * j / K.m; b.vy += ny * j / K.m; b.vz += nz * j / K.m; u[0] = (r[1] * nz - r[2] * ny) * j; u[1] = (r[2] * nx - r[0] * nz) * j; u[2] = (r[0] * ny - r[1] * nx) * j; back(b.q, u, v); v[0] /= K.I[0]; v[1] /= K.I[1]; v[2] /= K.I[2]; rot(b.q, v, p); b.wx += p[0]; b.wy += p[1]; b.wz += p[2]; };
+export const heft = (K, b, r, nx, ny, nz) => { u[0] = r[1] * nz - r[2] * ny; u[1] = r[2] * nx - r[0] * nz; u[2] = r[0] * ny - r[1] * nx; back(b.q, u, v); v[0] /= K.I[0]; v[1] /= K.I[1]; v[2] /= K.I[2]; rot(b.q, v, p); return 1 / K.m + (p[1] * r[2] - p[2] * r[1]) * nx + (p[2] * r[0] - p[0] * r[2]) * ny + (p[0] * r[1] - p[1] * r[0]) * nz; };
+export const push = (K, b, r, nx, ny, nz, j) => { b.vx += nx * j / K.m; b.vy += ny * j / K.m; b.vz += nz * j / K.m; u[0] = (r[1] * nz - r[2] * ny) * j; u[1] = (r[2] * nx - r[0] * nz) * j; u[2] = (r[0] * ny - r[1] * nx) * j; back(b.q, u, v); v[0] /= K.I[0]; v[1] /= K.I[1]; v[2] /= K.I[2]; rot(b.q, v, p); b.wx += p[0]; b.wy += p[1]; b.wz += p[2]; };
 
+// сила движения тела, Дж
+export const energy = (b) => { const K = KINDS[b.k]; u[0] = b.wx; u[1] = b.wy; u[2] = b.wz; back(b.q, u, v); return 0.5 * (K.m * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz) + K.I[0] * v[0] * v[0] + K.I[1] * v[1] * v[1] + K.I[2] * v[2] * v[2]); };
 // Один такт тела. Возвращает силу самого крепкого удара, м/с
 export function move(M, b, dt) {
   const K = KINDS[b.k], h = dt / SUB; let bang = 0, grip = false; b.age += dt; b.hitT = Math.max(0, b.hitT - dt);
   for (let s = 0; s < SUB; s++) {
     const wet = b.y < -0.02 && M.water(b.x, b.z), soft = !wet && SOFT.includes(M.regionAt(b.x, b.z)) && b.y < 0.6; b.vy -= GR * (wet ? 0.45 : 1) * h; if (wet) { const k = Math.exp(-5 * h); b.vx *= k; b.vy *= k; b.vz *= k; b.wx *= k; b.wy *= k; b.wz *= k; }
-    C.length = 0; K.pts.forEach((o, i) => { const r = P[i] ||= [0, 0, 0]; rot(b.q, o, r); touch(M, b, i, b.x + r[0], b.y + r[1], b.z + r[2], K.r); });
+    C.length = 0; K.pts.forEach((o, i) => { const r = P[i] ||= [0, 0, 0]; rot(b.q, o, r); touch(M, b, i, b.x + r[0], b.y + r[1], b.z + r[2], o[3] ?? K.r, K.long); });
+    if (K.axle && C.length) rot(b.q, K.axle, A);
     // скорость точки до удара нужна для отскока: в мягкий снег вещь падает и остаётся лежать
-    const V = C.map(([i, nx, ny, nz]) => { const a = P[i], r = [a[0] - nx * K.r, a[1] - ny * K.r, a[2] - nz * K.r], n = (b.vx + b.wy * r[2] - b.wz * r[1]) * nx + (b.vy + b.wz * r[0] - b.wx * r[2]) * ny + (b.vz + b.wx * r[1] - b.wy * r[0]) * nz; return { r, n, j: 0, to: n < -0.6 ? -n * (soft ? 0.02 : K.e) : 0, w: 1 / heft(K, b, r, nx, ny, nz) }; });
+    const V = C.map(([i, nx, ny, nz]) => { const a = P[i], o = K.pts[i], pr = o[3] ?? K.r, r = [a[0] - nx * pr, a[1] - ny * pr, a[2] - nz * pr], n = (b.vx + b.wy * r[2] - b.wz * r[1]) * nx + (b.vy + b.wz * r[0] - b.wx * r[2]) * ny + (b.vz + b.wx * r[1] - b.wy * r[0]) * nz;
+      // колесо: вдоль хода катится почти даром, поперёк скребёт резиной
+      let roll = null; if (o[5]) { const d = A[0] * nx + A[1] * ny + A[2] * nz; if (Math.abs(d) < 0.7) { let lx = A[0] - d * nx, ly = A[1] - d * ny, lz = A[2] - d * nz; const l = hyp(lx, ly, lz); lx /= l; ly /= l; lz /= l; roll = [ly * nz - lz * ny, lz * nx - lx * nz, lx * ny - ly * nx, lx, ly, lz, 0, 0]; } }
+      return { r, n, j: 0, mu: soft ? 0.85 : o[4] ?? K.mu, roll, fx: 0, fy: 0, fz: 0, to: n < -0.6 ? -n * (soft ? 0.02 : K.e) : 0, w: 1 / heft(K, b, r, nx, ny, nz) }; });
     for (let it = 0; it < 5; it++) for (let c = 0; c < C.length; c++) {
       const [, nx, ny, nz] = C[c], q = V[c], r = q.r; let x = b.vx + b.wy * r[2] - b.wz * r[1], y = b.vy + b.wz * r[0] - b.wx * r[2], z = b.vz + b.wx * r[1] - b.wy * r[0]; const n = x * nx + y * ny + z * nz, was = q.j; q.j = Math.max(0, was + (q.to - n) * q.w); if (q.j !== was) push(K, b, r, nx, ny, nz, q.j - was);
-      x = b.vx + b.wy * r[2] - b.wz * r[1]; y = b.vy + b.wz * r[0] - b.wx * r[2]; z = b.vz + b.wx * r[1] - b.wy * r[0]; const m = x * nx + y * ny + z * nz; x -= m * nx; y -= m * ny; z -= m * nz; const t = hyp(x, y, z); if (t > 1e-4 && q.j > 0) { x /= t; y /= t; z /= t; push(K, b, r, x, y, z, -Math.min((soft ? 0.85 : K.mu) * q.j, t / heft(K, b, r, x, y, z))); }
+      x = b.vx + b.wy * r[2] - b.wz * r[1]; y = b.vy + b.wz * r[0] - b.wx * r[2]; z = b.vz + b.wx * r[1] - b.wy * r[0]; const m = x * nx + y * ny + z * nz; x -= m * nx; y -= m * ny; z -= m * nz;
+      // трение по Кулону: сколько прижато, столько и держит, сколько бы раз ни пересчитывали
+      const R = q.roll; if (R) { for (let e = 0; e < 6; e += 3) { const t = x * R[e] + y * R[e + 1] + z * R[e + 2], k = e ? 7 : 6, lim = (e ? K.side : q.mu) * q.j, f = Math.max(-lim, Math.min(lim, R[k] - t / heft(K, b, r, R[e], R[e + 1], R[e + 2]))); if (f !== R[k]) { push(K, b, r, R[e], R[e + 1], R[e + 2], f - R[k]); R[k] = f; } } continue; }
+      const t = hyp(x, y, z); if (t < 1e-4 && !q.fx && !q.fy && !q.fz) continue; let gx = q.fx, gy = q.fy, gz = q.fz; if (t > 1e-4) { const k = 1 / heft(K, b, r, x / t, y / t, z / t); gx -= x * k; gy -= y * k; gz -= z * k; } const g = hyp(gx, gy, gz), lim = q.mu * q.j; if (g > lim) { const k = lim / g; gx *= k; gy *= k; gz *= k; } push(K, b, r, gx - q.fx, gy - q.fy, gz - q.fz, 1); q.fx = gx; q.fy = gy; q.fz = gz;
     }
     let deep = 0, dn = null; for (let c = 0; c < C.length; c++) { if (-V[c].n > bang) { bang = -V[c].n; b.hn = C[c][2]; } if (C[c][4] > deep) { deep = C[c][4]; dn = C[c]; } }
     // тело не должно ни тонуть в опоре, ни проходить сквозь неё
-    let ex = 0, ey = 0, ez = 0; for (const [, nx, ny, nz, d] of C) { const e = Math.max(0, d - 0.0015) - (ex * nx + ey * ny + ez * nz); if (e > 0) { ex += nx * e; ey += ny * e; ez += nz * e; } } const el = hyp(ex, ey, ez), ek = el > 0.12 ? 0.12 / el : 1;
+    let ex = 0, ey = 0, ez = 0; for (const [, nx, ny, nz, d] of C) { const e = Math.max(0, d - 0.0015) - (ex * nx + ey * ny + ez * nz); if (e > 0) { ex += nx * e; ey += ny * e; ez += nz * e; } } const el = hyp(ex, ey, ez), em = K.long ? 0.022 : 0.12, ek = el > em ? em / el : 1;
     b.x += ex * ek + b.vx * h; b.y += ey * ek + b.vy * h; b.z += ez * ek + b.vz * h;
-    if (C.length) { grip = true; const k = Math.exp(-(soft ? 9 : 1.5) * h), kv = Math.exp(-(soft ? 5 : 0.35) * h); b.wx *= k; b.wy *= k; b.wz *= k; b.vx *= kv; b.vz *= kv; }
-    const w = hyp(b.wx, b.wy, b.wz); if (w > 38) { b.wx *= 38 / w; b.wy *= 38 / w; b.wz *= 38 / w; } if (w > 1e-5) { const q = qmul([0, 0, 0, 1], quat(b.wx, b.wy, b.wz, Math.min(w, 38) * h), b.q), l = hyp(...q); b.q = q.map((e) => e / l); }
+    if (C.length) { grip = true; const k = Math.exp(-(soft ? 9 : 1.5) * h), kv = Math.exp(-(soft ? 5 : K.drag ?? 0.35) * h); b.wx *= k; b.wy *= k; b.wz *= k; b.vx *= kv; b.vz *= kv; }
+    const w = hyp(b.wx, b.wy, b.wz); if (w > 38) { b.wx *= 38 / w; b.wy *= 38 / w; b.wz *= 38 / w; } if (w > 1e-5) {
+      // сохраняется момент импульса, а не угловая скорость: длинная вещь, заваливаясь, раскручивается медленнее
+      W3[0] = b.wx; W3[1] = b.wy; W3[2] = b.wz; back(b.q, W3, v); const was = K.I[0] * v[0] * v[0] + K.I[1] * v[1] * v[1] + K.I[2] * v[2] * v[2]; v[0] *= K.I[0]; v[1] *= K.I[1]; v[2] *= K.I[2]; rot(b.q, v, W3);
+      const q = qmul([0, 0, 0, 1], quat(b.wx, b.wy, b.wz, Math.min(w, 38) * h), b.q), l = hyp(...q); b.q = q.map((e) => e / l);
+      back(b.q, W3, v); const now = v[0] * v[0] / K.I[0] + v[1] * v[1] / K.I[1] + v[2] * v[2] / K.I[2], f = now > was ? Math.sqrt(was / now) : 1; v[0] *= f / K.I[0]; v[1] *= f / K.I[1]; v[2] *= f / K.I[2]; rot(b.q, v, W3); b.wx = W3[0]; b.wy = W3[1]; b.wz = W3[2];
+    }
     if (free(M, b.x, b.y, b.z)) { b.sx = b.x; b.sy = b.y; b.sz = b.z; } else { b.x = b.sx; b.y = b.sy; b.z = b.sz; b.vx *= -0.2; b.vy *= 0.2; b.vz *= -0.2; }
   }
   const e = hyp(b.vx, b.vy, b.vz) + hyp(b.wx, b.wy, b.wz) * 0.05; b.calm = grip && e < (b.age > 6 ? 0.4 : 0.13) ? b.calm + dt : 0;

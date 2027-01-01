@@ -39,7 +39,7 @@ export class Sound {
     this.master = this.gain(this.vol); this.master.connect(lim); this.send = this.gain(1);
     // два эха: старая комната гаснет, новая проступает
     this.halls = {}; this.revs = [0, 1].map(() => { const v = c.createConvolver(), i = this.gain(0), g = this.gain(1); v.normalize = false; this.chain(this.send, i, v, g, this.master); return { v, i }; }); this.cur = 0;
-    this.pool = Array.from({ length: 11 }, () => this.place()); this.mon = this.place(); this.flame = this.place();
+    this.pool = Array.from({ length: 11 }, () => this.place()); this.mon = this.place(); this.flame = this.place(); this.cart = this.place(); this.cg = null;
     const nb = this.nb = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const wind = (f, q, p) => { const g = this.gain(0), b = this.filt('bandpass', f, q), s = c.createStereoPanner(), n = this.noise(); s.pan.value = p; this.chain(n, b, g, s, this.master); return { g, b, n }; };
     this.wl = wind(310, 1.1, -0.7); this.wr = wind(420, 1.3, 0.7); this.whistle = wind(1150, 14, 0.2);
@@ -83,8 +83,11 @@ export class Sound {
   // что между ухом и источником: 0 - воздух, дальше кирпич и стекло
   // Даль читается на слух: чем дальше, тем глуше, тише и больше комнаты. flat - колокол на башне: он далеко всегда. box - слушатель сидит в ящике: мир снаружи идёт сквозь доски
   aim(ch, x, y, z, v, wet, soft, flat) {
-    const e = this.ear, d = Math.hypot(x - e.x, y - e.y, z - e.z), t = this.c.currentTime, [b, g] = this.wall ? this.wall(x, y, z) : [0, 0], bx = this.box, f = Math.max(170, 19000 / (1 + d * 0.11) * 0.055 ** Math.min(1.5, b) * 0.62 ** Math.min(3, g) * (1 - 0.95 * bx)), a = v * 2.2 / (2.2 + d) * (flat ? 1 : 1 / (1 + (d / 34) ** 2)) * 0.62 ** Math.min(2, b) * 0.86 ** Math.min(3, g) * (1 - 0.3 * bx), w = wet * (0.35 + Math.min(1, d / 24)) * (1 - 0.6 * bx);
-    const P = ch.p, put = (n, k) => (soft ? n.setTargetAtTime(k, t, 0.06) : n.setValueAtTime(k, t)); put(P.positionX, x); put(P.positionY, y); put(P.positionZ, z); put(ch.lp.frequency, f); put(ch.g.gain, a); put(ch.wet.gain, a * w * (1 + b * 0.5)); return d;
+    const e = this.ear, t = this.c.currentTime, [b, g] = this.wall ? this.wall(x, y, z) : [0, 0], bx = this.box; let d = Math.hypot(x - e.x, y - e.y, z - e.z), thick = Math.min(1.5, b), loss = 0.62 ** Math.min(2, b);
+    // стена глушит, но по коридору звук обойдёт её: слышно то, что громче, и оттуда, откуда оно пришло
+    if (b > 0 && !flat && this.air) { const w = this.air.way(x, z); if (w) { const k = 0.9 - 0.14 * w.turn, D = Math.hypot(w.d, y - e.y); if (k * (2.2 + d) > loss * (2.2 + D)) { const q = D / (Math.hypot(w.x - e.x, w.z - e.z) || 1); x = e.x + (w.x - e.x) * q; z = e.z + (w.z - e.z) * q; d = D; loss = k; thick = 0.1 + 0.16 * w.turn; } } }
+    const f = Math.max(170, 19000 / (1 + d * 0.11) * 0.055 ** thick * 0.62 ** Math.min(3, g) * (1 - 0.95 * bx)), a = v * 2.2 / (2.2 + d) * (flat ? 1 : 1 / (1 + (d / 34) ** 2)) * loss * 0.86 ** Math.min(3, g) * (1 - 0.3 * bx), w = wet * (0.35 + Math.min(1, d / 24)) * (1 - 0.6 * bx);
+    const P = ch.p, put = (n, k) => (soft ? n.setTargetAtTime(k, t, 0.06) : n.setValueAtTime(k, t)); put(P.positionX, x); put(P.positionY, y); put(P.positionZ, z); put(ch.lp.frequency, f); put(ch.g.gain, a); put(ch.wet.gain, a * w * (1 + thick * 0.5)); return d;
   }
   play(k, o = {}) {
     if (!this.on) return; const L = this.bank[k]; if (!L) return; const c = this.c, t = c.currentTime + (o.delay || 0), s = c.createBufferSource(), g = this.gain((o.v ?? 1) * rnd(0.86, 1)); s.buffer = o.i === undefined ? pick(L) : L[o.i % L.length]; s.playbackRate.value = (o.rate || 1) * rnd(0.95, 1.06); s.connect(g); const len = s.buffer.duration / s.playbackRate.value;
@@ -108,6 +111,18 @@ export class Sound {
     if (e.water) { this.play('water', { ...o, v: 0.3 + v, rate: 1.4 }); return; }
     this.play(b, { ...o, v: (0.12 + 1.25 * v) * (soft ? 0.16 : 1), rate: 1.06 - 0.12 * v }); if (e.side) this.play(KIND[e.room] === 'glass' || KIND[e.room] === 'dome' ? 'tick' : 'tile', { ...o, v: 0.7 * v, rate: 0.8 }); else this.play({ ice: 'tile' }[f] || f, { ...o, v: (soft ? 0.9 : 0.55) * v + 0.04, rate: soft ? 1.1 : 1.35 });
   }
+  // обстановка: по голосу слышно, что упало. Чем сильнее удар, тем громче и ярче
+  clang(e) {
+    const v = cl((e.v - 0.3) / 7) ** 0.75, o = { x: e.x, y: e.y, z: e.z, reach: 12 + e.r * 2 }, [k, q, w, f] = { drip: ['clang', 1.12, 1, 'tile'], wheel: ['clang', 0.66, 0.9, 'thump'], stool: ['clang', 0.84, 0.9, 'tile'], bin: ['pan', 0.6, 1, 'tile'], dish: ['pan', 1.45, 0.75, 'tick'], vial: ['chink', 0.9, 0.8, 'tick'] }[e.k] || ['clang', 1, 1, 'tile'];
+    this.play(k, { ...o, v: 0.1 + 1.7 * v * w, rate: q }); if (v > 0.15) this.play(f, { ...o, v: 0.6 * v, rate: e.side ? 0.8 : 1 }); if (e.k === 'wheel' && v > 0.3) this.play('slats', { ...o, v: 0.35 * v, rate: 1.3 });
+  }
+  // что катится ближе всех: гул колёс по полу. o: x, y, z, v - скорость
+  rolling(o) {
+    if (!this.on) return; if (!this.cg) { const L = this.bank.trundle; if (!L || !o) return; const n = this.c.createBufferSource(); n.buffer = L[0]; n.loop = true; this.cg = this.gain(0); n.connect(this.cg); this.cg.connect(this.cart.lp); this.cn = n; n.start(); }
+    if (o) { this.aim(this.cart, o.x, o.y, o.z, 1, 0.8, 1); this.cn.playbackRate.setTargetAtTime(0.6 + Math.min(1.2, o.v * 0.13), this.c.currentTime, 0.06); } this.set(this.cg, o ? Math.min(0.9, o.v * 0.16) : 0, o ? 0.05 : 0.12);
+  }
+  // свой шаг в длинном коридоре возвращается от дальней стены: кажется, что кто-то ступает следом
+  answer(e, air, yaw) { if (!this.on || e.loud < 6) return; for (const a of [0, Math.PI]) { const s = Math.sin(yaw + a), c = Math.cos(yaw + a), d = air.wall(this.ear.x, this.ear.z, s, c, 56); if (d < 13) continue; this.play(FLOOR[e.room] === 'wood' ? 'wood' : 'tile', { x: this.ear.x + s * d, y: 1, z: this.ear.z + c * d, v: 0.9 * cl(e.loud / 16, 0.2, 1), delay: 2 * d / 343, reach: 99, wet: 1.4, rate: 0.92 }); } }
   event(e, me) {
     if (!this.on) return; const own = e.id === me && me !== undefined, at = e.x !== undefined && !own ? { x: e.x, y: (e.y || 0) + 1, z: e.z } : {}, P = (k, o) => this.play(k, { ...at, wet: own ? 0.3 : 1, ...o }), mon = e.m === undefined ? me >= 100 : e.m === me, far = { reach: 90 }, B = (k, v, rate = 1, delay = 0) => this.play(k, { v, rate, delay });   // B - своё дыхание: сухо, по центру, у самых губ
     switch (e.t) {
@@ -183,8 +198,11 @@ export class Sound {
       case 'drop': P('cloth', { v: own ? 0.16 + Math.min(0.2, (e.v || 0) * 0.02) : 0.6, rate: 1.25 }); break;
       case 'kick': P('cloth', { v: 0.3 }); break;
       case 'plop': this.play('water', { ...at, y: 0, v: 0.5 + Math.min(1, (e.v || 1) * 0.18), rate: 1.25 }); this.play('drip', { ...at, y: 0, v: 0.5, delay: 0.12 }); break;
-      case 'crash': { const o = { ...at, y: e.y, reach: 60 }; if (e.k === 'pot') { this.play('crock', { ...o, v: 2 }); this.play('land', { ...o, v: 0.5 }); } else { this.play('smash', { ...o, v: 1.5, rate: 1.35 }); this.play('snow', { ...o, v: 1.2, delay: 0.08 }); } break; }
+      case 'crash': { const o = { ...at, y: e.y, reach: 60 }; if (e.k === 'vial') { this.play('smash', { ...o, v: 1, rate: 1.7 }); this.play('water', { ...o, v: 0.5, rate: 1.5 }); } else if (e.k === 'pot') { this.play('crock', { ...o, v: 2 }); this.play('land', { ...o, v: 0.5 }); } else { this.play('smash', { ...o, v: 1.5, rate: 1.35 }); this.play('snow', { ...o, v: 1.2, delay: 0.08 }); } break; }
       case 'knock': this.knock(e); break;
+      case 'clang': this.clang(e); break;
+      case 'slip': P('water', { v: own ? 0.4 : 1.2, rate: 1.7 }); P('drag', { v: own ? 0.35 : 1, rate: 1.9 }); if (own && !mon) B('ain', 0.3, 1.35, 0.05); break;
+      case 'bump': if (own) this.play('thump', { v: cl(e.v / 9) * 0.5, rate: 1.3 }); break;
       case 'throw': P('cloth', { v: own ? 0.35 : 1, rate: 1.4 }); if (own) B('aout', 0.1, 1.5); break;
       case 'jar': P('smash', { v: 2, rate: 1.35, reach: 70 }); P('snow', { v: 1.4, delay: 0.08 }); break;
       case 'stun': this.say(1, mon ? { v: 0.8, wet: 0.5 } : { ...at, v: 2.8, ...far }); P('snow', { v: 1.4, rate: 1.5 }); break;
@@ -214,9 +232,9 @@ export class Sound {
     this.hush += (cl(o.near * 1.7 - o.chase + (o.quiet || 0) + (this.held > 0.2 ? 1 : 0)) - this.hush) * (1 - Math.exp(-dt * (this.held > 0.2 ? 5 : 0.9))); const air = (1 - this.hush * 0.92) * (1 - 0.6 * this.box) * (this.hole > 0 ? 0 : 1), out = o.room === 0 || o.room === 11 || o.room === 14, bz = 1 + 2.2 * (o.cold || 0);
     if ((this.gustT -= dt) <= 0) { this.gustT = rnd(1.5, 6); this.gust = rnd(0.15, 1); const g = this.gust * air, k = (out ? 2.4 : 1) * bz; this.set(this.wl.g, 0.05 * k * g, 1.4); this.set(this.wr.g, 0.045 * k * rnd(0.5, 1) * g, 1.8); this.set(this.whistle.g, out ? 0.02 * g : 0.075 * Math.max(0, g - 0.45), 1.2); this.whistle.b.frequency.setTargetAtTime(rnd(700, 1500), t, 1.6); this.wl.b.frequency.setTargetAtTime(rnd(200, 460), t, 2); } if (this.hush > 0.5 || o.cold > 0.2) this.gustT = Math.min(this.gustT, 0.7); if (this.hole > 0 || this.held > 0.2) { const q = this.hole > 0 ? 0.04 : 0.25; this.set(this.wl.g, 0, q); this.set(this.wr.g, 0, q); this.set(this.whistle.g, 0, q); this.gustT = Math.min(this.gustT, 0.3); }
     const spot = (r0, r1, y) => { const a = rnd(0, 6.283), r = rnd(r0, r1); return { x: e.x + Math.cos(a) * r, y, z: e.z + Math.sin(a) * r }; };
-    if ((this.tickT -= dt * air) <= 0) { this.tickT = rnd(1.2, 8); if (!out) this.play('tick', { ...spot(3, 13), y: rnd(1.5, 5), v: rnd(0.1, 0.5), rate: rnd(0.8, 1.5) }); }
-    if ((this.creakT -= dt * air) <= 0) { this.creakT = rnd(11, 34); this.play('creak', { ...spot(8, 20), y: 5, v: rnd(0.35, 0.9), rate: rnd(0.45, 0.8) }); }
-    if ((this.dripT -= dt * air) <= 0) { this.dripT = o.room === 4 || o.room === 7 ? rnd(0.5, 3) : rnd(5, 16); this.play('drip', { ...spot(2, 11), y: 0.1, v: rnd(0.2, 0.6) }); }
+    if ((this.tickT -= dt * air) <= 0) { this.tickT = rnd(1.2, 8); const q = this.spots ? this.spots.tick() : { ...spot(3, 13), y: rnd(1.5, 5) }; if (!out && q) this.play('tick', { ...q, v: rnd(0.1, 0.5), rate: rnd(0.8, 1.5) }); }
+    if ((this.creakT -= dt * air) <= 0) { this.creakT = rnd(11, 34); const q = this.spots ? this.gust > 0.55 && this.spots.creak() : { ...spot(8, 20), y: 5 }; if (q) this.play('creak', { ...q, v: rnd(0.35, 0.9), rate: rnd(0.45, 0.8) }); }
+    if ((this.dripT -= dt * air) <= 0) { this.dripT = o.room === 4 || o.room === 7 ? rnd(0.5, 3) : rnd(5, 16); const q = this.spots ? this.spots.drip() : { ...spot(2, 11), y: 0.1 }; if (q) this.play('drip', { ...q, v: rnd(0.2, 0.6) }); }
     // огонь ближайшей лампы
     if (o.lamp) { this.aim(this.flame, o.lamp.x, o.lamp.y + 2.3, o.lamp.z, 1, 0.5, 1); this.set(this.fg, o.lamp.v * rnd(0.5, 1.1), 0.05); } else this.set(this.fg, 0, 0.3);
     this.set(this.press, this.hole > 0 ? 0 : o.chase * 1.1, this.hole > 0 ? 0.03 : o.chase > 0.3 ? 0.35 : 1.4);

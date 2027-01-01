@@ -5,13 +5,13 @@ import * as THREE from '../vendor/three.min.js';
 import { U, LGT, SHADOW, FOGF, AMB, KEYSH } from './gfx.js';
 
 const f3 = (v) => `vec3(${v.map((q) => q.toFixed(3)).join(',')})`;
-// o: map, ro - шероховатость, tint, kind: wall | floor | ceil | item, metal, matte
+// o: map, ro - шероховатость, tint, kind: wall | floor | ceil | item, metal, matte. inst - много одинаковых вещей за один раз: место у каждой своё, краска в вершинах
 export function cleanMaterial(o) {
   const ro = o.ro ?? 0.4, gl = (1 - ro) * (1 - ro), kind = o.kind || 'item', shine = kind === 'floor', gloss = gl > 0.12, metal = o.metal || 0;
   const m = new THREE.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { map: { value: o.map }, uLF: U.uLF, uMap: U.uMap, uCut: U.uCut, uPan: U.uPan, uReg: U.uReg, ...LGT },
-    vertexShader: 'uniform vec4 uCut; varying vec2 vUv; varying vec3 vP,vN; varying float vC; void main(){ vUv=uv; vC=mix(1.,color.r,.38); vN=mat3(modelMatrix)*normal; vec4 p=modelMatrix*vec4(position,1.); if(uCut.w>0.&&normal.y>.5&&abs(p.y-uCut.w)<.006&&max(abs(p.x-uCut.x),abs(p.z-uCut.y))<uCut.z) p.xyz=vec3(uCut.x,uCut.w-.5,uCut.y); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+    vertexShader: 'uniform vec4 uCut; varying vec2 vUv; varying vec3 vP,vN; ' + (o.inst ? 'varying vec3 vC;' : 'varying float vC;') + ' void main(){ vUv=uv; ' + (o.inst ? 'vC=color; mat4 mm=modelMatrix*instanceMatrix;' : 'vC=mix(1.,color.r,.38); mat4 mm=modelMatrix;') + ' vN=mat3(mm)*normal; vec4 p=mm*vec4(position,1.); if(uCut.w>0.&&normal.y>.5&&abs(p.y-uCut.w)<.006&&max(abs(p.x-uCut.x),abs(p.z-uCut.y))<uCut.z) p.xyz=vec3(uCut.x,uCut.w-.5,uCut.y); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
     fragmentShader: `precision highp float; uniform sampler2D map,uLF,uPan,uReg; uniform vec2 uMap; uniform vec3 uMD,uMC,uTP,uTD,uTC,uHS,uHG; uniform float uEI; uniform vec2 uTK; ${SHADOW} ${FOGF} uniform vec4 uPP[3]; uniform vec3 uPC[3];
-      varying vec2 vUv; varying vec3 vP,vN; varying float vC;
+      varying vec2 vUv; varying vec3 vP,vN; varying ${o.inst ? 'vec3' : 'float'} vC;
       ${AMB} ${KEYSH}
       float win(float d,float c){ float q=d/c; q*=q; q=max(0.,1.-q*q); return q*q; }
       void main(){

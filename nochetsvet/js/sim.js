@@ -9,6 +9,8 @@ import { buildHospital } from './hospital.js';
 import { bar, button, facing, need, press, resetGates, stepGates, tear } from './gate.js';
 import { buildNav } from './nav.js';
 import { KINDS, body, scatter, seek, take, drop, spill, stepItems, shards } from './items.js';
+import { stand, stepLoose, skirt } from './loose.js';
+import { bleedOut, sole } from './slick.js';
 import { thinkGardener, thinkMonster, gardenerBrain, monsterBrain } from './bots.js';
 
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -37,13 +39,14 @@ export function createMatch({ seed = 1, role = 'gardener', difficulty = 'normal'
     dawn: 0, role, human: pilot ? 100 : bots ? -1 : role === 'monster' ? 100 : 0,
     lamps: map.lamps.map((l) => { const on = big && l.id < map.core.lamps.length; return { ...l, lit: on, prog: on ? 1 : 0, smash: 0, cool: 0, by: 0, burn: on ? 1e9 : 0 }; }),   // в усадьбе оранжерея горит с начала ночи
     valves: map.valves.map((v) => ({ ...v, steam: 0, cd: 0, prog: 0 })),
-    jars: [], shots: [], salt: [], blood: [], g: [], mon: null, mons: [], gear, items: [], shards: [], respawn: RULES.jarRespawn,
+    jars: [], shots: [], salt: [], blood: [], slick: [], g: [], mon: null, mons: [], gear, items: [], shards: [], loose: stand(map), respawn: RULES.jarRespawn,
   };
   // В матче живут 7 точек с солью из 14: заучить их наизусть нельзя
-  const order = map.jars.map((j) => ({ j, k: R() })).sort((a, b) => a.k - b.k).slice(0, mi ? RULE.jars : 7);
+  const order = map.jars.map((j) => ({ j, k: R() })).sort((a, b) => a.k - b.k).slice(0, mi ? (map.ward ? RULE.stock : 0) || RULE.jars : 7);
   S.jars = order.map(({ j }) => ({ ...j, on: true, t: 0 }));
   S.emit = (e) => emit(S, e); S.noise = (x, z, r, id, bait) => { noise(S, x, z, r, id); if (bait) S.noises[S.noises.length - 1].bait = true; };
-  if (S.gear) { S.Ri = rng(seed ^ 0x2f6e2b1); covers(map, nav); S.smack = (m, g, it) => { it.gone = true; g.hold = null; g.jar = 0; g.stat.smacks = (g.stat.smacks || 0) + 1; const w = S.mon; S.mon = m; breakJar(S, { x: m.x, y: m.y + 2.2, z: m.z, by: g.id }, true, true); S.mon = w; if (m.stun <= 0 && m.grab) m.grab.slip += 0.5 * m.grab.str; }; S.burst = (b) => breakJar(S, { x: b.x, y: b.y, z: b.z, by: b.by ?? -2 }, false, true); }
+  S.Ri = rng(seed ^ 0x2f6e2b1); S.glass = (b) => shards(S, b);
+  if (S.gear) { covers(map, nav); S.smack = (m, g, it) => { it.gone = true; g.hold = null; g.jar = 0; g.stat.smacks = (g.stat.smacks || 0) + 1; const w = S.mon; S.mon = m; breakJar(S, { x: m.x, y: m.y + 2.2, z: m.z, by: g.id }, true, true); S.mon = w; if (m.stun <= 0 && m.grab) m.grab.slip += 0.5 * m.grab.str; }; S.burst = (b) => breakJar(S, { x: b.x, y: b.y, z: b.z, by: b.by ?? -2 }, false, true); }
 
   // люди стоят вразброс посреди теплицы, кто к кому боком: у каждого есть кого осмотреть
   const spin = bite ? R() * 6.283 : 0, place = (i) => { const a = spin + (i + R() * 0.5 - 0.25) * 6.283 / crowd, r = 2.5 + R() * 1.9; const c = map.start || { x: 51.4, z: 66.4 }; return { x: c.x + Math.sin(a) * r * 1.2, z: c.z + Math.cos(a) * r, yaw: a + Math.PI + (R() - 0.5) * 2.6 }; };
@@ -162,7 +165,7 @@ function chillStill(S, g, dt) {
 function wane(S, g, dt) {
   for (const k of ['imm', 'boost', 'ifr', 'rollCd', 'throwCd', 'daze']) g[k] = Math.max(0, (g[k] || 0) - dt); if ((g.regen -= dt) <= 0) { g.stamina = Math.min(G.stamina, g.stamina + G.regen * dt * (g.hid.hush ? 0.3 : 1.2)); if (g.stamina > 28) g.tired = false; }
   if (!g.hurt) return false; g.healing = S.lamps.some((l) => l.lit && hyp(l.x - g.x, l.z - g.z) < S.kill.healRadius);
-  if (g.healing) { if ((g.heal += dt / S.kill.heal) >= 1) { g.hurt = 0; g.heal = 0; g.healing = false; emit(S, { t: 'healed', id: g.id, x: g.x, y: g.y, z: g.z }); } } else if ((g.hurt -= dt / S.kill.bleed) <= 0) { g.state = 'out'; g.hurt = 0; g.dead = S.t; g.fall = g.yaw; evict(S, g); emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z, bled: true }); return true; }
+  if (g.healing) { if ((g.heal += dt / S.kill.heal) >= 1) { g.hurt = 0; g.heal = 0; g.healing = false; emit(S, { t: 'healed', id: g.id, x: g.x, y: g.y, z: g.z }); } } else if ((g.hurt -= dt / S.kill.bleed) <= 0) { g.state = 'out'; g.hurt = 0; g.dead = S.t; g.fall = g.yaw; bleedOut(S, g); evict(S, g); emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z, bled: true }); return true; }
   return false;
 }
 
@@ -189,6 +192,8 @@ function stepGardener(S, g, dt) {
 
   let mx = I.mx, mz = I.mz, ml = hyp(mx, mz);
   if (ml > 1) { mx /= ml; mz /= ml; ml = 1; }
+  // бот обходит то, что стоит на дороге, если успел заметить: испуганный смотрит за спину, а не под ноги
+  if (g.bot && ml > 0.3 && S.loose.length) { const b = g.brain, k = skirt(S, g, mx / ml, mz / ml, (0.7 + 1.5 * (b?.skill ?? 0.5)) * (b?.fear > 0 ? 0.45 : 1)); if (k) { const a = k * 0.95, c = Math.cos(a), s = Math.sin(a), x = mx * c + mz * s; mz = mz * c - mx * s; mx = x; } }
 
   // --- что под рукой ---
   let f = null, fd = 1e9;
@@ -244,7 +249,7 @@ function stepGardener(S, g, dt) {
     g.healing = S.lamps.some((l) => l.lit && hyp(l.x - g.x, l.z - g.z) < S.kill.healRadius);
     if (g.healing && (g.heal += dt / S.kill.heal) >= 1) { g.hurt = 0; g.heal = 0; g.healing = false; emit(S, { t: 'healed', id: g.id, x: g.x, y: g.y, z: g.z }); }
     // рана не ждёт: без света человек истекает кровью
-    else if (!g.healing && (g.hurt -= dt / S.kill.bleed) <= 0) { g.state = 'out'; g.hurt = 0; g.dead = S.t; g.fall = g.yaw; g.vx = g.vz = 0; emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z, bled: true }); return; }
+    else if (!g.healing && (g.hurt -= dt / S.kill.bleed) <= 0) { g.state = 'out'; g.hurt = 0; g.dead = S.t; g.fall = g.yaw; bleedOut(S, g); g.vx = g.vz = 0; emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z, bled: true }); return; }
   }
   if (g.hurt && S.kill && g.ground && hyp(g.x - (g.bx ?? -99), g.z - (g.bz ?? -99)) > 1.15) { g.bx = g.x; g.bz = g.z; S.blood.push({ x: g.x, y: g.y, z: g.z, t: S.t, id: g.id }); if (S.blood.length > 120) S.blood.shift(); }
   if (g.water) sp *= 0.68; if (g.cold) sp *= 1 - g.cold * S.kill.frost.slow;
@@ -256,7 +261,7 @@ function stepGardener(S, g, dt) {
     g.vx = g.rx * v; g.vz = g.rz * v; g.roll -= dt; g.yaw = turn(g.yaw, Math.atan2(g.rx, g.rz), 20 * dt);
     if (g.roll <= 0) { g.roll = 0; g.rollCd = G.rollCd; }
   } else {
-    drive(g, mx * sp, mz * sp, g.ground ? (ml > 0.05 ? G.accel : G.friction) : G.airAccel, dt);
+    drive(g, mx * sp, mz * sp, sole(S, g, mx * sp, mz * sp, g.ground ? (ml > 0.05 ? G.accel : G.friction) : G.airAccel, dt), dt);
     if (!g.bot) g.yaw = I.yaw; else if (ml > 0.1) g.yaw = turn(g.yaw, Math.atan2(mx, mz), 13 * dt); else if (I.face !== undefined) g.yaw = turn(g.yaw, I.face, 6 * dt);   // игрок видит из глаз: корпус смотрит туда же, ноги идут куда угодно
   }
   if (g.sprinting) { g.stamina -= G.drain * dt * (g.lone ? S.kill.lone : 1) * (g.bot ? 1 + K.hand.hunger.tire * (S.mon.hunger || 0) : 1); g.regen = G.regenDelay; if (g.stamina <= 0) { g.stamina = 0; g.tired = true; } }
@@ -424,7 +429,7 @@ function stepMonster(S, dt) {
   const sp = (1 + (hand && S.big ? Math.max(0, S.tempo) : S.tempo)) * (m.chasing || S.finale ? (K.chase + m.heat) * (1 + ((hand ? H.rush : K.rush) - 1) * m.rush) : hand ? H.roam : m.trot ? K.chase : K.roam) * m.kin * (m.bot ? D.speed : hand ? S.diff.paw[0] * (1 + H.hunger.speed * hg) : 1) * (S.kill ? S.kill.speed + S.kill.rage * (m.fed || 0) + (S.finale ? S.kill.fury : 0) + (m.rage > 0 ? S.kill.haste - 1 : 0) : 1 + RULES.fed * (m.fed || 0)) * slow;
   if (m.wind > 0) {
     m.wind -= dt; if (!m.bot && m.wind > 0.03) { const y = hand ? aimAssist(S, m.aim?.state === 'free' ? m.yaw : I.yaw, m.aim?.state === 'free' ? m.aim : undefined) : I.yaw; m.lx = Math.sin(y); m.lz = Math.cos(y); }   // игрок доводит бросок взглядом
-    m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); drive(m, 0, 0, m.bot ? 30 : 12, dt);
+    m.yaw = turn(m.yaw, Math.atan2(m.lx, m.lz), 14 * dt); drive(m, 0, 0, sole(S, m, 0, 0, m.bot ? 30 : 12, dt, true), dt);
     if (m.wind <= 0) { m.wind = 0; m.lunge = K.lungeTime; m.leap = hand && m.aim?.state === 'free' ? cl(leapFor(S, m.aim, 0), K.lungeSpeed, H.leap) : K.lungeSpeed; m.cd = (m.rage > 0 ? S.kill.frenzyCd + K.lungeTime : K.lungeCd) / m.kin * (m.bot ? D.cd : hand ? S.diff.paw[1] : 1) * (S.kill ? S.kill.cd : 1) * (1 - S.tempo * 1.5); if (m.ground) m.vy = 3.6; emit(S, { t: 'lunge', m: m.id, x: m.x, y: m.y + 2, z: m.z }); }
   } else if (m.lunge > 0) {
     // доводка в полёте: рывок в сторону не спасает, а кувырок сбивает захват
@@ -437,7 +442,7 @@ function stepMonster(S, dt) {
     }
   } else {
     const k = m.eat > 0 ? 0 : (m.rec > 0 ? 0.4 : m.numb > 0 ? 0.25 : m.reach > 0 ? m.pace : 1) * haul(S, m);
-    drive(m, mx * sp * k, mz * sp * k, K.accel, dt);
+    drive(m, mx * sp * k, mz * sp * k, sole(S, m, mx * sp * k, mz * sp * k, K.accel, dt, true), dt);
     if (m.eat <= 0) { if (!m.bot && !S.pilot) m.yaw = turn(m.yaw, I.yaw, (m.grab ? 4.2 : 12) * dt); else if (ml > 0.1) m.yaw = turn(m.yaw, Math.atan2(mx, mz), (m.grab ? (m.grab.k === 'head' ? 6 : 3.6) : 7.5) * dt); }
   }
 
@@ -495,7 +500,7 @@ function strike(S, m, g) {
     }
     if (S.kill && g.grip) { m.eat = g.grip.done ? 0.2 : 0.45; } g.down = 0; g.flung = null;
     g.pods++; g.vx = g.vy = g.vz = 0; g.roll = 0; g.y = M.ground(g.x, g.z, 0.24, g.y + 0.4); g.free = 0; g.acting = 0; g.sneak = false;
-    const last = !!S.kill || g.pods > RULES.podTime.length; if (last) { g.dead = S.t; g.fall = Math.atan2(m.lx, m.lz); if (S.kill) g.maul = g.grip?.maul || maul(S); }
+    const last = !!S.kill || g.pods > RULES.podTime.length; if (last) { g.dead = S.t; g.fall = Math.atan2(m.lx, m.lz); if (S.kill) { g.maul = g.grip?.maul || maul(S); bleedOut(S, g); } }
     g.state = last ? 'out' : 'pod'; g.podT = g.podMax = last ? 0 : RULES.podTime[g.pods - 1];
     emit(S, { t: 'caught', id: g.id, m: m.id, x: g.x, y: g.y, z: g.z, last, k: g.maul?.k });
     if (last) emit(S, { t: 'out', id: g.id, x: g.x, y: g.y, z: g.z });
@@ -525,7 +530,7 @@ export function step(S, dt = DT) {
   if (S.doors.length) stepGates(S, dt, (m, t, by) => { S.mon = m; if (m.stun <= 0 && !(m.crushed > S.t)) { m.crushed = S.t + 8; if (m.grab) letGo(S, m, 'drop'); m.stun = t; m.lunge = m.wind = 0; m.vx *= 0.1; m.vz *= 0.1; emit(S, { t: 'stun', m: m.id, x: m.x, y: m.y + 2, z: m.z, by, gate: true }); if (by >= 0 && S.g[by]) S.g[by].stat.stuns++; } });
   for (const m of all) { S.mon = m; stepMonster(S, dt); if (m.grab) stepGrip(S, m, dt, strike); }
   // срок вышел: укушенный падает там, где стоял
-  if (S.bite) for (const g of S.g) if (g.bit > 0 && g.state === 'free') { g.bit = Math.max(1e-3, g.bit - dt); if (g.bit <= 1e-3 && g.ground) { evict(S, g); g.state = 'turn'; g.turnT = S.kill.turn; g.dead = S.t; g.fall = g.yaw; g.vx = g.vy = g.vz = 0; g.roll = 0; g.acting = 0; g.sneak = false; emit(S, { t: 'fall', id: g.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 12, g.id); } }
+  if (S.bite) for (const g of S.g) if (g.bit > 0 && g.state === 'free') { g.bit = Math.max(1e-3, g.bit - dt); if (g.bit <= 1e-3 && g.ground) { evict(S, g); g.state = 'turn'; g.turnT = S.kill.turn; g.dead = S.t; g.fall = g.yaw; bleedOut(S, g); g.vx = g.vy = g.vz = 0; g.roll = 0; g.acting = 0; g.sneak = false; emit(S, { t: 'fall', id: g.id, x: g.x, y: g.y, z: g.z }); noise(S, g.x, g.z, 12, g.id); } }
   if (S.big) chill(S, dt);
   for (const g of S.g) if (g.state === 'turn' && (g.turnT -= dt) <= 0) rise(S, g);
 
@@ -545,8 +550,9 @@ export function step(S, dt = DT) {
   }
   for (const v of S.valves) { v.steam = Math.max(0, v.steam - dt); v.cd = Math.max(0, v.cd - dt); v.prog = Math.max(0, v.prog - dt * 0.5); }
   // новая банка не появляется у игрока на глазах
-  for (const j of S.jars) if (!j.on && (j.t -= dt) <= 0 && !(S.gear && S.human >= 0 && S.human < 100 && hyp(j.x - S.g[S.human].x, j.z - S.g[S.human].z) < 26)) j.on = true;
+  if (!S.ward) for (const j of S.jars) if (!j.on && (j.t -= dt) <= 0 && !(S.gear && S.human >= 0 && S.human < 100 && hyp(j.x - S.g[S.human].x, j.z - S.g[S.human].z) < 26)) j.on = true;
   if (S.gear) { for (const g of S.g) if (g.state !== 'free' && g.state !== 'held' && (g.jar > 0 || g.torch || g.hold)) spill(S, g); stepItems(S, dt); }
+  stepLoose(S, dt);
   for (const s of S.salt) s.t -= dt;
   S.salt = S.salt.filter((s) => s.t > 0);
   for (const s of S.shots) {
