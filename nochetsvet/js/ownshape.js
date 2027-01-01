@@ -15,7 +15,7 @@ const line = (o, d, l) => { const P = [o]; for (const q of l) { const e = P[P.le
 export const LINES = FING.map(([z, y, l, r], i) => { const d = [0, -cos(FAN[i]), sin(FAN[i])]; return { P: line([0.001, y, z], d, l), d, l, r, ref: [1, 0, 0] }; });
 { const d = nrm([-0.3, -0.66, 0.69]), l = [0.044, 0.035, 0.027], x0 = [0.42, 0.35, 0.84], k = -dot(x0, d); LINES.push({ P: line([-0.008, -0.02, 0.026], d, l), d, l, r: 0.0122, th: true, ref: nrm([x0[0] + d[0] * k, x0[1] + d[1] * k, x0[2] + d[2] * k]) }); }
 for (const L of LINES) { L.len = L.l[0] + L.l[1] + L.l[2]; L.side = crs(L.d, L.ref); }
-export const FAT = { rain: 1.0, winter: 1.1, bee: 1.05 };
+export const FAT = { rain: 1.0, winter: 1.1, bee: 1.05, haz: 1.07 };
 const prof = (L, s) => { const j1 = G(s - L.l[0], 0.0065), j2 = G(s - L.l[0] - L.l[1], 0.0055), t = s / L.len; return L.th ? mix(0.0152, 0.0112, min(1, t * 1.25)) + 0.0006 * j1 + 0.0007 * j2 : L.r * (1.05 - 0.15 * t) + 0.0005 * j1 + 0.0004 * j2; };
 // палец i: вдоль оси s, вокруг оси th (0 - тыльная сторона), расстояние до поверхности q
 export function finger(i, x, y, z, fat, o) { const L = LINES[i], a = L.P[0], px = x - a[0], py = y - a[1], pz = z - a[2], s = px * L.d[0] + py * L.d[1] + pz * L.d[2], c = cl(s, 0, L.len), ex = px - L.d[0] * c, ey = py - L.d[1] * c, ez = pz - L.d[2] * c; o.s = s; o.q = hypot(ex, ey, ez) - prof(L, c) * fat; o.th = atan2(px * L.side[0] + py * L.side[1] + pz * L.side[2], px * L.ref[0] + py * L.ref[1] + pz * L.ref[2]); return o; }
@@ -33,6 +33,7 @@ function gloveLow(kind) {
     if (kind === 'rain') { const r = hypot(x / 0.9, z / 1.12), R = 0.0298 + cl(y + 0.005, 0, 0.1) * 0.075 + sin(a * 5 + y * 60) * 0.0009; d = smin(d, max(abs(r - R) - 0.002, abs(y - 0.028) - 0.034), 0.005); }
     if (kind === 'winter') { const r = hypot(x / 0.92, z / 1.1); d = smin(d, max(abs(r - 0.0325 - 0.0012 * sin(y * 90)) - 0.0042, abs(y - 0.026) - 0.036), 0.005); }
     if (kind === 'bee') { const r = hypot(x / 0.9, z / 1.14), R = 0.0315 + max(0, y) * 0.12 + sin(a * 4 + 1 + y * 30) * 0.0014; d = smin(d, max(abs(r - R) - 0.002, abs(y - 0.036) - 0.046), 0.005); }
+    if (kind === 'haz') { const r = hypot(x / 0.9, z / 1.14), R = 0.0312 + max(0, y) * 0.1 + sin(a * 3 + 1 + y * 24) * 0.0007; d = smin(d, max(r - R - 0.0017, abs(y - 0.034) - 0.046), 0.006); }   // крага уходит под проклеенный рукав
     return d;
   };
 }
@@ -44,7 +45,7 @@ function gloveSkin(x, y, z) {
 }
 const RF = 0.0095, RT = 0.0128, RP = 0.0345;   // приведённые радиусы: по ним угол становится шириной
 const glove = (kind) => ({
-  key: 'glove', atlas: 'h', f: gloveLow(kind), lo: [-0.064, -0.205, -0.075], hi: [0.05, kind === 'bee' ? 0.09 : 0.07, 0.118], cell: 0.0032, bones: 'hand', skin: gloveSkin,
+  key: 'glove', atlas: 'h', f: gloveLow(kind), lo: [-0.064, -0.205, -0.075], hi: [0.05, kind === 'bee' || kind === 'haz' ? 0.09 : 0.07, 0.118], cell: 0.0032, bones: 'hand', skin: gloveSkin,
   chart(x, y, z, nx, ny, nz) { let best = 5, bd = 1.75; for (let i = 0; i < 5; i++) { const L = LINES[i], q = finger(i, x, y, z, 1, O), r = (q.q + L.r) / L.r; if (q.s > (L.th ? 0.012 : -0.004) && r < bd) { bd = r; best = i; } } if (best === 5 && y > 0.0 && x * nx + z * nz < 0) best = 6; return best; },
   uv(id, x, y, z, o) { if (id < 5) { const L = LINES[id], q = finger(id, x, y, z, 1, O), R = L.th ? RT : RF; o.u = q.th * R; o.per = 2 * PI * R; const rho = q.q + prof(L, cl(q.s, 0, L.len)); if (q.s <= L.len) o.v = q.s; else { const dz = q.s - L.len, rr = Math.sqrt(max(0, rho * rho - dz * dz)); o.v = L.len + atan2(dz, rr) * R; } } else { const r = hypot(x / 0.55, z); o.u = atan2(z, x / 0.55) * RP; o.per = 2 * PI * RP; o.v = y + (y > 0.045 ? max(0, 0.05 - r) * 0.5 : 0); } return o; },
   rect: [[...Array(4)].map((_, i) => ({ x: 8 + i * 214, y: 8, w: 206, h: 366, k: 3200, v0: -0.006 })), { x: 8 + 4 * 214, y: 8, w: 152, h: 366, k: 1700, v0: -0.004, kv: 2700 }, { x: 8, y: 384, w: 780, h: 630, k: 3420, v0: -0.106 }, { x: 798, y: 384, w: 218, h: 400, k: 920, v0: -0.03, kv: 2900 }].flat(),
@@ -55,11 +56,11 @@ const SH = [0.175, 1.42, 0], EL = [0.345, 1.2, -0.01], WR = [0.485, 0.99, 0.03];
 export const ARM = { l1: len(sub(EL, SH)), l2: len(sub(WR, EL)) }; ARM.L = ARM.l1 + ARM.l2; const D1 = nrm(sub(EL, SH)), D2 = nrm(sub(WR, EL)), perp = (d) => { const r = [0.82, 0.57, 0], k = -dot(r, d); return nrm([r[0] + d[0] * k, r[1] + d[1] * k, r[2] + d[2] * k]); }, R1 = perp(D1), R2 = perp(D2), S1 = crs(D1, R1), S2 = crs(D2, R2);
 // рукав: вдоль руки s (0 плечо, ARM.L запястье), вокруг th (0 - наружу и вверх), r - от оси
 export function sleeve(x, y, z, o) { const t = cl((x - EL[0]) * (D1[0] + D2[0]) + (y - EL[1]) * (D1[1] + D2[1]) + (z - EL[2]) * (D1[2] + D2[2]), -1, 1) > 0, A = t ? EL : SH, d = t ? D2 : D1, r = t ? R2 : R1, q = t ? S2 : S1, px = x - A[0], py = y - A[1], pz = z - A[2], s = px * d[0] + py * d[1] + pz * d[2], a = px * r[0] + py * r[1] + pz * r[2], b = px * q[0] + py * q[1] + pz * q[2]; o.s = s + (t ? ARM.l1 : 0); o.r = hypot(a, b); o.th = atan2(b, a); return o; }
-export const SLV = { rain: [0.066, 0.057, 0.0465, 0.0475], winter: [0.078, 0.069, 0.056, 0.053], bee: [0.07, 0.061, 0.05, 0.05] };
+export const SLV = { rain: [0.066, 0.057, 0.0465, 0.0475], winter: [0.078, 0.069, 0.056, 0.053], bee: [0.07, 0.061, 0.05, 0.05], haz: [0.078, 0.07, 0.056, 0.0425] };
 const sleeveR = (kind, s, th) => {
   const [a, b, c, d] = SLV[kind], { l1, L } = ARM; let r = s < l1 ? mix(a, b, ss(0, l1, s)) : s < L - 0.06 ? mix(b, c, ss(l1, L - 0.06, s)) : mix(c, d, ss(L - 0.06, L, s));
   if (kind === 'winter') r += abs(cos((s - 0.012) * PI / 0.047)) * 0.0055 - 0.003;
-  else { const e = G(s - l1 - 0.012, 0.07), w = G(s - L + 0.105, 0.045); r += e * 0.0042 * sin((s + 0.013 * sin(th * 2 + 0.7)) * 2 * PI / 0.034) * (0.6 + 0.4 * cos(th - 2.6)) + w * 0.0034 * sin((s + 0.008 * sin(th * 2 - 0.4) + 0.004 * sin(th * 3)) * 2 * PI / 0.025) + 0.0016 * sin(th * 3 + s * 26); }
+  else { const e = G(s - l1 - 0.012, 0.07), w = G(s - L + 0.105, 0.045); r += (kind === 'haz' ? 1.5 : 1) * e * 0.0042 * sin((s + 0.013 * sin(th * 2 + 0.7)) * 2 * PI / 0.034) * (0.6 + 0.4 * cos(th - 2.6)) + w * 0.0034 * sin((s + 0.008 * sin(th * 2 - 0.4) + 0.004 * sin(th * 3)) * 2 * PI / 0.025) + 0.0016 * sin(th * 3 + s * 26); }
   return r;
 };
 const OS = { s: 0, th: 0, r: 0 };
@@ -73,12 +74,12 @@ const sleevePart = (kind) => ({
 });
 // нога: v - высота, th - вокруг оси ноги (0 - вперёд, плюс - наружу)
 const HP = [0.095, 0.92, 0], KN = [0.105, 0.5, 0.012], AN = [0.11, 0.09, -0.015]; export const legAt = (y) => (y > KN[1] ? [mix(KN[0], HP[0], (y - KN[1]) / 0.42), mix(KN[2], HP[2], (y - KN[1]) / 0.42)] : [mix(AN[0], KN[0], (y - AN[1]) / 0.41), mix(AN[2], KN[2], (y - AN[1]) / 0.41)]);
-export const BOOT = { rain: 0.345, winter: 0.33, bee: 0.3 };
+export const BOOT = { rain: 0.345, winter: 0.33, bee: 0.3, haz: 0.37 };
 export function shoe(x, y, z) {   // союзка: носок выше подошвы, подъём, пятка
   const X = x - 0.112 - 0.012 * ss(0.02, 0.16, z) + (z > 0.08 ? (z - 0.08) * 0.1 : 0), w = z < 0 ? mix(0.034, 0.039, ss(-0.08, 0, z)) : mix(0.039, 0.0475, ss(0, 0.09, z)) * (1 - 0.18 * ss(0.12, 0.19, z)), top = z < 0.03 ? 0.105 : mix(0.105, 0.062, ss(0.03, 0.125, z)) - 0.012 * ss(0.14, 0.19, z);
   const cz = z - 0.05, L = 0.128, over = max(0, abs(cz) - L + w), k = hypot(X, over) / w; const body = max((k - 1) * w * 0.9, y - top + 0.02 * k ** 3 * (z > 0 ? 1 : 0.4) + (hypot(X / w, 0) ** 2) * 0.012); return body; }
 const legLow = (kind) => {
-  const B = BOOT[kind], wide = { rain: 0, winter: 0.007, bee: 0.004 }[kind];
+  const B = BOOT[kind], wide = { rain: 0, winter: 0.007, bee: 0.004, haz: 0.009 }[kind];
   return (x, y, z) => {
     const [cx, cz] = legAt(y), X = x - cx, Z = z - cz, r = hypot(X, Z), th = atan2(X, Z);
     // штанина: колено, гармошка над голенищем
@@ -101,14 +102,15 @@ const legPart = (kind) => ({
   rect: [{ x: 8, y: 850, w: 520, h: 582, k: 1080, v0: -0.004, kv: 655 }, { x: 540, y: 936, w: 490, h: 496, k: 1330, v0: -0.12, kv: 1450 }, { x: 1290, y: 210, w: 100, h: 160, k: 380, v0: -0.14, kv: 440, u0: -0.02 }],
 });
 // куртка: спереди распахнута ниже пояса, чтобы видеть ноги; рукава и ноги отдельно
-export const HEM = { rain: 0.47, winter: 0.66, bee: 0.53 };
-const coatR = (kind, y) => ({ rain: [mix(0.158, 0.186, ss(1.05, 1.3, y)), mix(0.112, 0.122, ss(1.05, 1.28, y))], winter: [mix(0.184, 0.208, ss(1.05, 1.28, y)), mix(0.138, 0.142, ss(1.05, 1.28, y))], bee: [mix(0.166, 0.19, ss(1.05, 1.3, y)), mix(0.122, 0.128, ss(1.05, 1.28, y))] }[kind]);
+export const HEM = { rain: 0.47, winter: 0.66, bee: 0.53, haz: 0.86 };
+const coatR = (kind, y) => ({ rain: [mix(0.158, 0.186, ss(1.05, 1.3, y)), mix(0.112, 0.122, ss(1.05, 1.28, y))], winter: [mix(0.184, 0.208, ss(1.05, 1.28, y)), mix(0.138, 0.142, ss(1.05, 1.28, y))], bee: [mix(0.166, 0.19, ss(1.05, 1.3, y)), mix(0.122, 0.128, ss(1.05, 1.28, y))], haz: [mix(0.18, 0.2, ss(1.05, 1.3, y)), mix(0.136, 0.138, ss(1.05, 1.28, y))] }[kind]);
 const coatLow = (kind) => {
-  const hem = HEM[kind], wid = { rain: 0.085, winter: 0.045, bee: 0.075 }[kind];
+  const hem = HEM[kind], wid = { rain: 0.085, winter: 0.045, bee: 0.075, haz: 0.012 }[kind];
   return (x, y, z) => {
     const ax = abs(x), th = atan2(x, z + 0.01), [rx, rz] = coatR(kind, y); let k = hypot(x / rx, (z + 0.01) / rz), d = (k - 1) * min(rx, rz) * 0.9; d = max(d, 1.0 - y); d = smin(d, cap(ax, y, z, [0.05, 1.44, -0.012], [0.172, 1.415, -0.004], kind === 'winter' ? 0.075 : 0.062, SLV[kind][0] + 0.004), 0.06);
     if (kind === 'winter') d += 0.004 - abs(sin(th * 9)) * 0.0075; else d += sin((y + 0.02 * sin(th * 2)) * 74) * 0.0026 * G(y - 1.12, 0.07) + sin(th * 7 + y * 12) * 0.0022;
-    d = max(d, y - 1.462);
+    d = max(d, y - 1.462); if (kind === 'haz') {   // комбинезон цельный: пол нет, от пояса ткань сразу переходит в штанины
+      const t = cl((1.05 - y) / 0.2, 0, 1), k2 = hypot(x / mix(coatR(kind, 1.05)[0], 0.186, t), (z + 0.012) / mix(coatR(kind, 1.05)[1], 0.118, t)), b = max((k2 - 1) * 0.115, y - 1.08, hem - y) + sin(th * 6 + y * 15) * 0.0024 + sin((y + 0.018 * sin(th * 2)) * 80) * 0.0022 * G(y - 1.0, 0.06); return smin(d, b, 0.03); }
     // полы: колокол с разрезом спереди и складками
     const low = cl((1.03 - y) / (1.03 - hem), 0, 1), f = sin(th * 8 + sin(y * 9) * 0.8) * (0.004 + low * 0.013), Rx = coatR(kind, 1.03)[0] + 0.004 + wid * low ** 0.8 + f, Rz = coatR(kind, 1.03)[1] + 0.004 + wid * 1.05 * low ** 0.8 + f; const kk = hypot(x / Rx, (z + 0.01) / Rz), m = min(Rx, Rz); let sk = max((kk - 1) * m * 0.85, (1 - kk) * m * 0.85 - 0.0155, y - 1.05, hem + sin(th * 3) * 0.008 - y); sk = max(sk, (mix(0.2, 0.74, low ** 0.7) - abs(th)) * 0.12);
     d = smin(d, sk, 0.018); const bl = max(abs(y - 1.035 + sin(th * 2) * 0.004) - (kind === 'bee' ? 0.012 : 0.021), (hypot(x / (coatR(kind, 1.035)[0] + 0.013), (z + 0.01) / (coatR(kind, 1.035)[1] + 0.013)) - 1) * 0.12, y - 1.2); return min(d, bl);

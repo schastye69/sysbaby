@@ -11,6 +11,7 @@ import * as MAUL from './maul.js';
 import { dive, floored, collapse } from './moves.js';
 import { Limp } from './limp.js';
 import { world } from './sim.js';
+import { SUITS, suitOf, suitMaterial, lining } from './hazmat.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI;
 // кость: родитель, позиция в мировой позе покоя
@@ -124,11 +125,14 @@ function lanternGeo() {
   return { base, top, glass: new THREE.SphereGeometry(0.043, 12, 10).scale(1, 1.3, 1).translate(0, 0.095, 0), wire: new THREE.TorusGeometry(0.06, 0.004, 5, 20).translate(0, 0.15, 0) };
 }
 
+// маячок на поясе: плоский корпус, за матовым окошком светодиод
+let BC; const beacon = () => (BC ||= { base: new THREE.BoxGeometry(0.052, 0.088, 0.024), top: new THREE.BoxGeometry(0.02, 0.1, 0.006).translate(0, 0.002, -0.015), glass: new THREE.BoxGeometry(0.03, 0.02, 0.004).translate(0, 0.022, 0.0125) });
+
 export class GardenerView {
   constructor(scene, look, tex, fine, outfit = 'rain') {
-    const K = gardenerKit(tex, fine, outfit), c = new THREE.Color(look.coat).lerp(new THREE.Color(0x24231f), 0.35);
+    const hz = outfit === 'haz', K = hz ? suitOf(SUITS[0]) : gardenerKit(tex, fine, outfit), c = new THREE.Color(look.coat).lerp(new THREE.Color(0x24231f), 0.35);
     this.coat = c; this.outfit = outfit; this.cut = MAUL.cutter(); this.wound = BITE.wound(); this.gone = { value: 0 };   // укушенный чернеет и рассыпается, когда из него встаёт чудовище
-    this.mat = surf(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: outfit === 'bee' ? THREE.DoubleSide : THREE.FrontSide, normalMap: tex.cloth.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), envMapIntensity: outfit === 'rain' ? 0.75 : 0.55 }), {
+    this.mat = hz ? suitMaterial(this.wound, this.cut, this.gone, K) : surf(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: outfit === 'bee' ? THREE.DoubleSide : THREE.FrontSide, normalMap: tex.cloth.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), envMapIntensity: outfit === 'rain' ? 0.75 : 0.55 }), {
       uniforms: { ...this.wound, ...this.cut, uCoat: { value: c }, uGone: this.gone, tCr: { value: tex.crease.normalMap }, tCo: { value: tex.crease.orm }, uWet: { value: { rain: 1, winter: 0.12, bee: 0.3 }[outfit] } }, vhead: 'attribute vec3 aD; varying vec3 vD,vBP,vBN;\n', vert: 'vD=aD; vBP=position; vBN=normal;', rim: 0.12, mute: 1,
       fhead: BITE.HEAD + MAUL.HEAD + 'uniform sampler2D tCr,tCo; uniform float uWet; uniform vec3 uCoat; uniform float uGone; varying vec3 vD,vBP,vBN; float gh3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }\n',
       color: 'if(vD.z>.5){ vec2 nt=abs(fract(vec2(atan(vBP.z,vBP.x)*46.,vBP.y*190.))-.5); if(max(nt.x,nt.y)<.33) discard; } if(uGone>0.&&gh3(floor(vBP*70.))<uGone*1.5-.5) discard; diffuseColor.rgb*=1.-min(1.,uGone*1.8)*.93; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*uCoat*1.5,smoothstep(0.,.3,vD.y)); vec3 bn=abs(normalize(vBN)); float wx=smoothstep(.38,.62,bn.x/(bn.x+bn.z+.001)); vec2 cA=vBP.zy*1.55+.17,cB=vBP.xy*1.55; vec4 co=mix(texture2D(tCo,cB),texture2D(tCo,cA),wx); float isC=smoothstep(.02,.2,vD.y); vec4 cg=mix(texture2D(tCo,cB*2.9+.3),texture2D(tCo,cA*2.9+.3),wx); float hem=smoothstep(.85,.42,vBP.y), wetK=uWet*max(1.-smoothstep(.2,.55,co.g),hem*.7)*isC, gr=smoothstep(.62,.3,co.g*.6+cg.r*.4); diffuseColor.rgb*=mix(1.,.6,wetK)*mix(.7+.5*cg.r,(.66+.42*co.r)*(.7+.4*cg.r),isC); diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.33))*vec3(.86,.8,.7),.45*isC); diffuseColor.rgb*=1.-.4*gr*isC; float dust=isC*smoothstep(.62,1.05,normalize(vBN).y+(cg.r-.5)*.9+(co.r-.5)*.7)*smoothstep(-.1,.6,dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz))*(1.-.75*smoothstep(.21,.29,abs(vBP.x))*step(vBP.y,1.38)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.33,.39),dust*.5);' + BITE.COLOR + MAUL.COLOR,
@@ -138,9 +142,10 @@ export class GardenerView {
     this.b = by; this.root = new THREE.Group(); this.pivot = new THREE.Group(); this.root.add(this.pivot); this.pivot.add(by.hips); this.pivot.updateMatrixWorld(true);
     const skel = new THREE.Skeleton(bones); this.lod = [K.near, K.far].map((g, i) => { const m = new THREE.SkinnedMesh(g, this.mat); m.bind(skel); m.castShadow = !!i; m.receiveShadow = true; m.frustumCulled = false; m.visible = !i; if (i) m.customDepthMaterial = MAUL.shade(this.cut); this.pivot.add(m); return m; });
     this.stump = new THREE.SkinnedMesh(K.near, MAUL.flesh()); this.stump.bind(skel); this.stump.frustumCulled = false; this.stump.receiveShadow = true; this.stump.visible = false; this.pivot.add(this.stump);
+    if (hz) { this.suit = K.key; this.back = new THREE.SkinnedMesh(K.near, lining(this.cut)); this.back.bind(skel); this.back.frustumCulled = false; this.back.visible = false; this.pivot.add(this.back); }
     // фонарь на поясе
-    const L = K.lantern, iron = GardenerView.iron ||= surf(new THREE.MeshStandardMaterial({ color: 0x2a2118, metalness: 0.85, roughness: 0.42 }), {});
-    this.lan = new THREE.Group(); for (const g of [L.base, L.top, L.wire]) this.lan.add(new THREE.Mesh(g, iron)); this.flame = new THREE.Mesh(L.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.2, 0.36) })); this.lan.add(this.flame); this.lan.position.set(0.21, -0.19, 0.04); by.hips.add(this.lan);
+    const L = hz ? beacon() : K.lantern, iron = GardenerView.iron ||= surf(new THREE.MeshStandardMaterial({ color: 0x2a2118, metalness: 0.85, roughness: 0.42 }), {});
+    this.lan = new THREE.Group(); for (const g of [L.base, L.top, L.wire]) if (g) this.lan.add(new THREE.Mesh(g, iron)); this.glow = hz ? [0.55, 2.1, 2.6] : [3, 1.2, 0.34]; this.flame = new THREE.Mesh(L.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(...this.glow) })); this.lan.add(this.flame); this.lan.position.set(hz ? 0.2 : 0.21, hz ? 0.02 : -0.19, hz ? 0.06 : 0.04); this.still = hz; by.hips.add(this.lan);
     this.p = { air: 0, sn: 0, act: 0, fear: 0, hurt: 0, back: false, turning: false, ex: 0, thr: 0 }; this.t = Math.random() * 60; this.yaw = this.hy = 0; this.y = 0; this.sway = 0; this.swv = 0; this.x = this.z = 0; this.hip = new V(); this.pC = new V(); this.pS = new V(); this.pH = new V(); this.qS = new Q(); this.qC = new Q();
     for (const n of ['head', 'hips']) by[n].rotation.order = 'YXZ'; this.head0 = by.head.position.y; this.sh0 = [by.armL.position.clone(), by.armR.position.clone()];
     this.legs = [new Limb(by.legL, by.shinL, by.footL), new Limb(by.legR, by.shinR, by.footR)]; this.arms = [new Limb(by.armL, by.foreL, by.handL, -1), new Limb(by.armR, by.foreR, by.handR, -1)];
@@ -148,6 +153,8 @@ export class GardenerView {
     this.s = { lf: new Spring(2.7, 0.72), ls: new Spring(2.7, 0.7), dip: new Spring(2.5, 0.52), up: new Spring(1.7, 1), dk: new Spring(1.35, 1), shift: new Spring(0.55, 1), gy: new Spring(3.4, 0.85), gp: new Spring(3.2, 0.9), aL: new Spring(5.2, 0.62), aR: new Spring(5.2, 0.62), eL: new Spring(4.6, 0.7), eR: new Spring(4.6, 0.7), tw: new Spring(3.8, 0.8) };
     this.vel = { x: 0, z: 0, lx: 0, lz: 0 }; this.gz = { next: 0, yaw: 0, pitch: 0, back: 0, hold: 0 }; this.sf = { next: 0, x: 0 }; this.fresh = true; this.hold = [{ w: 0, t: new V(), pole: new V(0, -0.8, -0.6) }, { w: 0, t: new V(), pole: new V(0, -0.8, -0.6) }]; this.o = {}; scene.add(this.root);
   }
+  // другой костюм на том же человеке: сетки и карты общие, суставы и раны свои
+  wear(key) { const K = suitOf(key); if (!K || this.suit === key) return; this.suit = key; this.lod[0].geometry = this.back.geometry = K.near; this.lod[1].geometry = K.far; this.mat.map = K.map; this.mat.normalMap = K.data; }
   // Свой глазами: тело без головы и рук видно камере, полная фигура остаётся только для теней
   mine(on, kit) {
     this.own = on; if (on && !this.fp && kit) { this.fp = new THREE.Group(); { const f = new THREE.SkinnedMesh(kit.body, kit.wear); f.bind(this.lod[0].skeleton, this.lod[0].bindMatrix); f.frustumCulled = false; f.receiveShadow = true; this.fp.add(f); } this.pivot.add(this.fp);
@@ -237,8 +244,8 @@ export class GardenerView {
     if (rolling) dive(this, rl, wrap(Math.atan2(u.x, u.z) - hy), t); else if (this.was) { Object.assign(o, { x, z, y: this.y }); G2.plant(o); S.dip.v -= 1.5; } this.was = rolling;
     MAUL.strip(this, g.lie ? g.maul : null); this.lay = g.lie ? 0 : floored(this, g, dt, t); if (g.lie) { const L = this.limp ||= new Limp(); if (!L.free) { collapse(this, g.lie, g.maul, !!g.hang); if (g.hang) { const d = g.hang - 0.95 - g.y - 4.9 * g.lie * g.lie; if (d > 0) R.position.y += d; } } L.step(this, g.lie, dt, !!g.hang); } else if (this.limp?.on) this.limp.reset(); if (g.fit > 0) this.fit(g.fit, t);
     // фонарь качается на своей пружине
-    this.swv += (-this.sway * 90 - this.swv * 5 + (Math.sin(TAU * 2 * ph) * 15 * mv + leanF * 60)) * dt; this.sway = cl(this.sway + this.swv * dt, -0.9, 0.9); this.lan.rotation.set(this.sway - trunk * 0.3, 0, this.sway * 0.4 - side);
-    const fl = (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3)) * (g.lie ? Math.max(0.03, 1 - g.lie / 7) * (Math.sin(t * 31) > 0.4 ? 0.5 : 1) : 1); this.flame.material.color.setRGB(3 * fl, 1.2 * fl, 0.34 * fl); this.lan.visible = (this.own ? !!g.bot : this.gone.value < 0.55) && !this.lan.userData.gone;
+    this.swv += (-this.sway * 90 - this.swv * 5 + (Math.sin(TAU * 2 * ph) * 15 * mv + leanF * 60)) * dt; this.sway = cl(this.sway + this.swv * dt, -0.9, 0.9); if (this.still) this.lan.rotation.set(0, 1.15, 0); else this.lan.rotation.set(this.sway - trunk * 0.3, 0, this.sway * 0.4 - side);
+    const fl = (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3)) * (g.lie ? Math.max(0.03, 1 - g.lie / 7) * (Math.sin(t * 31) > 0.4 ? 0.5 : 1) : 1); this.flame.material.color.setRGB(this.glow[0] * fl, this.glow[1] * fl, this.glow[2] * fl); this.lan.visible = (this.own ? !!g.bot : this.gone.value < 0.55) && !this.lan.userData.gone;
     this.shown(cam);
   }
   // какую сетку показать: свою, подробную или простую

@@ -14,6 +14,7 @@ import { bar, button, facing, need, press, resetGates, stepGates, tear } from '.
 import { buildNav } from './nav.js';
 import { KINDS, body, scatter, seek, take, drop, spill, stepItems, shards } from './items.js';
 import { stand, stepLoose, skirt } from './loose.js';
+import { steer } from './steer.js';
 import { bleedOut, sole } from './slick.js';
 import { thinkGardener, thinkMonster, gardenerBrain, monsterBrain } from './bots.js';
 
@@ -344,7 +345,7 @@ export function turn(a, b, m) {
 function stunMonster(S, t, by) {
   const m = S.mon;
   if (m.stun > 0 || m.tough > 0) { emit(S, { t: 'shrug', m: m.id, x: m.x, y: m.y + 2, z: m.z }); return; }
-  m.tough = K.stunImmune * (m.bot || S.pilot ? 1 : S.diff.paw[3]);
+  m.tough = K.stunImmune * (S.pilot ? 1 : m.bot ? S.diff.tough ?? 1 : S.diff.paw[3]);
   m.stun = t; m.lunge = 0; m.wind = 0; m.heat = 0; m.vx *= 0.2; m.vz *= 0.2;
   if (by >= 0) S.g[by].stat.stuns++;
   emit(S, { t: 'stun', m: m.id, x: m.x, y: m.y + 2, z: m.z, by });
@@ -407,6 +408,8 @@ function stepMonster(S, dt) {
   let f = null;
   for (const l of S.lamps) if ((l.lit || l.prog > 0.15) && hyp(l.x - m.x, l.z - m.z) < 2.9 && Math.abs(l.y - m.y) < 1.2) f = l;
   const shutter = S.doors.length && !m.grab && m.stun <= 0 ? facing(S, m) : null; m.gate = shutter; if (shutter) f = shutter;
+  // упёрлось в опущенную штору и давит вперёд: щупальца рвут её сами, отдельной кнопки не нужно
+  if (shutter && !m.bot && !S.pilot) { const X = shutter.ax === 'x', q = X ? (shutter.z - m.z) * I.mz : (shutter.x - m.x) * I.mx, n = Math.abs(X ? shutter.z - m.z : shutter.x - m.x) || 1; if (q / n > 0.55) I.act = true; }
   // живой человек за чудовище обыскивает укрытия сам: стоит у шкафа или стола и держит кнопку
   if (!f && S.kill && S.gear && !m.bot && !S.pilot && !m.grab && m.stun <= 0) f = m.act > 0 && m.focus?.k === 'lair' ? m.focus : lair(S, m, I.yaw);
   const box = !f && S.wires && !m.grab && m.stun <= 0 ? shield(S, m) : null; if (box) f = box; if (!box || !I.act) m.jack = Math.max(0, (m.jack || 0) - dt * 2);
@@ -459,7 +462,8 @@ function stepMonster(S, dt) {
     }
   } else {
     const k = m.eat > 0 ? 0 : (m.rec > 0 ? 0.4 : m.numb > 0 ? 0.25 : m.reach > 0 ? m.pace : 1) * haul(S, m);
-    legs(m, mx * sp * k, mz * sp * k, m.bot ? K : K.hand.legs, dt, sole(S, m, mx * sp * k, mz * sp * k, 1e9, dt, true));
+    let wx = mx * sp * k, wz = mz * sp * k; if (hand && ml > 0.3 && k > 0.3 && !m.climb) { const w = hyp(wx, wz), ux = wx / w, uz = wz / w, q = steer(M, m.way ||= { side: 0 }, m, ux, uz, Math.max(3, m.vx * ux + m.vz * uz), K.r * 0.97, m.y + K.step); if (q) { wx -= uz * q; wz += ux * q; const n = w / hyp(wx, wz); wx *= n; wz *= n; } }   // палец ведёт примерно, щупальца сами обходят косяк и угол кровати
+    legs(m, wx, wz, m.bot ? K : K.hand.legs, dt, sole(S, m, wx, wz, 1e9, dt, true));
     if (m.eat <= 0) { if (!m.bot && !S.pilot) m.yaw = turn(m.yaw, I.yaw, (m.grab ? 4.2 : 12) * dt); else if (ml > 0.1) m.yaw = turn(m.yaw, Math.atan2(mx, mz), (m.grab ? (m.grab.k === 'head' ? 6 : 3.6) : 7.5) * dt); }
   }
 

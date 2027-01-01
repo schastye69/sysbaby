@@ -1,4 +1,5 @@
-// Укрытия. Список не придуман заранее: карта сама говорит, куда влезет живой человек. У верстака есть нижняя полка, у ящика - нутро в метр,
+// Укрытия. В больнице это только шкафы: под столами, кроватями, каталками и скамьями прятаться нельзя.
+// В саду список не придуман заранее: карта сама говорит, куда влезет живой человек. У верстака есть нижняя полка, у ящика - нутро в метр,
 // перевёрнутая лодка полая, в стог можно зарыться. Всё, что ниже или уже человека, укрытием не считается.
 import { T } from './map.js';
 const hyp = Math.hypot, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
@@ -8,7 +9,6 @@ export const HIDES = {
   table: { eye: 0.49, lie: 0.3, in: 0.8, out: 0.62, loud: 3.5, lid: false, name: 'Под верстак' },
   crate: { eye: 0.66, lie: 0.05, in: 1.7, out: 1.15, loud: 9, lid: true, name: 'В ящик' },
   boat: { eye: 0.17, lie: 0.05, in: 1.25, out: 0.95, loud: 10, lid: true, name: 'Под лодку' },
-  low: { eye: 0.2, lie: 0.02, in: 0.85, out: 0.66, loud: 3, lid: false, name: 'Под стол' },
   lock: { eye: 1.5, lie: 0.07, in: 1.35, out: 0.8, loud: 6, lid: true, name: 'В шкаф' },
   hay: { eye: 0.72, lie: 0.1, in: 1.1, out: 0.7, loud: 6, lid: true, name: 'В сено' },
 };
@@ -34,13 +34,11 @@ const DOOR = { in: [[0, 0.012], [0.05, 0.012], [0.24, 1.72], [0.3, 1.78], [0.7, 
 export const leafAt = (h) => (h.ph === 'on' ? 0.012 + h.peek * 0.34 : way(DOOR[h.ph], cl(h.t / h.T), 1));
 export const LEAF = { u: -0.465, v: 0.34, w: 0.93 };   // петля в осях шкафа и ширина створки
 // можно ли под этим лежать: сбоку закрыта только стойка, к ней подлезают со стороны стула
-export const UNDER = (k) => k === 'table' || k === 'low';
-const LOWS = { bed: 'Под кровать', gurney: 'Под каталку', bench: 'Под скамью' }, SIDE = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+export const UNDER = (k) => k === 'table';
+const SIDE = [[0, -1], [0, 1], [-1, 0], [1, 0]];
 export function covers(M, nav) {
   if (M.covers) return M.covers; const { W, H } = M, L = [], seen = new Uint8Array(W * H), ok = nav.small.ok, floor = (x, z) => x > 0 && z > 0 && x < W && z < H && ok[(z | 0) * W + (x | 0)] && M.top[(z | 0) * W + (x | 0)] < 0.05 && !M.water(x, z), add = (c) => { c.id = L.length; L.push(c); };
-  if (M.props) for (const p of M.props) {
-    if (p.k === 'lock') { const i = p.z0 * W + p.x0, [a, b] = SIDE[M.face[i]]; add({ k: 'lock', x0: p.x0, z0: p.z0, x1: p.x1, z1: p.z1, h: p.h, x: p.x0 + 0.5, z: p.z0 + 0.5, dir: [a, b], prop: p }); }
-    else if (M.type[p.z0 * W + p.x0] === T.TABLE) add({ k: 'low', x0: p.x0, z0: p.z0, x1: p.x1, z1: p.z1, h: p.h, x: (p.x0 + p.x1) / 2, z: (p.z0 + p.z1) / 2, name: LOWS[p.k], blind: p.k === 'counter' ? SIDE['nswe'.indexOf(p.dir)] : null, prop: p });
+  if (M.props) { for (const p of M.props) if (p.k === 'lock') { const i = p.z0 * W + p.x0, [a, b] = SIDE[M.face[i]]; add({ k: 'lock', x0: p.x0, z0: p.z0, x1: p.x1, z1: p.z1, h: p.h, x: p.x0 + 0.5, z: p.z0 + 0.5, dir: [a, b], prop: p }); }
   } else for (let z = 1; z < H - 1; z++) for (let x = 1; x < W - 1; x++) {
     const i = z * W + x, t = M.type[i], h = M.top[i]; if (seen[i]) continue;
     if (t === T.TABLE) {   // просвет между нижней полкой и рамой: лёжа человек толщиной сантиметров тридцать
@@ -67,7 +65,7 @@ const exit = (c, x, z, yaw) => { let b = c.at[0], bs = 1e9; for (const a of c.at
 
 // Укрытие, перед которым стоит и на которое смотрит человек
 export function offer(S, g, yaw) {
-  let b = null, bs = 1.05; const s = Math.sin(yaw), c = Math.cos(yaw); for (const q of covers(S.map, S.nav)) { if (Math.abs(q.x - g.x) > 6 || Math.abs(q.z - g.z) > 6) continue; const e = edge(q, g.x, g.z); if (e.d > 0.95 || g.y > 0.3) continue; if (q.dir ? (g.x - q.x) * q.dir[0] + (g.z - q.z) * q.dir[1] < 0.5 : q.blind && (g.x - e.x) * q.blind[0] + (g.z - e.z) * q.blind[1] > 0.05) continue; const u = UNDER(q.k), dx = (u ? e.x : q.x) - g.x, dz = (u ? e.z : q.z) - g.z, dot = (dx * s + dz * c) / (hyp(dx, dz) || 1); if (dot < 0.62) continue; const v = e.d + (1 - dot); if (v < bs) { bs = v; b = q; } } return b;
+  let b = null, bs = 1.05; const s = Math.sin(yaw), c = Math.cos(yaw); for (const q of covers(S.map, S.nav)) { if (Math.abs(q.x - g.x) > 6 || Math.abs(q.z - g.z) > 6) continue; const e = edge(q, g.x, g.z); if (e.d > 0.95 || g.y > 0.3) continue; if (q.dir && (g.x - q.x) * q.dir[0] + (g.z - q.z) * q.dir[1] < 0.5) continue; const u = UNDER(q.k), dx = (u ? e.x : q.x) - g.x, dz = (u ? e.z : q.z) - g.z, dot = (dx * s + dz * c) / (hyp(dx, dz) || 1); if (dot < 0.62) continue; const v = e.d + (1 - dot); if (v < bs) { bs = v; b = q; } } return b;
 }
 export function enter(S, g, c) {
   const K = HIDES[c.k], p = room(c, g.x, g.z), e = edge(c, g.x, g.z); g.hid = { c, k: c.k, ph: 'in', t: 0, T: K.in, a: [g.x, g.y, g.z], b: [p.x, K.lie, p.z], out: Math.atan2(g.x - e.x, g.z - e.z), eye: 1.6, peek: 0, air: 1, gasp: 0, puff: 1.2, hush: false, crawl: 0, near: 99, fear: 0 }; if (c.k === 'crate' || c.k === 'lock') { const q = exit(c, g.x, g.z); g.hid.n = [q.nx, q.nz]; }
@@ -114,5 +112,5 @@ export function spied(S, m, g) {
   const h = g.hid, c = h.c, M = S.map, e = edge(c, m.x, m.z), d = hyp(g.x - m.x, g.z - m.z), eye = m.y + 2.6 - 1.9 * (m.stoop || 0), lit = S.lamps.some((l) => l.lit && hyp(l.x - g.x, l.z - g.z) < 6), on = g.torch?.on, see = (y) => M.los(m.x, eye, m.z, e.x + (m.x - e.x) / (e.d || 1) * 0.1, y, e.z + (m.z - e.z) / (e.d || 1) * 0.1, S.valves);
   if (e.d < 0.05) return false; if (h.peek > 0.55) return d < (on ? 26 : lit ? 18 : 9) && see(h.k === 'lock' ? 1.4 : c.h + 0.12);
   if (HIDES[h.k].lid) return !!on && d < 9 && see(0.7);   // свет пробивается сквозь щели
-  const at = eye + (0.45 - eye) * (d - (hyp(g.x - e.x, g.z - e.z))) / (d || 1); return at < c.h - (c.k === 'low' ? 0.12 : 0.19) && d < (on ? 20 : lit ? 12 : 2.6) && see(c.k === 'low' ? 0.35 : 0.5);
+  const at = eye + (0.45 - eye) * (d - (hyp(g.x - e.x, g.z - e.z))) / (d || 1); return at < c.h - 0.19 && d < (on ? 20 : lit ? 12 : 2.6) && see(0.5);
 }

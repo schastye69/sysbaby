@@ -6,12 +6,13 @@ import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createMatch, step, prey } from '../js/sim.js';
-import { MODES, LOCK } from '../js/config.js';
+import { MODES, LOCK, DIFF } from '../js/config.js';
 if (process.env.LOCK) Object.assign(LOCK, JSON.parse(process.env.LOCK));
+if (process.env.DIFF) for (const k in DIFF) Object.assign(DIFF[k], JSON.parse(process.env.DIFF));
 if (process.env.KILL) Object.assign(MODES.kill, JSON.parse(process.env.KILL));   // примерить другие числа, не меняя игру
 
 function play(mode, side, difficulty, seed) {
-  const S = createMatch({ seed, bots: true, mode, difficulty, bite: mode !== 'dawn', pilot: side === 'pilot' ? 'monster' : null, ...(process.env.WHERE === 'small' ? {} : { where: process.env.WHERE || 'clean', body: 'child' }) }), a = { lit: 0, bad: 0, wound: 0, healed: 0, first: 0, spot: 0, hit: 0, know: 0, near: 0, turn: 0, lock: 0, cost: 0 }, md = {}; let sp = 0, lk = null;
+  const S = createMatch({ seed, bots: true, mode, difficulty, bite: mode !== 'dawn', pilot: side === 'pilot' ? 'monster' : null, ...(process.env.WHERE === 'small' ? {} : { where: process.env.WHERE || 'clean', body: 'child', ...(mode === 'kill' && !process.env.APART ? { lot: true, host: 1 + seed % 8 } : {}) }) }), a = { lit: 0, bad: 0, wound: 0, healed: 0, first: 0, spot: 0, hit: 0, know: 0, near: 0, turn: 0, lock: 0, cost: 0 }, md = {}; let sp = 0, lk = null;
   while (!S.over && S.t < 480) {
     step(S); const q = S.mon.stun > 0 ? 'stun' : S.mon.eat > 0 ? 'eat' : S.mon.brain.mode; md[q] = (md[q] || 0) + 1 / 60;
     for (const e of S.events) { if (e.t === 'lockdown') { a.lock++; lk = { t: S.t, z: e.z, n: S.g.filter(prey).length }; } if (e.t === 'unlock' && lk) { a.cost += lk.n - S.g.filter(prey).length; } if (e.t === 'lit') a.lit++; if (e.t === 'wound') { a.wound++; a.hit ||= S.t - a.turn; } if (e.t === 'spot' && !a.turn) { a.know++; sp ||= S.t; } if (e.t === 'turned' && !a.turn) { a.turn = S.t; a.spot = sp ? 1 : 0; a.near = S.g.filter((g) => prey(g) && Math.hypot(g.x - e.x, g.z - e.z) < 14).length; } if (e.t === 'healed') a.healed++; if (e.t === 'out' && !a.first) a.first = S.t; }

@@ -91,7 +91,7 @@ function onto(c, boat, p) {
   const along = c.x1 - c.x0 > c.z1 - c.z0; p.x = cl(p.x, c.x0 + (along ? 0.16 : 0.24), c.x1 - (along ? 0.16 : 0.24)); p.z = cl(p.z, c.z0 + (along ? 0.24 : 0.16), c.z1 - (along ? 0.24 : 0.16));
 }
 function prone(v, g, dt, yaw, pitch, ex, ey, ez, S) {
-  const h = g.hid, c = h.c, b = v.b, R = v.root, t = v.t, k = (s) => 1 - Math.exp(-dt * s), boat = h.k === 'boat', flat = boat || h.k === 'low', fl = flat ? 0 : 0.28, on = h.ph === 'on';
+  const h = g.hid, c = h.c, b = v.b, R = v.root, t = v.t, k = (s) => 1 - Math.exp(-dt * s), boat = h.k === 'boat', flat = boat, fl = flat ? 0 : 0.28, on = h.ph === 'on';
   // тело лежит вдоль длинной стороны верстака или вдоль киля, но от взгляда не отстаёт больше, чем гнётся шея: иначе в кадр лезет собственное плечо
   const w = c.x1 - c.x0, dp = c.z1 - c.z0, ax = boat ? (c.yaw || 0) + PI / 2 : w > dp ? PI / 2 : 0, dev = S.neck > 1 ? 0.02 : boat ? 0.15 : cl((Math.min(w, dp) / 2 - 0.3) * 0.9, 0.15, 1.1);   // со стороны видно ноги: они не должны торчать из-под верстака
   if (S.fresh) { const e = Math.abs(wrap(yaw - ax)); S.dir = Math.abs(e - PI / 2) < 0.6 && !boat ? ((ex - c.x) * Math.sin(ax) + (ez - c.z) * Math.cos(ax) >= 0 ? 0 : PI) : e > PI / 2 ? PI : 0;   /* лез поперёк - ляжет ногами туда, где длиннее */ S.sy = ax + S.dir + cl(wrap(yaw - ax - S.dir), -dev, dev); } else if (Math.abs(wrap(yaw - ax - S.dir)) > PI / 2 + 0.25) S.dir = PI - S.dir;

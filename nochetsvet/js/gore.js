@@ -2,7 +2,7 @@
 // Всё это одна картинка с толщиной слоя и один вызов отрисовки. Пятна живут до конца ночи; когда места нет, новое ложится вместо самого старого.
 import * as THREE from '../vendor/three.min.js';
 import { bloodMaterial, U } from './gfx.js';
-import { kitOf, prizeMaterial } from './maul.js';
+import { bitOf, prizeMaterial } from './maul.js';
 const V = THREE.Vector3, PI = Math.PI, hyp = Math.hypot, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, rn = (a, b) => a + Math.random() * (b - a);
 
 // Клетки картинки: 4 на 4
@@ -124,7 +124,7 @@ export class Scraps {
   constructor(scene, gore, n = 9) { this.gore = gore; this.L = Array.from({ length: n }, () => { const o = new THREE.Mesh(new THREE.BufferGeometry(), prizeMaterial()); o.castShadow = true; o.frustumCulled = false; o.visible = false; scene.add(o); return { o, on: false }; }); this.i = 0; }
   clear() { for (const s of this.L) { s.on = false; s.o.visible = false; } }
   take(v, m, mon) {
-    const K = kitOf(v.outfit)?.[m.k]?.[m.side]; if (!K) return; const s = this.L[this.i]; this.i = (this.i + 1) % this.L.length; s.o.geometry = K.piece; s.o.material.userData.coat.value.copy(v.coat); Object.assign(s, { on: true, m, mon, t: 0, ph: 0, rest: null, len: m.k === 'arm' || m.k === 'leg' || m.k === 'half', a: rn(0, 6.28) }); s.o.scale.setScalar(1); s.o.position.copy(mon.maw);
+    const piece = bitOf(v, m); if (!piece) return; const s = this.L[this.i]; this.i = (this.i + 1) % this.L.length; s.o.geometry = piece; s.o.material.userData.coat.value.copy(v.coat); Object.assign(s, { on: true, m, mon, t: 0, ph: 0, rest: null, len: m.k === 'arm' || m.k === 'leg' || m.k === 'half', a: rn(0, 6.28) }); s.o.scale.setScalar(1); s.o.position.copy(mon.maw);
   }
   // как кусок ляжет: самой длинной стороной вдоль пола
   lie(s) {

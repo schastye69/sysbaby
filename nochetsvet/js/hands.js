@@ -11,15 +11,15 @@ import * as MAUL from './maul.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, { max, min, abs, hypot, sin, cos, exp } = Math;
 // ---- картинки: их заранее испёк tools/bake.mjs. Цвет обычный, данные четырьмя серыми четвертями: наклон по u и v, шероховатость, материал (0 ткань, 0.5 кожа, 1 металл)
-const img = (n) => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i)); i.onerror = () => no(new Error(n)); i.src = new URL(`../own/${n}.webp`, import.meta.url).href; });
+export const img = (n) => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i)); i.onerror = () => no(new Error(n)); i.src = new URL(`../own/${n}.webp`, import.meta.url).href; });
 const flat = (r, g, b, a, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 const finish = (t, an, wrap) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = an; t.flipY = false; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
-function quads(i, k, an, wrap) {
+export function quads(i, k, an, wrap) {
   const w = i.width / 2, h = i.height / 2, W = Math.round(w * k), H = Math.round(h * k), c = document.createElement('canvas'), out = new Uint8Array(W * H * 4); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
   for (let q = 0; q < 4; q++) { x.drawImage(i, (q & 1) * w, (q >> 1) * h, w, h, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data; for (let p = 0, e = W * H; p < e; p++) out[p * 4 + q] = d[p * 4]; } return finish(new THREE.DataTexture(out, W, H), an, wrap);
 }
-function paint(i, k, an) { let s = i; if (k < 1) { s = document.createElement('canvas'); s.width = Math.round(i.width * k); s.height = Math.round(i.height * k); const x = s.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, s.width, s.height); } const t = new THREE.Texture(s); t.colorSpace = THREE.SRGBColorSpace; return finish(t, an); }
-const TILE = {}, CLOTH = { rain: ['leather', 'linen'], winter: ['knit', 'wool'], bee: ['linen', 'linen'] }, SIZE = { leather: 0.05, linen: 0.068, wool: 0.069, knit: 0.067 };
+export function paint(i, k, an) { let s = i; if (k < 1) { s = document.createElement('canvas'); s.width = Math.round(i.width * k); s.height = Math.round(i.height * k); const x = s.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, s.width, s.height); } const t = new THREE.Texture(s); t.colorSpace = THREE.SRGBColorSpace; return finish(t, an); }
+const TILE = {}, CLOTH = { rain: ['leather', 'linen'], winter: ['knit', 'wool'], bee: ['linen', 'linen'], haz: ['leather', 'linen'] }, SIZE = { leather: 0.05, linen: 0.068, wool: 0.069, knit: 0.067 };
 const kits = {};
 export async function ownKit(outfit, q) {
   if (kits[outfit]) return kits[outfit]; const small = q.tex < 1024 ? 0.5 : 1, an = q.aniso, pause = () => new Promise((r) => setTimeout(r));
@@ -33,7 +33,7 @@ export async function ownKit(outfit, q) {
   const list = [s, [other(s[0]), s[1], s[2]], l, [other(l[0]), l[1], l[2]], c], body = merge(list.map((o) => o[0])); for (const o of list) o[0].userData.src ||= o[0].index.array.slice();
   const far = { sleeve: [1.3, 1.9, 2.5, 3], leg: [1.35, 2.2, 3, 3.4], coat: [1.2, 1.5, 1.8, 2.2] }; const skirt = body.userData.skirt = {}, cut = (n) => { const I = []; let at = 0, from = 0; for (const [o, cell, k] of list) { if (k === 'coat') from = I.length; const J = fold(o, cell * far[k][n], o.userData.src); for (const j of J) I.push(j + at); at += o.attributes.position.count; } skirt[I.length] = from; return I; }; body.setIndex(cut(0)); lods(body, cut, true);
   if (!TILE.torch) { const t = build(PARTS('props')[0]); t.userData.src = t.index.array.slice(); lods(t, (n) => fold(t, 0.0019 * fine[n], t.userData.src), true); TILE.torch = t; }
-  return (kits[outfit] = { gloves: [g[0], right], cell: g[1], body, torch: TILE.torch, prop: cloth(pr, lea, lea, 'leather', NONE), hand: cloth(h, lea, c0, CLOTH[outfit][0], NONE), rotten: (x) => cloth(h, lea, c0, CLOTH[outfit][0], NONE, x), wear: cloth(b, lea, c1, CLOTH[outfit][1], MINE) });
+  return (kits[outfit] = { gloves: [g[0], right], cell: g[1], body, torch: TILE.torch, prop: cloth(pr, lea, lea, 'leather', NONE), hand: cloth(h, lea, c0, CLOTH[outfit][0], NONE), more: [], rotten(x) { const m = cloth(h, lea, c0, CLOTH[outfit][0], NONE, x); this.more.push(m); return m; }, inks: {}, ink(key) { return CLOTH[outfit] !== CLOTH.haz ? this.hand : (this.inks[key] ||= tint(cloth(h, lea, c0, CLOTH[outfit][0], NONE), key)); }, wear: cloth(b, lea, c1, CLOTH[outfit][1], MINE) });
 }
 function merge(list) {
   const g = new THREE.BufferGeometry(), I = []; let at = 0; for (const o of list) { for (const j of o.userData.src || o.index.array) I.push(j + at); at += o.attributes.position.count; }
@@ -43,14 +43,16 @@ function merge(list) {
 const BNC = { uBnc: { value: new THREE.Color(0, 0, 0) }, uBd: { value: new THREE.Vector3(0, -1, 0) } };
 // свой укус: один на всю одежду; у перчаток и вещей его нет
 const MINE = { ...BITE.wound(), ...MAUL.cutter() }, NONE = { ...BITE.wound(), ...MAUL.cutter() };
-const cloth = ([map, data], lea, clo, name, bite, x = {}) => surf(new THREE.MeshStandardMaterial({ map, normalMap: data, roughness: 0.8, envMapIntensity: 0.7 }), {
-  uniforms: { tLea: { value: lea }, tClo: { value: clo }, uKt: { value: new THREE.Vector2(1 / SIZE.leather, 1 / SIZE[name]) }, ...BNC, ...bite, ...x.uniforms }, vhead: (x.vhead || '') + 'attribute vec2 aK; varying vec2 vMt; varying vec3 vBP;\n', vert: 'vMt=uv*aK; vBP=position;' + (x.vert || ''), rim: 0.05, mute: 1, ownNormal: true,
-  fhead: (x.fhead || '') + BITE.HEAD + MAUL.HEAD + 'uniform sampler2D tLea,tClo; uniform vec2 uKt; uniform vec3 uBnc,uBd; varying vec2 vMt; varying vec3 vBP;\n', color: BITE.COLOR + MAUL.COLOR,
+// uTa, uTb, uTc - цвет ткани, резины и ленты: карты своего костюма серые, у каждого из пяти краска своя; w ленты - насколько она металлическая
+const dye = () => ({ uTa: { value: new THREE.Color(1, 1, 1) }, uTb: { value: new THREE.Color(1, 1, 1) }, uTc: { value: new THREE.Vector4(1, 1, 1, 0.75) } });
+const cloth = ([map, data], lea, clo, name, bite, x = {}) => { const u = dye(), m = surf(new THREE.MeshStandardMaterial({ map, normalMap: data, roughness: 0.8, envMapIntensity: 0.7 }), {
+  uniforms: { ...u, tLea: { value: lea }, tClo: { value: clo }, uKt: { value: new THREE.Vector2(1 / SIZE.leather, 1 / SIZE[name]) }, ...BNC, ...bite, ...x.uniforms }, vhead: (x.vhead || '') + 'attribute vec2 aK; varying vec2 vMt; varying vec3 vBP;\n', vert: 'vMt=uv*aK; vBP=position;' + (x.vert || ''), rim: 0.05, mute: 1, ownNormal: true,
+  fhead: (x.fhead || '') + BITE.HEAD + MAUL.HEAD + 'uniform sampler2D tLea,tClo; uniform vec2 uKt; uniform vec3 uBnc,uBd,uTa,uTb; uniform vec4 uTc; varying vec2 vMt; varying vec3 vBP;\n', color: '{ float oA=texture2D(normalMap,vNormalMapUv).a; diffuseColor.rgb*=mix(mix(uTa,uTb,smoothstep(.2,.4,oA)),uTc.rgb,smoothstep(.72,.95,oA)); }' + BITE.COLOR + MAUL.COLOR,
   emit: `{ vec4 oD=texture2D(normalMap,vNormalMapUv); float lea=smoothstep(.2,.4,oD.a),met=smoothstep(.72,.95,oD.a); vec4 dt=mix(texture2D(tClo,vMt*uKt.y),texture2D(tLea,vMt*uKt.x),lea);
     vec2 on=oD.xy*2.-1.; on+=(dt.xy*2.-1.)*mix(.85,.75,lea)*(1.-met); normal=normalize(tbn*vec3(on*1.15,sqrt(max(.08,1.-dot(on,on)))));
-    roughnessFactor=clamp(oD.b+(dt.w-.5)*.45*(1.-met),.2,1.); metalnessFactor=met*.75; float lu=1.+(dt.z-.5)*mix(1.1,.65,lea)*(1.-met); diffuseColor.rgb*=mix(lu,1.,min(1.,biS*1.6)); ${BITE.EMIT} ${MAUL.EMIT}
+    roughnessFactor=clamp(oD.b+(dt.w-.5)*.45*(1.-met),.2,1.); metalnessFactor=met*uTc.w; float lu=1.+(dt.z-.5)*mix(1.1,.65,lea)*(1.-met); diffuseColor.rgb*=mix(lu,1.,min(1.,biS*1.6)); ${BITE.EMIT} ${MAUL.EMIT}
     vec3 nB=inverseTransformDirection(normal,viewMatrix); totalEmissiveRadiance+=diffuseColor.rgb*uBnc*(.25+.75*max(0.,dot(nB,uBd))); }\n` + (x.emit || ''),
-});
+}); m.userData.dye = u; return m; };
 
 // позы пальцев: сгибы трёх фаланг у четырёх пальцев и у большого
 export const POSE = {
@@ -83,6 +85,11 @@ export function palmOf(K, i, mat = K.hand, easy = false) {
     return { root, bones, mesh, s, wr, cur: POSE.calm.map((q) => q.slice()), sp: [new Spring(3.6, 0.78), new Spring(3.6, 0.78), new Spring(3.2, 0.82)], q: new Q(), on: false };
 }
 export { face, LINES };
+// краски костюма: ткань, перчатки, сапоги, лента. Карты сделаны на отражении 0,5
+const DYES = { hz1: [[0.56, 0.39, 0.022], [0.024, 0.026, 0.024], [0.02, 0.024, 0.022], [0.3, 0.31, 0.32, 0.25]], hz2: [[0.15, 0.165, 0.115], [0.024, 0.026, 0.024], [0.05, 0.055, 0.04], [0.13, 0.14, 0.1, 0]], hz3: [[0.74, 0.76, 0.77], [0.05, 0.16, 0.36], [0.7, 0.73, 0.75], [0.03, 0.16, 0.36, 0]], hz4: [[0.045, 0.15, 0.2], [0.024, 0.026, 0.028], [0.46, 0.38, 0.05], [0.026, 0.028, 0.03, 0]], hz5: [[0.52, 0.125, 0.012], [0.03, 0.03, 0.03], [0.022, 0.023, 0.024], [0.026, 0.028, 0.03, 0]] };
+const dyeing = (m, D, r) => { const [c, , , t] = D, u = m.userData.dye; u.uTa.value.setRGB(c[0] * 2, c[1] * 2, c[2] * 2); u.uTb.value.setRGB(r[0] * 2, r[1] * 2, r[2] * 2); u.uTc.value.set(t[0] * 2, t[1] * 2, t[2] * 2, t[3]); return m; };
+export const tint = (m, key) => (DYES[key] ? dyeing(m, DYES[key], DYES[key][1]) : m);   // перчатки под костюм
+export function dyeKit(kit, key) { const D = DYES[key]; if (!D || kit.dyed === key) return; kit.dyed = key; tint(kit.hand, key); dyeing(kit.wear, D, D[2]); for (const m of kit.more) tint(m, key); }
 
 export class Own {
   constructor(scene, outfit, tex) {

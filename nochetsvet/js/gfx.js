@@ -353,7 +353,7 @@ export function surf(mat, o = {}) {
         reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ*occ;
         vec3 lamp=lf.rgb*(fall${o.key ? '*keySh(vWP,nW)' : ''}${o.neat ? '' : `*mix(1.,uKin,${(o.kin ?? 1).toFixed(2)})`}); vec3 alb=material.diffuseContribution*RECIPROCAL_PI;
         float shade1=1.;
-        ${o.leaf ? '' : `{ const vec3 LU=vec3(.3,.6,.1); vec2 pu=(vWP.xz+nW.xz)/uMap; float l0=dot(lf.rgb,LU); vec2 gr=vec2(dot(texture2D(uLF,pu+vec2(.9,0.)/uMap).rgb,LU),dot(texture2D(uLF,pu+vec2(0.,.9)/uMap).rgb,LU))-l0; float gl1=length(gr); vec3 ld=normalize(vec3(gr.x,gl1*.55+1e-5,gr.y)); float st=smoothstep(.0,.05,gl1/(l0+.004)); shade1=mix(.8,pow(max(0.,dot(nW,ld)*.62+.38),1.5)*1.75,st); ${o.neat ? 'shade1=max(shade1,.7);' : ''} }`}
+        ${o.leaf ? '' : `{ const vec3 LU=vec3(.3,.6,.1); vec2 pu=(vWP.xz+nW.xz)/uMap; float l0=dot(lf.rgb,LU); vec2 gr=vec2(dot(texture2D(uLF,pu+vec2(.9,0.)/uMap).rgb,LU),dot(texture2D(uLF,pu+vec2(0.,.9)/uMap).rgb,LU))-l0; float gl1=length(gr); vec3 ld=normalize(vec3(gr.x,gl1*.55+1e-5,gr.y)); float st=smoothstep(.0,.05,gl1/(l0+.004)); shade1=mix(.8,pow(max(0.,dot(nW,ld)*.62+.38),1.5)*1.75,st); ${o.neat ? 'shade1=max(shade1,.7);' : o.lift ? `shade1=mix(shade1,1.,${o.lift.toFixed(2)}*smoothstep(1.,2.,uKin));` : ''} }`}
         reflectedLight.indirectDiffuse+=lamp*alb*shade1*${o.orm ? 'mix(.5,1.,cav)' : '1.'};
         ${o.leaf ? '' : `vec3 vW=normalize(cameraPosition-vWP), rW=reflect(-vW,nW); float gl=(1.-roughnessFactor); gl*=gl;
         vec3 far1=texture2D(uLF,(vWP.xz+rW.xz*3.4)/uMap).rgb;
@@ -361,7 +361,7 @@ export function surf(mat, o = {}) {
       }`);
     if (o.rim) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float rf=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.); outgoingLight+=uSky*rf*${o.rim.toFixed(2)}; }\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => JSON.stringify([o.wind, o.orm, o.leaf, o.rim, o.color, o.emit, o.vert, o.vnorm, o.fhead, o.vhead, o.mute, o.ownNormal, o.neat, o.kin, o.key]);
+  mat.customProgramCacheKey = () => JSON.stringify([o.wind, o.orm, o.leaf, o.rim, o.color, o.emit, o.vert, o.vnorm, o.fhead, o.vhead, o.mute, o.ownNormal, o.neat, o.kin, o.key, o.lift]);
   return mat;
 }
 

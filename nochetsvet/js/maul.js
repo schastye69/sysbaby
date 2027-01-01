@@ -90,10 +90,16 @@ function morsel(src, W, k, side) {
 function loose(g) { const D = g.attributes.aD, P = g.attributes.position, I = g.attributes.skinIndex, S = g.attributes.skinWeight; for (let i = 0; i < D.count; i++) if (D.getZ(i) > 1) { const h = 1 - ss(0.98, 1.1, P.getY(i)); I.setXYZW(i, 0, 1, 0, 0); S.setXYZW(i, h, 1 - h, 0, 0); } }
 const kits = {};
 // всё, что понадобится за ночь: по два среза на место. Лепится один раз на костюм. nap - дать странице вздохнуть
+// far пуст у химзащиты: там кусков пять на каждое место, их собирает bitOf
 export async function maulKit(outfit, f, far, skin, nap, cell = 0.0105) {
-  if (kits[outfit]) return kits[outfit]; const K = {}; for (const k in TAB) { const L = wound(f, k, cell), R = mirror(L); for (const g of [L, R]) loose(skin(g)); K[k] = { 1: { cut: L, piece: morsel(far, L, k, 1) }, '-1': { cut: R, piece: morsel(far, R, k, -1) } }; await nap?.(); } return (kits[outfit] = K);
+  if (kits[outfit]) return kits[outfit]; const K = {}; for (const k in TAB) { const L = wound(f, k, cell), R = mirror(L); for (const g of [L, R]) loose(skin(g)); K[k] = { 1: { cut: L, piece: far && morsel(far, L, k, 1) }, '-1': { cut: R, piece: far && morsel(far, R, k, -1) } }; await nap?.(); } return (kits[outfit] = K);
 }
 export const kitOf = (outfit) => kits[outfit];
+// кусок одежды у каждого костюма свой: собирается в миг укуса из треугольников дальней сетки
+const bits = {}; export function bitOf(v, m) {
+  const K = kits[v.outfit]?.[m.k]?.[m.side]; if (!K || !v.suit) return K?.piece; const key = v.suit + m.k + m.side; if (bits[key]) return bits[key];
+  const s = v.lod[1].geometry, n = s.attributes.position.count, g = new THREE.BufferGeometry(), d = new Float32Array(n * 3); for (let i = 0; i < n; i++) d[i * 3] = 0.45; for (const k of ['position', 'normal']) g.setAttribute(k, s.attributes[k]); g.setAttribute('color', new THREE.BufferAttribute(s.userData.color, 3)); g.setAttribute('aD', new THREE.BufferAttribute(d, 3)); g.setIndex(s.index); return (bits[key] = morsel(g, K.cut, m.k, m.side));
+}
 let FL; export const flesh = () => (FL ||= surf(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, envMapIntensity: 0.55 }), { vhead: 'attribute vec3 aD; varying vec3 vD,vBP;\n', vert: 'vD=aD; vBP=position;', fhead: MVN + '\nvarying vec3 vD,vBP;\n',
   color: 'float fb=mvn(vBP*vec3(210.,60.,210.)),fc=mvn(vBP*70.); diffuseColor.rgb*=mix(.55+.9*fb,.8+.3*fc,vD.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.0015,.002),smoothstep(.6,.85,fc)*.75*(1.-vD.y*.55));', emit: 'roughnessFactor=clamp(vD.x+.12+(fb-.5)*.2,.2,.7); { vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); vec3 a1=cross(dy,normal),a2=cross(normal,dx); float dt=dot(dx,a1)*faceDirection,h=(fb*.6+fc)*.0016; vec3 g=sign(dt)*(dFdx(h)*a1+dFdy(h)*a2); g*=min(1.,abs(dt)*.7/(length(g)+1e-12)); normal=normalize(abs(dt)*normal-g); }' + REDLIT, rim: 0.05, mute: 1 }));
 
@@ -106,7 +112,7 @@ export function prizeMaterial() {
 // Тело узнаёт, чего лишилось: режет одежду, ставит срез, прячет то, чего больше нет
 export function strip(v, m) {
   if (v.mk === (m || null)) return; v.mk = m || null; aim(v.cut, m); const K = m && kitOf(v.outfit)?.[m.k]?.[m.side];
-  if (!v.stump) return; v.stump.visible = !!K; if (K) v.stump.geometry = K.cut; v.lan.userData.gone = !!m && (m.k === 'leg' || m.k === 'side') && m.side > 0;
+  if (!v.stump) return; v.stump.visible = !!K; if (v.back) v.back.visible = !!K; if (K) v.stump.geometry = K.cut; v.lan.userData.gone = !!m && (m.k === 'leg' || m.k === 'side') && m.side > 0;
 }
 export const lack = (m, i) => !!m && (m.k === 'arm' || m.k === 'half') && m.side === (i ? -1 : 1);   // этой руки больше нет
 // где в мире рана: туда натечёт лужа, оттуда бьёт кровь

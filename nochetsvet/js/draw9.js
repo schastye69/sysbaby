@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { surf, U } from './gfx.js';
 import { GardenerView } from './gardener.js';
-import { ownKit, palmOf, plain, face, LINES } from './hands.js';
+import { ownKit, palmOf, plain, face, LINES, tint } from './hands.js';
 import { feelers } from './child.js';
 import { NOISE } from './beasts.js';
 import { FX } from './fx.js';
@@ -81,7 +81,7 @@ export class Draw {
   constructor(gfx, o) { this.gfx = gfx; Object.assign(this, { say: () => {}, lids: () => {}, end: () => {}, snd: null, P: null }, o); this.on = false; this.t = 0; this.jobs = []; this.eye = new V(); this.look = new V(); this.aim = new V(); this.lift = new Spring(1.5, 0.95); this.kick = 0; }
   // views - девять готовых фигур из игры. Без них сцена строит своих
   async build(tex, kid, mats, nap = async () => {}, views = null) {
-    const g = this.gfx, S = this.root = new THREE.Group(); g.scene.add(S); this.kid = kid; const kit = this.kit = await ownKit('winter', g.q); await nap();
+    const g = this.gfx, S = this.root = new THREE.Group(); g.scene.add(S); this.kid = kid; const kit = this.kit = await ownKit(this.outfit || 'winter', g.q); await nap();
     // чернота, которая ползёт по перчатке от запястья, и то, что ходит под ней
     this.rot = { value: 0 }; this.rotM = kit.rotten({ uniforms: { uRot: this.rot, uTime: U.uTime }, vhead: 'uniform float uRot,uTime;\n', fhead: 'uniform float uRot;\n' + NOISE, vert: '{ float al=-position.y*5.2, on=smoothstep(0.,.25,uRot*1.5-al); float w=sin(position.y*95.+uTime*11.)*sin(position.z*120.-uTime*7.)+.6*sin(position.y*52.-uTime*17.+position.z*60.); transformed+=normal*max(0.,w)*.0062*on*smoothstep(.12,.6,uRot); }',
       emit: '{ float al=-vBP.y*5.2, n1=sn(vBP*70.)*.6+sn(vBP*190.)*.4, rg=1.-abs(sn(vBP*vec3(110.,46.,110.))-.5)*2., f=uRot*1.75-al-n1*.34, st=smoothstep(0.,.16,f), vn=smoothstep(.80,.97,rg)*smoothstep(-.55,.05,f)*step(.01,uRot); float k=max(st*.93,vn*.95); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.018,.0025,.004),vec3(.006,.003,.005),n1),k); roughnessFactor=mix(roughnessFactor,.16+n1*.22,k); totalEmissiveRadiance+=vec3(.10,.006,.004)*smoothstep(.10,.0,abs(f-.03))*step(.01,uRot)*.35; }' });
@@ -116,7 +116,7 @@ export class Draw {
     // чужое превращение должно быть на виду, а не за плечом: он стоит напротив. На шанс это не влияет, вирус уже достался ему
     this.host = host; const seat = host ? 3 + ((random() * 4) | 0) : 0, who = this.seats = Array.from({ length: N }, (_, i) => i); if (host) { who[seat] = host; who[host] = seat; } this.men.forEach((m) => { m.who = who.indexOf(m.i); m.v = this.views[m.who]; });
     Object.assign(this, { on: true, t: 0, jobs: [], grow: 0, over: false, kick: 0, shut: 0, lid: 0, fear: 0, hurt: 0, foe: false, beat: 0, bt: 0, mouth: null, fT: 0, from: null, lift1: 0 }); this.root.visible = true; this.rot.value = 0; this.fl.mesh.visible = false; this.kid.fp(false); this.kid.show(false);
-    for (const m of this.men) { const h = m.home; Object.assign(m.g, { x: h.x, z: h.z, px: h.x, pz: h.z, vx: 0, vz: 0, yaw: m.a + PI, pyaw: m.a + PI, fit: 0, fear: 0 }); Object.assign(m, { run: null, nod: 0.35, turn: 0, lean: 0.34, fit: 0, gone: false }); m.v.mine(!m.i, this.kit); m.v.fresh = true; m.v.gone.value = 0; m.v.root.visible = true; for (const h of m.h) if (h) { h.shake = 0; h.vial = null; h.seen = true; h.jerk.set(0, 0, 0); h.o.mesh.material = m.i ? this.kit.hand : this.rotM; this.idle(m, h, 0); } this.fists(m, false); }
+    for (const m of this.men) { const h = m.home; Object.assign(m.g, { x: h.x, z: h.z, px: h.x, pz: h.z, vx: 0, vz: 0, yaw: m.a + PI, pyaw: m.a + PI, fit: 0, fear: 0 }); Object.assign(m, { run: null, nod: 0.35, turn: 0, lean: 0.34, fit: 0, gone: false }); m.v.mine(!m.i, this.kit); m.v.fresh = true; m.v.gone.value = 0; m.v.root.visible = true; for (const h of m.h) if (h) { h.shake = 0; h.vial = null; h.seen = true; h.jerk.set(0, 0, 0); h.o.mesh.material = m.i ? this.kit.ink(m.v.suit) : tint(this.rotM, m.v.suit); this.idle(m, h, 0); } this.fists(m, false); }
     this.vials.forEach((v, i) => { v.reset(); v.p.copy(this.slot(i)); v.q.setFromAxisAngle(UPY, this.men[i].a); }); Object.assign(this.lamp, { x: 0.03, z: 0.012, vx: 0, vz: 0, lum: 0, to: 0, dead: false, buzz: 0 }); this.gaze(at(0.06, PI, 0.05), 9); this.first = true; this.run(this.show()); this.tick(1 / 60);
   }
   // свои кисти у фигур на время сцены спрятаны: вместо них перчатки, которые умеют держать стекло
@@ -190,7 +190,7 @@ export class Draw {
   }
   // ---- исход второй: ломает другого
   *other(m) {
-    const S = this, h = m.hand; h.o.mesh.material = S.rotM; S.men[0].hand.o.mesh.material = S.men[0].off.o.mesh.material = S.kit.hand; const side = at(0.36, m.a, 0.14);
+    const S = this, h = m.hand; h.o.mesh.material = tint(S.rotM, m.v.suit); S.men[0].hand.o.mesh.material = S.men[0].off.o.mesh.material = S.kit.hand; const side = at(0.36, m.a, 0.14);
     S.play('crunch', side, { v: 1.4, rate: 1.1 }); S.gaze(at(0.55, m.a, 0.3), 8); h.shake = 0.7; S.fear = 0.35; let t = 0; const a = () => { t += S.dt; S.rot.value = ss(0, 0.9, t) * 0.95; }; yield () => { a(); return t > 0.35; }; for (const q of S.men) if (q.i && q !== m) S.run(S.shy(q, rn(0.05, 0.5)));
     { const c = REST.map((r) => r.slice()); for (const f of [2, 0, 3, 1, 4]) { c[f] = WRONG[f]; const { f: fg, b } = S.toVial(m); h.go(at(0.36, m.a, 0.09 + 0.02 * f), fg, b, c.map((r) => r.slice()), 0.08); S.play('crunch', side, { v: 1.5, rate: rn(0.9, 1.3) }); h.jv.set(rn(-1, 1), 1, rn(-1, 1)).multiplyScalar(0.8); S.kick = max(S.kick, 0.2); const w = S.t + rn(0.09, 0.15); yield () => { a(); return S.t > w; }; } }
     S.gaze(at(0.66, m.a, 0.44), 6); S.play('cry', at(0.8, m.a, 0.6), { v: 1.8, rate: 0.8 }); m.fit = 0.01; yield () => { a(); m.fit = min(1, m.fit + S.dt * 3); return t > 1.6; };
@@ -243,7 +243,7 @@ export class Draw {
       this.lum = lum; const g = L.g; g.rotation.set(L.z, 0, -L.x); g.position.set(0, -L.len, 0).applyEuler(g.rotation).add(L.top); L.bulb.material.color.setRGB(9 * lum, 7.6 * lum, 5.2 * lum); L.in.material.color.setRGB(1.1 * lum, 0.86 * lum, 0.52 * lum); const T = G.torch; T.position.copy(g.position); T.position.y += 0.01; T.target.position.set(0.08 - L.x * 0.2, -1, 0.28).applyEuler(g.rotation).multiplyScalar(1.4).add(g.position); T.target.updateMatrixWorld(); T.updateMatrixWorld(); T.angle = this.fT > 0 ? 1.15 : 0.74; T.penumbra = 0.75; T.color.set(0xffe9c8); T.intensity = (this.fT > 0 ? 16 : 5) * lum;
       // отсвет от стали: лица и куртки видно только снизу
       const pt = (l, x, y, z, i, c, d) => { l.position.set(x, y, z); l.intensity = i; l.color.set(c); l.distance = d; }; { const f = this.lit = (this.lit || 0) + ((this.lift1 ? 1 : 0) - (this.lit || 0)) * k(4), u = v1.set(C.x - 0.06, C.h + 0.84, C.z + 0.36).lerp(v2.set(this.eye.x - 0.24, this.eye.y + 0.1, this.eye.z - 0.02), f); pt(G.hero, u.x, u.y, u.z, (1.0 - 0.7 * f) * lum + 0.9 * this.grow + 0.012, 0xffc896, 3); } pt(G.near, C.x + 1.2, 2.6, C.z - 2.2, 0.5 + (this.fT > 0 ? 9 * lum : 0), 0x7fa4c0, 9); if (!this.foe) pt(G.maw, C.x - 1.4, 2.4, C.z + 1.6, 0.35, 0x8fb0c4, 7); else { G.maw.position.copy(this.kid.maw); G.maw.color.set(0xb87a5c); G.maw.intensity = 0.25 + this.kid.glow() * 0.4; G.maw.distance = 9; } }
-    G.moon.intensity = 0.25; G.hemi.intensity = 0.16; G.focus.set(C.x, 0, C.z); G.own = null; this.fear += (0 - this.fear) * k(0.25); this.hurt *= exp(-dt * 1.8); const f = G.fx; f.fear = this.fear; f.hurt = this.hurt; f.fade = max(0, 1 - this.shut) * ss(0.05, 0.3, t); f.exp = 1.4; f.sat = 1; f.cold = 0; f.sense = 0; U.uSky.value.setRGB(0.05, 0.07, 0.1); for (const q of U.uPush.value) q.set(0, -99, 0, 1); { const u = G.mFog.uniforms; u.uDens.value = 0.07; u.uFog.value.setRGB(0.006, 0.009, 0.014); u.uSun.value.setRGB(0.012, 0.018, 0.03); u.uMawC.value.set(0xb87a5c); }
+    G.moon.intensity = 0.25; G.hemi.intensity = 0.16; G.focus.set(C.x, 0, C.z); G.own = null; this.fear += (0 - this.fear) * k(0.25); this.hurt *= exp(-dt * 1.8); const f = G.fx; f.fear = this.fear; f.hurt = this.hurt; f.fade = max(0, 1 - this.shut) * ss(0.05, 0.3, t); f.exp = U.uKin.value > 1.5 ? 0.8 : 1.4; f.sat = 1; f.cold = 0; f.sense = 0; U.uSky.value.setRGB(0.05, 0.07, 0.1); for (const q of U.uPush.value) q.set(0, -99, 0, 1); { const u = G.mFog.uniforms; u.uDens.value = 0.07; u.uFog.value.setRGB(0.006, 0.009, 0.014); u.uSun.value.setRGB(0.012, 0.018, 0.03); u.uMawC.value.set(0xb87a5c); }
     if (this.lid !== this.lidWas) this.lids(this.lidWas = this.lid);
     // сердце стучит, пока ждёшь
     if (this.beat > 0) { this.bt -= dt; if (this.bt <= 0) { this.bt = 0.92 / this.beat; this.play('heart', null, { v: 0.9, wet: 0 }); this.kick = max(this.kick, 0.07); } } if (this.snd?.on) { const e = this.snd.ear; e.x = this.eye.x; e.y = this.eye.y; e.z = this.eye.z; c.getWorldDirection(v1); e.yaw = Math.atan2(v1.x, v1.z); e.pitch = -Math.asin(cl(v1.y, -1, 1)); this.snd.listen(L.buzz * this.lum, this.beat ? 1 : 0); } this.P?.update(dt);

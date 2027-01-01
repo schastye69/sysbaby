@@ -141,4 +141,42 @@ export function torchDetail() {
   const paint = (x, y, z, c) => { const n = fbm(x * 90, y * 90, z * 90), n2 = n3(x * 40, y * 40, z * 40), btn = y > 0.0148 && abs(x) < 0.006 && abs(z - 0.02) < 0.01; if (btn) return [0.075, 0.012, 0.009, 0.7, 0.3]; const sc = n3(x * 900, y * 900, z * 60), w = cl(ss(0.5, 0.85, c.edge * 0.8 + n * 0.3 + n2 * 0.2) + ss(0.62, 0.8, sc) * ss(0.0, 0.4, n) * 0.7 + ss(0.066, 0.076, z) * 0.35, 0, 1), d = (1 - c.cav) * 0.7 + max(0, n2) * 0.35; const C = [0.046, 0.05, 0.043].map((q, i) => mix(mix(q, [0.36, 0.31, 0.22][i], w), [0.02, 0.016, 0.012][i], cl(d, 0, 1) * 0.7)); return [...C, cl(0.42 + n * 0.14 - w * 0.08 + d * 0.3, 0.25, 1), 1]; };
   return { h, paint };
 }
-export const DETAIL = { torch: torchDetail, glove: gloveDetail, sleeve: sleeveDetail, leg: legDetail, coat: coatDetail };
+// ---- химзащита: прорезиненная ткань, сварные швы, проклеенные манжеты, литые перчатки и сапоги. Цвета здесь ровные: настоящий даёт игра, у каждого из пяти костюмов свой
+const RUB = [0.5, 0.5, 0.5], tapeH = (s, u, on) => on * (0.0011 + 0.0005 * n3(s * 60, u * 22, 3) - 0.0009 * vein(s * 70 + n3(u * 30, s * 20, 1), u * 34, 2, 7) + 0.00012 * sin(u * TAU / 0.0014) * 0.5);
+const folds = (a, b, k) => k * (0.0019 * n3(a * 30, b * 10, 1) + 0.0011 * n3(a * 66 + 7, b * 26, 2) - 0.0017 * vein(a * 36 + 3, b * 9, 4, 6) - 0.0007 * vein(a * 92, b * 36, 6, 5));
+const weave = (x, y, z) => 0.00006 * (n3(x * 420, y * 420, z * 420));
+const cloth = (n, n2, c, dirt, wear) => { let C = [0.5, 0.5, 0.5].map((q) => q * (0.9 + 0.16 * n2 + 0.1 * wear)); C = C.map((q, i) => mix(q, [0.16, 0.135, 0.105][i], dirt * 0.55)); return [...C, min(1, 0.4 + 0.1 * n + dirt * 0.3 + wear * 0.06), 0]; };
+export function hazGlove() {
+  const at = (x, y, z) => { let best = -1, bd = 1.9, q0; for (let i = 0; i < 5; i++) { const L = LINES[i], q = finger(i, x, y, z, 1, O), r = (q.q + L.r) / L.r; if (q.s > -0.012 && r < bd) { bd = r; best = i; q0 = [q.s, q.th]; } } return best < 0 ? null : [best, ...q0]; };
+  const h = (x, y, z) => {
+    let H = 0; const f = at(x, y, z), a = atan2(z, x); if (f) { const [i, s, th] = f, L = LINES[i], ct = cos(th), j = [L.l[0], L.l[0] + L.l[1]], dn = ss(0.2, -0.5, ct), up = ss(-0.1, 0.6, ct);
+      for (let k = 0; k < 2; k++) { const q = s - j[k], w = n3(th * 2.2 + i * 7, s * 160, k) * 0.0012; if (abs(q) < 0.016) H -= dn * (0.0009 * G(q + w, 0.0013) + 0.0005 * G(q - w * 1.5 - 0.004, 0.001)) + up * 0.0003 * (G(q + w, 0.0011) + G(q - 0.0032 + w, 0.001)) - 0.0003 * up * G(q, 0.006); }
+      // насечка на подушечках, чтобы не скользило
+      if (ct < -0.1 && s > 0.006) { const u = th * L.r, p = 0.0023, g = hypot(s / p - Math.round(s / p), u / p - Math.round(u / p)); H += ss(0.1, 0.5, -ct) * 0.00038 * ss(0.42, 0.22, g); }
+      H += ss(L.len - 0.001, L.len + 0.004, s) * 0.00025 * ss(0.5, 0.9, n3(x * 300, y * 300, z * 300)); }
+    else { if (x < 0.002 && y < -0.012) { const p = ss(0.002, -0.006, x), q = 0.003, g = hypot((y + z * 0.5) / q - Math.round((y + z * 0.5) / q), z * 1.2 / q - Math.round(z * 1.2 / q)); H += p * 0.00042 * ss(0.42, 0.22, g) - p * (0.0011 * G(hypot(y + 0.03, z - 0.034) - 0.036, 0.0018) + 0.0008 * G(y + 0.06 + z * 0.1, 0.0016)); } H -= G(y - 0.006, 0.012) * (0.0008 * vein(a * 3, y * 120, 1, 4) - 0.0006 * n3(a * 4, y * 90, 2)); }
+    H += 0.0012 * G(y - 0.077, 0.0022) + 0.0004 * G(y - 0.07, 0.0011) + 0.00008 * n3(x * 180, y * 180, z * 180) - 0.00022 * G(abs(a) - 1.57, 0.03) * ss(0.0, 0.02, y); return H; };
+  const paint = (x, y, z, c) => { const f = at(x, y, z), n = fbm(x * 55, y * 55, z * 55), tip = f ? ss(LINES[f[0]].len - 0.026, LINES[f[0]].len, f[1]) : 0, palm = ss(0.004, -0.008, x), dust = cl(tip * 0.3 + palm * 0.2 + (1 - c.cav) * 0.5 + n * 0.45 - 0.1, 0, 1), k = 0.92 + 0.14 * n + c.edge * 0.22; return [...RUB.map((q, i) => mix(q * k, [0.62, 0.58, 0.5][i], dust * 0.2)), cl(0.34 + dust * 0.28 + n * 0.1, 0.2, 1), 0.5]; };
+  return { h, paint };
+}
+export function hazSleeve() {
+  const { L, l1 } = ARM, S = {}; const h = (x, y, z) => { const { s, th } = sleeve(x, y, z, Q), u = th * 0.05, el = G(s - l1 - 0.015, 0.075), cf = G(s - L + 0.11, 0.05), a = s + u * 0.32 + 0.008 * n3(x * 14, y * 14, z * 14), b = u - s * 0.2, tp = ss(L - 0.066, L - 0.0645, s); S.tp = tp; let d = (th - 2.35) * 0.05; if (d > PI * 0.05) d -= TAU * 0.05; if (d < -PI * 0.05) d += TAU * 0.05; const sm = ss(0.0095, 0.0088, abs(d));
+    return folds(a, b, (0.6 + el * 0.95 + cf * 0.9) * (1 - tp * 0.75)) + sm * 0.0004 - 0.00035 * G(abs(d) - 0.0094, 0.0006) + 0.0006 * sm * sin(s * TAU / 0.019 + n3(s * 40, 1, 0) * 3) * 0.5 + tapeH(s, u, tp) + weave(x, y, z) - 0.0012 * G(s - L + 0.0655, 0.0012); };
+  const paint = (x, y, z, c) => { h(x, y, z); const { s, th } = sleeve(x, y, z, Q), n = fbm(x * 16, y * 16, z * 16), n2 = fbm(x * 70, y * 70, z * 70), wear = cl(c.edge * 0.9 + n2 * 0.3, 0, 1), dirt = cl(ss(L - 0.2, L, s) * 0.3 + n * 0.75 + (1 - c.cav) * 0.6 - 0.2, 0, 1); if (S.tp > 0.5) { const k = 0.9 + 0.2 * n2 + wear * 0.2; void th; return [...[0.5, 0.5, 0.5].map((q, i) => mix(q * k, [0.15, 0.125, 0.1][i], dirt * 0.45)), cl(0.34 + 0.18 * n2 + dirt * 0.25, 0.2, 1), 1]; } return cloth(n, n2, c, dirt, wear); };
+  return { h, paint };
+}
+export function hazLeg() {
+  const B = BOOT.haz, isBoot = (x, y, z) => { if (y < B - 0.024) return true; const c = legAt(y); return y < B + 0.004 && hypot(x - c[0], z - c[1]) < 0.0705; };
+  const h = (x, y, z) => { const c = legAt(y), th = atan2(x - c[0], z - c[1]), u = th * 0.07; if (!isBoot(x, y, z)) { const kn = G(y - 0.5, 0.1), st = G(y - B - 0.05, 0.06), a = y + u * 0.3 * sin(y * 11) + 0.01 * n3(x * 11, y * 11, z * 11), d = (th - 1.62) * 0.07, sm = ss(0.0095, 0.0088, abs(d)), dk = max(abs(y - 0.53) - 0.1, abs(u) - 0.062); return folds(a, u + y * 0.12, 0.7 + kn * 0.9 + st * 1.1) + sm * 0.0004 - 0.00035 * G(abs(d) - 0.0094, 0.0006) + ss(0.0008, -0.0008, dk) * 0.0013 - G(dk - 0.0012, 0.0012) * 0.0006 + weave(x, y, z); }
+    const X = x - 0.114; if (y <= 0.03) { const l = atan2(X * 2.4, z - 0.05) * 0.11; return -0.0009 * G(y - 0.0285, 0.0012) + 0.0016 * (sin(l * TAU / 0.014) > 0.3 ? 1 : 0) * ss(0.018, 0.016, y); }
+    const w = n3(x * 40, y * 40, z * 40) * 0.006; return -0.0014 * ss(0.05, 0.075, z) * ss(0.13, 0.1, z) * (G(z - 0.084 + w + abs(X) * 0.25, 0.0032) + 0.7 * G(z - 0.1 + w, 0.003)) - 0.0016 * (G(y - 0.13 + w, 0.005) + 0.7 * G(y - 0.155 - w, 0.0045)) + 0.0013 * (G(y - 0.045, 0.0018) + G(y - 0.053, 0.0018)) + 0.0011 * (G(y - B + 0.03, 0.002) + G(y - B + 0.04, 0.002)) + 0.0012 * ss(0.14, 0.145, z) * ss(0.065, 0.06, y) + 0.0001 * n3(x * 150, y * 150, z * 150) + 0.0008 * G(abs(th) - PI, 0.03); };
+  const paint = (x, y, z, c) => { const n = fbm(x * 14, y * 14, z * 14), n2 = fbm(x * 60, y * 60, z * 60), low = cl(ss(0.2, 0.02, y + n * 0.1) * (0.35 + n2 * 0.5) + (1 - c.cav) * 0.3 * ss(0.6, 0.1, y), 0, 1), wear = cl(c.edge * 1.0 + n2 * 0.3 - 0.05, 0, 1); if (!isBoot(x, y, z)) return cloth(n, n2, c, cl(n * 0.6 + (1 - c.cav) * 0.5 + low * 0.5 - 0.15, 0, 1), wear); const k = (y <= 0.03 ? 0.5 : 0.94) + 0.14 * n2 + wear * 0.25; return [...RUB.map((q, i) => mix(q * k, [0.34, 0.3, 0.24][i], low * 0.5)), cl(0.3 + n2 * 0.12 + low * 0.35 + wear * 0.08, 0.2, 1), 0.5]; };
+  return { h, paint };
+}
+export function hazCoat() {
+  const S = {}; const h = (x, y, z) => { const th = atan2(x, z + 0.01), u = th * 0.15, wa = G(y - 1.02, 0.07), a = y + 0.09 * u * sin(y * 7) + 0.014 * n3(x * 8, y * 8, z * 8), zip = ss(0.0215, 0.0207, abs(u)); S.z = zip; let H = folds(a, u, (0.85 + wa * 1.3) * (1 - zip * 0.7)) + weave(x, y, z); if (z > 0) { H += zip * (0.0016 + 0.0004 * sin(y * TAU / 0.021 + n3(y * 40, 1, 0) * 3)) - 0.0011 * G(abs(u) - 0.0225, 0.0012); } for (const t0 of [1.75, -1.75]) { const d = (th - t0) * 0.15, sm = ss(0.0095, 0.0088, abs(d)); H += sm * 0.0004 - 0.00035 * G(abs(d) - 0.0094, 0.0006); } return H - 0.0013 * wa * (0.5 + 0.5 * sin(th * 24 + n3(th * 6, y * 20, 2) * 3)) * ss(0.03, 0.0, abs(y - 1.02)); };
+  const paint = (x, y, z, c) => { h(x, y, z); const n = fbm(x * 9, y * 9, z * 9), n2 = fbm(x * 45, y * 45, z * 45), wear = cl(c.edge * 0.9 + n2 * 0.3, 0, 1); return cloth(n, n2, c, cl(ss(1.1, 0.85, y) * 0.2 + n * 0.65 + (1 - c.cav) * 0.55 - 0.2, 0, 1), wear); };
+  return { h, paint };
+}
+const of = (haz, was) => (kind) => (kind === 'haz' ? haz() : was(kind));
+export const DETAIL = { torch: torchDetail, glove: of(hazGlove, gloveDetail), sleeve: of(hazSleeve, sleeveDetail), leg: of(hazLeg, legDetail), coat: of(hazCoat, coatDetail) };

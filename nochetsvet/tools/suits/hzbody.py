@@ -1,0 +1,6 @@
+# тело внутри костюма -> сетка расстояний для срезов
+import sys; A=sys.argv[:]; import bpy,numpy as np,base64,json; from scipy import ndimage as nd; from gbake import tris,sample,coz,rest
+OUT=A[1]; bpy.ops.wm.open_mainfile(filepath='./out/p31.blend'); o=bpy.data.objects['body']; rest(o); P=sample(coz(o),tris(o),.0024,np.random.default_rng(1)); P=np.stack([P[:,0],P[:,2],-P[:,1]],1)
+h=.005; lo=P.min(0)-.06; n=np.ceil((P.max(0)+.06-lo)/h).astype(int); g=np.zeros(n,bool); i=((P-lo)/h).astype(int); g[i[:,0],i[:,1],i[:,2]]=1; d=nd.binary_dilation(g,iterations=3); F=sum(np.stack([nd.binary_fill_holes(x) for x in np.moveaxis(d,ax,0)],ax).astype(np.uint8) for ax in range(3)); S=nd.binary_erosion(F>=2,iterations=3)|g; f=(nd.distance_transform_edt(~S)-nd.distance_transform_edt(S))*h; f=nd.gaussian_filter(f,1.2)
+H=.025; k=5; c=f[::k,::k,::k]; q=np.clip(np.round(c/.002),-127,127).astype(np.int8); print('сетка',q.shape,'внутри л',S.sum()*h**3*1000,'низ/верх',lo,lo+n*h,'КБ',q.size/1024)
+json_=dict(n=list(q.shape),lo=[round(float(x+h/2),5) for x in lo],h=H,d=base64.b64encode(q.tobytes()).decode()); open(OUT+'/hz-body.js','w').write('// Тело внутри костюма: расстояние до кожи по сетке 2,5 см, шаг 2 мм. По нему лепятся срезы (js/maul.js)\nexport default '+json.dumps(json_,separators=(',',':'))+';\n')
