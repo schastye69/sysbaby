@@ -1,7 +1,7 @@
-# собирает живой показ меню в один файл demo.html: python3 build.py glass sheet film
+# собирает живой показ меню в один файл demo.html: python3 build.py crowd sign glass sheet
 import re,sys,base64,os,time
-R=os.path.dirname(os.path.abspath(__file__))+'/'; K=sys.argv[1:] or ['glass','sheet','film']; rd=lambda p:open(R+p,encoding='utf8').read(); b64=lambda p,m:f'data:{m};base64,'+base64.b64encode(open(R+p,'rb').read()).decode()
-NAME={'glass':('Glass','Стекло'),'agar':('Agar','Посев'),'sheet':('Sheet','Простыня'),'film':('Film','Снимок')}
+R=os.path.dirname(os.path.abspath(__file__))+'/'; K=sys.argv[1:] or ['crowd','sign','flow','glass','sheet']; rd=lambda p:open(R+p,encoding='utf8').read(); b64=lambda p,m:f'data:{m};base64,'+base64.b64encode(open(R+p,'rb').read()).decode()
+NAME={'glass':('Glass','Стекло'),'agar':('Agar','Посев'),'sheet':('Sheet','Простыня'),'film':('Film','Снимок'),'sign':('Sign','Вывеска'),'crowd':('Crowd','Толпа'),'flow':('Flow','Кровоток')}
 h=rd('src/page.html'); main=rd('src/main.js')
 for k in NAME:
     if k not in K: h=re.sub(r'<button data-k="%s"[^>]*>[^<]*</button>'%k,'',h); h=re.sub(r'<main id="%s".*?</main>\n?'%k,'',h,flags=re.S); main=re.sub(r"import \{ %s \}[^\n]*\n"%NAME[k][0],'',main); main=re.sub(r",? ?%s: \{ make: \w+, art: \[[^\]]*\] \}"%k,'',main)
